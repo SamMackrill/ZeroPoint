@@ -50,6 +50,8 @@ test('medium lifecycle', async ({ page }) => {
   await snapshot(page, 'medium-balanced');
   await tid(page, 'scenario-sparse').click();
   await expect(page.locator('.workbench-breadcrumb [aria-current=page]').filter({ visible: true })).toHaveText('Sparse fluctuations');
+  // The reset notification expires after five seconds. Capture the settled view on fast and slow runners.
+  await expect(tid(page, 'notice')).toBeHidden({ timeout: 10_000 });
   await snapshot(page, 'medium-sparse');
 });
 
