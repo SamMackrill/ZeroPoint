@@ -56,12 +56,57 @@ test('the web edition has working references without private files, and the offl
   const comparison = page.locator('#Q001 td a').first();
   await page.goto('/' + FIELD_GUIDE);
   await expect(comparison).toHaveAttribute('href', '#gq-29');
+  const notes = page.locator('article[id^="gq-"]');
+  await expect(notes).toHaveCount(38);
+  expect(await notes.evaluateAll(rows => rows.filter(row => {
+    const links = row.querySelectorAll<HTMLAnchorElement>('a[data-copy^="GQ."]');
+    return !links.length || [...links].some(link => link.hash !== '#' + row.id);
+  }).map(row => row.id))).toEqual([]);
   await expect(page.locator('#B16 .source-link')).toHaveAttribute('href', /^https:\/\/fondationlouisdebroglie\.org\//);
   await expect(page.locator('a[data-copy][href^="papers/"]:not([data-copy^="B06a"]), a[href^="Goodbye"]')).toHaveCount(0);
 
   await page.goto(pathToFileURL(resolve(FIELD_GUIDE)).href);
   await expect(comparison).toHaveAttribute('href', /^Goodbye%20Quarks_.*#page=\d+$/);
+  await expect(page.locator('#gq-2').getByRole('link', { name: 'GQ · pp. 15–33' })).toHaveAttribute('href', /#page=15$/);
   await expect(page.locator('#B16 .source-link')).toHaveAttribute('href', /^papers\/background\//);
   await expect(page.locator('.project-links a').first()).toHaveAttribute('href', deployment.siteUrl + 'book/');
   await expect(page.locator('#photon + .try a').last()).toHaveAttribute('href', deployment.siteUrl + '#/light/induction');
+});
+
+test('the lower-state kaon filter distinguishes a subscript from separate particles', async ({ page }) => {
+  await page.goto('/' + FIELD_GUIDE + '#catalogue');
+  const query = page.locator('[data-filter="mass-list"] .query');
+  const rows = page.locator('#mass-list tr');
+  const ids = (nodes: Element[]) => nodes.map(node => node.id);
+  const lowerState = await rows.filter({ has: page.locator('sub', { hasText: /^D$/ }) }).evaluateAll(ids);
+  expect(lowerState).toContain('R013');
+  expect(lowerState).not.toContain('R043');
+  for (const term of ['K_D', 'K_{D}', 'Kᴅ']) {
+    await query.fill(term);
+    expect(await page.locator('#mass-list tr:not([hidden])').evaluateAll(ids)).toEqual(lowerState);
+  }
+  await query.fill('KπD');
+  await expect(page.locator('#R043')).toBeVisible();
+});
+
+test('changing the sphere radius preserves force selections until Reset', async ({ page }) => {
+  await page.goto('/' + FIELD_GUIDE + '#gap-check');
+  const radius = page.locator('#gap-model'), treatment = page.locator('#gap-factor'), electric = page.locator('#gap-q');
+  await treatment.selectOption('fixed');
+  await electric.selectOption('1');
+  await radius.selectOption('large');
+  await expect(treatment).toHaveValue('fixed');
+  await expect(electric).toHaveValue('1');
+  await expect(page.locator('#gap')).toHaveAttribute('max', '8');
+  await expect(page.locator('#gap-read')).toContainText('pm');
+  await electric.selectOption('1.1');
+  await radius.selectOption('small');
+  await expect(treatment).toHaveValue('fixed');
+  await expect(electric).toHaveValue('1.1');
+  await expect(page.locator('#gap')).toHaveAttribute('max', '4');
+  await expect(page.locator('#gap-read')).toContainText('fm');
+  await page.locator('#gap-check .restore').click();
+  await expect(radius).toHaveValue('late');
+  await expect(treatment).toHaveValue('2');
+  await expect(electric).toHaveValue('1');
 });
