@@ -6,6 +6,8 @@ Open it at `/book/` on the dev server (`npm run dev`) or the preview, or at `boo
 
 ## What a chapter page holds
 
+The **Field guide** link in the header or the mobile menu opens the [research guide](fleming-field-guide.html). **Chapter notes in the field guide** opens the matching entry in its [chapter index](fleming-field-guide.html#chapters), with a link back to the interactive chapter. **How to read** stays within the companion and explains its drawing conventions.
+
 - **What the chapter argues**: a short summary with page references to the PDF. Every quotation is Fleming's, marked as a quotation.
 - **One card per figure, in the book's order.** Each card gives the figure number and page, Fleming's caption, the diagram and its controls, the passage it illustrates (**In the text**), suggestions to **Try**, and **What is not Fleming's here**: anything the companion had to choose, such as a scale, a speed or a colour, and anything where the text and the figure disagree. The printed figure is shown beside the diagram (`docs/figures/book/fig-CC-NN.png`, cropped from the PDF) and links to its page.
 - **In the laboratory**: links that open a laboratory scenario with the relevant settings (`../#/electron/spin?…`). A link names the scenario and says why it is relevant.

@@ -2,7 +2,13 @@
 
 This is a visualisation laboratory for exploring the work of Ray Fleming, detailed in his book *The Zero-Point Universe* and his many published papers. Tragically, Ray died in 2024. You can find his [YouTube channel](https://www.youtube.com/@rayfleming2053) among the source material for this work. It is an experimental, evolving project and is **not yet scientifically accurate**; its visualisations are illustrative explorations, not validated physics.
 
-The current laboratory is a single-page workbench for the **reduced medium lifecycle model** described in [the model specification](docs/model-specification.md), based on the [supplied ZPF blueprint](docs/Ray%20Fleming's%20Zero-Point%20Field%20Physics_%203D%20Simulation%20Blueprint.md).
+## Explore ZeroPoint
+
+Start with the [field guide](https://saffron-solace-dyj7.here.now/docs/fleming-field-guide.html) for Fleming’s proposed mechanisms, sources, calculations and open questions. The [book companion](https://saffron-solace-dyj7.here.now/book/) follows the printed figures in chapter order. The [laboratory](https://saffron-solace-dyj7.here.now/) lets you change the settings of six illustrative models.
+
+For example, read [how a photon passes from pair to pair](https://saffron-solace-dyj7.here.now/docs/fleming-field-guide.html#photon), open [Figure 5-1](https://saffron-solace-dyj7.here.now/book/#/ch/5/5-1) and step through [the induction sequence](https://saffron-solace-dyj7.here.now/#/light/induction). **Help → Sources** in each lab returns to the relevant passage. The [standalone HTML guide](docs/fleming-field-guide.html) also works offline.
+
+The laboratory starts with the [medium lifecycle model](docs/model-specification.md), based on the [supplied ZPF blueprint](docs/Ray%20Fleming's%20Zero-Point%20Field%20Physics_%203D%20Simulation%20Blueprint.md).
 
 ## Fidelity to Fleming
 

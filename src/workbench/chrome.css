@@ -53,6 +53,11 @@
   color: var(--text);
 }
 
+/* Let the palette shrink first. A long scenario must not run into the model chip. */
+.workbench:not(.is-narrow) .workbench-breadcrumb {
+  min-width: max-content;
+}
+
 /* On narrow layouts the scenario name is a button that opens the experiment library. */
 .workbench-scenario-picker {
   display: inline-flex;
@@ -119,6 +124,7 @@ button.workbench-chip:focus-visible {
 
 /* The palette search sits centred between the chip and the actions. */
 .workbench-search {
+  container: palette / inline-size;
   display: flex;
   flex: 0 1 300px;
   align-items: center;
@@ -159,6 +165,18 @@ button.workbench-chip:focus-visible {
   gap: 2px;
 }
 
+@container palette (max-width: 205px) {
+  .workbench-search-more {
+    display: none;
+  }
+}
+
+@container palette (max-width: 135px) {
+  .workbench-search-keys {
+    display: none;
+  }
+}
+
 .workbench-search-keys kbd {
   padding: 0 4px;
   color: var(--text-3);
@@ -183,6 +201,7 @@ button.workbench-chip:focus-visible {
 .workbench-header .repository-link {
   display: inline-flex;
   align-items: center;
+  white-space: nowrap;
   gap: 6px;
   min-height: 28px;
   padding: 0 8px;
@@ -202,9 +221,20 @@ button.workbench-chip:focus-visible {
   outline-offset: 2px;
 }
 
-/* Phones keep the header's room for the scenario name; the book companion stays one tap away in Help › Sources. */
+/* Keep both reading links labelled on smaller desktops. */
+@media (max-width: 1439px) {
+  .workbench-header {
+    gap: 10px;
+  }
+  .workbench-header .repository-link:not(.book-link, .field-guide-link) .repository-label {
+    display: none;
+  }
+}
+
+/* On phones both reading links are in Help › Sources. */
 @media (max-width: 600px) {
-  .workbench-header .book-link {
+  .workbench-header .book-link,
+  .workbench-header .field-guide-link {
     display: none;
   }
 }

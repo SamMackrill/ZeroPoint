@@ -5,6 +5,7 @@
 //   #/references  references, by chapter (#/references/6 at chapter 6's notes)
 //   #/index       the index (#/index/m at the letter M)
 import { useEffect, useState } from 'react';
+import { FIELD_GUIDE } from '../app/fieldGuide';
 import { ChapterPage } from './pages/ChapterPage';
 import { ContentsPage } from './pages/ContentsPage';
 import { FuturePage } from './pages/FuturePage';
@@ -51,6 +52,7 @@ function PageLinks({ page, className, onNavigate }: { page: BookRoute['page']; c
     <a href="#/index" aria-current={page === 'index' ? 'page' : undefined} onClick={onNavigate}>Index</a>
     <a href="#/future" aria-current={page === 'future' ? 'page' : undefined} onClick={onNavigate}>Future simulations</a>
     <a href={BOOK_PDF} target="_blank" rel="noreferrer">The book (PDF)</a>
+    <a className="bk-top-lab" href={`../${FIELD_GUIDE}`}>Field guide</a>
     <a className="bk-top-lab" href={LAB_APP}>Laboratory</a>
   </nav>;
 }

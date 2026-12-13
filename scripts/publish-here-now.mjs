@@ -40,7 +40,9 @@ async function collect(directory, prefix = '') {
   }
 }
 await collect(join(root, config.outputDirectory));
-if (!files.has('index.html') || !files.has('docs/light-model.md')) throw new Error('Build the complete application before publishing.');
+for (const path of ['index.html', 'book/index.html', 'docs/fleming-field-guide.html', 'docs/light-model.md']) {
+  if (!files.has(path)) throw new Error(`Missing ${path}. Build the complete application before publishing.`);
+}
 const manifest = [...files].map(([path, bytes]) => ({ path, size: bytes.length, contentType: types[extname(path).toLowerCase()] ?? 'application/octet-stream', hash: createHash('sha256').update(bytes).digest('hex') }));
 console.log(`Updating ${config.slug}: ${files.size} production files (${Math.round(manifest.reduce((n, f) => n + f.size, 0) / 1024)} KB).`);
 const staged = await request(api, 'PUT', { files: manifest, baseVersionId: live.currentVersionId });

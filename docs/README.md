@@ -1,5 +1,30 @@
 # ZeroPoint planning documents
 
+## Physics sources
+
+Start with the [illustrated guide to Ray Fleming’s zero-point universe](fleming-field-guide.html). It brings together his proposed mechanisms, worked calculations, revisions and unresolved questions. Open the HTML file directly to read, search and repeat the calculations offline.
+
+On the [published site](https://saffron-solace-dyj7.here.now/docs/fleming-field-guide.html), the [chapter notes](fleming-field-guide.html#chapters) open the matching interactive chapters. Links marked **Explore** open related figures and laboratory scenarios. Each chapter links back to its notes. Each laboratory links back to the relevant section under **Help → Sources**. On a phone, open **Contents** in the guide or **Menu** in the companion.
+
+**Critical question for a future investigation**
+
+[Can Fleming’s local dipole interactions in the aether generate Williamson and van der Mark’s double-loop topology?](fleming-field-guide.html#double-loop-investigation) The first test is whether the pattern forms without prescribing a toroidal path. Whether an imposed loop can persist is a separate question.
+
+- [Follow the argument](fleming-field-guide.html#outline) or [review internal inconsistencies and open questions](fleming-field-guide.html#questions).
+- [Did Fleming treat the aether as an elastic solid?](fleming-field-guide.html#elastic-aether) Follow his references to elasticity, [trace the terminology through crystal optics and Maxwell](fleming-field-guide.html#crystal-optics) and [compare Chantal Roth’s elastic medium](fleming-field-guide.html#roth-elasticity).
+- [Read Gardi’s interpretation of light alongside Planck and Fleming](fleming-field-guide.html#gardi), [compare the two spectral curves](fleming-field-guide.html#gardi-spectrum) or [check the stellar surface flux argument](fleming-field-guide.html#stellar-flux).
+- [Explore Williamson and van der Mark’s double loop as a possible origin of electric sign](fleming-field-guide.html#toroidal), [compare their spin calculation with Fleming’s](fleming-field-guide.html#electron-spin) or [find the same passage in either PDF](fleming-field-guide.html#toroidal-copies).
+- [Find a paper](fleming-field-guide.html#sources), [locate a passage in a recording](fleming-field-guide.html#videos) or [check the Gemini handover](fleming-field-guide.html#handover). Search for `P03` to see a source or `@P03 radius` for passages about radius that cite it.
+- [Read the 2001 chapter map](fleming-field-guide.html#earlybook), [check the 81 conclusions of the 2012 book by chapter](fleming-field-guide.html#chapters) or [explore the 100 topics from 2017](fleming-field-guide.html#topics-2017).
+- [Find a chapter in either edition of *Goodbye Quarks*](fleming-field-guide.html#goodbye), [compare its estimates with the later papers](fleming-field-guide.html#book-masses) or [filter and export the onium tables](fleming-field-guide.html#catalogue).
+- [Check coverage, reading methods and outstanding source requests](fleming-field-guide.html#access).
+
+The [source register](fleming-field-guide.html#sources) distinguishes files reviewed from files hosted. The public guide links to chapter notes, source records or another copy when a PDF is held separately. When you open the file from disk with JavaScript enabled, the original page links expect the same filenames in `docs/papers/` and `Goodbye Quarks_ The Onium Theory.pdf` beside the guide. Links to the interactive apps then use here.now.
+
+To play the recordings offline, [choose the archive folder](fleming-field-guide.html#archive) in the guide. The selection stays in the current tab. Unmatched links open YouTube and require internet access. Git ignores `docs/Ray Fleming Videos/`, the local book and its print scans. [The site build](../scripts/copy-docs.mjs) also excludes the working handover and six separately held background files.
+
+## Development plans
+
 Start with [the HTML development plan](simulation-plan.html). Open it directly in a browser; it has no external assets and works offline. It includes blueprint analysis, technology selection, an illustrative workspace layout, implementation stages, and validation criteria.
 
 The [UI redesign plan](ui-redesign-plan.html) proposes a single workbench shell for every experiment, with a fixed viewport, unified timeline and dock, and an on-demand info layer. It includes an audit of the current UI, annotated wireframes, a keep/move/cut control inventory, design tokens, a phased implementation roadmap, and the stacked-PR delivery process gated by CodeRabbit reviews. Like the development plan, it is a self-contained HTML file that works offline. It covers the interface only; model behaviour is out of scope. The [proposed colour tokens](ui-tokens-preview.html) page (UI 01d) shows every current stylesheet colour beside the token it would become; regenerate it with `node scripts/tokens-preview.mjs`.

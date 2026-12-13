@@ -571,7 +571,6 @@ input {
   padding: 3px 11px;
   font-size: var(--fs-body);
   font-weight: 500;
-  white-space: nowrap;
   text-decoration: none;
   background: var(--accent-bg);
   border: 1px solid var(--accent-line);
@@ -1416,13 +1415,18 @@ input {
 
 /* Between the drawer and a wide screen the header keeps its links on one row: the subtitle goes, the links close up. */
 @media (max-width: 1240px) {
+  .bk-top {
+    gap: 12px;
+    padding: 0 14px;
+  }
+
   .bk-brand-sub {
     display: none;
   }
 
   .bk-top-links {
     flex-wrap: nowrap;
-    gap: 4px 14px;
+    gap: 4px 10px;
     white-space: nowrap;
   }
 }
@@ -1481,6 +1485,10 @@ input {
 }
 
 @media (max-width: 820px) {
+  .bk-brand-book {
+    font-size: 16px;
+  }
+
   .bk-main {
     padding: 24px 16px 72px;
   }

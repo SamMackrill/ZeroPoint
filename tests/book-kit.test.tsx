@@ -23,7 +23,7 @@ describe('book companion: shell', () => {
     const { container } = render(<BookApp/>);
     for (const nav of [container.querySelector('.bk-top-links')!, container.querySelector('.bk-side-links')!]) {
       const hrefs = within(nav as HTMLElement).getAllByRole('link').map(a => a.getAttribute('href'));
-      expect(hrefs).toEqual(expect.arrayContaining(['#/', '#/guide', '#/future']));
+      expect(hrefs).toEqual(expect.arrayContaining(['#/', '#/guide', '#/future', '../docs/fleming-field-guide.html']));
     }
   });
 });

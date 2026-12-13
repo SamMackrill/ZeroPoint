@@ -5,3 +5,8 @@ playwright-report/
 .vs/
 *.local
 .herenow/
+
+# Personal source copies for the field guide
+/docs/Ray Fleming Videos/
+/docs/Goodbye Quarks_ The Onium Theory.pdf
+/docs/scans/Goodbye Quarks/
