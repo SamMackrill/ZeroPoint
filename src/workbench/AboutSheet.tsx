@@ -3,8 +3,9 @@ import * as Tabs from '@radix-ui/react-tabs';
 import { X } from 'lucide-react';
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { BOOK_COMPANION } from '../app/BookLink';
+import { FIELD_GUIDE, GUIDE_TOPICS } from '../app/fieldGuide';
 import { PaperTrailsMark, ScientistLink } from '../papertrails/PaperTrailsLink';
-import type { PersonId } from '../papertrails/people';
+import { LAB_PEOPLE, type PersonId } from '../papertrails/people';
 import { ACTION_GROUPS, keyLabel, useCommand, type Action } from './actions';
 import './about-sheet.css';
 
@@ -49,9 +50,13 @@ function PeopleNote({ people }: { people: readonly PersonId[] }) {
   return <p className="about-people" data-testid="about-people"><PaperTrailsMark label="People on PaperTrails"/> {people.map((id, i) => <span key={id}>{i > 0 && ' · '}<ScientistLink id={id}/></span>)}</p>;
 }
 
-/** Every lab's Sources end with the book companion, where each figure of Fleming's book links back to these labs. */
-function BookNote() {
-  return <p className="about-book" data-testid="about-book"><a href={BOOK_COMPANION}>Read the book alongside</a>: an interactive diagram for every figure of <em>The Zero-Point Universe</em>, each linked to the laboratory scenarios that take it further.</p>;
+/** Sources include the companion and a route back to the current scenario's explanation. */
+function ReadingLinks({ lab }: Pick<AboutSheetProps, 'lab'>) {
+  const topic = lab && GUIDE_TOPICS[lab.id][lab.scenario];
+  return <div className="about-book" data-testid="about-book">
+    <p><a href={BOOK_COMPANION}>Read the book alongside</a>: an interactive diagram for every figure of <em>The Zero-Point Universe</em>, each linked to the laboratory scenarios that take it further.</p>
+    <p><a href={`./${FIELD_GUIDE}${topic ? '#' + topic : ''}`}>{topic ? 'Read about this scenario in the field guide' : 'Explore the field guide'}</a></p>
+  </div>;
 }
 
 /** Open state for one lab's About sheet: `show()` opens it, at a section if given. */
@@ -85,8 +90,8 @@ export interface AboutSheetProps {
   pointer?: readonly PointerGesture[];
   /** Named links to states of this lab, listed in a Saved views tab. */
   views?: readonly SavedView[];
-  /** The people behind the lab, listed at the end of Sources with links to PaperTrails. */
-  people?: readonly PersonId[];
+  /** Stable route IDs select the people and the field guide section in Sources. */
+  lab?: { id: keyof typeof GUIDE_TOPICS; scenario: string };
   /** Whether Shift ? opens it (the lab is visible). */
   active: boolean;
 }
@@ -95,7 +100,7 @@ export interface AboutSheetProps {
  * The About sheet (plan §10): the full context behind the workspace — what the scenario shows and assumes, units and
  * constants, and sources — in a sheet over the inspector. The header chip, ? and Shift ? open it; Esc closes it.
  */
-export function AboutSheet({ open, onOpenChange, section, onSection, experiment, scenario, sections: about, shortcuts, pointer, views, people = [], active }: AboutSheetProps) {
+export function AboutSheet({ open, onOpenChange, section, onSection, experiment, scenario, sections: about, shortcuts, pointer, views, lab, active }: AboutSheetProps) {
   /** Follow a saved view: the hash routes it (re-applied even when the address bar already shows it), and Help closes. */
   const follow = (view: SavedView) => { if (location.hash === view.hash) window.dispatchEvent(new HashChangeEvent('hashchange')); onOpenChange(false); };
   const sections: readonly AboutSection[] = [
@@ -122,7 +127,7 @@ export function AboutSheet({ open, onOpenChange, section, onSection, experiment,
             <Tabs.List className="about-tab-list" aria-label="About sections">
               {sections.map(s => <Tabs.Trigger key={s.id} value={s.id} data-testid={`about-${s.id}`}>{LABELS[s.id]}</Tabs.Trigger>)}
             </Tabs.List>
-            {sections.map(s => <Tabs.Content key={s.id} value={s.id} className="about-body">{s.content}{s.id === 'sources' && <><PeopleNote people={people}/><BookNote/></>}</Tabs.Content>)}
+            {sections.map(s => <Tabs.Content key={s.id} value={s.id} className="about-body">{s.content}{s.id === 'sources' && <>{lab && <PeopleNote people={LAB_PEOPLE[lab.id]}/>}<ReadingLinks lab={lab}/></>}</Tabs.Content>)}
           </Tabs.Root>
         </Dialog.Content>
       </Dialog.Portal>

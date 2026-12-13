@@ -1,6 +1,7 @@
 // A chapter of the book as a page: what it argues, then an interactive item for each figure in the order Fleming
 // prints them, with the laboratories and the proposed simulations that belong to it.
 import { Fragment, useEffect, useState } from 'react';
+import { FIELD_GUIDE } from '../../app/fieldGuide';
 import { FigureCard, itemAnchor } from '../FigureCard';
 import { NoteList, notesFor } from '../appendix/notes';
 import { FUTURE } from '../future';
@@ -57,7 +58,12 @@ export function ChapterPage({ n, item }: { n: number; item?: string }) {
     <header className="bk-chapter-head">
       <p className="bk-kicker">{chapterLabel(n)}</p>
       <h1>{chapterTitle(meta)}</h1>
-      <p className="bk-chapter-meta"><Pg n={meta.pages[0]} to={meta.pages[1]}/><span aria-hidden="true"> · </span>{meta.figures.length ? `${meta.figures.length} figure${meta.figures.length > 1 ? 's' : ''}` : 'no figures'}<span aria-hidden="true"> · </span><a href={`${BOOK_PDF}#page=${meta.pages[0]}`} target="_blank" rel="noreferrer">Open the chapter in the book</a></p>
+      <p className="bk-chapter-meta">
+        <Pg n={meta.pages[0]} to={meta.pages[1]}/><span aria-hidden="true"> · </span>
+        {meta.figures.length ? `${meta.figures.length} figure${meta.figures.length > 1 ? 's' : ''}` : 'no figures'}<span aria-hidden="true"> · </span>
+        <a href={`${BOOK_PDF}#page=${meta.pages[0]}`} target="_blank" rel="noreferrer">Open the chapter in the book</a><span aria-hidden="true"> · </span>
+        <a href={`../${FIELD_GUIDE}#chapter-${n}`}>Chapter notes in the field guide</a>
+      </p>
     </header>
     {content === null && <p className="bk-loading" role="status">Loading the chapter…</p>}
     {content instanceof Error && <p className="bk-loading" role="alert">This chapter could not be loaded. Check your connection and reload the page.</p>}

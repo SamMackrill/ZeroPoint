@@ -696,6 +696,10 @@
     "text": ", each linked to the laboratory scenarios that take it further."
   },
   {
+    "file": "src/workbench/AboutSheet.tsx",
+    "text": "Read about this scenario in the field guide"
+  },
+  {
     "file": "src/workbench/Chrome.tsx",
     "text": "Frame rate, WebGL, model IDs, worker step times and parameter revisions in the status bar."
   },

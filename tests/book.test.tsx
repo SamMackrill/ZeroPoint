@@ -3,9 +3,10 @@
 // link into the laboratories opens a scenario that exists with settings the laboratory accepts; every link between the
 // companion's pages lands on an item. The numbers the diagrams compute are checked in book-numbers.test.ts.
 import { act, render } from '@testing-library/react';
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { beforeAll, describe, expect, it } from 'vitest';
+import { FIELD_GUIDE } from '../src/app/fieldGuide';
 import { parseRoute } from '../src/book/BookApp';
 import { figureImage } from '../src/book/FigureCard';
 import { FUTURE } from '../src/book/future';
@@ -115,6 +116,13 @@ describe('book companion: pages', () => {
     return route.page !== 'contents' || hash === '#/';
   };
 
+  it('recognises the field guide’s chapter, figure, explorer and appendix links', () => {
+    const guide = readFileSync(join(root, FIELD_GUIDE), 'utf8');
+    const routes = [...guide.matchAll(/href="\.\.\/book\/(#\/[^"]+)"/g)].map(m => m[1]);
+    expect(routes.length).toBeGreaterThan(CHAPTERS.length);
+    expect(routes.filter(hash => !valid(hash))).toEqual([]);
+  });
+
   // Renders all 28 chapters: about 2 s locally, over 5 s on a busy CI runner.
   it('renders every chapter, and every link between pages lands on a page or an item', { timeout: 20_000 }, async () => {
     const seen = new Set<string>();
@@ -123,6 +131,7 @@ describe('book companion: pages', () => {
       await findByTestId(`chapter-${meta.n}`);
       await act(async () => { await meta.load(); });
       expect(container.querySelectorAll('.bk-card').length, `chapter ${meta.n}`).toBe(loaded.get(meta.n)!.items.length);
+      expect(container.querySelector(`a[href="../${FIELD_GUIDE}#chapter-${meta.n}"]`)).toBeTruthy();
       for (const hash of routes(container)) seen.add(hash);
       unmount();
     }
