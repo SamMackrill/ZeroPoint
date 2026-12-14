@@ -8,12 +8,13 @@ import { formatNumber } from '../../src/ui/plot-scale';
 import { palette } from '../../src/ui/palette';
 
 const all: SlitLayers = { zeptons: true, fields: true, routes: true, reach: true, path: true };
+const noZeptons: SlitLayers = { ...all, zeptons: false };
 const slits = DEFAULT_SLITS, open: SlitParameters = { ...slits, wall: 'open' }, held: SlitParameters = { ...slits, fields: 'light' };
 /** The tick at the middle of central pair `n` (0-based). */
 const midlife = (n: number) => n * PAIR_TICKS + PAIR_TICKS / 2;
 
-/** Render the diagram and report what it drew. */
-function draw(params: SlitParameters, tick: number, layers: SlitLayers = all) {
+/** Render the diagram and report what it drew. Pass `all` when inspecting the 558 zepton elements. */
+function draw(params: SlitParameters, tick: number, layers: SlitLayers = noZeptons) {
   const view = render(<SlitDiagram params={params} tick={tick} layers={layers}/>);
   const zeptons = [...(view.queryByTestId('slit-zeptons')?.children ?? [])];
   const result = {
@@ -40,20 +41,20 @@ describe('double-slit diagram', () => {
     expect(draw(open, 0).label).toContain('Nothing stands between source A and absorber B.');
   });
   it('turns zeptons on both sides of the wall when the field passes the slits', () => {
-    const scene = draw(slits, midlife(3));
+    const scene = draw(slits, midlife(3), all);
     expect(scene.zeptons).toBe(558);
     expect(scene.turned).toBe(scene.zeptons);
     expect(scene.pair).toBe(true); expect(scene.mark).toBe(true);
     expect(scene.label).toContain('Central pair 4 of 16');
   });
   it('turns only the zeptons within half a wavelength when the fields are held to light speed', () => {
-    const scene = draw(held, midlife(3));
+    const scene = draw(held, midlife(3), all);
     expect(scene.turned).toBeGreaterThan(0);
     expect(scene.turned).toBeLessThan(12);
     expect(scene.label).toContain('held to light speed');
   });
   it('leaves every zepton at rest at a hand-off, when the field is extinguished', () => {
-    expect(draw(slits, PAIR_TICKS).turned).toBe(0);
+    expect(draw(slits, PAIR_TICKS, all).turned).toBe(0);
   });
   it('shows the routes through both slits only while the pair is short of the wall', () => {
     expect(draw(slits, midlife(3)).routes).toBe(2);
@@ -122,7 +123,8 @@ describe('double-slit plots', () => {
     const tick = 3 * PAIR_TICKS + 7, atB = fieldAt(slits, tick, [0, PATH_LENGTH]), onWall = fieldOnWall(slits, tick, -8);
     expect(formatNumber(Math.abs(atB.electric))).not.toBe(formatNumber(atB.envelope));
     expect(readAt(<ArrivalPlot params={slits} tick={0}/>, tick)).toContain(formatNumber(Math.abs(atB.electric)));
-    expect(readAt(<WallPlot params={slits} tick={tick}/>, 0)).toContain(formatNumber(Math.abs(onWall.electric)));
-    expect(readAt(<WallPlot params={slits} tick={tick}/>, 0)).not.toContain(formatNumber(onWall.envelope));
+    const wallReadout = readAt(<WallPlot params={slits} tick={tick}/>, 0);
+    expect(wallReadout).toContain(formatNumber(Math.abs(onWall.electric)));
+    expect(wallReadout).not.toContain(formatNumber(onWall.envelope));
   });
 });

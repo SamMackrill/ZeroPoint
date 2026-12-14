@@ -1,8 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import {
-  DEFAULT_SLITS, LIGHT_REACH, PAIR_TICKS, PATH_LENGTH, SLIT_END_TICK, WALL_AT, centralPair, fieldAt, fieldOnWall, fieldPasses, haltTick, innerEdge, openings,
+  DEFAULT_SLITS, LIGHT_REACH, PAIR_TICKS, PATH_LENGTH, SLIT_END_TICK, SLIT_MODEL, WALL_AT, centralPair, fieldAt, fieldOnWall, fieldPasses, haltTick, innerEdge, openings,
   pairCount, routeViaSlit, slitCsv, slitEvents, slitReadout, validateSlitParameters, wallCrossing, type SlitParameters,
 } from '../src/double-slit/model';
+import { doubleSlitDefinition } from '../src/experiments/double-slit/definition';
+import { parseSlitFile, slitFile } from '../src/experiments/double-slit/file';
+import { appliesTo, scenarioState, validateDefinition } from '../src/workbench/definition';
 
 const slits = DEFAULT_SLITS;
 const open: SlitParameters = { ...slits, wall: 'open' };
@@ -167,5 +170,54 @@ describe('timeline events and export', () => {
     expect(beyond[7]).not.toBe(0); expect(beyond[8]).toBe(0); expect(beyond[9]).toBe(0);
     const field = fieldAt(slits, 105, [0, PATH_LENGTH]);
     expect(field.transverse * field.envelope).toBe(field.electric);
+  });
+});
+
+describe('double-slit definition and files', () => {
+  const heldState = scenarioState(doubleSlitDefinition, 'light-speed');
+  const params = { ...heldState.params, slitOffset: 4, slitWidth: 1.5 };
+
+  it('sets wall, field speed, shown controls and timeline events by scenario', () => {
+    expect(validateDefinition(doubleSlitDefinition)).toEqual([]);
+    expect(scenarioState(doubleSlitDefinition, 'slits').params).toMatchObject({ wall: 'slits', fields: 'fast' });
+    expect(scenarioState(doubleSlitDefinition, 'open').params).toMatchObject({ wall: 'open', fields: 'fast' });
+    expect(heldState).toMatchObject({ params: { wall: 'slits', fields: 'light' }, view: { reach: true } });
+    const shown = (scenario: string) => doubleSlitDefinition.params.filter(p => appliesTo(p, scenario)).map(p => p.key);
+    expect(shown('slits')).toEqual(['slitOffset', 'slitWidth']);
+    expect(shown('light-speed')).toEqual(['slitOffset', 'slitWidth']);
+    expect(shown('open')).toEqual([]);
+    expect(doubleSlitDefinition.layers.filter(l => appliesTo(l, 'light-speed')).map(l => l.key)).not.toContain('routes');
+    const timeline = (scenario: string) => doubleSlitDefinition.timeline(scenario, scenarioState(doubleSlitDefinition, scenario).params);
+    expect(timeline('slits')).toMatchObject({ kind: 'bounded', end: 480, next: 'event' });
+    expect(timeline('slits').events.map(e => e.tick)).toEqual([240, 480]);
+    expect(timeline('open').events.map(e => e.id)).toEqual(['arrive']);
+    expect(timeline('light-speed').events[0]).toMatchObject({ tick: 240, label: 'Halted at the wall' });
+  });
+
+  it('round-trips files, replays model 1, derives wall/speed from scenario and preserves open-path geometry', () => {
+    const file = slitFile('light-speed', params, { ...heldState.view, zeptons: false }, 200);
+    expect(file).toMatchObject({ format: 'zeropoint-double-slit', version: 1, model: SLIT_MODEL });
+    expect(parseSlitFile(JSON.stringify(file))).toEqual({ scenario: 'light-speed', params, view: { ...heldState.view, zeptons: false }, tick: 200 });
+    expect(parseSlitFile(JSON.stringify({ ...slitFile('light-speed', params, heldState.view, 200), model: 'double-slit/1' }))).toEqual({ scenario: 'light-speed', params, view: heldState.view, tick: 200 });
+    const overridden = slitFile('open', { ...DEFAULT_SLITS, wall: 'slits', fields: 'light' }, heldState.view, 0);
+    expect(parseSlitFile(JSON.stringify(overridden)).params).toMatchObject({ wall: 'open', fields: 'fast' });
+    const openGeom = slitFile('open', { ...DEFAULT_SLITS, slitOffset: 5, slitWidth: 2, wall: 'open' }, heldState.view, 10);
+    expect(parseSlitFile(JSON.stringify(openGeom)).params).toEqual({ wall: 'open', fields: 'fast', slitOffset: 5, slitWidth: 2 });
+    expect(() => parseSlitFile(JSON.stringify({ ...openGeom, params: { ...openGeom.params, slitOffset: 99 } }))).toThrow('Slit distance from path must be a number from 2 to 5.');
+  });
+
+  it('rejects other formats, unknown scenarios and out-of-range values', () => {
+    const good = slitFile('slits', DEFAULT_SLITS, heldState.view, 0);
+    expect(() => parseSlitFile('{')).toThrow('This is not a JSON file.');
+    expect(() => parseSlitFile('null')).toThrow('This is not a double-slit experiment file.');
+    expect(() => parseSlitFile(JSON.stringify({ ...good, format: 'zeropoint-vdw' }))).toThrow('This is not a double-slit experiment file.');
+    expect(() => parseSlitFile(JSON.stringify({ ...good, version: 2 }))).toThrow('Unsupported double-slit file (version 2, model double-slit/2).');
+    expect(() => parseSlitFile(JSON.stringify({ ...good, model: 'double-slit/0' }))).toThrow('Unsupported double-slit file');
+    expect(() => parseSlitFile(JSON.stringify({ ...good, scenario: 'three-slits' }))).toThrow('Unknown scenario "three-slits".');
+    expect(() => parseSlitFile(JSON.stringify({ ...good, params: { ...DEFAULT_SLITS, slitOffset: 9 } }))).toThrow('Slit distance from path must be a number from 2 to 5.');
+    expect(() => parseSlitFile(JSON.stringify({ ...good, params: undefined }))).toThrow('Slit distance from path must be a number');
+    expect(() => parseSlitFile(JSON.stringify({ ...good, view: { ...heldState.view, routes: 'yes' } }))).toThrow('The routes layer setting is missing.');
+    expect(() => parseSlitFile(JSON.stringify({ ...good, tick: 481 }))).toThrow('The tick must be an integer from 0 to 480.');
+    expect(() => parseSlitFile(JSON.stringify({ ...good, tick: 1.5 }))).toThrow('The tick must be an integer');
   });
 });

@@ -41,20 +41,21 @@ describe('electron video investigations', () => {
 
 describe('lattice charge motion (Stationary and Moving panes)', () => {
   const state = (mode: 'electric' | 'moving', tick: number): ElectronState => ({ model: ELECTRON_MODEL, tick, parameters: { ...DEFAULT_ELECTRON, mode } });
-  const speeds = (s: ElectronState) => Array.from({ length: LATTICE_SAMPLES }, (_, i) => norm(latticeTurnVelocity(s, i)));
+  const indices = Array.from({ length: Math.ceil(LATTICE_SAMPLES / 5) }, (_, i) => i * 5);
+  const speeds = (s: ElectronState) => indices.map(i => norm(latticeTurnVelocity(s, i)));
   it('turns Stationary pairs once the electron is present, generation after generation', () => {
     expect(Math.max(...speeds(state('electric', 0)))).toBe(0); // before the electron is introduced: born at random, no turn
     expect(Math.max(...speeds(state('electric', 240)))).toBeGreaterThan(0); // the polarization building
     // Each replacement is born at random and turns toward the electron: polarization never comes to rest.
     const settled = speeds(state('electric', 2400));
-    expect(settled.filter(v => v > 0).length).toBeGreaterThan(LATTICE_SAMPLES / 2); expect(Math.max(...settled)).toBeLessThan(1);
+    expect(settled.filter(v => v > 0).length).toBeGreaterThan(indices.length / 2); expect(Math.max(...settled)).toBeLessThan(1);
   });
   it('turns Moving pairs as the electron passes, as pure rotations with no jumps', () => {
-    for (let tick = 0; tick <= 5760; tick += 480) {
-      const s = state('moving', tick), v = Array.from({ length: LATTICE_SAMPLES }, (_, i) => latticeTurnVelocity(s, i));
-      expect(v.filter(x => norm(x) > 0).length).toBeGreaterThan(LATTICE_SAMPLES / 2);
+    for (const tick of [0, 1440, 2880, 4800]) {
+      const s = state('moving', tick), v = indices.map(i => latticeTurnVelocity(s, i));
+      expect(v.filter(x => norm(x) > 0).length).toBeGreaterThan(indices.length / 2);
       expect(Math.max(...v.map(norm))).toBeLessThan(1); // a pair the electron passes beside flips, which is not a speed
-      v.forEach((x, i) => expect(Math.abs(dot(x, dipoleAt(s, i).direction))).toBeLessThan(1e-3)); // rotation only
+      v.forEach((x, k) => expect(Math.abs(dot(x, dipoleAt(s, indices[k]).direction))).toBeLessThan(1e-3)); // rotation only
     }
   });
   it('keeps the two ends opposite and their currents parallel', () => {

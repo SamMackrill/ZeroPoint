@@ -13,63 +13,43 @@ function Wavelength({ onChange = () => undefined }: { onChange?(value: number): 
 }
 
 describe('ParamRow', () => {
-  it('commits typed values with units on Enter, clamped to the range', async () => {
+  it('commits typed values with units on Enter, clamped to range, and reverts on Esc or invalid text', () => {
     const onChange = vi.fn();
     render(<Wavelength onChange={onChange}/>);
     const field = screen.getByRole('textbox', { name: 'Wavelength' });
-    await userEvent.clear(field);
-    await userEvent.type(field, '700 nm{Enter}');
+    fireEvent.change(field, { target: { value: '700 nm' } });
+    fireEvent.keyDown(field, { key: 'Enter' });
     expect(onChange).toHaveBeenLastCalledWith(700);
     expect(field).toHaveProperty('value', '700');
-    await userEvent.clear(field);
-    await userEvent.type(field, '9000{Enter}');
+    fireEvent.change(field, { target: { value: '9000' } });
+    fireEvent.keyDown(field, { key: 'Enter' });
     expect(onChange).toHaveBeenLastCalledWith(780);
+    fireEvent.change(field, { target: { value: '500' } });
+    fireEvent.keyDown(field, { key: 'Escape' });
+    expect(field).toHaveProperty('value', '780');
+    fireEvent.change(field, { target: { value: 'abc' } });
+    fireEvent.keyDown(field, { key: 'Enter' });
+    expect(field).toHaveProperty('value', '780');
+    expect(onChange).toHaveBeenCalledTimes(2);
   });
-  it('reverts on Esc and on text without a number', async () => {
+  it('nudges with arrows (Shift ×10, Alt ×0.1 preserving decimal), slider keys, and double-click reset', () => {
     const onChange = vi.fn();
     render(<Wavelength onChange={onChange}/>);
     const field = screen.getByRole('textbox', { name: 'Wavelength' });
-    await userEvent.clear(field);
-    await userEvent.type(field, '700{Escape}');
-    expect(field).toHaveProperty('value', '625');
-    await userEvent.clear(field);
-    await userEvent.type(field, 'abc{Enter}');
-    expect(field).toHaveProperty('value', '625');
-    expect(onChange).not.toHaveBeenCalled();
-  });
-  it('nudges with the arrow keys, ×10 with Shift', async () => {
-    const onChange = vi.fn();
-    render(<Wavelength onChange={onChange}/>);
-    const field = screen.getByRole('textbox', { name: 'Wavelength' });
-    field.focus();
-    await userEvent.keyboard('{ArrowUp}');
+    fireEvent.keyDown(field, { key: 'ArrowUp' });
     expect(onChange).toHaveBeenLastCalledWith(626);
-    await userEvent.keyboard('{Shift>}{ArrowDown}{/Shift}');
+    fireEvent.keyDown(field, { key: 'ArrowDown', shiftKey: true });
     expect(onChange).toHaveBeenLastCalledWith(616);
-  });
-  it('shows the extra place an Alt nudge adds, so editing keeps it', async () => {
-    const onChange = vi.fn();
-    render(<Wavelength onChange={onChange}/>);
-    const field = screen.getByRole('textbox', { name: 'Wavelength' });
-    field.focus();
-    await userEvent.keyboard('{Alt>}{ArrowUp}{/Alt}');
-    expect(onChange).toHaveBeenLastCalledWith(625.1);
-    expect(field).toHaveProperty('value', '625.1');
-    await userEvent.keyboard('{Enter}');
-    expect(onChange).toHaveBeenCalledTimes(1);
-  });
-  it('resets to the scenario value on a double-click of the label', async () => {
-    const onChange = vi.fn();
-    render(<Wavelength onChange={onChange}/>);
-    await userEvent.dblClick(screen.getByText('Wavelength'));
+    fireEvent.keyDown(field, { key: 'ArrowUp', altKey: true });
+    expect(onChange).toHaveBeenLastCalledWith(616.1);
+    expect(field).toHaveProperty('value', '616.1');
+    const callsBefore = onChange.mock.calls.length;
+    fireEvent.keyDown(field, { key: 'Enter' });
+    expect(onChange).toHaveBeenCalledTimes(callsBefore);
+    fireEvent.doubleClick(screen.getByText('Wavelength'));
     expect(onChange).toHaveBeenLastCalledWith(550);
-  });
-  it('moves with the slider keyboard', async () => {
-    const onChange = vi.fn();
-    render(<Wavelength onChange={onChange}/>);
-    screen.getByRole('slider', { name: 'Wavelength' }).focus();
-    await userEvent.keyboard('{ArrowRight}');
-    expect(onChange).toHaveBeenLastCalledWith(626);
+    fireEvent.keyDown(screen.getByRole('slider', { name: 'Wavelength' }), { key: 'ArrowRight' });
+    expect(onChange).toHaveBeenLastCalledWith(551);
   });
   it('marks restart-required and pending parameters', () => {
     const { container } = render(<ParamRow label="Seed" min={0} max={9} step={1} value={3} onChange={() => undefined} restart dirty/>);
@@ -80,12 +60,12 @@ describe('ParamRow', () => {
 
 describe('Segmented', () => {
   const options = [{ value: 'x', label: 'X' }, { value: 'y', label: 'Y' }, { value: 'z', label: 'Z' }] as const;
-  it('selects an option and never deselects the current one', async () => {
+  it('selects an option and never deselects the current one', () => {
     const onChange = vi.fn();
     render(<Segmented label="Axis" options={options} value="x" onChange={onChange}/>);
-    await userEvent.click(screen.getByRole('radio', { name: 'Y' }));
+    fireEvent.click(screen.getByRole('radio', { name: 'Y' }));
     expect(onChange).toHaveBeenLastCalledWith('y');
-    await userEvent.click(screen.getByRole('radio', { name: 'X' }));
+    fireEvent.click(screen.getByRole('radio', { name: 'X' }));
     expect(onChange).toHaveBeenCalledTimes(1);
     expect(screen.getByRole('radio', { name: 'X' }).getAttribute('aria-checked')).toBe('true');
   });
@@ -96,17 +76,16 @@ describe('LayerList', () => {
     { title: 'Medium', layers: [{ key: 'pairs', label: 'Zepton pairs' }, { key: 'shells', label: 'Shell sampling', control: <span>Slice Z</span> }] },
     { title: 'Fields', layers: [{ key: 'faraday', label: 'Faraday lines' }] },
   ];
-  /** A LayerList wired to local state. */
   function Layers() {
     const [visible, setVisible] = useState<Visibility>({ pairs: true, shells: false, faraday: true });
     return <LayerList groups={groups} visible={visible} onChange={setVisible}/>;
   }
-  it('toggles layers, shows inline controls only while visible, and solos with Alt-click', async () => {
+  it('toggles layers, shows inline controls only while visible, and solos with Alt-click', () => {
     render(<Layers/>);
     const shells = screen.getByRole('button', { name: 'Shell sampling' });
     expect(shells.getAttribute('aria-pressed')).toBe('false');
     expect(screen.queryByText('Slice Z')).toBeNull();
-    await userEvent.click(shells);
+    fireEvent.click(shells);
     expect(shells.getAttribute('aria-pressed')).toBe('true');
     expect(screen.getByText('Slice Z')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Faraday lines' }), { altKey: true });
@@ -117,15 +96,15 @@ describe('LayerList', () => {
 });
 
 describe('InfoTip', () => {
-  it('opens on click, offers More in About, and closes on Esc', async () => {
+  it('opens on click, offers More in About, and closes on Esc', () => {
     const onMore = vi.fn();
     render(<InfoTip label="Turn gain" onMore={onMore}>Magnifies each local turn for visibility.</InfoTip>);
-    await userEvent.click(screen.getByRole('button', { name: 'About Turn gain' }));
+    fireEvent.click(screen.getByRole('button', { name: 'About Turn gain' }));
     expect(screen.getByText('Magnifies each local turn for visibility.')).toBeTruthy();
-    await userEvent.keyboard('{Escape}');
+    fireEvent.keyDown(document, { key: 'Escape' });
     expect(screen.queryByText('Magnifies each local turn for visibility.')).toBeNull();
-    await userEvent.click(screen.getByRole('button', { name: 'About Turn gain' }));
-    await userEvent.click(screen.getByRole('button', { name: 'More in About ›' }));
+    fireEvent.click(screen.getByRole('button', { name: 'About Turn gain' }));
+    fireEvent.click(screen.getByRole('button', { name: 'More in About ›' }));
     expect(onMore).toHaveBeenCalledOnce();
     expect(screen.queryByText('Magnifies each local turn for visibility.')).toBeNull();
   });
@@ -133,7 +112,7 @@ describe('InfoTip', () => {
 
 describe('Readouts', () => {
   it('lists values with units and copies a value with its unit', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     render(<Readouts copyable items={[{ label: 'Spin rate', value: '21.23', unit: '°/τ' }, { label: 'Generation', value: '3' }]}/>);
     expect(screen.getByText('Spin rate')).toBeTruthy();
     await user.click(screen.getByRole('button', { name: 'Copy Spin rate' }));
@@ -142,7 +121,6 @@ describe('Readouts', () => {
 });
 
 describe('Toast', () => {
-  /** A button that raises a toast with an Undo action. */
   function Switcher({ onUndo }: { onUndo(): void }) {
     const toast = useToast();
     return <button type="button" onClick={() => toast.show({ message: 'Switched to Moving', action: { label: 'Undo', run: onUndo } })}>Switch</button>;
@@ -183,14 +161,13 @@ describe('Toast', () => {
       expect(screen.queryByText('Switched to Moving')).toBeNull();
     } finally { vi.useRealTimers(); }
   });
-  it('keeps at most three toasts', () => {
-    render(<ToastProvider><Switcher onUndo={() => undefined}/></ToastProvider>);
+  it('keeps at most three toasts and requires a provider', () => {
+    const { unmount } = render(<ToastProvider><Switcher onUndo={() => undefined}/></ToastProvider>);
     for (let i = 0; i < 5; i++) fireEvent.click(screen.getByRole('button', { name: 'Switch' }));
     expect(screen.getAllByText('Switched to Moving')).toHaveLength(3);
-  });
-  it('requires a provider', () => {
-    vi.spyOn(console, 'error').mockImplementation(() => undefined);
-    expect(() => render(<Switcher onUndo={() => undefined}/>)).toThrow('useToast must be used inside a ToastProvider.');
-    vi.mocked(console.error).mockRestore();
+    unmount();
+    const err = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    try { expect(() => render(<Switcher onUndo={() => undefined}/>)).toThrow('useToast must be used inside a ToastProvider.'); }
+    finally { err.mockRestore(); }
   });
 });

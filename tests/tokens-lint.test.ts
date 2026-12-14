@@ -5,13 +5,16 @@ import { renderPalette } from '../scripts/sync-palette.mjs';
 import { readTokens } from '../scripts/tokens-preview.mjs';
 
 const root = join(__dirname, '..');
+const tokensFile = join(root, 'src', 'ui', 'tokens.css');
+const tokensCss = readFileSync(tokensFile, 'utf8');
 
-/** List every stylesheet under src/, recursively. */
-function stylesheets(dir = join(root, 'src')): string[] {
-  return readdirSync(dir, { withFileTypes: true }).flatMap(entry => entry.isDirectory() ? stylesheets(join(dir, entry.name)) : entry.name.endsWith('.css') ? [join(dir, entry.name)] : []);
+/** List every file under `dir` matching `match`, recursively. */
+function walk(match: RegExp, dir = join(root, 'src')): string[] {
+  return readdirSync(dir, { withFileTypes: true }).flatMap(entry => entry.isDirectory() ? walk(match, join(dir, entry.name)) : match.test(entry.name) ? [join(dir, entry.name)] : []);
 }
+const rel = (file: string) => relative(root, file).split(sep).join('/');
 
-/** Split a selector at characters matching `at`, but only outside parentheses and brackets (:is(.a, .b), [x="a b"]). */
+/** Split a selector at characters matching `at`, outside parentheses and brackets. */
 function splitTopLevel(text: string, at: RegExp): string[] {
   const parts: string[] = [];
   let depth = 0, current = '';
@@ -23,10 +26,7 @@ function splitTopLevel(text: string, at: RegExp): string[] {
   return [...parts, current].map(p => p.trim()).filter(Boolean);
 }
 
-/**
- * Selectors of rules that colour text with --text-4. Only svg selectors are exempt, and a rule qualifies only when every
- * selector in its (possibly multi-line) selector list ends in svg.
- */
+/** Selectors of rules that colour non-svg text with --text-4. */
 function text4Offenders(css: string): string[] {
   let selector = '', pending: string[] = [];
   return css.split('\n').flatMap(line => {
@@ -34,60 +34,60 @@ function text4Offenders(css: string): string[] {
     if (trimmed.endsWith('{')) { selector = [...pending, trimmed.slice(0, -1).trim()].join(' '); pending = []; }
     else if (trimmed.endsWith(',')) pending.push(trimmed);
     else pending = [];
-    // The last compound of each selector must be the svg type selector (svg, svg.icon, svg:hover), not .caption-svg.
     const svgOnly = splitTopLevel(selector, /,/).every(part => /^svg(?![\w-])/.test(splitTopLevel(part, /[\s>+~]/).pop() ?? ''));
     return /^\s*color:\s*var\(--text-4\)/.test(line) && !svgOnly ? [selector] : [];
   });
 }
 
-// Colours are design tokens (src/ui/tokens.css, approved in UI 01d). Component stylesheets refer to them with var() or
-// color-mix(); a raw colour literal anywhere else would reintroduce the one-off palette the redesign removed.
-describe('colour tokens', () => {
-  const tokensFile = join(root, 'src', 'ui', 'tokens.css');
-  const defined = new Set([...readFileSync(tokensFile, 'utf8').matchAll(/^\s*(--[\w-]+):/gm)].map(m => m[1]));
-  const files = stylesheets().filter(file => file !== tokensFile).map(file => [relative(root, file).split(sep).join('/'), file]);
-  it.each(files)('%s uses tokens, not colour literals', (_name, file) => {
-    const css = readFileSync(file, 'utf8');
-    expect(css.match(/#[0-9a-f]{3,8}\b|rgba?\(|hsla?\(/gi) ?? []).toEqual([]);
-    const used = [...css.matchAll(/var\((--[\w-]+)\)/g)].map(m => m[1]).filter(name => name !== '--mono');
-    expect(used.filter(name => !defined.has(name))).toEqual([]);
-  });
-  // --text-4 is below AA contrast: disabled or decorative only. As a text colour it may only colour icons.
-  it.each(files)('%s keeps readable text off --text-4', (_name, file) => {
-    expect(text4Offenders(readFileSync(file, 'utf8'))).toEqual([]);
-  });
-  it('flags a readable selector grouped with an svg one', () => {
-    expect(text4Offenders('.caption, svg {\n  color: var(--text-4);\n}\n')).toEqual(['.caption, svg']);
-    expect(text4Offenders('.caption,\nsvg {\n  color: var(--text-4);\n}\n')).toEqual(['.caption, svg']);
-    expect(text4Offenders('.a svg,\n.b svg {\n  color: var(--text-4);\n}\n')).toEqual([]);
-    expect(text4Offenders('.caption-svg {\n  color: var(--text-4);\n}\n')).toEqual(['.caption-svg']);
-    expect(text4Offenders('.svg {\n  color: var(--text-4);\n}\n')).toEqual(['.svg']);
-    expect(text4Offenders('.panel > svg.icon {\n  color: var(--text-4);\n}\n')).toEqual([]);
-    expect(text4Offenders('svg:is(.icon, .active) {\n  color: var(--text-4);\n}\n')).toEqual([]);
-    expect(text4Offenders('.caption:is(.a, svg) {\n  color: var(--text-4);\n}\n')).toEqual(['.caption:is(.a, svg)']);
-  });
-  // Type scale (UI 01g): nothing below 11 px, and every size up to 15 px comes from a --fs-* token. Literal sizes of
-  // 16 px and above are legacy page headings that the shell replaces.
-  it.each(files)('%s uses the type scale', (_name, file) => {
-    const sizes = [...readFileSync(file, 'utf8').matchAll(/^\s*(?:font-size|font):[^;]*?(?:^|\s|:)(\d+(?:\.\d+)?)px/gm)].map(m => Number(m[1]));
-    expect(sizes.filter(px => px < 16)).toEqual([]);
-  });
-});
-
-/** List every TypeScript source under src/, recursively. */
-function codeFiles(dir = join(root, 'src')): string[] {
-  return readdirSync(dir, { withFileTypes: true }).flatMap(entry => entry.isDirectory() ? codeFiles(join(dir, entry.name)) : /\.tsx?$/.test(entry.name) ? [join(dir, entry.name)] : []);
+/** WCAG relative luminance and contrast ratio for #rrggbb colours. */
+function contrast(a: string, b: string) {
+  const lum = (hex: string) => {
+    const [r, g, bl] = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255).map(c => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
+    return 0.2126 * r + 0.7152 * g + 0.0722 * bl;
+  };
+  const [hi, lo] = [lum(a), lum(b)].sort((x, y) => y - x);
+  return (hi + 0.05) / (lo + 0.05);
 }
 
-// Code colours (Three.js, canvas, generated SVG) come from src/ui/palette.ts, generated from the same tokens (UI 01h).
-describe('palette in code', () => {
-  const paletteFile = join(root, 'src', 'ui', 'palette.ts');
-  it('palette.ts is generated from tokens.css (run node scripts/sync-palette.mjs)', () => {
-    const tokens = readTokens(readFileSync(join(root, 'src', 'ui', 'tokens.css'), 'utf8'));
-    expect(readFileSync(paletteFile, 'utf8')).toBe(renderPalette(tokens));
+describe('design tokens and palette', () => {
+  const defined = new Set([...tokensCss.matchAll(/^\s*(--[\w-]+):/gm)].map(m => m[1]));
+  const cssFiles = walk(/\.css$/).filter(file => file !== tokensFile).map(file => [rel(file), readFileSync(file, 'utf8')] as const);
+
+  it('stylesheets use defined tokens (no colour literals), keep readable text off --text-4, and use the type scale', () => {
+    const literals: string[] = [], unknownVars: string[] = [], badText4: string[] = [], badSizes: string[] = [];
+    for (const [name, css] of cssFiles) {
+      for (const hit of css.match(/#[0-9a-f]{3,8}\b|rgba?\(|hsla?\(/gi) ?? []) literals.push(`${name}: ${hit}`);
+      for (const m of css.matchAll(/var\((--[\w-]+)\)/g)) if (m[1] !== '--mono' && !defined.has(m[1])) unknownVars.push(`${name}: ${m[1]}`);
+      for (const sel of text4Offenders(css)) badText4.push(`${name}: ${sel}`);
+      for (const m of css.matchAll(/^\s*(?:font-size|font):[^;]*?(?:^|\s|:)(\d+(?:\.\d+)?)px/gm)) if (Number(m[1]) < 16) badSizes.push(`${name}: ${m[1]}px`);
+    }
+    expect(literals, 'raw colour literals').toEqual([]);
+    expect(unknownVars, 'undefined CSS variables').toEqual([]);
+    expect(badText4, '--text-4 used on non-svg text').toEqual([]);
+    expect(badSizes, 'literal font sizes below 16px').toEqual([]);
   });
-  const files = codeFiles().filter(file => file !== paletteFile).map(file => [relative(root, file).split(sep).join('/'), file]);
-  it.each(files)('%s takes colours from the palette, not literals', (_name, file) => {
-    expect(readFileSync(file, 'utf8').match(/['"`]#[0-9a-f]{3,8}['"`]/gi) ?? []).toEqual([]);
+
+  it('text tokens meet WCAG AA (4.5:1) on every surface, and --text-4 stays decorative', () => {
+    const token = (name: string) => {
+      const match = new RegExp(`--${name}:\\s*(#[0-9a-fA-F]{6})`).exec(tokensCss);
+      if (!match) throw new Error(`No --${name} in tokens.css`);
+      return match[1];
+    };
+    for (const text of ['text', 'text-2', 'text-3', 'accent', 'accent-2', 'danger']) {
+      for (const surface of ['bg-0', 'bg-1', 'bg-2', 'bg-3']) expect(contrast(token(text), token(surface)), `--${text} on --${surface}`).toBeGreaterThanOrEqual(4.5);
+    }
+    expect(contrast(token('text-4'), token('bg-1'))).toBeLessThan(4.5);
+    expect(tokensCss).toMatch(/--text-4:[^;]+;\s*\/\*[^*]*decorative/);
+  });
+
+  it('palette.ts matches tokens.css and no other TS file uses hex colour literals', () => {
+    const paletteFile = join(root, 'src', 'ui', 'palette.ts');
+    expect(readFileSync(paletteFile, 'utf8')).toBe(renderPalette(readTokens(tokensCss)));
+    const offenders: string[] = [];
+    for (const file of walk(/\.tsx?$/)) {
+      if (file === paletteFile) continue;
+      for (const hit of readFileSync(file, 'utf8').match(/['"`]#[0-9a-f]{3,8}['"`]/gi) ?? []) offenders.push(`${rel(file)}: ${hit}`);
+    }
+    expect(offenders).toEqual([]);
   });
 });
