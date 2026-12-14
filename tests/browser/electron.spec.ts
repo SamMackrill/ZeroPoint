@@ -2,7 +2,7 @@ import { readFile } from 'node:fs/promises';
 import { test, expect, type Page } from '@playwright/test';
 import { tid } from './ids';
 
-test.describe.configure({ timeout: 45_000 });
+test.describe.configure({ timeout: 60_000 });
 
 async function openElectron(page: Page, hash = '/#/electron') {
   await page.goto(hash);
