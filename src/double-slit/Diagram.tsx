@@ -4,7 +4,7 @@ import { memo, useMemo } from 'react';
 import { Plot } from '../ui/Plot';
 import { palette } from '../ui/palette';
 import {
-  LIGHT_REACH, PATH_LENGTH, SLIT_DT, SLIT_END_TICK, WALL_AT, centralPair, fieldAt, fieldOnWall, openings, pairCount, slitReadout, wallCrossing,
+  LIGHT_REACH, PATH_LENGTH, SLIT_DT, SLIT_END_TICK, WALL_AT, centralPair, fieldAt, fieldOnWall, lightReachAt, openings, pairCount, slitReadout, wallCrossing,
   type Point, type SlitParameters,
 } from './model';
 
@@ -78,7 +78,7 @@ const Reach = memo(function Reach({ params }: { params: SlitParameters }) {
   const top = params.wall === 'slits' && params.fields === 'light' ? WALL_AT : PATH_LENGTH;
   return <g data-testid="slit-reach">
     <rect x={sx(-LIGHT_REACH)} y={sy(top)} width={2 * LIGHT_REACH * SCALE} height={top * SCALE} fill={palette.dataMark} fillOpacity=".1" stroke={palette.dataMarkLo} strokeDasharray="4 4"/>
-    <text x={sx(LIGHT_REACH) + 8} y={sy(1.6)} className="slit-svg-muted" fill={palette.dataMark}>λ/2 at light speed</text>
+    <text x={sx(LIGHT_REACH) + 8} y={sy(1.6)} className="slit-svg-muted" fill={palette.dataMark}>λ/2 maximum at c</text>
   </g>;
 });
 
@@ -97,12 +97,13 @@ function Routes({ params, tick }: { params: SlitParameters; tick: number }) {
 /** The active central pair: its two charges about a fixed centre, and the E and B it produces. */
 function CentralPair({ params, tick, fields }: { params: SlitParameters; tick: number; fields: boolean }) {
   const pair = centralPair(params, tick);
-  if (!pair.active) return null;
-  const cx = sx(pair.centre[0]), cy = sy(pair.centre[1]), half = Math.max(pair.separation, 0.04) / 2 * SCALE;
+  if (!pair.active || pair.progress === 0) return null;
+  const cx = sx(pair.centre[0]), cy = sy(pair.centre[1]), half = pair.separation / 2 * SCALE;
   const ux = pair.direction[0] * half, uy = -pair.direction[1] * half;
   // E is the transverse part of the pair's moment; it points toward the positive charge (book Fig. 6-7).
   const e = pair.polarity * Math.sin(pair.turn) ** 2, length = e * 1.1 * SCALE, sign = Math.sign(length);
   return <g data-testid="slit-pair">
+    {params.fields === 'light' && fields && <circle cx={cx} cy={cy} r={lightReachAt(pair.progress) * SCALE} fill="none" stroke={palette.dataMark} strokeDasharray="3 3"/>}
     <line x1={cx - ux} y1={cy - uy} x2={cx + ux} y2={cy + uy} stroke={palette.text3}/>
     <circle cx={cx - ux} cy={cy - uy} r="4.5" fill={palette.dataNeg}/><circle cx={cx + ux} cy={cy + uy} r="4.5" fill={palette.dataPos}/>
     {fields && Math.abs(length) > 6 && <g stroke={palette.dataE} fill={palette.dataE}>
@@ -138,7 +139,8 @@ export function stateLine(params: SlitParameters, tick: number): string {
   const r = slitReadout(params, tick), pair = `Pair ${r.pair.index + 1} of ${pairCount(params)}`;
   if (r.status === 'absorbed') return `Absorbed at B at ${PATH_LENGTH.toFixed(2)} τ, the straight-line time`;
   if (r.status === 'halted') return 'Halted at the wall · no field reached a slit';
-  if (params.fields === 'light') return `${pair} · its field stops λ/2 from the path`;
+  if (r.pair.progress === 0) return `${pair} · field zero at birth`;
+  if (params.fields === 'light') return `${pair} · one-way reach ${lightReachAt(r.pair.progress).toFixed(2)} λ of 0.50 λ`;
   if (params.wall === 'open') return `${pair} · its field reaches B directly`;
   return r.pair.centre[1] < WALL_AT ? `${pair} · its field reaches B through both slits` : `${pair} · beyond the wall`;
 }
@@ -147,8 +149,8 @@ export function stateLine(params: SlitParameters, tick: number): string {
 function describe(params: SlitParameters, tick: number): string {
   const r = slitReadout(params, tick);
   const setting = params.wall === 'open' ? 'Nothing stands between source A and absorber B.' : `A wall with two slits ${params.slitWidth} wavelengths wide, each ${params.slitOffset} wavelengths from the straight path, stands between source A and absorber B.`;
-  const speed = params.fields === 'light' ? ' The fields are held to light speed and reach half a wavelength from the path.' : '';
-  const state = r.status === 'absorbed' ? 'The photon has been absorbed at B.' : r.status === 'halted' ? 'The photon has halted at the wall and nothing arrives at B.' : `Central pair ${r.pair.index + 1} of ${pairCount(params)} is turning ${r.position.toFixed(1)} wavelengths from A.`;
+  const speed = params.fields === 'light' ? ' The fields are held to light speed and can reach at most half a wavelength in one lifetime.' : '';
+  const state = r.status === 'absorbed' ? 'The photon has been absorbed at B.' : r.status === 'halted' ? 'The photon has halted at the wall and nothing arrives at B.' : `Central pair ${r.pair.index + 1} of ${pairCount(params)} is centred ${r.pair.centre[1].toFixed(2)} wavelengths from A.`;
   return `${setting}${speed} ${state} Sizes are illustrative.`;
 }
 

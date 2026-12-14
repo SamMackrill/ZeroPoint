@@ -33,7 +33,7 @@
   },
   {
     "file": "src/double-slit/Diagram.tsx",
-    "text": "The fields are held to light speed and reach half a wavelength from the path."
+    "text": "The fields are held to light speed and can reach at most half a wavelength in one lifetime."
   },
   {
     "file": "src/double-slit/Diagram.tsx",
@@ -157,10 +157,6 @@
   },
   {
     "file": "src/electron/ElectronProperties.tsx",
-    "text": "Balanced: the excluded zero-point energy equals the mass-energy."
-  },
-  {
-    "file": "src/electron/ElectronProperties.tsx",
     "text": "This shell excludes more energy than the particle’s mass-energy."
   },
   {
@@ -169,11 +165,19 @@
   },
   {
     "file": "src/electron/ElectronProperties.tsx",
-    "text": "GeV/cm³, which balances at an outer diameter of"
+    "text": "The controls use the mean diameter for the volume. In Fleming’s first trial the inner diameter of"
   },
   {
     "file": "src/electron/ElectronProperties.tsx",
-    "text": ". A virtual pair at the pair-production energy has a wavelength of"
+    "text": ") fixes that volume instead. The target density is"
+  },
+  {
+    "file": "src/electron/ElectronProperties.tsx",
+    "text": "matches the target. A virtual pair at the pair-production energy has a wavelength of"
+  },
+  {
+    "file": "src/electron/ElectronProperties.tsx",
+    "text": "The printed 2.123 and 2.472 pm average 2.298 pm and give 0.555 MeV. The default fixes the mean diameter at 2.426 pm and solves for the thickness that matches the electron’s mass-energy."
   },
   {
     "file": "src/electron/ElectronProperties.tsx",
@@ -233,6 +237,10 @@
   },
   {
     "file": "src/experiments/casimir/CasimirWorkbench.tsx",
+    "text": "This experiment animates Fleming’s proposed mechanism in Section 4, Figures 3–4. The colours and arrows use an assigned pressure response. P₀ is the model baseline. No absolute pressure or force in newtons follows from the counts of aligned pairs. Section 5 leaves the quantitative force law unresolved. τ is an expanded observation clock, not seconds. Dipole sizes and spacing are exaggerated, but each opens in proportion to its lifetime, as a Zepton’s wavelength is as far as it can reach while it lasts."
+  },
+  {
+    "file": "src/experiments/casimir/CasimirWorkbench.tsx",
     "text": "Dipoles continually appear with random orientations and turn in the field of each electron."
   },
   {
@@ -269,7 +277,7 @@
   },
   {
     "file": "src/experiments/casimir/CasimirWorkbench.tsx",
-    "text": "Released · Charges respond to the measured pressure difference."
+    "text": "Released · Charges respond to the model’s pressure difference."
   },
   {
     "file": "src/experiments/casimir/CasimirWorkbench.tsx",
@@ -281,11 +289,7 @@
   },
   {
     "file": "src/experiments/double-slit/DoubleSlitWorkbench.tsx",
-    "text": "The field passes both slits and the photon arrives on time"
-  },
-  {
-    "file": "src/experiments/double-slit/DoubleSlitWorkbench.tsx",
-    "text": "Fleming’s photon is a sequence of central pairs, each lasting while the photon covers half a wavelength, with the zeptons around it turning to follow its field. A wall with two slits stands between A and B, the slits equidistant from the straight path. The field spreads sideways far faster than light, passes through both slits and induces the next central pair beyond the wall, so the photon reaches B in the same time as with nothing in the way."
+    "text": "Fleming’s photon is a sequence of central pairs, each lasting while the photon covers half a wavelength, with the zeptons around it turning to follow its field. A wall with two slits stands between A and B, the slits equidistant from the straight path. Fleming proposes rapid lateral spread through both slits. The lab places the next centre beyond the barrier and sets the arrival time equal to the open-path time."
   },
   {
     "file": "src/experiments/double-slit/DoubleSlitWorkbench.tsx",
@@ -305,11 +309,7 @@
   },
   {
     "file": "src/experiments/double-slit/DoubleSlitWorkbench.tsx",
-    "text": "The photon arrives in the straight-line time although the only way past the wall is through the slits, off the straight path. A central pair lasts for half a wavelength of travel, so a field moving at c would spread half a wavelength before it was extinguished."
-  },
-  {
-    "file": "src/experiments/double-slit/DoubleSlitWorkbench.tsx",
-    "text": "Speed to reach a slit in one pair’s life"
+    "text": "The lab sets the arrival time from the straight distance. The longer dotted routes describe the field. A central pair lasts for half a wavelength of travel, so a field moving at c would spread half a wavelength before it was extinguished."
   },
   {
     "file": "src/experiments/double-slit/DoubleSlitWorkbench.tsx",
@@ -318,6 +318,14 @@
   {
     "file": "src/experiments/double-slit/DoubleSlitWorkbench.tsx",
     "text": "The page is the plane of zepton rotation · not to scale"
+  },
+  {
+    "file": "src/experiments/double-slit/DoubleSlitWorkbench.tsx",
+    "text": "Fleming gives the figure, the equal arrival time and the half-wavelength argument. He does not say how the next central pair is re-established beyond the wall, how the field divides between the two slits, or what pattern a screen would record. The lab assumes a straight sequence of centres and assigns half the field to each shortest route. In his 2021 talk Fleming also describes two wavelets without a shared centre. The"
+  },
+  {
+    "file": "src/experiments/double-slit/DoubleSlitWorkbench.tsx",
+    "text": "separates that account from the book. Neither supplies a detection probability."
   },
   {
     "file": "src/experiments/double-slit/DoubleSlitWorkbench.tsx",
@@ -509,6 +517,10 @@
   },
   {
     "file": "src/experiments/light/LightWorkbench.tsx",
+    "text": "The wall stands at the last hand-off inside the window, which is this model’s choice. Fleming proposes annihilation of the final positron with a stable electron. The lab omits that exchange and the electron’s new state. The ring round the wall’s electron only marks that it has taken the photon’s energy."
+  },
+  {
+    "file": "src/experiments/light/LightWorkbench.tsx",
     "text": "Paused stepping is available. At 1×, one second of playback represents $"
   },
   {
@@ -522,10 +534,6 @@
   {
     "file": "src/experiments/medium/DipoleCloseUp.tsx",
     "text": "Select a dipole (click the field, or Select first in the Selection tab) to see it here."
-  },
-  {
-    "file": "src/experiments/medium/DipoleCloseUp.tsx",
-    "text": "Fixed centre · drawn against this pair’s own peak, its wavelength"
   },
   {
     "file": "src/experiments/medium/MediumWorkbench.tsx",
@@ -669,7 +677,7 @@
   },
   {
     "file": "src/van-der-waals/diagrams.tsx",
-    "text": "Two correlated fluctuating dipoles with fixed centres and inward arrows showing their average London attraction"
+    "text": "Two correlated fluctuating dipoles with fixed centres. Inward arrows show average London attraction on a compressed logarithmic scale."
   },
   {
     "file": "src/van-der-waals/diagrams.tsx",

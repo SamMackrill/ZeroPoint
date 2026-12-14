@@ -173,9 +173,9 @@ function ClocksAndRedshift() {
     </Stage>}>
     <Slider label="Height of the upper clock" value={km} min={100} max={40000} step={100} onChange={setKm} show={v => `${v.toLocaleString('en-GB')} km`}/>
     <PlayBar play={play} label="the clocks"/>
-    <Readout label="Upper clock gains" value={`${fmt(gain, 3)} µs a day`} tone="good"/>
+    <Readout label="Gain from height alone" value={`${fmt(gain, 3)} µs a day`} tone="good"/>
     <Readout label="Redshift of light climbing to it" value={`${fmt(shift, 3)}`}/>
-    <Remark>{Math.abs(km - 20200) < 150 ? 'At the height of the GPS satellites the clocks gain about 46 microseconds a day, which is why they are set to run slow.' : 'The nearer a clock is to a large body of matter, the more slowly the zeptons round it turn, and the more slowly it runs.'}</Remark>
+    <Remark>{Math.abs(km - 20200) < 150 ? 'At GPS altitude this gives about 46 µs per day from height alone. The calculation omits the clock’s orbital motion.' : 'The nearer a clock is to a large body of matter, the more slowly the zeptons round it turn, and the more slowly it runs.'}</Remark>
   </Diagram>;
 }
 
@@ -265,7 +265,7 @@ const chapter: ChapterContent = {
       </>,
       tryThis: ['Set the height to 20,200 km, where the GPS satellites are: the upper clock gains about 46 microseconds a day.', 'Bring the clock down: the gain shrinks toward zero at the surface.', 'Watch the zeptons: those near the Earth turn more slowly than those far out, and the clocks among them keep the same pace.', 'Compare the redshift readout: it is the same fraction, seen in the light instead of the clock.'],
       notes: <>
-        <p>The readouts are Equation 23-4 with its square root left off, as Fleming says it may be, for the Earth: the difference between the surface and the height chosen. That gives about 45.7 µs a day at the height of the GPS satellites, the figure usually quoted. Taken with the square root as printed, the equation gives half that, about 22.9 µs; the standard form has 2<V>GM</V> under the root. The book does not remark on the difference.</p>
+        <p>The readouts are Equation 23-4 with its square root left off, as Fleming says it may be, for the Earth: the difference between the surface and the height chosen. That gives about 45.7 µs a day at GPS altitude, before any correction for motion. Taken with the square root as printed, the equation gives half that, about 22.9 µs; the standard form has 2<V>GM</V> under the root. The book does not remark on the difference.</p>
         <p>The correction for the satellite’s motion, which Fleming assigns to the Sagnac effect of chapter 22, is not included. The drawing magnifies the difference in rate about a billion times, in proportion to the gain, so a lower clock visibly gains less. The zeptons are drawn turning at the same magnified rate as a clock at their height: Fleming says their rotation is slowed near matter, not by how much. The faint links between neighbouring zeptons stand for the torque, the resistance each meets in turning the others: plainer where it is greater, fading where they turn freely.</p>
       </>,
     },

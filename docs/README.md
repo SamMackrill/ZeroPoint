@@ -57,7 +57,15 @@ The previews page prints the full command it was made with, including its descri
 
 The [book companion](book-companion.md) describes the interactive companion to *The Zero-Point Universe* (`book/index.html`). It covers the companion's conventions, its checks, and the places where the book's text and figures disagree.
 
-Additional experiments:
+## Experiments and open questions
+
+The [companion backlog](../src/book/future.ts) appears under **Future simulations** at `/book/#/future`. Three field guide questions extend the list.
+
+- Can a [double loop](fleming-field-guide.html#double-loop-investigation) form from local interactions? Test persistence separately.
+- What changes in the [two-electron force comparison](fleming-field-guide.html#electron-gap) if the radius varies at a fixed centre distance?
+- In the [later barrier account](fleming-field-guide.html#apertures), when would two wavelets acquire a new centre? Distinguish the two detector locations.
+
+### Laboratory notes and plans
 
 - [Van der Waals & vacuum pressure](van-der-waals-model.md): implemented polarization, correlated-dipole and plate-pressure stages based on Chapter 3, with original extracted figures, analytic references and a CSV gap sweep.
 

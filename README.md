@@ -16,17 +16,20 @@ On 10 November 2026 the five laboratories were audited against Fleming's papers 
 
 ## Reading the book alongside
 
-The [interactive companion](book/index.html) follows *The Zero-Point Universe* chapter by chapter, with a diagram for each of the book's 86 figures and an explorer for each chapter that has none. Each diagram works the way Fleming's text says the figure works. It notes what the companion had to choose and where his text and figures disagree, links into the laboratory scenarios that go further, and proposes simulations for future work. Two appendices supply what the book lacks: its 133 endnotes gathered by chapter, and an index. Open `/book/` on the dev server or the deployed site. [How it is built and checked](docs/book-companion.md).
+The [interactive companion](book/index.html) follows *The Zero-Point Universe* chapter by chapter, with a diagram for each of the book's 86 figures and an explorer for each chapter that has none. The notes distinguish Fleming’s claims from calculations and display choices. They flag differences between the text and figures, link to related laboratory scenarios and identify open questions. Two appendices supply what the book lacks: its 133 endnotes gathered by chapter, and an index. Open `/book/` on the dev server or the deployed site. [How it is built and checked](docs/book-companion.md).
 
 ## Planned experiments
 
-The roadmap includes visualisations of:
+The [companion backlog](src/book/future.ts) appears at `/book/#/future`. The following items include extensions to existing labs.
 
 - **Casimir Effect** — an ideal plate pressure/energy reference is now available in the van der Waals experiment. The full 3D boundary model remains in the [Casimir experiment plan](docs/planned-experiments/casimir-effect.md).
 - **Lamb Shift** — energy-level comparisons showing the small shift associated with an atom’s interaction with its surrounding field, with any proposed zero-point-field explanation kept separate from the reference result.
 - **Double Slit Experiment** — Fleming's single-photon argument (book ch. 19, Fig. 19-3) is now a laboratory: see [the model notes](docs/double-slit-model.md). A screen pattern and one-slit and which-path cases are [not built](docs/planned-experiments/double-slit.md).
+- **Local dipoles and a double loop** — [test formation separately from persistence](docs/fleming-field-guide.html#double-loop-investigation). The geometry comes from Williamson and van der Mark.
+- **Two electrons at a known centre distance** — [compare the paper’s numbers](docs/fleming-field-guide.html#electron-gap) with a fixed-radius calculation before assigning a crossover to a surface gap.
+- **Wavelets and detectors** — [compare the later barrier account](docs/fleming-field-guide.html#apertures) with the straight-line timing in the current lab. The detection rule remains open.
 
-Lamb shift remains planned. The implemented visualizations are not experimentally validated simulations.
+These are proposals. The existing visualizations illustrate the source arguments without experimental validation.
 
 ## Run locally
 

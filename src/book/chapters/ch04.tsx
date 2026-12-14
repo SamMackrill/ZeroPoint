@@ -397,6 +397,7 @@ const chapter: ChapterContent = {
         <p><Q>This shows that an electron-positron pair carries the same energy as a photon during a half wavelength.</Q></p>
       </>,
       tryThis: ['Change the wavelength. The photon’s energy and the pair’s change together and stay equal.', 'Note the pair’s size against the wave: it spans half the photon’s wavelength, at any colour.'],
+      notes: <p>Here νz = 2νγ, so ½hνz already equals the whole photon energy hνγ. The Light lab uses the later paper’s split at the photon frequency, ½hνγ for the centre and ½hνγ for its field. The <a href="../docs/fleming-field-guide.html#half">frequency comparison</a> explains why these accounts cannot be added together.</p>,
     },
   ],
   labs: [{ lab: 'light', scenario: 'induction', why: 'Where this chapter leads: a photon as pair after pair, each a half-turn.' }],

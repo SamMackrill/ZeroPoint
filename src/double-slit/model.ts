@@ -3,7 +3,7 @@
 // Lengths are in photon wavelengths λ and times in periods τ = λ/c, the terms Fleming's argument is made in.
 import { lifecycleEnvelope } from '../model/pairMotion';
 
-export const SLIT_MODEL = 'double-slit/1';
+export const SLIT_MODEL = 'double-slit/2';
 /** Ticks per period: one tick is τ/60. */
 export const SLIT_TICKS_PER_TAU = 60;
 export const SLIT_DT = 1 / SLIT_TICKS_PER_TAU;
@@ -112,8 +112,11 @@ function routeThrough(opening: Point, a: Point, b: Point): number {
   return Math.hypot(x - a[0], WALL_AT - a[1]) + Math.hypot(b[0] - x, b[1] - WALL_AT);
 }
 
+/** One-way distance at c since this pair formed, in photon wavelengths. */
+export const lightReachAt = (progress: number) => progress * LIGHT_REACH;
+
 /** The field's fall-off after a route of length `r`: inverse-square at distance (ch. 19), softened inside the core. */
-const fallOff = (p: SlitParameters, r: number) => (p.fields === 'light' && r > LIGHT_REACH ? 0 : 1 / (1 + (r / FIELD_CORE) ** 2));
+const fallOff = (r: number, reach: number) => r > reach ? 0 : 1 / (1 + (r / FIELD_CORE) ** 2);
 
 /**
  * The field at a point, taken from the active central pair (not an electromagnetic field solver).
@@ -125,16 +128,18 @@ const fallOff = (p: SlitParameters, r: number) => (p.fields === 'light' && r > L
  * shortest route through each opening, and the two openings carry half each (`left` and `right`), so a wall never
  * strengthens the field beyond it and the two shares are equal on the straight path. Fleming does not say how the
  * field divides between the slits; the route rule and the equal shares are this model's construction. Held to light
- * speed, a field stops half a wavelength from its pair. `envelope` is the unsigned strength, and `direct`, `left` and
+ * speed, the one-way front grows from zero to half a wavelength. Inside it the response uses the current
+ * pair phase, without a retarded waveform. `envelope` is the unsigned strength, and `direct`, `left` and
  * `right` are its unsigned parts; `transverse` is the signed factor that turns any of them into its share of `electric`.
  */
 export function fieldAt(p: SlitParameters, tick: number, point: Point) {
   const pair = centralPair(p, tick), none = { electric: 0, envelope: 0, transverse: 0, direct: 0, left: 0, right: 0 };
   if (!pair.active) return none;
   const open = lifecycleEnvelope(pair.progress, 1);
+  const reach = p.fields === 'light' ? lightReachAt(pair.progress) : Infinity;
   let direct = 0, left = 0, right = 0;
-  if (p.wall === 'open' || side(point[1]) === side(pair.centre[1])) direct = fallOff(p, Math.hypot(point[0] - pair.centre[0], point[1] - pair.centre[1]));
-  else { const [l, r] = openings(p); left = fallOff(p, routeThrough(l, pair.centre, point)) / 2; right = fallOff(p, routeThrough(r, pair.centre, point)) / 2; }
+  if (p.wall === 'open' || side(point[1]) === side(pair.centre[1])) direct = fallOff(Math.hypot(point[0] - pair.centre[0], point[1] - pair.centre[1]), reach);
+  else { const [l, r] = openings(p); left = fallOff(routeThrough(l, pair.centre, point), reach) / 2; right = fallOff(routeThrough(r, pair.centre, point), reach) / 2; }
   const envelope = open * (direct + left + right);
   const transverse = pair.polarity * Math.sin(pair.turn);
   return { electric: transverse * envelope, envelope, transverse, direct: open * direct, left: open * left, right: open * right };

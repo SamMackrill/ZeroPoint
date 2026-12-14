@@ -3,7 +3,7 @@ import { Suspense, lazy, useCallback, useMemo, useState } from 'react';
 import { Arrow, BlockArrow, Body, Choice, Diagram, FallbackOnError, PlayBar, Readout, Remark, Slider, Spin, Stage, T, Toggle, Zepton, canDraw3D, clamp, fmt, lerpAngle, polar, rad, rng, usePlayback } from '../kit';
 import { Eq, Frac, Pg, Q, V } from '../prose';
 import type { ChapterContent } from '../types';
-import { PATH_SITES, PATH_START, centralX } from '../three/photon-math';
+import { PATH_SITES, PATH_START, centralX, photonTurn } from '../three/photon-math';
 import { SlitDiagram, stateLine } from '../../double-slit/Diagram';
 import { DEFAULT_SLITS, PATH_LENGTH, SLIT_END_TICK, SLIT_OFFSET_RANGE, SLIT_TICKS_PER_TAU, routeViaSlit, slitReadout, type SlitParameters } from '../../double-slit/model';
 import { ScientistLink } from '../../papertrails/PaperTrailsLink';
@@ -28,7 +28,7 @@ const INFINITE_EXP = 11.5;
 
 /** The speeds of gravity the chapter names, as powers of ten of c: the slider settles on each when it comes near. */
 const SPEED_MARKS = [
-  { exp: 0, name: 'Einstein: relativity' },
+  { exp: 0, name: 'delayed force' },
   { exp: Math.log10(7e6), name: 'Laplace' },
   { exp: Math.log10(2e10), name: 'Van Flandern' },
 ];
@@ -72,7 +72,7 @@ function LateGravity() {
     <PlayBar play={play} label="the orbit"/>
     <Readout label="Lag of the force" value={instant ? 'none' : `${fmt((lag * 180 * 3600) / Math.PI, 3)}″`}/>
     <Readout label="Orbit doubles in" value={instant ? 'never' : `${fmt(doubling, 3)} years`} tone={doubling < 1e9 ? 'bad' : 'good'}/>
-    <Remark>{instant ? 'For Newtonian gravity to work there has to be no delay in transmission of the force.' : exp < 6 ? 'At anything near the speed of light the orbit would change far more than is observed.' : 'Laplace’s bound was 7 × 10⁶ c; Van Flandern’s, from better data, 2 × 10¹⁰ c.'}</Remark>
+    <Remark>{instant ? 'In this model an instantaneous central force has no tangential component.' : exp < 6 ? 'A force aimed along the earlier radius adds angular momentum in this model.' : 'Laplace’s bound was 7 × 10⁶ c; Van Flandern’s, from better data, 2 × 10¹⁰ c.'}</Remark>
   </Diagram>;
 }
 
@@ -82,23 +82,23 @@ export const fieldReach = (speed: number) => speed * 0.5;
 /** Figure 19-2 drawn in three dimensions, as printed: loaded on demand, since three.js is large. */
 const PhotonScene = lazy(() => import('../three/PhotonScene'));
 
-/** Figure 19-2 seen along the photon's path, flat: the fallback where 3D cannot be drawn. */
+/** Figure 19-2 seen in the plane of rotation, flat: the fallback where 3D cannot be drawn. */
 function FlatPhoton({ exp, t, label }: { exp: number; t: number; label: string }) {
   const H = 380, cx = 360, cy = 190, lambda = 70, speed = 10 ** exp, reach = fieldReach(speed) * lambda;
-  const n = Math.floor(t), u = t - n, clockwise = n % 2 === 0, central = clockwise ? 180 - 180 * u : 180 + 180 * u, open = Math.max(0.2, Math.sin(Math.PI * u));
+  const n = Math.floor(t), u = t - n, central = photonTurn(n, u), open = Math.max(0.2, Math.sin(Math.PI * u));
   const sites = useMemo(() => { const random = rng(192), list: { x: number; y: number; seed: number }[] = []; for (let j = 0; j < 5; j++) for (let i = 0; i < 11; i++) { const x = 40 + i * 64 + (random() - 0.5) * 20, y = 38 + j * 76 + (random() - 0.5) * 20; if (Math.hypot(x - cx, y - cy) > 46) list.push({ x, y, seed: Math.floor(random() * 1e6) }); } return list; }, []);
   return <Stage w={W} h={H} label={label}>
-    <circle cx={cx} cy={cy} r={Math.min(reach, 520)} className="bk-s-e" fill="none" strokeWidth="1.4" strokeDasharray="6 5" opacity={0.7}/>
+    <circle cx={cx} cy={cy} r={Math.min(reach * u, 520)} className="bk-s-e" fill="none" strokeWidth="1.4" strokeDasharray="6 5" opacity={0.7}/>
     <circle cx={cx} cy={cy} r={lambda / 2} className="bk-s-danger" fill="none" strokeWidth="1.4" strokeDasharray="3 3"/>
     {sites.map((s, i) => {
-      const d = Math.hypot(s.x - cx, s.y - cy), reached = d <= reach, own = rng(s.seed + n * 17)() * 360;
+      const d = Math.hypot(s.x - cx, s.y - cy), reached = d <= reach * u, own = rng(s.seed + n * 17)() * 360;
       // The field falls as the inverse square; the lean is shown by its square root so the far zeptons can be seen to turn.
-      const share = reached ? clamp(Math.sqrt(lambda / d) * 0.9) : 0;
+      const share = reached ? clamp(lambda / d * 0.9) : 0;
       return <Zepton key={i} x={s.x} y={s.y} angle={lerpAngle(own, central, share)} len={22} open={open} oval={false} signs={false} emphasis={reached ? 'normal' : 'dim'}/>;
     })}
     <Zepton x={cx} y={cy} angle={central} len={lambda * 0.8} open={open} emphasis="key" signs/>
     <T x={cx} y={cy + lambda / 2 + 16} size="sm" tone="danger">half a wavelength: the reach at c</T>
-    <T x={W - 20} y={24} anchor="end" size="sm" tone="e">dashed: how far the field gets in the zepton’s life</T>
+    <T x={W - 20} y={24} anchor="end" size="sm" tone="e">dashed circle · current one-way reach</T>
   </Stage>;
 }
 
@@ -110,22 +110,24 @@ function PhotonReach() {
   const play = usePlayback({ speed: 0.4 });
   const speed = 10 ** exp, reach = fieldReach(speed);
   // The central zepton turns half a turn in each lifetime, one way and then the other, opening and closing as it goes.
-  const n = Math.floor(play.t), u = play.t - n, central = n % 2 === 0 ? 180 - 180 * u : 180 + 180 * u, open = Math.max(0.2, Math.sin(Math.PI * u));
+  const t = !play.playing && play.t === 0 ? 0.5 : play.t;
+  const n = Math.floor(t), u = t - n, central = photonTurn(n, u), open = Math.max(0.2, Math.sin(Math.PI * u));
   // A new central zepton each lifetime, a half wavelength along; the photon's front moves on smoothly between them.
   const site = ((n % PATH_SITES) + PATH_SITES) % PATH_SITES;
   const x = centralX(n), front = PATH_START + 0.5 * (site + u), waveSign: 1 | -1 = (n - site) % 2 === 0 ? 1 : -1;
-  const label = `A photon travelling along x as a sequence of central zeptons, a new one each half wavelength, its electric and magnetic fields trailing behind at right angles to each other and to the path. With fields spreading at ${fmt(speed, 2)} times the speed of light they reach ${fmt(reach, 2)} wavelengths from the path in the zepton's lifetime.`;
+  const label = `A photon travelling along x as a sequence of central zeptons, a new one each half wavelength, with alternating electric and magnetic fields. With fields spreading at ${fmt(speed, 2)} times the speed of light they reach ${fmt(reach, 2)} wavelengths from the path in the zepton's lifetime.`;
   return <Diagram stage={flat
-    ? <FlatPhoton exp={exp} t={play.t} label={label}/>
-    : <FallbackOnError onError={fail} fallback={<FlatPhoton exp={exp} t={play.t} label={label}/>}>
-        <Suspense fallback={<FlatPhoton exp={exp} t={play.t} label={label}/>}>
-          <PhotonScene frame={{ central: rad(central), open, reach, x, front, waveSign }} onFail={fail} description={`${label} A sphere round the central zepton shows how far its field gets, against a red ring half a wavelength out, the reach at the speed of light. Drag to turn the view.`}/>
+    ? <FlatPhoton exp={exp} t={t} label={label}/>
+    : <FallbackOnError onError={fail} fallback={<FlatPhoton exp={exp} t={t} label={label}/>}>
+        <Suspense fallback={<FlatPhoton exp={exp} t={t} label={label}/>}>
+          <PhotonScene frame={{ central: rad(central), open, reach, progress: u, x, front, waveSign }} onFail={fail} description={`${label} Curves record previous orientations. A growing sphere marks the current one-way reach, against a red ring half a wavelength out, the reach at the speed of light. Drag to turn the view.`}/>
         </Suspense>
       </FallbackOnError>}>
     <Slider label="Speed at which the fields spread" value={exp} min={0} max={2} step={0.05} onChange={setExp} show={v => `${fmt(10 ** v, 2)} c`}/>
     <PlayBar play={play} label="the central zepton"/>
-    <Readout label="Reach of the field" value={`${fmt(reach, 2)} λ`} tone="e"/>
-    <Remark>{exp < 0.05 ? 'At the speed of light the fields are gone, with their zepton, before they get past half a wavelength.' : 'The fields are detectable more than half a wavelength to the side of the path, so they spread faster than light.'}</Remark>
+    <Readout label="One-way limit per half-period" value={`${fmt(reach, 2)} λ`} tone="e"/>
+    <Readout label="Out-and-back radius" value={`${fmt(reach / 2, 3)} λ`}/>
+    <Remark>{flat ? 'The dashed circle grows at the trial speed.' : 'The sphere grows at the trial speed. The curves record earlier fields.'} Returning in the same time halves the available radius.</Remark>
   </Diagram>;
 }
 
@@ -150,7 +152,7 @@ function TwoSlits() {
     <Readout label="Straight path, A to B" value={`${fmt(PATH_LENGTH, 3)} λ`}/>
     {wall && <Readout label="By way of a slit" value={`${fmt(routeViaSlit(params), 3)} λ`}/>}
     <Readout label="Arrives at B after" value={r.arrival === null ? 'never' : `${fmt(r.arrival, 3)} periods`} tone={r.arrival === null ? 'bad' : 'good'}/>
-    <Remark>{!fast && wall ? 'At the speed of light the fields would only go out half a wavelength to either side of the path.' : wall ? 'It still takes the same time t, even though the way through the slits is longer.' : 'With nothing in the way it reaches B in a time exactly in keeping with the speed of light.'}</Remark>
+    <Remark>{!fast && wall ? 'At the speed of light the fields would only go out half a wavelength to either side of the path.' : wall ? 'The model assigns the open-path arrival time. The dotted lines trace field routes through the openings.' : 'With nothing in the way it reaches B in a time exactly in keeping with the speed of light.'}</Remark>
   </Diagram>;
 }
 
@@ -206,7 +208,7 @@ function HalfTurn() {
 const chapter: ChapterContent = {
   n: 19,
   summary: <>
-    <p>If gravity crossed space no faster than light, the force on a planet would point to where the star used to be, and orbits would not hold. Astronomy puts the speed at <Q>a minimum 2 x 10<sup>10</sup> times the speed of light</Q> (<Pg n={149}/>). In Fleming’s model the Newtonian force is three forces, so all three fields must travel that fast, and he argues that the fields of a single photon do too.</p>
+    <p>Fleming asks what happens if the force at B points along the earlier star–planet line at A. The resulting torque would enlarge the orbit. He quotes <Q>a minimum 2 x 10<sup>10</sup> times the speed of light</Q> (<Pg n={149}/>) for this delayed-force argument and extends it to the fields of a photon. This is a model-dependent inference, not a measurement of the lateral response.</p>
     <p>The explanation is in what a zepton has to do. To carry matter or a photon it must make its full half-turn, which spans its wavelength in its lifetime: that is the speed of light, <Q>a fundamental property of vacuum fluctuations</Q> (<Pg n={146}/>). To pass on a field it need turn only a tiny fraction of a degree, and that can spread through the field far faster.</p>
   </>,
   items: [
@@ -229,9 +231,9 @@ const chapter: ChapterContent = {
         <p>The fields of the central zepton <Q>propagate outward at a 90-degree angle to each other, while also perpendicular to the direction that the photon is moving</Q>, and the field <Q>declines in strength at a rate proportional to the inverse of the distance squared</Q> (<Pg n={145}/>).</p>
         <p>The fields <Q>are also extinguished each half wavelength along with the central zepton. Even so, the electric and magnetic fields are detectable at more than half a wavelength distance off to the side of the photon’s path. But remember that the half wavelength distance is related to the speed of light. That means that the electric and magnetic fields of the photon are propagating faster than the speed of light</Q> (<Pg n={146}/>).</p>
       </>,
-      tryThis: ['Set the speed to 1 c: the sphere shrinks onto the red ring, half a wavelength out.', 'Raise the speed: the field reaches further and further to the side of the path in the same brief life.', 'Drag the figure round to look along the photon’s path, or across it.'],
-      notes: <p>Drawn in three dimensions with the printed figure’s axes, as a much simplified form of the laboratory’s light scene: the photon a sequence of central zeptons along x, its fields trailing behind, and a sphere for how far the field gets. The printed figure’s surrounding zeptons are left out for clarity. Beyond about 5 c the sphere and the half-wavelength ring are drawn to a smaller common scale, so the ring shrinks within the sphere; up to 100 c can be shown, where Fleming’s lower bound is 2 × 10¹⁰ c. Where 3D cannot be drawn, the figure is shown flat in the plane of rotation, with the surrounding zeptons; their lean is magnified (the square root of the inverse-square field) so that distant ones can be seen to turn.</p>,
-      labs: [{ lab: 'light', scenario: 'absorption', query: 'L=+cone', why: 'The light cone at an absorbing wall: how little of the field’s energy could arrive if fields kept to the speed of light.' }],
+      tryThis: ['Set the speed to 1 c: the growing front approaches the red ring at λ/2 before the pair disappears.', 'Raise the speed: the field reaches further and further to the side of the path in the same brief life.', 'Drag the figure round to look along the photon’s path, or across it.'],
+      notes: <p>Each pair lasts half a photon period. The sphere grows at the selected speed and resets at each hand-off. The 3D curves record earlier orientations. For travel along +x, an upward E goes with B out of the page, as in the Light lab. The printed neighbours along z are shown separately in Figure 5-2. Above 5.2 c the sphere and red ring alone share a reduced scale. In the flat view neighbours appear in the plane of rotation, with their lean magnified. The <a href="../docs/fleming-field-guide.html#reach">return bound</a> assumes both legs start and finish within this lifetime, with no waiting time.</p>,
+      labs: [{ lab: 'light', scenario: 'absorption', query: 'L=+cone', why: 'The light cone at an absorbing wall: compare the available time with the lateral distance.' }],
     },
     {
       kind: 'figure', id: '19-3', page: 147, title: 'One photon, two slits, the same time',
@@ -242,7 +244,7 @@ const chapter: ChapterContent = {
         <p><Q>The information of the photon, the magnetic and electric fields, travels through the slits, but the propagation of those fields in a direction perpendicular to the direction of the photon happens at a rate much faster than the speed of light.</Q> If it did not, <Q>the fields would only go out a half wavelength to either side of the photon’s path</Q>, and <Q>The fields, and thus the photon, could never make it through the slits</Q> (<Pg n={147}/>).</p>
       </>,
       tryThis: ['Run it with the wall and fast fields: the zeptons the field reaches brighten and turn with the central pair, the dotted routes through each slit are the way the fields go, and the photon arrives on time.', 'Compare the two readouts of distance: the way by a slit is longer, yet the time is the straight-line time.', 'Switch the fields to “At c”. The shaded band is all they can cover; it misses the slits, and the photon halts at the wall.', 'Remove the wall: A to B in the same time.'],
-      notes: <p>This is the laboratory’s double-slit drawing, with a quarter of its surrounding zeptons. That the central pairs keep to the straight line while the field passes the slits is the laboratory’s reading (docs/double-slit-model.md): Fleming says the photon takes the same time <i>t</i> and that its fields travel through the slits, and does not say where the central zeptons go at the wall. No interference pattern is drawn, because the chapter does not derive one. What becomes of the energy when the fields are held to c he does not say either.</p>,
+      notes: <p>The lab places a new centre on the axis beyond the wall and gives each opening half the response. Neither choice follows from equal arrival times. The <a href="../docs/fleming-field-guide.html#apertures">2021 account</a> allows two wavelets without a shared centre. That case and any rule for detection lie outside this figure. The shaded strip marks a lifetime limit. The small dashed circle grows at c.</p>,
       labs: [
         { lab: 'double-slit', scenario: 'slits', why: 'This figure as a laboratory: the surrounding zeptons, the field at B through the run, and the slit geometry to change.' },
         { lab: 'double-slit', scenario: 'light-speed', why: 'The counterfactual: fields held to the speed of light, and nothing reaching the slits.' },
@@ -257,7 +259,7 @@ const chapter: ChapterContent = {
         <p>A field is different. <Q>Zeptons only have to rotate a fraction of a degree during a fraction of the time they exist in order to produce the field.</Q> <Q>For example, if the average polarization only requires 180/10<sup>20</sup> degrees of rotation then the polarization can propagate at 10<sup>20</sup> times the speed of light</Q>, which would need the vacuum to hold at least 10²⁰ times the charge of the permanent charges involved. The example <Q>may be nowhere close to the real propagation speed, which has not been determined</Q> (<Pg n={148}/>).</p>
       </>,
       tryThis: ['Watch the two together: at 180°/8 the field’s front runs eight wavelengths down the row in the time the zepton above makes its half-turn.', 'Lower the share to 180°/32: the front crosses the whole row while the half-turn above has barely begun. Fleming’s example, 180°/10²⁰, would be far too fast to see.', 'Set it to all 180°: each zepton in the row makes a whole half-turn, and the field is held to the speed of light, a wavelength per half-turn, keeping pace with the zepton above.'],
-      notes: <p>The printed zepton is labelled m− and a+, an electron-like pair, and is drawn here by its matter ends. The row of zeptons below is an illustration of the argument, which the text gives in words; each zepton turns through the share it needs, completing it as the front moves a wavelength on, and a share too small to see is drawn as 14°.</p>,
+      notes: <p>The speed ratio assumes equal step lengths, equal angular rates and no waiting between turns. The printed zepton is labelled m− and a+, an electron-like pair, and is drawn here by its matter ends. The row of zeptons below is an illustration of the argument, which the text gives in words; each zepton turns through the share it needs, completing it as the front moves a wavelength on, and a share too small to see is drawn as 14°.</p>,
       labs: [{ lab: 'medium', scenario: 'slow', why: 'Zeptons of low frequency followed through a half-turn, opening to their wavelength.' }],
     },
   ],

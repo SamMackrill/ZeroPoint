@@ -13,7 +13,7 @@ Model 3 (11 November 2026) adds an optional absorbing wall, described under [Abs
 - `L = 250 nm`; `c = 299,792,458 m/s` is supplied, giving `tau = L/c ≈ 0.834 fs` and normalized speed `c = 1 L/tau`.
 - Wavelength ranges from `1–4 L` (250–1000 nm), in increments of `0.1 L`. Frequency is linked through `f = c/lambda`; default wavelength is 500 nm.
 - An induced pair occupies a half-wavelength interval, with duration `Tpair = lambda/(2c) = 1/(2f)` and a half-turn at `|omega| = 2*pi*f`.
-- The medium model gives a pair a `1/f` lifetime and a half-turn in it. The light model's half-wavelength interval is a separate correlation/induction convention inferred from the photon paper, not a redefinition of the background fluctuation lifetime or a claim to satisfy the medium model's uncertainty equality. The two conventions are not asserted to be a single derived dynamics.
+- Here f is the photon frequency. In the book νz = 2f, so the lifetime 1/νz agrees with 1/(2f). The [frequency comparison](fleming-field-guide.html#half) separates the bookkeeping. The book’s ½hνz already gives hf. The later paper uses ½hf for the centre plus ½hf for the field. Each hand-off transfers that one total.
 
 The worker advances integer ticks of `tau/120`. Wavelength increments ensure every induction event lands on an exact tick: `hopTicks = round(60 * wavelengthInL)`. At 1× playback, one wall-clock second represents one tau. Speed changes scheduling only; up to 12 fixed steps per scheduler iteration bound catch-up. Hiding the tab or switching experiments pauses playback. Reduced flashing/camera motion changes presentation only; pause and event stepping provide a still inspection mode.
 
@@ -80,7 +80,7 @@ At the absorption tick the last pair is gone, no further pair is induced, and th
 ### What is drawn
 
 - **The wall**: a translucent slab just beyond the absorption point, with one stable electron where the path meets it. From the absorption tick the electron brightens and gains a ring: it has taken the photon's energy. The ring is a marker, not a model of the electron's new state.
-- **Light cone at the wall** (a Guides layer of this scenario, on by default): Fleming's *Photons* Fig. 1, apex at the absorption point and opening back along the path at 45°, the region from which field energy could reach the wall if fields spread only at the speed of light. Its drawn length (3 L) is a display choice; Fleming's figure is open-ended. The field drawn outside the cone is the energy his argument says would otherwise be lost.
+- **Light cone at the wall** (a Guides layer of this scenario, on by default): Fleming's *Photons* Fig. 1, apex at the absorption point and opening back along the path at 45°, the region from which field energy could reach the wall if fields spread only at the speed of light. Its drawn length (3 L) is a display choice; Fleming's figure is open-ended. The drawing supplies no energy distribution. For a signal starting at the centre, the [one-way limit](fleming-field-guide.html#reach) over a half-period at c is λ/2. A sequential outward and return journey allows λ/4 each way.
 - From the absorption tick there is no central pair, no field reach, no field along the path and no turned background pair. The status reads **Absorbed at the wall · all at once · field and pair**.
 - The ledger shows **Absorbed at the wall** in place of **Departed window**, and the events list ends with the absorption. Files saved before the light-cone layer existed open with it shown.
 

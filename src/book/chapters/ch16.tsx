@@ -105,6 +105,8 @@ export function triacontahedron(): { p: P3; outer: boolean }[] {
  */
 export function shellForces() {
   const v = triacontahedron();
+  // The unscaled coordinates have edge length √(1 + (φ − 1)²).
+  const edgeSquared = 1 + ((Math.sqrt(5) - 1) / 2) ** 2;
   let inward = 0, outward = 0;
   for (const a of v) {
     const r = Math.hypot(...a.p);
@@ -116,7 +118,7 @@ export function shellForces() {
     }
     if (a.outer) inward -= f; else outward += f;
   }
-  return { inward, outward, ratio: inward / outward };
+  return { inward: inward * edgeSquared, outward: outward * edgeSquared, ratio: inward / outward };
 }
 
 /** Figure 16-2: a rhombic triacontahedron with charges at its vertices, turning, and the balance of forces on it. */
@@ -138,14 +140,14 @@ function Triacontahedron() {
       <T x={580} y={118} size="sm">net charge: {outerSign > 0 ? '−' : '+'}8 units</T>
       <rect x={490} y={170} width={180} height={14} rx={3} className="bk-fill-soft"/><rect x={490} y={170} width={180} height={14} rx={3} className="bk-f-mark" opacity={0.85}/><T x={580} y={162} size="sm">outward, on the 20 inner charges</T>
       <rect x={490} y={220} width={180} height={14} rx={3} className="bk-fill-soft"/><rect x={490} y={220} width={180 * forces.ratio} height={14} rx={3} className="bk-f-accent"/><T x={580} y={212} size="sm">inward, on the 12 outer charges</T>
-      <T x={580} y={262} tone="accent">{Math.round(forces.ratio * 100)} % balanced</T>
+      <T x={580} y={262} tone="accent">{(forces.ratio * 100).toFixed(2)} % radial ratio</T>
     </Stage>}>
     <Choice label="Outer vertices carry" value={positiveOuter ? 'pos' : 'neg'} onChange={v => setPositiveOuter(v === 'pos')} options={[{ value: 'neg', label: 'Negative' }, { value: 'pos', label: 'Positive' }]}/>
     <PlayBar play={play} label="the turning"/>
-    <Readout label="Inward on the outer 12" value={`${fmt(forces.ratio, 3)} × outward`}/>
-    <Readout label="Outward on the inner 20" value="1.000 × (reference)"/>
-    <Readout label="Ratio" value={`${fmt(forces.ratio * 100, 3)} %`} tone="good"/>
-    <Remark>Swap the signs and the same form is the complementary particle: the two would annihilate if they occupied the same space.</Remark>
+    <Readout label="Inward on the outer 12" value={forces.inward.toFixed(3)}/>
+    <Readout label="Outward on the inner 20" value={forces.outward.toFixed(3)}/>
+    <Readout label="Ratio" value={`${(forces.ratio * 100).toFixed(2)} %`}/>
+    <Remark>For unit charges and unit edge length, reversing every sign preserves both radial sums. Individual sites still feel a force.</Remark>
   </Diagram>;
 }
 
@@ -163,7 +165,7 @@ const chapter: ChapterContent = {
       text: <>
         <p><Q>Wavelengths of vacuum fluctuations shorter than the inner diameter d<sub>i</sub> of the shell exist inside it. Vacuum fluctuations with wavelengths larger than the outer diameter d<sub>o</sub> of the shell exist outside it. The vacuum fluctuations with wavelengths between the inner diameter and outer diameter of a spherical shell are excluded</Q> (<Pg n={123}/>). The excluded energy density, with ω<sub>1</sub> = 2π<V>c</V>/<V>d</V><sub>o</sub> and ω<sub>2</sub> = 2π<V>c</V>/<V>d</V><sub>i</sub>, is</p>
         <Eq n="16-1">ρ = <Frac top={<>ħ(ω<sub>2</sub>⁴ − ω<sub>1</sub>⁴)</>} bottom={<>8π²<V>c</V>³</>}/></Eq>
-        <p>For the proton, taking the charge radius 0.8775 fm as the mean of the two and setting the excluded energy equal to the mass-energy gives <V>d</V><sub>i</sub> = 1.586 fm and <V>d</V><sub>o</sub> = 1.924 fm, a shell 0.169 fm thick. For the electron, with the Compton wavelength as the mean diameter, <V>d</V><sub>i</sub> = 2.123 pm and <V>d</V><sub>o</sub> = 2.472 pm (<Pg n={123}/>, <Pg n={125}/>).</p>
+        <p>For the proton, taking the charge radius 0.8775 fm as the mean of the two and setting the excluded energy equal to the mass-energy gives <V>d</V><sub>i</sub> = 1.586 fm and <V>d</V><sub>o</sub> = 1.924 fm, a shell 0.169 fm thick. For the electron he specifies the Compton wavelength as the mean, but prints <V>d</V><sub>i</sub> = 2.123 pm and <V>d</V><sub>o</sub> = 2.472 pm (<Pg n={123}/>, <Pg n={125}/>).</p>
         <p>He notes that the solution for a given radius is unique, <Q>since the density of a sphere varies with the radius cubed and the vacuum energy density varies with the diameter to the forth power</Q> (<Pg n={124}/>).</p>
       </>,
       tryThis: [
@@ -173,7 +175,7 @@ const chapter: ChapterContent = {
         'Switch to the electron and press “Mean at the Compton wavelength”: the same construction gives 0.511 MeV. Then try “Fleming’s printed shell” (see the note below) and “Diameters a pair wavelength apart”, his second solution, which also gives 0.511 MeV.',
       ],
       notes: <><p>The readouts are Equation 16-1 with the CODATA 2010 values the text quotes, and the particle’s density is taken over a sphere of the mean diameter, as he takes it. The ovals are illustrative: smaller ones inside, larger ones outside, none in the shell wall. The shell is drawn solid; the text says it is a virtual structure.</p>
-        <p>The electron’s printed shell does not match its description. The text sets the mean diameter to the Compton wavelength, 2.426 pm, and gives <V>d</V><sub>i</sub> = 2.123 pm and <V>d</V><sub>o</sub> = 2.472 pm, whose mean is 2.298 pm (<Pg n={125}/>). Over a sphere of that mean the shell excludes 0.555 MeV; the shell that solves his condition is 2.247 to 2.606 pm, 0.179 pm thick against his 0.175 pm. His second solution sets the difference between the diameters to the pair wavelength, 0.6066 pm, which makes the shell half that, 0.3033 pm, thick (0.3035 pm from the diameters as printed, to three decimals). It comes out at 2.880 and 3.487 pm exactly as printed, so the method is his and the first pair looks like a slip. All three shells are offered.</p></>,
+        <p>The electron’s printed shell does not match its description. The text sets the mean diameter to the Compton wavelength, 2.426 pm, and gives <V>d</V><sub>i</sub> = 2.123 pm and <V>d</V><sub>o</sub> = 2.472 pm, whose mean is 2.298 pm (<Pg n={125}/>). Over a sphere of that mean the shell excludes 0.555 MeV; the shell that solves his condition is 2.247 to 2.606 pm, 0.179 pm thick against his 0.175 pm. His second solution sets the difference between the diameters to the pair wavelength, 0.6066 pm, which makes the shell half that, 0.3033 pm, thick (0.3035 pm from the diameters as printed, to three decimals). The rounded 2.880 and 3.487 pm give 0.51138 MeV using their own mean. The <a href="../docs/fleming-field-guide.html#constraints">volume comparison</a> shows what changes if another diameter sets the volume. Matching a known energy fixes a thickness for a chosen mean. All three shells are offered.</p></>,
       labs: [
         { lab: 'electron', scenario: 'mass-shell', why: 'The same calculation as a laboratory study of the electron, with the excluded band plotted.' },
         { lab: 'electron', scenario: 'radius-limit', why: 'Why the shell must be virtual: the effective speed of its turning against its radius.' },
@@ -188,7 +190,7 @@ const chapter: ChapterContent = {
         <p>It has a single edge length, and works with either sign on the outside, so <Q>two complementary stable particles such as an electron and positron could be based on the same geometric form</Q>. Fleming calls these thoughts <Q>highly speculative</Q> (<Pg n={127}/>).</p>
       </>,
       tryThis: ['Watch it turn and pick out the two kinds of vertex: twelve further from the centre, twenty nearer.', 'Compare the two bars: the pull inward on the outer charges nearly balances the push outward on the inner ones.', 'Swap the signs. The balance is the same; the net charge reverses.'],
-      notes: <p>The force balance is computed here for unit point charges at the vertices of the standard rhombic triacontahedron, taking the radial part of the Coulomb force on each. It comes to 96 per cent, where the text says about 99 per cent; the text does not give its calculation, so the difference is recorded and not resolved.</p>,
+      notes: <p>The force balance is computed here for unit point charges at the vertices of the standard rhombic triacontahedron, taking the radial part of the Coulomb force on each. The <a href="../docs/fleming-field-guide.html#vertices">unit-edge calculation</a> gives 95.72% against the printed estimate of 99%. The bars compare magnitudes of radial sums. The total vector force vanishes by symmetry even when the individual sites are out of balance.</p>,
     },
   ],
 };

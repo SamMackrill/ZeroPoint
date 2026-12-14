@@ -10,7 +10,7 @@ export function ContentsPage() {
       <p className="bk-kicker">An interactive companion to</p>
       <h1>The Zero-Point Universe</h1>
       <p className="bk-hero-by">by Ray Fleming</p>
-      <p className="bk-lede">Read the book with this page open beside it. Every one of its {ALL_FIGURES.length} figures has a diagram here that you can run, drag and change, built to behave as Fleming describes in the text around the figure. Where a laboratory takes the idea further, the figure links to it.</p>
+      <p className="bk-lede">Compare each of the book’s {ALL_FIGURES.length} printed figures with an interactive diagram. The notes identify Fleming’s assumptions, the choices made for the animation and any differences between the printed numbers and the calculation. Follow the laboratory links to explore further.</p>
       <p>Use the <a href={`../${FIELD_GUIDE}#chapters`}>field guide’s chapter notes</a> to trace Fleming’s conclusions across his books, papers and recorded talks.</p>
       <p className="bk-hero-links"><a className="bk-cta" href={`#/ch/${(CHAPTERS.find(c => c.figures.length) ?? CHAPTERS[0]).n}`}>Start at the first figure</a><a href={BOOK_PDF} target="_blank" rel="noreferrer">Open the book (PDF)</a><a href="#/guide">How to read these pages</a><a href={LAB_APP}>The laboratory</a></p>
     </header>

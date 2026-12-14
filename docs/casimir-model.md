@@ -1,5 +1,7 @@
 # Extended Casimir effect: charge interactions
 
+The [pressure diagrams](fleming-field-guide.html#push) explain which side pushes more strongly. The laboratory assigns a pressure response in arbitrary units. The [two-electron estimates](fleming-field-guide.html#electron-gap) compare separate formulas at a stated surface gap. They cannot calibrate the pressure colours or the charge motion here.
+
 Choose **Extended Casimir effect** in the experiment library. This separate laboratory illustrates Section 4, Figures 3 and 4 of Ray Fleming's *Electromagnetic Motion as an Extended Casimir Effect* (December 2017). It is distinct from the planned parallel-plate Casimir experiment.
 
 The PDF named in the request was absent from this checkout. The matching seven-page paper was retrieved from [GSJournal, paper 7129](https://www.gsjournal.net/Science-Journals/Research%20Papers/Download/7129), verified by its title and Section 4 figures, and saved at [the requested local path](papers/Electromagnetic%20Motion%20as%20an%20Extended%20Casimir%20Effect.pdf#page=3). Section 4 is on printed page 3; Section 5 discusses the unresolved quantitative derivation. This is a visualization of the author's proposal, not a validated explanation of electrostatic forces.

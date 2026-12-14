@@ -16,6 +16,7 @@ export const number = (n: number) => n === 0 ? '0' : Math.abs(n) < .001 || Math.
 
 /** Draw a labelled diagram arrow between two horizontal coordinates. */
 function Arrow({ x1, x2, y, color = palette.accent, width = 3 }: { x1: number; x2: number; y: number; color?: string; width?: number }) {
+  if (x1 === x2) return null;
   const sign = Math.sign(x2 - x1);
   return <g stroke={color} fill={color}><line x1={x1} x2={x2 - sign * 7} y1={y} y2={y} strokeWidth={width}/><path d={`M ${x2} ${y} l ${-sign * 10} -6 v 12 z`} stroke="none"/></g>;
 }
@@ -23,10 +24,11 @@ function Arrow({ x1, x2, y, color = palette.accent, width = 3 }: { x1: number; x
 /** Charge lobes stay symmetric about a fixed centre; this is a schematic, not particle dynamics. */
 function Dipole({ x, y, moment }: { x: number; y: number; moment: number }) {
   const offset = moment * 30;
+  const showSigns = Math.abs(offset) >= 9;
   return <g><ellipse cx={x} cy={y} rx="70" ry="51" fill={palette.bg3} stroke={palette.line2} strokeDasharray="4 6"/>
     <line x1={x - offset} x2={x + offset} y1={y} y2={y} stroke={palette.text3}/>
-    <circle cx={x - offset} cy={y} r="16" fill={palette.dataNegLo} stroke={palette.dataNeg}/><text x={x - offset} y={y + 6} textAnchor="middle" fill={palette.text}>−</text>
-    <circle cx={x + offset} cy={y} r="16" fill={palette.dataPosLo} stroke={palette.dataPos}/><text x={x + offset} y={y + 6} textAnchor="middle" fill={palette.text}>+</text>
+    <circle cx={x - offset} cy={y} r="16" fill={palette.dataNegLo} stroke={palette.dataNeg}/>{showSigns && <text x={x - offset} y={y + 6} textAnchor="middle" fill={palette.text}>−</text>}
+    <circle cx={x + offset} cy={y} r="16" fill={palette.dataPosLo} stroke={palette.dataPos}/>{showSigns && <text x={x + offset} y={y + 6} textAnchor="middle" fill={palette.text}>+</text>}
     <circle cx={x} cy={y + 66} r="2" fill={palette.text3}/>
   </g>;
 }
@@ -39,7 +41,7 @@ export function InductionDiagram({ polarization }: { polarization: number }) {
     <circle cx={553 - polarization * 45} cy="180" r="75" fill={`${palette.line2}33`} stroke={palette.dataNeg}/>
     {[200, 553].map(x => <g key={x}><circle cx={x} cy="180" r="14" fill={palette.dataPosLo} stroke={palette.dataPos}/><text x={x} y="186" textAnchor="middle" fill={palette.dataPosHi}>+</text></g>)}
     <text x="200" y="121" textAnchor="middle" fill={palette.dataNegHi}>−</text><text x={553 - polarization * 45} y="121" textAnchor="middle" fill={palette.dataNegHi}>−</text>
-    <Arrow x1={475} x2={475 + 150 * polarization + 1} y={83}/><text x="650" y="89" fill={palette.accent}>E</text>
+    <Arrow x1={475} x2={475 + 150 * polarization} y={83}/><text x="650" y="89" fill={palette.accent}>E</text>
     <text x="200" y="292" textAnchor="middle">Mean dipole = 0</text><text x="553" y="292" textAnchor="middle">p = αE</text>
     <text x="380" y="328" textAnchor="middle" className="vdw-svg-muted">Net charge stays zero. The charge distribution changes.</text>
   </svg>;
@@ -49,13 +51,15 @@ export function InductionDiagram({ polarization }: { polarization: number }) {
 export function PairDiagram({ distance, tick }: { distance: number; tick: number }) {
   const spread = 160 + (distance - 1) * 95, left = 380 - spread / 2, right = 380 + spread / 2;
   const moment = Math.cos(tick * Math.PI / 60);
-  return <svg viewBox="0 0 760 350" role="img" aria-label="Two correlated fluctuating dipoles with fixed centres and inward arrows showing their average London attraction">
+  // Compress the London magnitude logarithmically while keeping the arrowheads apart.
+  const push = 20 + 32 * Math.log(3 / distance) / Math.log(3);
+  return <svg viewBox="0 0 760 350" role="img" aria-label="Two correlated fluctuating dipoles with fixed centres. Inward arrows show average London attraction on a compressed logarithmic scale.">
     <text x="380" y="42" textAnchor="middle">Fluctuate together. Attract on average.</text>
     <Dipole x={left} y={150} moment={moment}/><Dipole x={right} y={150} moment={moment}/>
     <text x={left} y="90" textAnchor="middle" className="vdw-svg-muted">Dipole A</text><text x={right} y="90" textAnchor="middle" className="vdw-svg-muted">Dipole B</text>
     <line x1={left} x2={right} y1="229" y2="229" stroke={palette.text4}/>
     <text x="380" y="254" textAnchor="middle">r = {distance.toFixed(2)} r₀</text>
-    <Arrow x1={left - 50} x2={left + 12 + 42 / distance ** 3} y={282}/><Arrow x1={right + 50} x2={right - 12 - 42 / distance ** 3} y={282}/>
+    <Arrow x1={left - 50} x2={left - 50 + push} y={282}/><Arrow x1={right + 50} x2={right + 50 - push} y={282}/>
     <text x="380" y="326" textAnchor="middle" className="vdw-svg-muted">⟨pA⟩ = ⟨pB⟩ = 0, but ⟨pA pB⟩ ≠ 0 · schematic correlation</text>
   </svg>;
 }
@@ -87,7 +91,7 @@ function Fluctuation({ slot, wavelength, x0, x1, upright }: { slot: number; wave
  */
 export function PlateDiagram({ gap, modes }: { gap: number; modes: boolean }) {
   const width = drawnSpan(gap), left = 380 - width / 2, right = 380 + width / 2;
-  const net = 27 + 18 * Math.log10(Math.abs(casimir(gap, 1).pressure) / .0013);
+  const net = 23 + 10 * Math.log10(Math.abs(casimir(gap, 1).pressure) / .0013);
   const fitting = SAMPLE_WAVELENGTHS.filter(w => fitsGap(w, gap));
   // Clip ids are document-wide, so each mounted drawing gets its own.
   const clip = `vdw-${useId().replace(/[^\w-]/g, '')}`;
@@ -100,7 +104,7 @@ export function PlateDiagram({ gap, modes }: { gap: number; modes: boolean }) {
       <clipPath id={`${clip}-inside`}><rect x={left} y="63" width={width} height="213"/></clipPath>
     </defs>
     <rect x={left} y="63" width={width} height="213" fill={palette.accentBg} fillOpacity=".6"/>
-    <text x="115" y="35" textAnchor="middle">Outside</text><text x="380" y="35" textAnchor="middle">Only λ &lt; d</text><text x="645" y="35" textAnchor="middle">Outside</text>
+    <text x="115" y="35" textAnchor="middle">Outside</text><text x="380" y="35" textAnchor="middle">Sketch · λ &lt; d</text><text x="645" y="35" textAnchor="middle">Outside</text>
     <g clipPath={`url(#${clip}-outside-left)`} data-testid="vdw-fluctuations-outside">{SAMPLE_WAVELENGTHS.flatMap((w, i) => Array.from({ length: copies(w) }, (_, k) => <Fluctuation key={`${w}-${k}`} slot={i * 7 + k} wavelength={w} x0={45} x1={left - 12} upright={w > 440}/>))}</g>
     <g clipPath={`url(#${clip}-outside-right)`}>{SAMPLE_WAVELENGTHS.flatMap((w, i) => Array.from({ length: copies(w) }, (_, k) => <Fluctuation key={`${w}-${k}`} slot={500 + i * 7 + k} wavelength={w} x0={right + 12} x1={715} upright={w > 440}/>))}</g>
     <g clipPath={`url(#${clip}-inside)`} data-testid="vdw-fluctuations-inside">{fitting.flatMap((w, i) => Array.from({ length: copies(w) }, (_, k) => <Fluctuation key={`${w}-${k}`} slot={900 + i * 7 + k} wavelength={w} x0={left + 4} x1={right - 4}/>))}</g>
@@ -109,7 +113,7 @@ export function PlateDiagram({ gap, modes }: { gap: number; modes: boolean }) {
     <Arrow x1={left - 102} x2={left - 14} y={302} color={palette.text3} width={5}/><Arrow x1={left + 64} x2={left + 2} y={302} color={palette.text3} width={3}/>
     <Arrow x1={right + 102} x2={right + 14} y={302} color={palette.text3} width={5}/><Arrow x1={right - 64} x2={right - 2} y={302} color={palette.text3} width={3}/>
     <Arrow x1={left} x2={left + net} y={342}/><Arrow x1={right} x2={right - net} y={342}/>
-    <text x="380" y="325" textAnchor="middle" fill={palette.accent}>Net push together</text>
+    <text x="380" y="325" textAnchor="middle" fill={palette.accent}>Net push · log scale</text>
     <text x="380" y="373" textAnchor="middle" className="vdw-svg-muted" data-testid="vdw-fit-count">d = {gap} nm · {fitting.length} of {SAMPLE_WAVELENGTHS.length} sample wavelengths fit the gap · imbalance exaggerated</text>
   </svg>;
 }

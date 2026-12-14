@@ -50,7 +50,7 @@ test('charge modes, pressure, transport and retained paused navigation', async (
   await inspector(page, 'Setup');
   await page.getByRole('radio', { name: 'Released', exact: true }).click();
   await tid(page, 'info-charges').filter({ visible: true }).click();
-  await expect(page.getByText(/^Charges respond to the measured pressure difference\./)).toBeVisible();
+  await expect(page.getByText(/^Charges respond to the model’s pressure difference\./)).toBeVisible();
   await page.keyboard.press('Escape');
   await page.getByRole('radio', { name: 'Held', exact: true }).click();
   const held = await time(page).innerText();

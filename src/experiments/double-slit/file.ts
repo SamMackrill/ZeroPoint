@@ -17,9 +17,10 @@ export function slitFile(scenario: string, params: SlitParameters, view: SlitVie
 export function parseSlitFile(text: string): Pick<SlitFile, 'scenario' | 'params' | 'view' | 'tick'> {
   let data: unknown;
   try { data = JSON.parse(text); } catch { throw new Error('This is not a JSON file.'); }
-  const file = data as Partial<SlitFile>;
+  const file = data as Partial<Omit<SlitFile, 'model'>> & { model?: string };
   if (!file || typeof file !== 'object' || file.format !== 'zeropoint-double-slit') throw new Error('This is not a double-slit experiment file.');
-  if (file.version !== 1 || file.model !== SLIT_MODEL) throw new Error(`Unsupported double-slit file (version ${String(file.version)}, model ${String(file.model)}).`);
+  // Model 1 saved only the controls and tick. Replay them with the age-limited front.
+  if (file.version !== 1 || (file.model !== SLIT_MODEL && file.model !== 'double-slit/1')) throw new Error(`Unsupported double-slit file (version ${String(file.version)}, model ${String(file.model)}).`);
   const scenario = doubleSlitDefinition.scenarios.find(s => s.id === file.scenario);
   if (!scenario) throw new Error(`Unknown scenario "${String(file.scenario)}".`);
   const start = scenarioState(doubleSlitDefinition, scenario.id), params = { ...start.params } as unknown as Record<string, unknown>;

@@ -25,7 +25,7 @@ export const vanDerWaalsDefinition: ExperimentDefinition<VdwParams, VdwView> = {
     { kind: 'range', key: 'gap', label: 'Plate gap', group: 'Plates', apply: 'live', min: GAP_MIN_NM, max: GAP_MAX_NM, step: 10, unit: 'nm', quick: [100, 200, 500, 1000], scenarios: ['pressure'], info: 'P = −π²ℏc / (240d⁴), for ideal perfect conductors at 0 K. Negative means attraction.' },
     { kind: 'range', key: 'area', label: 'Plate area', group: 'Plates', apply: 'live', min: 0.1, max: 10, step: 0.1, unit: 'mm²', scenarios: ['pressure'], info: 'F ≈ P × A. The finite-area force neglects edge effects.' },
   ],
-  layers: [{ key: 'modes', label: 'Standing-wave components', group: 'Fields', scenarios: ['pressure'], info: 'Example standing waves (λₙ = 2d/n), an alternative way to picture what the plates shut out. Display only: not a mode count, and not used in the pressure.' }],
+  layers: [{ key: 'modes', label: 'Standing-wave components', group: 'Fields', scenarios: ['pressure'], info: 'Standing waves use λₙ = 2d/n, so n = 1 spans twice the gap. The ovals follow Fleming’s separate λ < d sketch. Neither layer sets the ideal pressure.' }],
   panes: [{ id: 'fig-3-3', scenarios: ['pressure'] }, { id: 'fig-3-4', scenarios: ['pressure'] }],
   cameras: [],
   speeds: SPEEDS,

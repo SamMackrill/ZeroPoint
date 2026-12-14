@@ -8,7 +8,7 @@ import { PendulumClock } from './shared';
 const W = 720;
 
 /** The speed of light relative to a frame moving at V through the zero-point field, outward and on the way back (Equations 22-6 and 22-7), in units of c₀. */
-export const lightFromFrame = (V: number) => ({ forward: 1 - V, back: 1 + V, average: 1 });
+export const lightFromFrame = (V: number) => ({ forward: 1 - V, back: 1 + V, arithmeticMean: 1, roundTrip: 1 - V ** 2 });
 
 /** Figure 22-1: a photon emitted from a frame that moves through the zero-point field. */
 function MovingFrameLight() {
@@ -33,9 +33,10 @@ function MovingFrameLight() {
     <PlayBar play={play} label="the photon"/>
     <Readout label="Light relative to A, going out" value={`${fmt(speeds.forward, 3)} c₀`} tone="e"/>
     <Readout label="Reflected, coming back" value={`${fmt(speeds.back, 3)} c₀`} tone="e"/>
-    <Readout label="Average of the two" value="c₀" tone="good"/>
+    <Readout label="Arithmetic mean of speeds" value={`${speeds.arithmeticMean} c₀`}/>
+    <Readout label="Equal legs, distance ÷ time" value={`${fmt(speeds.roundTrip, 5)} c₀`}/>
     <Readout label="Zepton rotation already used" value={`${fmt(180 * V, 3)}° of 180°`}/>
-    <Remark>The average two-way velocity of light in a round trip is c₀. That is different from saying the speed of light is the same for every observer.</Remark>
+    <Remark>Equal distances take unequal times. The slower leg carries more weight in the round-trip speed.</Remark>
   </Diagram>;
 }
 
@@ -77,9 +78,9 @@ function WavelengthContraction() {
     <Readout label="Distance A moves in one period" value={`${fmt(V, 2)} λ₀`}/>
     <Readout label="Wavelength from A, λ′" value={`${fmt(ratio, 3)} λ₀`} tone="e"/>
     <Readout label="Frequency, by a clock at rest in the field" value="unchanged"/>
-    <Readout label="Frequency, by A’s own clock" value={`${fmt(1 / ratio, 3)} ×`}/>
-    <Readout label="Speed A measures: its f × λ′" value="c₀" tone="good"/>
-    <Remark>Each wave holds one wavelength. A’s clocks run slow, so A counts a higher frequency, and the product comes back to c₀.</Remark>
+    <Readout label="Frequency required for f × λ′ = c₀" value={`${fmt(1 / ratio, 3)} ×`}/>
+    <Readout label="Target product f × λ′" value="c₀" tone="good"/>
+    <Remark>The required multiplier is 1/(1 − V/c₀). Compare it with the clock factor γ below. They differ for every nonzero speed on this slider.</Remark>
   </Diagram>;
 }
 
@@ -174,7 +175,7 @@ const chapter: ChapterContent = {
   n: 22,
   summary: <>
     <p>If light is made of the æther, its frame of reference is the æther. <Q>The zero-point field is light’s frame of reference</Q>, and that frame is one fixed frame, for which Fleming’s candidate is the rest frame of the cosmic background radiation (<Pg n={163}/>). Space itself is flat and transforms in the plain Galilean way; it does not contract and has no clock.</p>
-    <p>What changes with motion is light and matter. A photon emitted from a moving frame travels at <V>c</V><sub>0</sub> through the field, so relative to its source it is slower one way and faster the other, averaging <V>c</V><sub>0</sub> over a round trip. Its wavelength is contracted, and the clocks of the moving frame run slow because moving matter has more energy (<Pg n={166}/>, <Pg n={172}/>).</p>
+    <p>What changes with motion is light and matter. A photon emitted from a moving frame travels at <V>c</V><sub>0</sub> through the field, so relative to its source it is slower one way and faster the other, with an arithmetic mean of <V>c</V><sub>0</sub>. Fleming takes this to be the round-trip speed. Its wavelength is contracted, and the clocks of the moving frame run slow because moving matter has more energy (<Pg n={166}/>, <Pg n={172}/>).</p>
   </>,
   items: [
     {
@@ -184,10 +185,10 @@ const chapter: ChapterContent = {
       text: <>
         <p><Q>The speed of light is transmitted in the zero-point field rest frame, regardless of what frame it is emitted from.</Q> In a frame moving at <V>V</V> through the field (<Pg n={165}/>):</p>
         <Eq n="22-6"><V>c</V>′ = <V>c</V><sub>0</sub> − <V>V</V></Eq>
-        <p>The zeptons account for it: having to reflect a frame moving at <V>V</V>, <Q>they will have rotated by an average amount of 180 x V/c<sub>0</sub> degrees. The remaining amount of rotation they have left is 180 x (c<sub>0</sub>-V)/c<sub>0</sub> degrees</Q>. Reflected back, the light has the frame’s velocity added. <Q>The average two-way velocity of light in a roundtrip is c<sub>0</sub></Q>, which matches observation because nearly all our experiments are round trips (<Pg n={166}/>, <Pg n={167}/>).</p>
+        <p>The zeptons account for it: having to reflect a frame moving at <V>V</V>, <Q>they will have rotated by an average amount of 180 x V/c<sub>0</sub> degrees. The remaining amount of rotation they have left is 180 x (c<sub>0</sub>-V)/c<sub>0</sub> degrees</Q>. On return he adds the frame’s speed and concludes <Q>The average two-way velocity of light in a roundtrip is c<sub>0</sub></Q> (<Pg n={166}/>, <Pg n={167}/>).</p>
       </>,
       tryThis: ['Watch the upper arrow: the photon and frame A leave together, and the gap between them opens at c₀ − V.', 'Raise V: the outward speed relative to A falls and the return speed rises by the same amount.', 'Set V to zero: A is at rest in the field and sees c₀ both ways.'],
-      notes: <p>The readouts are Equations 22-6 and 22-7, which the text gives for low velocities. The average is the mean of the two speeds, as the text takes it.</p>,
+      notes: <p>The readouts are Equations 22-6 and 22-7, which the text gives for low velocities. The animation shows the outward leg. For equal arm lengths L, divide 2L by L/(c₀ − V) + L/(c₀ + V) in one time coordinate. The result is c₀(1 − V²/c₀²). This <a href="../docs/fleming-field-guide.html#roundtrip">check</a> extrapolates the stated speeds, including at large slider values.</p>,
     },
     {
       kind: 'figure', id: '22-2', page: 167, title: 'A shorter wavelength, not a shorter space',
@@ -197,7 +198,7 @@ const chapter: ChapterContent = {
         <p>Let the outer walls be one wavelength apart in the field’s rest frame. Frame A <Q>moves a distance that equates to the wavelength times the ratio of V/c<sub>0</sub>. The wavelength of light emitted from a source on the moving rest frame is then shortened by that amount</Q> (<Pg n={167}/>).</p>
         <p>Seen from the field’s frame the frequency is the same for both photons: <Q>there are an identical number of wavelengths in the two photons</Q>. The observer on A measures <V>c</V><sub>0</sub> all the same, <Q>because the clocks in his frame of reference run slow, making the frequency appear higher</Q>. <Q>This is in no way saying that the time of space is running slow</Q>; <Q>it is purely clock slowing</Q> (<Pg n={168}/>).</p>
       </>,
-      tryThis: ['Watch a period: A moves on while its light goes out at c₀, so the light from A ends up squeezed between A and the far wall.', 'Drag the dashed marker, where A is after one period, or raise V: the upper wave is squeezed into what is left of the distance, and still holds exactly one wavelength.', 'Read the two frequencies: unchanged by a clock at rest in the field, higher by A’s slow clock, by just enough to bring f × λ′ back to c₀.'],
+      tryThis: ['Watch a period: A moves on while its light goes out at c₀, so the light from A ends up squeezed between A and the far wall.', 'Drag the dashed marker, where A is after one period, or raise V: the upper wave is squeezed into what is left of the distance, and still holds exactly one wavelength.', 'At V = 0.5 c₀ the wavelength halves. Compare the required frequency multiplier of 2 with γ ≈ 1.155 in the clock diagram.'],
       notes: <p>The text gives the ratio by which A’s frequency appears higher as <Q>c<sub>0</sub>/V</Q>. For the product of frequency and wavelength to come to <V>c</V><sub>0</sub>, as the same sentence says it does, the ratio must be <V>c</V><sub>0</sub>/(<V>c</V><sub>0</sub> − <V>V</V>), and that is what the readout uses.</p>,
     },
     {

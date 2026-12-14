@@ -236,7 +236,7 @@ const chapter: ChapterContent = {
   n: 11,
   summary: <>
     <p>A force that works like electromagnetism needs a charge with two signs. Mass has none, and neither has gravity. Going through the properties of the electron and positron, Fleming finds one that is opposite and could act on neutral matter: <Q>the opposite charge to matter is antimatter</Q> (<Pg n={92}/>). Every zepton is then a matter dipole as well as an electric one.</p>
-    <p>Like matter charges repel, as like electric charges do. That repulsion is, he argues, the unidentified force at both ends of the scale: what keeps an electron off a proton, and <Q>the so-called Dark Energy</Q> (<Pg n={93}/>). How gravity can still win at ordinary distances is left to chapter 17.</p>
+    <p>Like matter charges repel, as like electric charges do. That repulsion is, he argues, the unidentified force at both ends of the scale: what keeps an electron off a proton, and <Q>the so-called Dark Energy</Q> (<Pg n={93}/>). Chapter 17 takes up gravity at ordinary distances. The <a href="../docs/fleming-field-guide.html#cosmic-turn">later cosmology</a> revisits whether accelerated expansion needs explaining.</p>
   </>,
   items: [
     {
