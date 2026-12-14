@@ -11,7 +11,7 @@ import { SetupPanel, ViewPanel, Inspector } from '../../src/workbench/Inspector'
 import { Dock } from '../../src/workbench/Dock';
 import { Rail, StatusBar } from '../../src/workbench/Chrome';
 import { useRuntimeStatus } from '../../src/workbench/useRuntimeStatus';
-import { layoutStorage } from '../../src/workbench/Shell';
+import { layoutStorage, resetLayoutStorageForTests } from '../../src/workbench/Shell';
 
 const ALL: Capabilities = { run: true, step: true, jump: true, nextEvent: true, seek: true, reset: true, speed: true, live: false, configure: true, checkpoint: true, restore: true };
 
@@ -193,13 +193,15 @@ describe('Dock, Rail and StatusBar', () => {
     expect(screen.getByText('plots body')).toBeTruthy();
   });
   it('falls back to in-memory layout storage when browser storage throws', () => {
+    resetLayoutStorageForTests();
     const spy = vi.spyOn(globalThis, 'localStorage', 'get').mockImplementation(() => { throw new DOMException('blocked', 'SecurityError'); });
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
     try {
       const store = layoutStorage();
       store.setItem('k', 'v');
       expect(store.getItem('k')).toBe('v');
-    } finally { spy.mockRestore(); warn.mockRestore(); }
+      expect(warn).toHaveBeenCalledTimes(1);
+    } finally { spy.mockRestore(); warn.mockRestore(); resetLayoutStorageForTests(); }
   });
   it('switches experiments and scenarios, lists planned work, and shows run state in StatusBar', () => {
     const onExperiment = vi.fn(), onScenario = vi.fn();

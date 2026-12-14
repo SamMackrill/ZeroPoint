@@ -8,18 +8,26 @@ test('medium controls, selection, split pane, checkpoints, files, parameters and
   const errors: string[] = []; page.on('pageerror', error => errors.push(error.message));
   await page.goto('/'); await expect(tid(page, 'transport-run')).toBeEnabled();
   await expect(page.getByTestId('tick')).toHaveText('Tick 0');
+
+  // Deterministic fixed-centre check from Tick 0 -> Tick 1, and Setup tab stays active while stepping with a selection.
+  await inspector(page, 'Selection'); await page.getByRole('button', { name: 'Select first active dipole' }).click();
+  await expect(page.locator('.dipole-inspector h2')).toContainText('Dipole ');
+  const centre = page.getByTestId('dipole-readouts').locator('.readout').filter({ has: page.locator('dt', { hasText: 'Fixed centre' }) }).locator('.readout-value');
+  const position = await centre.innerText();
+  await inspector(page, 'Setup');
   await tid(page, 'transport-step').click(); await expect(page.getByTestId('tick')).toHaveText('Tick 1');
+  await expect(page.getByRole('tab', { name: 'Setup', exact: true })).toHaveAttribute('aria-selected', 'true');
+  await inspector(page, 'Selection'); await expect(centre).toHaveText(position);
+
+  // Run/pause, split close-up pane, F focus, Esc clear, and canvas click pick.
   await tid(page, 'transport-run').click(); await expect(tid(page, 'transport-run')).toContainText('Pause');
   await expect.poll(async () => +(await page.getByTestId('tick').innerText()).replace('Tick ', '')).toBeGreaterThan(3);
   await tid(page, 'transport-run').click(); await expect(tid(page, 'transport-run')).toContainText('Run');
   await expect.poll(async () => { const before = await page.getByTestId('tick').innerText(); await page.waitForTimeout(150); return before === await page.getByTestId('tick').innerText(); }).toBe(true);
   const paused = await page.getByTestId('tick').innerText();
 
-  // Selection, split close-up pane, F focus, Esc clear, canvas click pick, and keeping Setup tab while stepping.
-  await inspector(page, 'Selection'); await page.getByRole('button', { name: 'Select first active dipole' }).click();
+  await page.getByRole('button', { name: 'Select first active dipole' }).click();
   await expect(page.locator('.dipole-inspector h2')).toContainText('Dipole ');
-  const centre = page.getByTestId('dipole-readouts').locator('.readout').filter({ has: page.locator('dt', { hasText: 'Fixed centre' }) }).locator('.readout-value');
-  const position = await centre.innerText();
   await page.keyboard.press('Backslash');
   const pane = page.getByRole('region', { name: 'Dipole close-up' });
   await expect(pane.locator('figcaption strong')).toContainText('Dipole ');
@@ -34,11 +42,6 @@ test('medium controls, selection, split pane, checkpoints, files, parameters and
   await expect(page.locator('.dipole-inspector h2')).toContainText('Dipole ');
   await page.locator('canvas').click({ position: { x: 5, y: 5 } });
   await expect(page.getByText('No active selection')).toBeVisible();
-  await page.getByRole('button', { name: 'Select first active dipole' }).click();
-  await inspector(page, 'Setup');
-  await tid(page, 'transport-step').click();
-  await expect(page.getByRole('tab', { name: 'Setup', exact: true })).toHaveAttribute('aria-selected', 'true');
-  await inspector(page, 'Selection'); await expect(centre).toHaveText(position);
 
   // Checkpoints, save/load, bad file rejection, seed/scenario/layers, telemetry and About sources.
   await tid(page, 'capture').click(); await expect(page.locator('.timeline-marker')).toHaveCount(1);
