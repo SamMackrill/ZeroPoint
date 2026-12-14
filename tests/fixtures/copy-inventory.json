@@ -177,7 +177,7 @@
   },
   {
     "file": "src/electron/ElectronProperties.tsx",
-    "text": "The printed 2.123 and 2.472 pm average 2.298 pm and give 0.555 MeV. The default here solves for a mean of 2.426 pm."
+    "text": "The printed 2.123 and 2.472 pm average 2.298 pm and give 0.555 MeV. The default fixes the mean diameter at 2.426 pm and solves for the thickness that matches the electron’s mass-energy."
   },
   {
     "file": "src/electron/ElectronProperties.tsx",

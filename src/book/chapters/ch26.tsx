@@ -70,7 +70,7 @@ function PairAtBoundary() {
     <PlayBar play={play} label="the process"/>
     <Readout label="Boundary" value={spec.boundary}/>
     <Readout label="Left behind" value={spec.left} tone="good"/>
-    <Remark>{process === 'hawking' ? 'The attraction of the black hole is too strong for the pair to recombine, so the particle outside becomes free.' : process === 'neutron' ? 'Fleming proposes the same replacement step for a free neutron and for beta decay in a nucleus.' : 'A zepton takes the electron from its orbit by annihilating it with a positron, and deposits a once virtual, now free, electron in the nucleus.'}</Remark>
+    <Remark>{process === 'hawking' ? 'The attraction of the black hole is too strong for the pair to recombine, so the particle outside becomes free.' : process === 'neutron' ? 'Fleming proposes the same replacement step for a free neutron and for beta decay in a nucleus.' : 'The positron annihilates an orbital electron. A proton in the nucleus absorbs the pair’s electron and becomes a neutron.'}</Remark>
   </Diagram>;
 }
 
@@ -78,7 +78,7 @@ const chapter: ChapterContent = {
   n: 26,
   summary: <>
     <p>The weak interaction is said to be carried by the W and Z particles. Fleming’s objection is the one he made to the photon as a force carrier, with more force: these particles are far too massive and short-lived to be exchanged across an atom, and the model does not say where the energy for an electron to leave a nucleus comes from (<Pg n={201}/>, <Pg n={202}/>).</p>
-    <p>In Fleming’s account temporary pairs can form across a particle boundary. Now and then one half of a virtual pair ends up inside a particle and the other half outside, as in Hawking’s account of a black hole. One half annihilates what it meets; the other is left free. Neutron decay, electron capture, positron emission and beta decay all follow from that one step (<Pg n={203}/>, <Pg n={204}/>).</p>
+    <p>Fleming borrows the image of a pair straddling a black hole’s horizon, with one member escaping. In his account of neutron beta decay, the positron annihilates an electron inside the neutron and the pair’s electron escapes. In electron capture, the positron instead annihilates an orbital electron and a proton in the nucleus absorbs the pair’s electron. In positron emission, the positron survives and escapes (<Pg n={203}/>, <Pg n={204}/>).</p>
   </>,
   items: [
     {
