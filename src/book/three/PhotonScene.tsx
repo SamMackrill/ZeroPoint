@@ -1,6 +1,6 @@
 // Figure 19-2 in three dimensions: a much simplified form of the laboratory's light scene. A photon travels along x as a
 // sequence of central zeptons, a new one each half wavelength, each turning in its brief life; its electric and magnetic
-// fields trail behind at right angles to each other and to the path. A sphere round the central zepton shows how far its
+// field history is traced in perpendicular planes. A sphere round the central zepton shows how far its
 // field gets in its lifetime, against half a wavelength, the reach at the speed of light. Loaded on demand; drawn when
 // something changes.
 import { useEffect, useRef } from 'react';
@@ -8,12 +8,12 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { palette } from '../../ui/palette';
 import { disposeAll, label, releaseControls, solidArrow, turnWithKeys } from './common';
-import { PATH_SITES, PATH_START } from './photon-math';
+import { PATH_SITES, PATH_START, photonTrace } from './photon-math';
 
 /**
  * What the scene draws at a moment: the central zepton's angle and opening, where it sits and how far the photon's front has got along x, and how far its field reaches (wavelengths).
  */
-export interface PhotonFrame { central: number; open: number; x: number; front: number; reach: number; waveSign?: 1 | -1 }
+export interface PhotonFrame { central: number; open: number; x: number; front: number; reach: number; progress: number; waveSign?: 1 | -1 }
 
 /** A zepton: a bar with a positive and a negative end, starting along x and turned in the x-y plane about z (so E lies along y and B along z). */
 function zepton(length: number, ball: number, materials: { bar: THREE.Material; pos: THREE.Material; neg: THREE.Material }) {
@@ -88,10 +88,10 @@ export default function PhotonScene({ frame, onFail, onReady, description }: { f
       for (let i = 0; i < PATH_SITES; i++) { const dot = new THREE.Mesh(siteDot, siteMaterial); dot.position.x = PATH_START + 0.5 * (i + 0.5); scene.add(dot); }
 
       // The central zepton: an electron and a positron, as in the laboratory.
-      const centre = zepton(0.6, 0.1, { bar: new THREE.MeshStandardMaterial({ color: palette.text, roughness: 0.4 }), pos: new THREE.MeshStandardMaterial({ color: palette.dataPos, roughness: 0.5 }), neg: new THREE.MeshStandardMaterial({ color: palette.dataNeg, roughness: 0.5 }) });
+      const centre = zepton(0.5, 0.1, { bar: new THREE.MeshStandardMaterial({ color: palette.text, roughness: 0.4 }), pos: new THREE.MeshStandardMaterial({ color: palette.dataPos, roughness: 0.5 }), neg: new THREE.MeshStandardMaterial({ color: palette.dataNeg, roughness: 0.5 }) });
       scene.add(centre.group);
 
-      // The fields the photon leaves behind it: electric in the x-y plane, magnetic in the x-z plane.
+      // The history of the fields: electric in the x-y plane, magnetic in the x-z plane.
       const waveE = new THREE.Line(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: palette.dataE }));
       const waveB = new THREE.Line(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: palette.dataB }));
       scene.add(waveE, waveB);
@@ -128,14 +128,17 @@ export default function PhotonScene({ frame, onFail, onReady, description }: { f
       api.current = f => {
         centre.group.position.x = f.x;
         centre.set(f.central, f.open);
+        centre.group.visible = f.progress > 0;
+        const radius = f.reach * f.progress;
         // The waves trail from PATH_START to the photon's front, anchored to the sites so each half-wave crest aligns with the
         // central zepton at its midpoint, flipping sign via `waveSign` when an odd-length path wraps.
+        waveE.visible = waveB.visible = f.front > PATH_START;
         const sign = f.waveSign ?? 1;
         const points = (plane: 'y' | 'z') => {
-          const from = PATH_START, span = Math.max(0.05, f.front - from), n = Math.max(2, Math.round(span * 40));
+          const from = PATH_START, span = f.front - from, n = Math.max(2, Math.round(span * 40));
           return Array.from({ length: n + 1 }, (_, i) => {
-            const x = from + (span * i) / n, s = 0.55 * sign * Math.sin(2 * Math.PI * (x - PATH_START));
-            return new THREE.Vector3(x, plane === 'y' ? s : 0, plane === 'z' ? -s : 0);
+            const x = from + (span * i) / n, s = 0.55 * sign * photonTrace(x - PATH_START);
+            return new THREE.Vector3(x, plane === 'y' ? s : 0, plane === 'z' ? s : 0);
           });
         };
         waveE.geometry.dispose(); waveE.geometry = new THREE.BufferGeometry().setFromPoints(points('y'));
@@ -144,7 +147,7 @@ export default function PhotonScene({ frame, onFail, onReady, description }: { f
         // shrinks within the sphere and their ratio, the speed in units of c, stays true.
         const k = Math.min(1, 2.6 / f.reach);
         reachSphere.position.x = f.x;
-        reachSphere.scale.setScalar(f.reach * k);
+        reachSphere.scale.setScalar(radius * k);
         half.position.x = f.x;
         half.scale.set(1, k, k);
         draw();

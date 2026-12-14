@@ -1,5 +1,7 @@
 # Electron polarization experiment
 
+The [field guide’s comparison of motions](fleming-field-guide.html#circulation) separates the local turn, the propagation of order and the effective equatorial speed. The radius study uses the last of these. In the [mass study](fleming-field-guide.html#constraints) the slider fixes a mean diameter and the target energy fixes a thickness. The first, fixed-inner-diameter trial uses a different reference volume.
+
 **Implemented model: `electron-polarization/5`.** Open **Electron in the zero-point field** from the experiment library. See [extracted source details](electron-source-notes.md) for the three supplied papers, page references, equations and decisions.
 
 ## Three views

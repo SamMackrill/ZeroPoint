@@ -2,6 +2,8 @@
 
 Implemented as a separate experiment in the library. It follows Chapter 3 of Ray Fleming's [The Zero-Point Universe](papers/Book%20-%20the-zero-point-universe.pdf#page=27), PDF pages 27–32. The three stages connect induced polarization, correlated dipoles and the pressure difference between conducting plates. Switching experiments retains controls and pauses the animation; hiding the browser tab also pauses it. Reset restores the opening stage and defaults. Animation starts paused, and discrete stepping is available.
 
+The [field guide’s plate comparison](fleming-field-guide.html#plates) concerns the difference between inside and outside pressures. The opposing arrows are schematic. Net pressure and London attraction arrows use compressed logarithmic scales. The optional standing waves satisfy λₙ = 2d/n, a different construction from the λ < d rule for the ovals. The ideal pressure comes from the equation independently of either drawing.
+
 ## Source extraction
 
 The four original embedded JPEGs were extracted without modification using PyMuPDF `Document.extract_image`. No page screenshots or generated substitutes are used in the source gallery.

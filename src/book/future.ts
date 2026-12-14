@@ -19,6 +19,13 @@ export const FUTURE: FutureSim[] = [
     open: 'The exact motion in the circular case: the text says the pairs rotate “in a circle perpendicular to the direction of propagation in addition to rotating forward” and gives no figure.',
   },
   {
+    id: 'double-loop', title: 'Can a double loop form from local dipole interactions?', chapters: [5, 6, 16], guide: 'double-loop-investigation',
+    sources: 'Chapters 5, 6 and 16 · Field guide comparison of Fleming (P16, P08) with Williamson and van der Mark (B16)',
+    idea: 'Start with a local disturbance and leave the path, axis and number of circuits free. Track energy and orientation to see whether the full pattern returns after two circuits in one period. Separately, supply a loop and test whether it survives dipole replacement and a small disturbance.',
+    basis: 'The Medium lab renews pairs and the Light lab records hand-offs. Both would need a local transfer rule before a path could emerge.',
+    open: 'The double loop comes from Williamson and van der Mark. Neither source derives its formation from dipole interactions. Any proposed restoring stress needs its own test. Persistence alone would leave formation open.',
+  },
+  {
     id: 'induction', title: 'Currents, coils and induction', chapters: [6, 7, 10],
     sources: 'Figures 6-15, 6-18, 7-2 and 10-1; pp. 57, 59, 63, 86',
     idea: 'A wire, then a coil, in a field of zeptons that the current sets spinning; a second wire or coil nearby in which the spinning zeptons drive a current. Switch the first off and watch the back EMF. Maxwell’s rows of vortices are the same scene in section.',
@@ -31,6 +38,13 @@ export const FUTURE: FutureSim[] = [
     idea: 'Fire a charge through a region of oriented zeptons (an electric field) and a region of rotating ones (a magnetic field). See the pressure build between like charges and the sweep to one side in the rotating field; reverse the charge; close the path into a circle.',
     basis: 'The Extended Casimir laboratory colours local pressure between two charges and lets them move; the Electron laboratory draws rotation.',
     open: 'How a rotating dipole “sweeps” a charge mechanically. Fleming says it is “not that simple”, since negative charges go the other way, and leaves the picture qualitative.',
+  },
+  {
+    id: 'electron-gap', title: 'Two electrons at a known centre distance', chapters: [7, 16, 25], guide: 'electron-gap',
+    sources: 'Figures 7-3 and 25-1 · Casimir attraction between electrons (P04, pp. 1–4)',
+    idea: 'Hold the centre spacing R fixed and change the assumed electron radius a. Compare the surface gap R − 2a, the electric repulsion and the attraction at fixed radius. Check the three published gaps and the balance point.',
+    basis: 'The existing charge lab shows a qualitative pressure difference. The field guide reconstructs the separate two-sphere estimates in micronewtons.',
+    open: 'The factors 3 and 1.10 inferred from the table lack a general derivation. A balance point alone cannot determine both an electron radius and a force law.',
   },
   {
     id: 'tops', title: 'Tops, flywheels and induction between masses', chapters: [8, 9],
@@ -89,11 +103,18 @@ export const FUTURE: FutureSim[] = [
     open: 'The law by which obstacles disrupt the pressure, and so the range itself. Fleming argues for a limit and points to dwarf elliptical galaxies as the place to estimate it; he gives no formula.',
   },
   {
+    id: 'wavelets', title: 'Two wavelets and the location of a detector', chapters: [19], guide: 'apertures',
+    sources: 'Figure 19-3, pp. 146–147 · 2021 discussion (V109, 12:49–15:51)',
+    idea: 'Compare loss of the centre at the barrier, two wavelets continuing without a shared centre, and a local interaction at an aperture creating a new centre. Keep a detector at a slit distinct from a final event on a screen.',
+    basis: 'Reuse the Double slit geometry. The book’s equal arrival time is a comparison case. The later talk supplies alternative outcomes.',
+    open: 'There is no rule for dividing the energy, choosing a new centre or assigning event probabilities. A path difference gives a phase label alone.',
+  },
+  {
     id: 'field-speed', title: 'How fast a field spreads', chapters: [19],
     sources: 'Figures 19-1 and 19-4; pp. 142–149',
     idea: 'A medium in which each zepton passes on a polarization after turning only a set fraction of its half-turn. Set the fraction and time the field across the cell, beside a photon crossing the same cell at c. Then an orbit under a force with that delay.',
     basis: 'The Medium lifecycle laboratory for the turning pairs and the Double slit laboratory, which already contrasts fields at c with fields much faster.',
-    open: 'The real fraction, which “has not been determined”; the text’s 10²⁰ is an example, and astronomy gives only a lower bound of 2 × 10¹⁰ c.',
+    open: 'The turn fraction, step length and waiting time are unknown. The 10²⁰ multiplier is an example. The quoted orbital limit depends on a particular delayed-force model.',
   },
   {
     id: 'torque', title: 'The torque that sets the speed of light', chapters: [20, 23],
@@ -105,9 +126,9 @@ export const FUTURE: FutureSim[] = [
   {
     id: 'frames', title: 'Interferometers in the zero-point rest frame', chapters: [21, 22],
     sources: 'Figures 21-1, 22-1, 22-2 and 22-3; Equations 22-6 to 22-15; pp. 154–172',
-    idea: 'A Michelson interferometer and a Sagnac ring that can be moved and turned through a field at rest. Light travels at c₀ in the field; the apparatus measures with its own slowed clocks and contracted wavelengths. See why one gives a null result and the other does not.',
+    idea: 'A Michelson interferometer and a Sagnac ring that can be moved and turned through a field at rest. Light travels at c₀ in the field; the apparatus measures with its own slowed clocks and contracted wavelengths. Add the travel times for each leg and test whether the assumed phase and clock rules reproduce either result.',
     basis: 'The Light laboratory’s photon and probe, with a moving source and detector.',
-    open: 'The transformations at high velocity: the text gives first-order forms and refers to Selleri’s equations for the rest.',
+    open: 'The phase at reflection and the relation between clock readings. The arithmetic mean of the two closing speeds does not give the speed over equal distances.',
   },
   {
     id: 'weak', title: 'Decay as a zepton caught at a boundary', chapters: [26],

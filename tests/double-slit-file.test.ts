@@ -33,6 +33,10 @@ describe('double-slit files', () => {
     expect(file).toMatchObject({ format: 'zeropoint-double-slit', version: 1, model: SLIT_MODEL });
     expect(parseSlitFile(JSON.stringify(file))).toEqual({ scenario: 'light-speed', params, view: { ...held.view, zeptons: false }, tick: 200 });
   });
+  it('replays model 1 at the same tick with the current field calculation', () => {
+    const old = { ...slitFile('light-speed', params, held.view, 200), model: 'double-slit/1' };
+    expect(parseSlitFile(JSON.stringify(old))).toEqual({ scenario: 'light-speed', params, view: held.view, tick: 200 });
+  });
   it('takes the wall and field speed from the scenario, not from the file', () => {
     const file = slitFile('open', { ...DEFAULT_SLITS, wall: 'slits', fields: 'light' }, held.view, 0);
     expect(parseSlitFile(JSON.stringify(file)).params).toMatchObject({ wall: 'open', fields: 'fast' });
@@ -49,7 +53,7 @@ describe('double-slit files', () => {
     expect(() => parseSlitFile('{')).toThrow('This is not a JSON file.');
     expect(() => parseSlitFile('null')).toThrow('This is not a double-slit experiment file.');
     expect(() => parseSlitFile(JSON.stringify({ ...good, format: 'zeropoint-vdw' }))).toThrow('This is not a double-slit experiment file.');
-    expect(() => parseSlitFile(JSON.stringify({ ...good, version: 2 }))).toThrow('Unsupported double-slit file (version 2, model double-slit/1).');
+    expect(() => parseSlitFile(JSON.stringify({ ...good, version: 2 }))).toThrow('Unsupported double-slit file (version 2, model double-slit/2).');
     expect(() => parseSlitFile(JSON.stringify({ ...good, model: 'double-slit/0' }))).toThrow('Unsupported double-slit file');
     expect(() => parseSlitFile(JSON.stringify({ ...good, scenario: 'three-slits' }))).toThrow('Unknown scenario "three-slits".');
     expect(() => parseSlitFile(JSON.stringify({ ...good, params: { ...DEFAULT_SLITS, slitOffset: 9 } }))).toThrow('Slit distance from path must be a number from 2 to 5.');

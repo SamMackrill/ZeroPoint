@@ -28,7 +28,7 @@ export function GuidePage() {
       <h2>What each figure gives you</h2>
       <dl className="bk-guide-parts">
         <dt>Fleming’s caption</dt><dd>The caption as he prints it, so you can be sure you are at the right figure.</dd>
-        <dt>The diagram</dt><dd>Something to run or change. It is drawn to do what the text beside the figure says, no more.</dd>
+        <dt>The diagram</dt><dd>Run the sequence or vary an input. Compare the result with the printed figure and read the note for any added assumptions.</dd>
         <dt>In the text</dt><dd>What Fleming says about the figure, paraphrased closely, with the page. Page numbers are PDF pages, because the book prints none; each one opens the book at that page.</dd>
         <dt>Try</dt><dd>Two or three things to do, each tied to a sentence of his.</dd>
         <dt>What is not Fleming’s here</dt><dd>Anything the diagram had to choose that he does not give: a size, a speed, a magnification, or a reading of an ambiguous figure. Where his text and his figure disagree, the note says so and does not pick silently.</dd>
@@ -40,10 +40,10 @@ export function GuidePage() {
     </section>
     <div className="bk-card bk-card-legend"><Legend/></div>
     <section className="bk-prose">
-      <p>A <strong>zepton</strong> is Fleming’s name (chapter 6) for a virtual particle pair of the zero-point field. He draws one as an oval with a positive and a negative end, and so do these pages. Colours keep one meaning throughout: warm for positive, cool for negative, green for the electric field, violet for the magnetic field, and gold and pink for matter and antimatter from chapter 11 onward.</p>
-      <p>The diagrams are schematic. Sizes, counts, speeds and the strength of an effect are chosen to be seen, unless a readout gives a number, in which case the number comes from the equation named beside it. Animations pause when they leave the screen, and start paused if your system asks for reduced motion. Arrows that mark a rotation or a motion fade while the animation is showing it, and come back when you pause.</p>
+      <p>A <strong>zepton</strong> is Fleming’s name (chapter 5, p. 46) for a virtual particle pair of the zero-point field. He draws one as an oval with a positive and a negative end, and so do these pages. Colours keep one meaning throughout: warm for positive, cool for negative, green for the electric field, violet for the magnetic field, and gold and pink for matter and antimatter from chapter 11 onward.</p>
+      <p>The diagrams are schematic. Sizes, counts, speeds and amplitudes may be exaggerated. Readouts can show a chosen input, a result computed from it or a value quoted for comparison. A fitted value uses the target as an input. Animations pause when they leave the screen, and start paused if your system asks for reduced motion. Arrows that mark a rotation or a motion fade while the animation is showing it, and come back when you pause.</p>
       <h2>Sources</h2>
-      <p>The authority throughout is the book. Fleming’s papers give more depth on particular points and are cited where a diagram draws on them:</p>
+      <p>The book is the starting point. The <a href="../docs/fleming-field-guide.html#reading">field guide</a> distinguishes its claims from later revisions, calculations and open questions. These papers supply additional detail.</p>
       <ul>{(Object.keys(PAPERS) as PaperId[]).map(id => <li key={id}><a href={paperHref(id)} target="_blank" rel="noreferrer"><cite>{PAPERS[id].title}</cite></a></li>)}</ul>
       <p>These pages follow Fleming’s model on its own terms and do not argue it against other physics. They are a study aid for his book, not validated physics.</p>
     </section>

@@ -13,7 +13,8 @@ import { bodyVelocity, pushOfDrag, speedOfLight } from '../src/book/chapters/ch1
 import { spinRate } from '../src/book/chapters/ch11';
 import { orbitCycle, precessingRadius, starZeptonAngle, turnOrbitPoint } from '../src/book/chapters/ch12';
 import { orbitsToDouble, snapSpeed, speedName } from '../src/book/chapters/ch19';
-import { PATH_START, centralX } from '../src/book/three/photon-math';
+import { pairDirection } from '../src/book/chapters/ch05';
+import { PATH_START, centralX, photonTrace, photonTurn } from '../src/book/three/photon-math';
 import { dividingRadius } from '../src/book/chapters/ch13';
 import { zeptonFacing } from '../src/book/chapters/ch15';
 import { dragOf, halfTurn } from '../src/book/chapters/ch20';
@@ -196,7 +197,7 @@ describe('book companion: diagrams', () => {
   });
 
   it('Figure 19-1: the speed slider settles on, and names, the speeds the chapter gives', () => {
-    expect(speedName(snapSpeed(0.05))).toBe('1 c (Einstein: relativity)');
+    expect(speedName(snapSpeed(0.05))).toBe('1 c (delayed force)');
     expect(speedName(snapSpeed(6.8))).toMatch(/^7 × 10.* c \(Laplace\)$/);
     expect(speedName(snapSpeed(10.3))).toMatch(/\(Van Flandern\)$/);
     expect(speedName(snapSpeed(3))).not.toMatch(/\(/);
@@ -254,6 +255,20 @@ describe('book companion: diagrams', () => {
     }
     expect(dragOf(1)).toBe(0);
     expect(halfTurn(0.25, dragOf(1.515))).toBeLessThan(0.25);
+  });
+
+  it('Figures 5-2 and 19-2: the transverse moment and magnetic axis reverse together for +x travel', () => {
+    for (const n of [0, 1, 2, 3]) {
+      const sense = n % 2 === 0 ? 1 : -1;
+      for (const u of [0, 0.25, 0.5, 0.75, 1]) {
+        const [x, y] = pairDirection(u, sense < 0, 0);
+        const angle = photonTurn(n, u) * Math.PI / 180;
+        expect(x).toBeCloseTo(Math.cos(angle));
+        expect(y).toBeCloseTo(Math.sin(angle));
+        expect(photonTrace((n + u) / 2)).toBeCloseTo(y * Math.sin(Math.PI * u));
+      }
+      expect(photonTrace(n / 2 + 0.25)).toBeCloseTo(sense);
+    }
   });
 
   it('Figure 19-2: each central zepton sits at the midpoint of its half-wavelength interval', () => {

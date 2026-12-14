@@ -2,6 +2,8 @@
 
 This specifies the implemented first release. The [original blueprint](Ray%20Fleming's%20Zero-Point%20Field%20Physics_%203D%20Simulation%20Blueprint.md) remains unchanged. These engineering choices make its fluctuation lifecycle reproducible; they do not close the full ZPF physics model.
 
+The [field guide’s oscillator account](fleming-field-guide.html#oscillator) distinguishes frequency, lifetime and physical turn. In the close-up the viewing direction follows the selected pair’s spin axis. The positive end begins on the right, turns through 180° and returns to the centre. The local view normalizes the peak separation. The main scene retains the seeded orientation and frequency-dependent size.
+
 ## Units and domain
 
 The cell is periodic in all three directions with coordinates in `[-4, 4)` and a fixed capacity of 10,000 representative dipoles. `L₀ = 10⁻¹³ m`, `f₀ = 10²⁰ Hz`, `τ = 1/f₀ = 10⁻²⁰ s`, and `E₀ = hf₀ = 6.62607015 × 10⁻¹⁴ J`. Sampling does not imply a literal physical dipole density at these scales. There is no Planck-resolution claim.

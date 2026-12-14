@@ -1,4 +1,4 @@
-// Chapter 27: Conclusion (PDF pp. 207–209). No figures: the zero-point universe in summary.
+// Chapter 27: Conclusion (PDF pp. 207–208). No figures: the zero-point universe in summary.
 import { Pg, Q } from '../prose';
 import type { ChapterContent } from '../types';
 import { StepList, type Step } from './shared';

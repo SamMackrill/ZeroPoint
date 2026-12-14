@@ -35,7 +35,7 @@ test('the photon reaches B in the straight-line time through two slits, and neve
   // Next goes to the hand-off at the wall, then to the arrival.
   await tid(page, 'transport-next').click();
   await expect(tick).toContainText('Tick 240');
-  await expect(state).toHaveText('Pair 9 of 16 · beyond the wall');
+  await expect(state).toHaveText('Pair 9 of 16 · field zero at birth');
   await tid(page, 'transport-next').click();
   await expect(state).toHaveText('Absorbed at B at 8.00 τ, the straight-line time');
   await expect(tid(page, 'slit-photon')).toHaveText('Absorbed at B');
@@ -116,7 +116,7 @@ test('layers, the source figure, links, files and CSV', async ({ page }) => {
   await expect(tick).toContainText('Tick 100');
   // Save, change scenario, and load the file back.
   const saving = page.waitForEvent('download'); await tid(page, 'file-save').click(); const file = await (await saving).path();
-  expect(JSON.parse(await readFile(file!, 'utf8'))).toMatchObject({ format: 'zeropoint-double-slit', model: 'double-slit/1', scenario: 'light-speed', tick: 100, params: { slitWidth: 2, fields: 'light' }, view: { reach: false } });
+  expect(JSON.parse(await readFile(file!, 'utf8'))).toMatchObject({ format: 'zeropoint-double-slit', model: 'double-slit/2', scenario: 'light-speed', tick: 100, params: { slitWidth: 2, fields: 'light' }, view: { reach: false } });
   await tid(page, 'scenario-slits').click();
   await expect(tick).toContainText('Tick 0');
   await tid(page, 'file-input').setInputFiles(file!);

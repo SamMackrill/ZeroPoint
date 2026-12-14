@@ -70,7 +70,7 @@ function PairAtBoundary() {
     <PlayBar play={play} label="the process"/>
     <Readout label="Boundary" value={spec.boundary}/>
     <Readout label="Left behind" value={spec.left} tone="good"/>
-    <Remark>{process === 'hawking' ? 'The attraction of the black hole is too strong for the pair to recombine, so the particle outside becomes free.' : process === 'neutron' ? 'This is the manner in which a neutron decays in free space. In a nucleus the same step is beta decay.' : 'A zepton takes the electron from its orbit by annihilating it with a positron, and deposits a once virtual, now free, electron in the nucleus.'}</Remark>
+    <Remark>{process === 'hawking' ? 'The attraction of the black hole is too strong for the pair to recombine, so the particle outside becomes free.' : process === 'neutron' ? 'Fleming proposes the same replacement step for a free neutron and for beta decay in a nucleus.' : 'A zepton takes the electron from its orbit by annihilating it with a positron, and deposits a once virtual, now free, electron in the nucleus.'}</Remark>
   </Diagram>;
 }
 
@@ -78,7 +78,7 @@ const chapter: ChapterContent = {
   n: 26,
   summary: <>
     <p>The weak interaction is said to be carried by the W and Z particles. Fleming’s objection is the one he made to the photon as a force carrier, with more force: these particles are far too massive and short-lived to be exchanged across an atom, and the model does not say where the energy for an electron to leave a nucleus comes from (<Pg n={201}/>, <Pg n={202}/>).</p>
-    <p>His alternative needs nothing new. Every particle is surrounded by and filled with zeptons. Now and then one half of a virtual pair ends up inside a particle and the other half outside, as in Hawking’s account of a black hole. One half annihilates what it meets; the other is left free. Neutron decay, electron capture, positron emission and beta decay all follow from that one step (<Pg n={203}/>, <Pg n={204}/>).</p>
+    <p>In Fleming’s account temporary pairs can form across a particle boundary. Now and then one half of a virtual pair ends up inside a particle and the other half outside, as in Hawking’s account of a black hole. One half annihilates what it meets; the other is left free. Neutron decay, electron capture, positron emission and beta decay all follow from that one step (<Pg n={203}/>, <Pg n={204}/>).</p>
   </>,
   items: [
     {
@@ -91,7 +91,7 @@ const chapter: ChapterContent = {
         <p>Electron capture is the reverse: a zepton <Q>could easily snatch an electron from its normal probability zone by annihilating it with a positron and depositing the once virtual but now free electron in the nucleus where it is absorbed by a proton</Q> (<Pg n={204}/>).</p>
       </>,
       tryThis: ['Run Hawking radiation, the printed figure: the pair forms at the horizon, one half goes in, the other leaves.', 'Switch to neutron decay and follow the positron: it meets the electron inside, both vanish, and a proton is left with a free electron outside.', 'Switch to capture: the orbital electron is annihilated where it was, and an electron appears at the nucleus without having travelled there.'],
-      notes: <p>The printed figure shows only the black hole. The neutron and the atom are drawn from the text that follows it; sizes and timing are display choices. Positron emission and proton-antiproton pairs, which the chapter also describes, are not drawn.</p>,
+      notes: <p>The printed figure shows only the black hole. The neutron and the atom are drawn from the text that follows it; sizes and timing are display choices. The drawing omits positron emission, proton–antiproton pairs and the energy spectrum. On <Pg n={205}/> Fleming still allows a neutrino to carry away energy. The <a href="../docs/fleming-field-guide.html#neutrino">later account</a> changes the role of that signal. Neither the timing nor a decay probability follows from the drawing.</p>,
       labs: [{ lab: 'medium', scenario: 'sparse', why: 'Single virtual pairs forming, opening and annihilating: the raw material of each of these processes.' }],
     },
   ],

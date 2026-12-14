@@ -64,6 +64,8 @@ export interface ChapterMeta {
 
 /** A proposed simulation for future work. */
 export interface FutureSim {
+  /** Related evidence or open question in the field guide, when the proposal draws on later work. */
+  guide?: string;
   id: string;
   title: string;
   /** Chapters the proposal draws on. */

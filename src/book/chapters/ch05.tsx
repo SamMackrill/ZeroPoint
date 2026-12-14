@@ -1,6 +1,7 @@
 // Chapter 5: The Zero-Point Photon (PDF pp. 43–47). Figures 5-1 and 5-2.
 import { useMemo, useState } from 'react';
 import { Action, Arrow, Charge, Diagram, InOut, Line, PlayBar, Readout, Remark, Slider, Spin, Stage, T, Toggle, Vector, Zepton, fmt, pathThrough, percentOfPeak, rad, rng, usePlayback } from '../kit';
+import { photonTrace } from '../three/photon-math';
 import { Pg, Q } from '../prose';
 import type { ChapterContent } from '../types';
 
@@ -15,20 +16,25 @@ function PairSeries() {
   const spacing = 68;
   const [record, setRecord] = useState(true);
   const count = 9, play = usePlayback({ speed: 0.55 });
-  const cycle = play.t % (count + 0.6), active = Math.min(count - 1, Math.floor(cycle)), u = Math.min(1, cycle - active), alive = cycle < count;
+  const cycle = !play.playing && play.t === 0 ? 0.5 : play.t % (count + 0.6), active = Math.min(count - 1, Math.floor(cycle)), u = Math.min(1, cycle - active), alive = cycle < count;
   const W = 720, x0 = (W - spacing * (count - 1)) / 2, y = 150, amp = 46;
-  const wave = pathThrough(Array.from({ length: 181 }, (_, i) => { const s = (i / 180) * count; return [x0 - spacing / 2 + s * spacing, 62 - 24 * Math.sin(Math.PI * s)] as const; }));
-  const now = seriesPair(active), strength = alive ? Math.sin(Math.PI * u) : 0;
+  // The printed first E points up with B into the page. E × B points left.
+  const siteX = (n: number) => x0 + (count - 1 - n) * spacing;
+  const wave = pathThrough(Array.from({ length: 181 }, (_, i) => { const s = (i / 180) * count; return [siteX(s - 0.5), 62 - 24 * photonTrace(s / 2)] as const; }));
+  const now = seriesPair(active), opening = alive ? Math.sin(Math.PI * u) : 0;
+  // Transverse moment as in the Light lab: separation times transverse projection.
+  const strength = opening ** 2;
   return <Diagram stage={
     <Stage w={W} h={322} label={alive
       ? `A photon as a row of ${count} virtual electron-positron pairs. Pair ${active + 1} is turning ${now.clockwise ? 'clockwise' : 'counter-clockwise'}: its electric field points ${now.up > 0 ? 'up' : 'down'} and its magnetic field ${now.clockwise ? 'into' : 'out of'} the page.`
       : `A photon as a row of ${count} virtual electron-positron pairs. Between cycles, no pair is turning and both the electric and magnetic fields are zero.`}>
       <T x={24} y={66} anchor="start" tone="e" size="lg">E</T><T x={24} y={y + 6} anchor="start" size="sm">pairs</T><T x={24} y={264} anchor="start" tone="b" size="lg">B</T>
+      {record && <T x={W / 2} y={18} size="sm">Faint marks show successive half-periods</T>}
       {record && <Line d={wave} tone="e" w={1.4} opacity={0.5}/>}
       <line x1={x0 - spacing / 2} y1={62} x2={x0 + spacing * (count - 0.5)} y2={62} className="bk-s-faint" strokeWidth="1"/>
-      <Arrow x1={x0 - spacing / 2} y1={306} x2={x0 + spacing * (count - 0.5)} y2={306} tone="muted" w={1.2} head={7}/><T x={W / 2} y={300} size="sm">direction of the photon</T>
+      <Arrow x1={siteX(-0.5)} y1={306} x2={siteX(count - 0.5)} y2={306} tone="muted" w={1.2} head={7}/><T x={W / 2} y={300} size="sm">direction of the photon</T>
       {Array.from({ length: count }, (_, n) => {
-        const x = x0 + n * spacing, pair = seriesPair(n), live = alive && n === active, age = live ? u : n < active ? 1 : 0;
+        const x = siteX(n), pair = seriesPair(n), live = alive && n === active, age = live ? u : n < active ? 1 : 0;
         const angle = pair.clockwise ? 180 - 180 * age : 180 + 180 * age, field = live ? strength : 0;
         return <g key={n}>
           <circle cx={x} cy={y} r={2} className="bk-f-faint"/>
@@ -37,18 +43,18 @@ function PairSeries() {
             <Vector x={x} y={62} angle={90 * pair.up} len={30} centred tone="e" w={1.6} head={7}/>
             <InOut x={x} y={260} out={!pair.clockwise} r={7}/>
           </g>}
-          {live && <>
-            <Zepton x={x} y={y} angle={angle} len={spacing * 0.86} open={Math.max(0.18, strength)} emphasis="key" signs={spacing > 60}/>
+          {live && opening > 0 && <g opacity={Math.min(1, opening * 4)}>
+            <Zepton x={x} y={y} angle={angle} len={spacing * 0.86} open={opening} emphasis="key" signs={spacing > 60}/>
             <Spin x={x} y={y} r={spacing * 0.5} ccw={!pair.clockwise} from={pair.clockwise ? 150 : 210} sweep={90}/>
-            <Vector x={x} y={62} angle={90 * pair.up} len={6 + amp * field} centred tone="e" w={3}/>
+            <Vector x={x} y={62} angle={90 * pair.up} len={amp * field} centred tone="e" w={3}/>
             <InOut x={x} y={260} out={!pair.clockwise} r={5 + 8 * field} opacity={0.35 + 0.65 * field}/>
-          </>}
+          </g>}
         </g>;
       })}
       {/* Each pair's name fades in as it forms and out near the end of its turn; then, over the same place, its
           annihilation fades in and lingers into the next pair's start, slowly enough to read. */}
       {[active - 1, active].filter(n => n >= 0).map(n => {
-        const tau = cycle - n, x = x0 + n * spacing, ly = y + spacing * 0.5 + 24;
+        const tau = cycle - n, x = siteX(n), ly = y + spacing * 0.5 + 24;
         // Paused (or stepped with Next pair) there is no fading to watch: the pair in hand shows its name, or its
         // annihilation once its turn is nearly done, and the one before shows nothing.
         const still = !play.playing, mine = n === active;
@@ -78,7 +84,7 @@ const unit = ([x, y, z]: Vec): Vec => { const m = Math.hypot(x, y, z) || 1; retu
  */
 export function pairDirection(u: number, clockwise: boolean, polarization: number): Vec {
   const theta = Math.PI * u, s = clockwise ? 1 : -1, c = Math.cos(rad(polarization)), sn = Math.sin(rad(polarization));
-  return [-Math.cos(theta), s * Math.sin(theta) * c, s * Math.sin(theta) * sn];
+  return [Math.cos(theta), -s * Math.sin(theta) * c, -s * Math.sin(theta) * sn];
 }
 
 /** Figure 5-2: the central pair of a photon and the field of pairs round it, turning in response. */
@@ -126,7 +132,7 @@ function PhotonField() {
     <Slider label="How closely the field follows" value={follow} min={0.05} max={1} step={0.05} onChange={setFollow} show={v => (v === 1 ? '100 % (as drawn)' : `${Math.round(v * 100)} %`)}/>
     <Slider label="Plane of polarization" value={polarization} min={0} max={90} step={5} onChange={setPolarization} show={v => (v === 0 ? 'along y (as drawn)' : `${v}° from y`)}/>
     <Toggle label="Pairs throughout space, not only on z" checked={everywhere} onChange={setEverywhere}/>
-    <Remark>{follow > 0.6 ? 'As drawn, every pair copies the central one.' : 'Nearer the text: the pairs are mostly random, with only a slight lean toward the central pair.'}</Remark>
+    <Remark>{follow === 1 ? 'As printed, every pair copies the central one.' : 'The slider mixes random orientations with the central direction. Fleming describes a slight bias without giving a percentage.'}</Remark>
   </Diagram>;
 }
 
@@ -148,7 +154,7 @@ function PairProduction() {
     <Stage h={270} label={`A photon of ${energy}. ${made === 'none' ? 'Its pair stays virtual.' : `It has enough energy for a stable ${made === 'proton' ? 'proton and antiproton' : 'electron and positron'}.`}`}>
       {made === 'none'
         ? <><Zepton x={cx} y={cy} angle={90 - 180 * u} len={70} open={Math.max(0.2, Math.sin(Math.PI * u))} signs/><T x={cx} y={cy + 66} size="sm">a zepton of the photon: virtual, gone in half a wavelength</T></>
-        : <><Charge x={cx - apart} y={cy} sign={-1} r={made === 'proton' ? 17 : 12} label={made === 'proton' ? 'antiproton' : 'electron'}/><Charge x={cx + apart} y={cy} sign={1} r={made === 'proton' ? 17 : 12} label={made === 'proton' ? 'proton' : 'positron'}/><T x={cx} y={cy + 66} size="sm">free and stable: the particles were there all along</T></>}
+        : <><Charge x={cx - apart} y={cy} sign={-1} r={made === 'proton' ? 17 : 12} label={made === 'proton' ? 'antiproton' : 'electron'}/><Charge x={cx + apart} y={cy} sign={1} r={made === 'proton' ? 17 : 12} label={made === 'proton' ? 'proton' : 'positron'}/><T x={cx} y={cy + 66} size="sm">possible pair in Fleming’s account</T></>}
       {nearMatter && <><circle cx={cx} cy={cy - 74} r={9} className="bk-body bk-body-plain"/><T x={cx + 18} y={cy - 70} anchor="start" size="sm">other matter, to conserve momentum</T></>}
       <line x1={60} y1={216} x2={660} y2={216} className="bk-s-faint" strokeWidth="6" strokeLinecap="round"/>
       <line x1={60} y1={216} x2={x(exp)} y2={216} className="bk-s-e" strokeWidth="6" strokeLinecap="round"/>
@@ -158,14 +164,14 @@ function PairProduction() {
     <Slider label="Energy of the photon" value={exp} min={-3} max={4} step={0.02} onChange={setExp} show={v => energyOf(10 ** v)}/>
     <Toggle label="The photon meets other matter" checked={nearMatter} onChange={setNearMatter}/>
     <PlayBar play={play} label="the pair"/>
-    <Remark tone={made === 'none' ? undefined : 'good'}>{!nearMatter ? 'In free space there is no pair production at any energy: momentum could not be conserved.' : made === 'none' ? 'Below 1.022 MeV the pair cannot become a stable electron and positron (0.511 MeV each).' : made === 'electron' ? 'At 1.022 MeV or more: a stable electron and a stable positron.' : 'At 1877 MeV or more a photon made of a proton-antiproton pair can free those too.'}</Remark>
+    <Remark tone={made === 'none' ? undefined : 'good'}>{!nearMatter ? 'In free space there is no pair production at any energy: momentum could not be conserved.' : made === 'none' ? 'Below 1.022 MeV the pair cannot become a stable electron and positron (0.511 MeV each).' : made === 'electron' ? 'The energy reaches the electron–positron rest-energy scale.' : 'Fleming suggests a second possibility at the proton–antiproton scale.'}</Remark>
   </Diagram>;
 }
 
 const chapter: ChapterContent = {
   n: 5,
   summary: <>
-    <p>If a vacuum fluctuation is a pair, so is every photon. <Q>A photon is nothing more than a series of virtual particle pairs</Q>, each one turning half a turn, annihilating, and inducing the next so that energy, momentum and the field are conserved (<Pg n={43}/>, <Pg n={44}/>). The pairs round the central series are part of the photon too: they are its wave.</p>
+    <p>Fleming proposes that a photon consists of a succession of temporary pairs. <Q>A photon is nothing more than a series of virtual particle pairs</Q>, each one turning half a turn, annihilating, and inducing the next so that energy, momentum and the field are conserved (<Pg n={43}/>, <Pg n={44}/>). The pairs round the central series are part of the photon too: they are its wave.</p>
     <p>Fleming names virtual particle pairs <strong>zeptons</strong> (<Pg n={46}/>). The photon is then not a fundamental particle but <Q>an elementary form of energy transport through the zero-point field</Q>.</p>
   </>,
   items: [
@@ -182,7 +188,7 @@ const chapter: ChapterContent = {
         'Press “Next pair” with the animation paused to step through the series one hand-off at a time.',
         'Turn off “Show the whole series”. What is left is what exists at one moment: a single pair. The printed figure shows all nine at once, as a record of the photon’s passage.',
       ],
-      notes: <p>The figure prints every pair at once. That only one pair of the series exists at a time follows the text (<Q>When that pair is annihilated … induce a new central particle pair</Q>). Each pair is shown turning where it forms; Fleming does not say outright whether a pair turns in place or travels with the photon (see Figure 4-8). The pair’s opening and closing as it turns follows <Pg n={55}/>.</p>,
+      notes: <p>The first E points up and B into the page, following the caption of Figure 4-9. We run the sequence from right to left so E × B points along the ray. The figure prints every pair at once. That only one pair of the series exists at a time follows the text (<Q>When that pair is annihilated … induce a new central particle pair</Q>). Each pair is shown turning where it forms; Fleming does not say outright whether a pair turns in place or travels with the photon (see Figure 4-8). The opening and closing follow <Pg n={55}/>. As in the Light lab, separation and transverse projection each vary as sin(πu) at age fraction u. Their product sin²(πu) sets the drawn amplitude. The book specifies reversal, without a waveform.</p>,
       labs: [
         { lab: 'light', scenario: 'induction', why: 'The series in three dimensions with the surrounding medium, a probe and the field plotted along the path.' },
         { lab: 'light', scenario: 'absorption', why: 'What happens to the field’s energy when the last pair of the series meets a wall.' },
@@ -199,11 +205,11 @@ const chapter: ChapterContent = {
       </>,
       tryThis: [
         'At 100 % the picture is the printed figure: every pair along z turns with the central one.',
-        'Lower “How closely the field follows” toward 10 %. This is what the text says is really there: mostly random pairs with a slight lean.',
+        'Compare 10 % with 100 %. The weaker setting illustrates the slight bias in the text.',
         'Turn on “Pairs throughout space” to add the ones the figure leaves out.',
         'Turn the plane of polarization. In linear polarization the pairs rotate parallel to the axis of polarization (p. 45).',
       ],
-      notes: <p>The figure draws curled arrows, not pairs; the pairs and their charges here follow the text (<Q>rotating with positive and negative charges oriented along the y-axis</Q>). No fall-off with distance is drawn here; chapter 19 gives it as the inverse square.</p>,
+      notes: <p>The figure draws curled arrows, not pairs; the pairs and their charges here follow the text (<Q>rotating with positive and negative charges oriented along the y-axis</Q>). Here the ray runs along positive x. In the first clockwise turn the positive end swings down, so E × B points right. No fall-off with distance is drawn here. Chapter 19 gives it as the inverse square.</p>,
       labs: [{ lab: 'light', scenario: 'induction', query: 'cam=orbit', why: 'Background pairs that lean with the field as the photon passes, with the bias magnified so it can be seen.' }],
     },
     {
@@ -211,9 +217,10 @@ const chapter: ChapterContent = {
       Diagram: PairProduction,
       text: <>
         <p><Q>In a zepton, an electron and positron can already be present and so they do not have to be produced by some secondary effect.</Q> A photon with at least 1.022 MeV has enough energy for a stable 0.511 MeV electron and a stable 0.511 MeV positron. It <Q>does have to interact with other matter to conserve momentum, so pair production does not occur in free space</Q> (<Pg n={46}/>).</p>
-        <p>The same holds for a photon made of a proton-antiproton pair at 1877 MeV. Virtual pairs themselves exist over a continuum of energies, below and above these values (<Pg n={45}/>).</p>
+        <p>Fleming suggests a similar process for a photon made of a proton-antiproton pair at 1877 MeV. Virtual pairs themselves exist over a continuum of energies, below and above these values (<Pg n={45}/>).</p>
       </>,
-      tryThis: ['Raise the energy past 1.022 MeV: the virtual pair becomes a free electron and positron.', 'Turn off “The photon meets other matter”: nothing is produced, at any energy.', 'Go on past 1877 MeV for the proton and antiproton.'],
+      tryThis: ['Raise the energy past 1.022 MeV to see the electron–positron example.', 'Turn off “The photon meets other matter”: nothing is produced, at any energy.', 'Go on past 1877 MeV for the proton and antiproton.'],
+      notes: <p>The markers are rounded rest-energy sums. The drawing selects the highest example in range and assumes matter can take up momentum. It does not calculate recoil, a production threshold for a given target or the probability of either outcome.</p>,
     },
   ],
   labs: [{ lab: 'light', scenario: 'induction', why: 'This chapter as a laboratory: wavelength, polarization and direction to set, each hand-off to step through.' }],

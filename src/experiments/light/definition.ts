@@ -47,7 +47,7 @@ export const lightDefinition: ExperimentDefinition<LightParameters, LightView> =
     { key: 'series', label: 'Photon’s series (Fig. 5-1)', group: 'Fields', info: 'Fleming’s Fig. 5-1: the pairs the photon has passed through and the alternating E (up and down) and B (in and out) each produced, laid along the path. Together they make the photon’s wave. A record, not a field present now: each pair’s field collapsed at its hand-off. The fading with age is a display choice.' },
     { key: 'envelope', label: 'Field reach', group: 'Fields', info: 'Swells and collapses with the active pair. Radius is a display choice.' },
     { key: 'centres', label: 'Fixed pair centres', group: 'Guides' },
-    { key: 'cone', label: 'Light cone at the wall', group: 'Guides', scenarios: ['absorption'], info: 'Fleming’s Fig. 1: the region from which field energy could reach the wall if fields spread only at the speed of light. Almost all of the field’s energy lies outside it.' },
+    { key: 'cone', label: 'Light cone at the wall', group: 'Guides', scenarios: ['absorption'], info: 'Fleming’s Fig. 1: the region from which field energy could reach the wall if fields spread only at the speed of light. Fleming places most of the field energy outside it. The drawing gives a time limit without calculating an energy distribution.' },
   ],
   panes: [{ id: 'pair' }],
   cameras: [{ id: 'orbit', label: 'Orbit' }, { id: 'side', label: 'Side' }, { id: 'pair', label: 'Pair close-up' }],

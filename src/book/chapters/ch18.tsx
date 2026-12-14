@@ -81,7 +81,7 @@ function GravityPath() {
     <Readout label="In red light wavelengths" value={fmt(red)} tone={red < 1 ? 'bad' : undefined}/>
     <Readout label="In electron-positron pairs" value={fmt(pairs)}/>
     <Readout label="Atoms along a 1 cm² path" value={fmt(medium)}/>
-    <Remark>{exp > 25 ? 'At the scale of the observable universe the path is about a hundred atoms across. The pressure cannot be passed on that far.' : d < 7e-7 ? 'At intergalactic distances the path narrows below a single wavelength of red light: a single long-wavelength zepton can interrupt it.' : exp > 21.5 ? 'Beyond the galaxy the path shrinks to micrometres across, easily disrupted by gas, plasma and long-wavelength zeptons.' : exp >= 20 ? 'At the radius of the Milky Way the path is a couple of millimetres across, on a star 1.4 million kilometres wide.' : 'Nearer than this the path is wide and the push arrives undisturbed.'}</Remark>
+    <Remark>{d < 7e-7 ? 'The path is narrower than one red wavelength. Fleming suggests that long fluctuations could interrupt it.' : 'The cone narrows as the stars separate. Geometry alone gives no distance at which the pressure contrast disappears.'}</Remark>
   </Diagram>;
 }
 
@@ -113,7 +113,7 @@ const chapter: ChapterContent = {
       </>,
       tryThis: ['Leave the distance at 4 × 10²⁰ m and check the readouts against the text: 2.5 mm, 25 million atoms, 3500 red wavelengths, 4 × 10⁹ pairs.', 'Slide out to 10²⁶ m. The path falls below one wavelength of red light and is about a hundred atoms across.', 'Slide in to the distance of the nearest stars (about 4 × 10¹⁶ m) and see how wide the path is there.'],
       notes: <>
-        <p>The readouts are the geometry of the figure: a cone from the edges of Star 2 to the centre of Star 1, cut at Star 1’s surface. They reproduce the lengths the text gives. The text also gives the area as <Q>about 20 square millimeters</Q>, 3.3 × 10⁻²⁴ of the star’s surface; a circle 2.5 mm in diameter has an area of 4.9 mm², and 20 mm² is the area of a circle of 2.5 mm radius. The diagram reports the diameter only.</p>
+        <p>The readouts are the geometry of the figure: a cone from the edges of Star 2 to the centre of Star 1, cut at Star 1’s surface. They reproduce the lengths the text gives. The text also gives the area as <Q>about 20 square millimeters</Q>, 3.3 × 10⁻²⁴ of the star’s surface; the calculated diameter of 2.45 mm gives 4.71 mm². Rounding the diameter to 2.5 mm gives 4.91 mm². Treating 2.5 mm as a radius gives 19.6 mm². The diagram reports the diameter only.</p>
         <p>The two stars are drawn in three dimensions, as in Figure 17-2, and are a schematic: Star 2 moves out logarithmically with the distance, nowhere near to scale. The ruler beneath is to scale, logarithmically.</p>
       </>,
     },

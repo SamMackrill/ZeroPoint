@@ -85,7 +85,7 @@ describe('double-slit state line', () => {
     expect(stateLine(slits, midlife(3))).toBe('Pair 4 of 16 · its field reaches B through both slits');
     expect(stateLine(slits, midlife(10))).toBe('Pair 11 of 16 · beyond the wall');
     expect(stateLine(open, midlife(3))).toBe('Pair 4 of 16 · its field reaches B directly');
-    expect(stateLine(held, midlife(3))).toBe('Pair 4 of 8 · its field stops λ/2 from the path');
+    expect(stateLine(held, midlife(3))).toBe('Pair 4 of 8 · one-way reach 0.25 λ of 0.50 λ');
     expect(stateLine(held, 240)).toBe('Halted at the wall · no field reached a slit');
     expect(stateLine(slits, SLIT_END_TICK)).toBe('Absorbed at B at 8.00 τ, the straight-line time');
   });

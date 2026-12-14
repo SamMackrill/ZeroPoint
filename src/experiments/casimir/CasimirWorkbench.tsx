@@ -190,7 +190,7 @@ export function CasimirWorkbench({ active, rail, header, scenarioRequest, onScen
         { label: 'Net push', value: tendency, testId: 'motion-tendency' },
       ]}
       tabs={[
-        { id: 'plots', label: 'Plots', content: <div className="casimir-dock-plot"><h4>Pressure builds from fleeting interactions</h4><Plot label="Inner and outer pressure history in units of ambient pressure P zero" x={model.history.map(p => p.time)} series={[{ key: 'inner', label: 'Inner', color: palette.dataShell1, values: model.history.map(p => p.inner) }, { key: 'outer', label: 'Outer', color: palette.dataShell2, values: model.history.map(p => p.outer) }]} xUnit="τ" yUnit="P₀" xDomain={[start, Math.max(end, start + 1)]} yDomain={[0.55, 1.45]} yTicks={[0.55, 1, 1.45]} reference={1} formatX={v => v.toFixed(1)} formatY={v => v.toFixed(2)} caption="Gap average along the axis · outer probes beyond each charge" height={80} testId="casimir-pressure-plot"/></div> },
+        { id: 'plots', label: 'Plots', content: <div className="casimir-dock-plot"><h4>Illustrative pressure in the gap and outside</h4><Plot label="Inner and outer pressure history in units of ambient pressure P zero" x={model.history.map(p => p.time)} series={[{ key: 'inner', label: 'Inner', color: palette.dataShell1, values: model.history.map(p => p.inner) }, { key: 'outer', label: 'Outer', color: palette.dataShell2, values: model.history.map(p => p.outer) }]} xUnit="τ" yUnit="P₀" xDomain={[start, Math.max(end, start + 1)]} yDomain={[0.55, 1.45]} yTicks={[0.55, 1, 1.45]} reference={1} formatX={v => v.toFixed(1)} formatY={v => v.toFixed(2)} caption="Gap average along the axis · outer probes beyond each charge" height={80} testId="casimir-pressure-plot"/></div> },
         { id: 'events', label: 'Events', content: <div className="casimir-events casimir-dock-events"><div className="casimir-counts"><span><b>{model.particles.length}</b> alive</span><span><b>{model.births}</b> born</span><span><b>{model.deaths}</b> ended</span></div><p className="casimir-muted">{like ? `${model.gapBirths} extra gap births since reset` : 'Birth, expansion and contraction overlap in time'}</p><ol>{model.events.map(e => <li key={e.id}><time>{e.time.toFixed(2)} τ</time>{e.text}</li>)}</ol>{!model.events.length && <p className="casimir-muted">Run or step to see interactions.</p>}</div> },
       ]}/>
   );
@@ -210,7 +210,7 @@ export function CasimirWorkbench({ active, rail, header, scenarioRequest, onScen
       setup={<SetupPanel definition={casimirDefinition} scenario={scenario} params={params} onLive={() => undefined} onApply={changes => restart(withPaths(params, changes))} onReset={() => restart(casimirDefinition.defaultParams.pair === scenario ? casimirDefinition.defaultParams : { ...casimirDefinition.defaultParams, pair: scenario })}>
         <section className="inspector-group" aria-label="From pressure to motion">
           <header className="inspector-group-head"><h3>From pressure to motion</h3></header>
-          <div className="inspector-choice"><span className="inspector-choice-label">Charges<InfoTip label="Charges" testId="info-charges">{model.released ? 'Charges respond to the measured pressure difference.' : 'Charges are held so you can watch the surrounding field.'} {like ? 'Equal masses respond equally.' : 'The proton responds 1/1836 as much as the electron.'} Illustrative acceleration; run playback to move.</InfoTip></span>
+          <div className="inspector-choice"><span className="inspector-choice-label">Charges<InfoTip label="Charges" testId="info-charges">{model.released ? 'Charges respond to the model’s pressure difference.' : 'Charges are held so you can watch the surrounding field.'} {like ? 'Equal masses respond equally.' : 'The proton responds 1/1836 as much as the electron.'} Illustrative acceleration; run playback to move.</InfoTip></span>
             <Segmented label="Charges" testId="charges" options={[{ value: 'held', label: 'Held' }, { value: 'released', label: 'Released', disabled: model.boundaryReached }]} value={model.released ? 'released' : 'held'}
               onChange={v => { if (v === 'held') model.hold(); else model.released = true; refresh(); }}/></div>
         </section>
@@ -221,7 +221,7 @@ export function CasimirWorkbench({ active, rail, header, scenarioRequest, onScen
   const aboutNode = (
     <AboutSheet {...about} lab={{ id: 'casimir', scenario }} shortcuts={actions} onOpenChange={about.setOpen} onSection={about.setSection} active={active} experiment={header.experiment} scenario={casimirDefinition.scenarios.find(s => s.id === scenario)?.title} sections={[
       { id: 'scenario', content: <div className="casimir-about">
-          <p>This experiment animates Fleming’s proposed mechanism in Section 4, Figures 3–4. Pressure kernels, lifetimes and motion gain are illustrative choices; this is not a validated derivation of electrostatic force. Section 5 leaves the quantitative force law unresolved. τ is an expanded observation clock, not seconds. Dipole sizes and spacing are exaggerated, but each opens in proportion to its lifetime, as a Zepton’s wavelength is as far as it can reach while it lasts.</p>
+          <p>This experiment animates Fleming’s proposed mechanism in Section 4, Figures 3–4. The colours and arrows use an assigned pressure response. P₀ is the model baseline. No absolute pressure or force in newtons follows from the counts of aligned pairs. Section 5 leaves the quantitative force law unresolved. τ is an expanded observation clock, not seconds. Dipole sizes and spacing are exaggerated, but each opens in proportion to its lifetime, as a Zepton’s wavelength is as far as it can reach while it lasts.</p>
           <section className="casimir-explanation" aria-label="Mechanism sequence">{(like ? [
             ['01', 'Born, then aligned', 'Dipoles continually appear with random orientations and turn in the field of each electron.'],
             ['02', 'Deflect, then refill', 'Opposing alignments deflect near the middle. Fresh dipoles fill gaps and expand against neighbours.'],
@@ -233,11 +233,11 @@ export function CasimirWorkbench({ active, rail, header, scenarioRequest, onScen
           ]).map(([n, title, text]) => <div key={n}><span>{n}</span><h2>{title}</h2><p>{text}</p></div>)}</section>
           <p>{like ? 'A weak or neutral midpoint leaves new dipoles disordered. Neighbouring dipoles turn toward their local field.' : 'Each new pair first expands and pushes back, then contracts. Dashed links show neighbouring pairs moving inward.'}</p>
           <h3>From pressure to motion</h3>
-          <ul><li>Held · Charges are held so you can watch the surrounding field.</li><li>Released · Charges respond to the measured pressure difference. {like ? 'Equal masses respond equally.' : 'The proton responds 1/1836 as much as the electron.'}</li></ul>
+          <ul><li>Held · Charges are held so you can watch the surrounding field.</li><li>Released · Charges respond to the model’s pressure difference. {like ? 'Equal masses respond equally.' : 'The proton responds 1/1836 as much as the electron.'}</li></ul>
           <p>Illustrative acceleration · run playback to move</p>
           <p className="casimir-muted">Fleming’s proposed mechanism · qualitative pressure, arbitrary spatial units. Extended Casimir effect · short-lived Zeptons and local van der Waals pressure.</p>
         </div> },
-      { id: 'sources', content: <div className="about-links"><a href="./docs/casimir-model.md" target="_blank" rel="noreferrer">Model and source notes ↗</a><a href={paper} target="_blank" rel="noreferrer">Read Section 4 ↗</a><a href={paper} target="_blank" rel="noreferrer">Section 4 · Figures 3 & 4 ↗</a></div> },
+      { id: 'sources', content: <div className="about-links"><a href="./docs/fleming-field-guide.html#push" target="_blank" rel="noreferrer">Why the push changes direction ↗</a><a href="./docs/casimir-model.md" target="_blank" rel="noreferrer">Model and source notes ↗</a><a href={paper} target="_blank" rel="noreferrer">Read Section 4 ↗</a><a href={paper} target="_blank" rel="noreferrer">Section 4 · Figures 3 & 4 ↗</a></div> },
     ]}/>
   );
 

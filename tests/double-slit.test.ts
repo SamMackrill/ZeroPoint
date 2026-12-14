@@ -123,9 +123,12 @@ describe('the field of the central pair', () => {
     expect(after.left + after.right).toBe(0);
     expect(after.envelope).toBe(fieldAt(open, midlife(12), [0, PATH_LENGTH]).envelope);
   });
-  it('stops half a wavelength from the pair when held to light speed, so nothing reaches a slit or B', () => {
+  it('limits the one-way front to elapsed time times c, short of either slit', () => {
     const t = midlife(7), y = centralPair(held, t).centre[1];
-    expect(fieldAt(held, t, [0.4, y]).envelope).toBeGreaterThan(0);
+    expect(fieldAt(held, t, [0.25, y]).envelope).toBeGreaterThan(0);
+    expect(fieldAt(held, t, [0.26, y]).envelope).toBe(0);
+    expect(fieldAt(held, t + 10, [0.4, y]).envelope).toBeGreaterThan(0);
+    expect(fieldAt(held, t + 15, [0.4, y]).envelope).toBe(0);
     expect(fieldAt(held, t, [0.6, y]).envelope).toBe(0);
     expect(fieldOnWall(held, t, 0).envelope).toBeGreaterThan(0);
     expect(fieldOnWall(held, t, slits.slitOffset).envelope).toBe(0);
@@ -149,8 +152,8 @@ describe('timeline events and export', () => {
     const rows = slitCsv(slits).split('\n');
     expect(rows).toHaveLength(SLIT_END_TICK + 2);
     expect(rows[0].split(',')).toHaveLength(11);
-    expect(rows[1]).toMatch(/^double-slit\/1,0,0\.0000,travelling,0\.0000,1,1,/);
-    expect(rows.at(-1)).toMatch(/^double-slit\/1,480,8\.0000,absorbed,8\.0000,,,/);
+    expect(rows[1]).toMatch(/^double-slit\/2,0,0\.0000,travelling,0\.0000,1,1,/);
+    expect(rows.at(-1)).toMatch(/^double-slit\/2,480,8\.0000,absorbed,8\.0000,,,/);
     expect(slitCsv(held).split('\n').at(-1)).toContain(',halted,4.0000,');
   });
   it('exports each slit\u2019s share with the sign of the field it is part of', () => {

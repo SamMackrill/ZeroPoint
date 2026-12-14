@@ -2,6 +2,8 @@
 
 A figure-by-figure review of the companion (`book/index.html`) with the owner, begun 2026-11-18. Each figure is checked against Fleming’s printed figure and the text around it (*The Zero-Point Universe*, `docs/papers/`), viewed live, discussed and fixed. The yardstick is Fleming’s own text and figures ([fidelity review](fleming-fidelity-report.html)).
 
+The entries below preserve the original review decisions. The later [field guide checks](book-companion.md#source-differences-and-calculation-checks) update the photon timing, shell and force arithmetic, and the return journeys in chapters 21–22. Consult those checks for the current readouts.
+
 Status: **to review**, **agreed** (no change), **changed** (fixed and agreed), **held** (open question).
 
 ## Figures
