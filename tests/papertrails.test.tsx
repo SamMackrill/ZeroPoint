@@ -1,23 +1,16 @@
 // @vitest-environment jsdom
-// Links to PaperTrails, the owner's timeline of scientists and papers: the hand-made maps from ZeroPoint's names and
-// notes to PaperTrails ids, the reading of its live data, and the hover cards. The ids themselves are checked against
-// the published data by scripts/check-papertrails.mjs, which needs the network.
-import { act, render, screen, waitFor } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
-import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+// Links to PaperTrails: the hand-made maps from ZeroPoint's names and notes to PaperTrails ids, reading live data,
+// hover cards, and lab source lists. Chapter/Index/References page linking is checked in book.test.tsx and book-appendix.test.tsx.
+import { act, render, screen } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { NOTES } from '../src/book/appendix/notes';
 import { INDEX } from '../src/book/appendix/terms';
-import { ChapterPage } from '../src/book/pages/ChapterPage';
-import { IndexPage } from '../src/book/pages/IndexPage';
-import { CHAPTERS } from '../src/book/toc';
-import { ReferencesPage } from '../src/book/pages/ReferencesPage';
 import { PAPERTRAILS, forgetPaperTrails, photoUrl, publicationHref, readScientists, scientistHref } from '../src/papertrails/data';
 import { PublicationLink, ScientistLink, lifespan } from '../src/papertrails/PaperTrailsLink';
 import { INDEX_PEOPLE, LAB_PEOPLE, NOTE_LINKS, PEOPLE } from '../src/papertrails/people';
 import { AboutSheet } from '../src/workbench/AboutSheet';
 
-beforeAll(() => { window.scrollTo = () => undefined; });
-afterEach(() => { vi.unstubAllGlobals(); forgetPaperTrails(); });
+afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); forgetPaperTrails(); });
 
 const SAMPLE = `
 maxwell:
@@ -85,55 +78,28 @@ describe('PaperTrails: reading the live data', () => {
 
 describe('PaperTrails: links and cards', () => {
   it('links a name to PaperTrails, and its card shows the life and papers once loaded', async () => {
+    vi.useFakeTimers();
     const fetch = vi.fn(async () => new Response(SAMPLE));
     vi.stubGlobal('fetch', fetch);
     render(<p><ScientistLink id="maxwell">Maxwell</ScientistLink></p>);
     const link = screen.getByRole('link', { name: 'Maxwell' });
     expect(link.getAttribute('href')).toBe(scientistHref('maxwell'));
     expect(link.getAttribute('target')).toBe('_blank');
-    await act(async () => { link.focus(); });
-    expect(await screen.findByText('1831–1879 · Scottish')).toBeTruthy();
+    await act(async () => { link.focus(); await vi.advanceTimersByTimeAsync(400); });
+    expect(screen.getByText('1831–1879 · Scottish')).toBeTruthy();
     expect(screen.getByRole('link', { name: 'On Physical Lines of Force' }).getAttribute('href')).toBe(publicationHref('maxwell-work-00'));
     expect(screen.getByRole('link', { name: 'Open in PaperTrails ↗' }).getAttribute('href')).toBe(scientistHref('maxwell'));
     expect(fetch).toHaveBeenCalledWith(`${PAPERTRAILS}data/scientists.yaml`);
   });
 
   it('says so when PaperTrails cannot be reached, and the link still works', async () => {
+    vi.useFakeTimers();
     vi.stubGlobal('fetch', vi.fn(async () => new Response('', { status: 503 })));
     render(<PublicationLink id="maxwell-work-00" title="On Physical Lines of Force"/>);
     const link = screen.getByRole('link', { name: 'On Physical Lines of Force' });
-    await userEvent.hover(link);
-    await waitFor(() => expect(screen.getByText(/could not be reached/)).toBeTruthy(), { timeout: 2000 });
+    await act(async () => { link.focus(); await vi.advanceTimersByTimeAsync(400); });
+    expect(screen.getByText(/could not be reached/)).toBeTruthy();
     expect(link.getAttribute('href')).toBe(publicationHref('maxwell-work-00'));
-  });
-
-  it('links people in the Index and authors and papers in the References', () => {
-    const { unmount } = render(<IndexPage/>);
-    expect(screen.getByRole('link', { name: 'Maxwell, James Clerk' }).getAttribute('href')).toBe(scientistHref('maxwell'));
-    expect(screen.queryByRole('link', { name: 'Puthoff, Harold' })).toBeNull();
-    unmount();
-    render(<ReferencesPage/>);
-    const note41 = document.getElementById('note-41')!;
-    const links = [...note41.querySelectorAll('a.pt-link')].map(a => a.getAttribute('href'));
-    expect(links).toEqual([scientistHref('maxwell'), publicationHref('maxwell-work-00')]);
-    expect(document.getElementById('note-3')!.querySelector('.bk-ref-pt')).toBeNull();
-  });
-
-  // Renders all 28 chapters, like the page test in book.test.tsx: allow for a slow CI runner.
-  it('links people where the chapters’ prose first names them, at most once each per chapter (endnotes aside)', { timeout: 20_000 }, async () => {
-    const linked = new Map<number, string[]>();
-    for (const meta of CHAPTERS) {
-      const { container, unmount, findByTestId } = render(<ChapterPage n={meta.n}/>);
-      await findByTestId(`chapter-${meta.n}`);
-      await act(async () => { await meta.load(); });
-      const hrefs = [...container.querySelectorAll('a.pt-link')].filter(a => !a.closest('.bk-ref-pt')).map(a => a.getAttribute('href')!.replace(/^.*scientist:/, ''));
-      expect(new Set(hrefs).size, `chapter ${meta.n} links each person once`).toBe(hrefs.length);
-      if (hrefs.length) linked.set(meta.n, hrefs);
-      unmount();
-    }
-    expect(linked.get(7)).toEqual(['maxwell']);
-    expect(linked.get(2)).toEqual(['planck', 'einstein', 'stern', 'nernst', 'heisenberg']);
-    expect(linked.get(27)).toEqual(['bohr', 'casimir']);
   });
 
   it('lists the people behind a lab at the end of its Help › Sources', () => {

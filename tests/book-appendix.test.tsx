@@ -2,15 +2,14 @@
 // The book companion's appendices: Fleming's endnotes gathered by chapter (scripts/book-references.py), and an index
 // of the book built by searching its text (scripts/book-index.py).
 import { fireEvent, render, screen } from '@testing-library/react';
-import { beforeAll, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { parseRoute } from '../src/book/BookApp';
 import { NOTES, citedPages, linkTarget, notesFor } from '../src/book/appendix/notes';
 import { INDEX, chaptersOf, letterOf, pageRuns } from '../src/book/appendix/terms';
 import { IndexPage } from '../src/book/pages/IndexPage';
 import { ReferencesPage } from '../src/book/pages/ReferencesPage';
 import { CHAPTERS } from '../src/book/toc';
-
-beforeAll(() => { window.scrollTo = () => undefined; });
+import { publicationHref, scientistHref } from '../src/papertrails/data';
 
 describe('book companion: references', () => {
   it('has all 133 notes, numbered through the book, each printed at the end of its own chapter', () => {
@@ -58,10 +57,14 @@ describe('book companion: references', () => {
     expect(parseRoute('#/references/99')).toEqual({ page: 'references', chapter: undefined });
   });
 
-  it('lists every note by chapter, and finds notes by author', () => {
+  it('lists every note by chapter, links PaperTrails authors/papers, and finds notes by author', () => {
     const { container } = render(<ReferencesPage/>);
     expect(container.querySelectorAll('.bk-ref-list > li')).toHaveLength(133);
     expect(container.querySelectorAll('.bk-appendix-section')).toHaveLength(new Set(NOTES.map(n => n.chapter)).size);
+    const note41 = document.getElementById('note-41')!;
+    expect([...note41.querySelectorAll('a.pt-link')].map(a => a.getAttribute('href'))).toEqual([scientistHref('maxwell'), publicationHref('maxwell-work-00')]);
+    expect(document.getElementById('note-3')!.querySelector('.bk-ref-pt')).toBeNull();
+    for (const a of container.querySelectorAll('a[href^="#/"]')) expect(parseRoute(a.getAttribute('href')!).page).not.toBe('contents');
     fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'Shapiro' } });
     expect([...container.querySelectorAll('.bk-ref-list > li')].map(li => li.id)).toEqual(['note-121', 'note-122', 'note-123', 'note-124']);
     expect(screen.getByRole('status').textContent).toBe('4 of 133 notes');
@@ -94,9 +97,14 @@ describe('book companion: index', () => {
     expect(letterOf('Æther')).toBe('A');
   });
 
-  it('choosing a letter clears the search, even the letter already in the address', () => {
+  it('renders every entry with PaperTrails links, filters by search, and clears search when choosing a letter', () => {
     const { container } = render(<IndexPage letter="m"/>);
+    expect(container.querySelectorAll('.bk-index-entry')).toHaveLength(INDEX.length);
+    expect(screen.getByRole('link', { name: 'Maxwell, James Clerk' }).getAttribute('href')).toBe(scientistHref('maxwell'));
+    expect(screen.queryByRole('link', { name: 'Puthoff, Harold' })).toBeNull();
+    for (const a of container.querySelectorAll('a[href^="#/"]')) expect(parseRoute(a.getAttribute('href')!).page).not.toBe('contents');
     fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'casimir' } });
+    expect([...container.querySelectorAll('.bk-index-entry dt')].map(dt => dt.textContent)).toEqual(['Casimir effect', 'Casimir force', 'Casimir, Hendrik']);
     expect(container.querySelector('#index-M')).toBeNull();
     fireEvent.click(screen.getByRole('link', { name: 'M' }));
     expect((screen.getByRole('searchbox') as HTMLInputElement).value).toBe('');
@@ -106,12 +114,5 @@ describe('book companion: index', () => {
   it('routes to the index and to a letter', () => {
     expect(parseRoute('#/index')).toEqual({ page: 'index', letter: undefined });
     expect(parseRoute('#/index/m')).toEqual({ page: 'index', letter: 'm' });
-  });
-
-  it('renders every entry under its letter, and finds entries by name', () => {
-    const { container } = render(<IndexPage/>);
-    expect(container.querySelectorAll('.bk-index-entry')).toHaveLength(INDEX.length);
-    fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'casimir' } });
-    expect([...container.querySelectorAll('.bk-index-entry dt')].map(dt => dt.textContent)).toEqual(['Casimir effect', 'Casimir force', 'Casimir, Hendrik']);
   });
 });

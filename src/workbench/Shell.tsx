@@ -53,6 +53,9 @@ export const dockStartsCollapsed = () => typeof matchMedia !== 'undefined' && ma
 type LayoutStore = Pick<Storage, 'getItem' | 'setItem'>;
 let layoutStore: LayoutStore | null = null;
 
+/** Clear the cached layout store between tests so fallback behaviour is exercised in any run order. */
+export function resetLayoutStorageForTests() { layoutStore = null; }
+
 /**
  * The layout store, chosen on first use rather than at module load: reading localStorage can throw (a SecurityError
  * when browser policy blocks storage), and that must degrade to unsaved sizes, not stop the app from loading.

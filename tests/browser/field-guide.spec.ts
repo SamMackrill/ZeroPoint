@@ -7,7 +7,7 @@ import { LABS } from '../../src/book/labs';
 import { CHAPTERS } from '../../src/book/toc';
 import type { LabId } from '../../src/book/types';
 
-test('guide anchors resolve and each chapter and scenario links back from its own notes', async ({ page }) => {
+test('guide anchors, kaon filter, gap calculator and web vs offline references work', async ({ page }) => {
   await page.goto('/' + FIELD_GUIDE);
   const { broken, duplicates, chapters, topics } = await page.evaluate(() => {
     const ids = Array.from(document.querySelectorAll('[id]'), node => node.id);
@@ -25,36 +25,35 @@ test('guide anchors resolve and each chapter and scenario links back from its ow
   const scenarios = (Object.keys(LABS) as LabId[]).flatMap(lab =>
     Object.keys(LABS[lab].scenarios).map(id => [`#/${lab}/${id}`, GUIDE_TOPICS[lab][id]]));
   expect(topics.sort()).toEqual(scenarios.sort());
-});
 
-test('read a chapter, inspect its guide notes and return to a working figure', async ({ page }) => {
-  await page.goto('/book/#/ch/5');
-  await expect(page.getByRole('link', { name: 'Field guide', exact: true })).toBeVisible();
-  await page.getByRole('link', { name: 'Chapter notes in the field guide' }).click();
-  await expect(page.locator('#chapter-5')).toBeInViewport();
-  await page.locator('#chapter-5 a[href="#photon"]').click();
-  await page.getByRole('link', { name: 'Fig. 5-1 · The photon sequence' }).click();
-  await expect(page.getByTestId('item-5-1')).toBeInViewport();
-});
+  // Lower-state kaon filter distinguishes subscript from separate particles.
+  const query = page.locator('[data-filter="mass-list"] .query');
+  const ids = (nodes: Element[]) => nodes.map(node => node.id);
+  const lowerState = await page.locator('#mass-list tr').filter({ has: page.locator('sub', { hasText: /^D$/ }) }).evaluateAll(ids);
+  expect(lowerState).toContain('R013'); expect(lowerState).not.toContain('R043');
+  for (const term of ['K_D', 'K_{D}', 'Kᴅ']) {
+    await query.fill(term);
+    expect(await page.locator('#mass-list tr:not([hidden])').evaluateAll(ids)).toEqual(lowerState);
+  }
+  await query.fill('KπD');
+  await expect(page.locator('#R043')).toBeVisible();
 
-test('on a phone, follow Sources from the lab to the guide and use both contents menus', async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto('/#/double-slit/light-speed');
-  await page.getByRole('button', { name: 'Help', exact: true }).click();
-  await page.getByRole('tab', { name: 'Sources' }).click();
-  await page.getByRole('link', { name: 'Read about this scenario in the field guide' }).click();
-  await expect(page.locator('#reach')).toBeInViewport();
-  await page.getByRole('button', { name: 'Contents' }).click();
-  await page.getByRole('link', { name: 'Book companion', exact: true }).click();
-  await page.getByRole('button', { name: 'Menu' }).click();
-  await page.getByRole('link', { name: 'Field guide', exact: true }).click();
-  await expect(page.locator('#introduction')).toBeInViewport();
-  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
-});
+  // Sphere-radius calculator preserves force selections until Reset.
+  const radius = page.locator('#gap-model'), treatment = page.locator('#gap-factor'), electric = page.locator('#gap-q');
+  await treatment.selectOption('fixed'); await electric.selectOption('1');
+  await radius.selectOption('large');
+  await expect(treatment).toHaveValue('fixed'); await expect(electric).toHaveValue('1');
+  await expect(page.locator('#gap')).toHaveAttribute('max', '8');
+  await expect(page.locator('#gap-read')).toContainText('pm');
+  await electric.selectOption('1.1'); await radius.selectOption('small');
+  await expect(treatment).toHaveValue('fixed'); await expect(electric).toHaveValue('1.1');
+  await expect(page.locator('#gap')).toHaveAttribute('max', '4');
+  await expect(page.locator('#gap-read')).toContainText('fm');
+  await page.locator('#gap-check .restore').click();
+  await expect(radius).toHaveValue('late'); await expect(treatment).toHaveValue('2'); await expect(electric).toHaveValue('1');
 
-test('the web edition has working references without private files, and the offline copy restores them', async ({ page }) => {
+  // Web edition hides private files; file:// offline copy restores them.
   const comparison = page.locator('#Q001 td a').first();
-  await page.goto('/' + FIELD_GUIDE);
   await expect(comparison).toHaveAttribute('href', '#gq-29');
   const notes = page.locator('article[id^="gq-"]');
   await expect(notes).toHaveCount(38);
@@ -73,40 +72,25 @@ test('the web edition has working references without private files, and the offl
   await expect(page.locator('#photon + .try a').last()).toHaveAttribute('href', deployment.siteUrl + '#/light/induction');
 });
 
-test('the lower-state kaon filter distinguishes a subscript from separate particles', async ({ page }) => {
-  await page.goto('/' + FIELD_GUIDE + '#catalogue');
-  const query = page.locator('[data-filter="mass-list"] .query');
-  const rows = page.locator('#mass-list tr');
-  const ids = (nodes: Element[]) => nodes.map(node => node.id);
-  const lowerState = await rows.filter({ has: page.locator('sub', { hasText: /^D$/ }) }).evaluateAll(ids);
-  expect(lowerState).toContain('R013');
-  expect(lowerState).not.toContain('R043');
-  for (const term of ['K_D', 'K_{D}', 'Kᴅ']) {
-    await query.fill(term);
-    expect(await page.locator('#mass-list tr:not([hidden])').evaluateAll(ids)).toEqual(lowerState);
-  }
-  await query.fill('KπD');
-  await expect(page.locator('#R043')).toBeVisible();
-});
+test('round-trip navigation between book companion, field guide and labs (desktop and phone)', async ({ page }) => {
+  await page.goto('/book/#/ch/5');
+  await expect(page.getByRole('link', { name: 'Field guide', exact: true })).toBeVisible();
+  await page.getByRole('link', { name: 'Chapter notes in the field guide' }).click();
+  await expect(page.locator('#chapter-5')).toBeInViewport();
+  await page.locator('#chapter-5 a[href="#photon"]').click();
+  await page.getByRole('link', { name: 'Fig. 5-1 · The photon sequence' }).click();
+  await expect(page.getByTestId('item-5-1')).toBeInViewport();
 
-test('changing the sphere radius preserves force selections until Reset', async ({ page }) => {
-  await page.goto('/' + FIELD_GUIDE + '#gap-check');
-  const radius = page.locator('#gap-model'), treatment = page.locator('#gap-factor'), electric = page.locator('#gap-q');
-  await treatment.selectOption('fixed');
-  await electric.selectOption('1');
-  await radius.selectOption('large');
-  await expect(treatment).toHaveValue('fixed');
-  await expect(electric).toHaveValue('1');
-  await expect(page.locator('#gap')).toHaveAttribute('max', '8');
-  await expect(page.locator('#gap-read')).toContainText('pm');
-  await electric.selectOption('1.1');
-  await radius.selectOption('small');
-  await expect(treatment).toHaveValue('fixed');
-  await expect(electric).toHaveValue('1.1');
-  await expect(page.locator('#gap')).toHaveAttribute('max', '4');
-  await expect(page.locator('#gap-read')).toContainText('fm');
-  await page.locator('#gap-check .restore').click();
-  await expect(radius).toHaveValue('late');
-  await expect(treatment).toHaveValue('2');
-  await expect(electric).toHaveValue('1');
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/#/double-slit/light-speed');
+  await page.getByRole('button', { name: 'Help', exact: true }).click();
+  await page.getByRole('tab', { name: 'Sources' }).click();
+  await page.getByRole('link', { name: 'Read about this scenario in the field guide' }).click();
+  await expect(page.locator('#reach')).toBeInViewport();
+  await page.getByRole('button', { name: 'Contents' }).click();
+  await page.getByRole('link', { name: 'Book companion', exact: true }).click();
+  await page.getByRole('button', { name: 'Menu' }).click();
+  await page.getByRole('link', { name: 'Field guide', exact: true }).click();
+  await expect(page.locator('#introduction')).toBeInViewport();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
 });

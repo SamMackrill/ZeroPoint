@@ -15,8 +15,6 @@ import { ChapterPage } from '../src/book/pages/ChapterPage';
 import { ContentsPage } from '../src/book/pages/ContentsPage';
 import { FuturePage } from '../src/book/pages/FuturePage';
 import { GuidePage } from '../src/book/pages/GuidePage';
-import { IndexPage } from '../src/book/pages/IndexPage';
-import { ReferencesPage } from '../src/book/pages/ReferencesPage';
 import { ALL_FIGURES, CHAPTERS } from '../src/book/toc';
 import type { ChapterContent, LabLink } from '../src/book/types';
 import { EXPERIMENTS } from '../src/experiments';
@@ -123,9 +121,10 @@ describe('book companion: pages', () => {
     expect(routes.filter(hash => !valid(hash))).toEqual([]);
   });
 
-  // Renders all 28 chapters: about 2 s locally, over 5 s on a busy CI runner.
-  it('renders every chapter, and every link between pages lands on a page or an item', { timeout: 20_000 }, async () => {
-    const seen = new Set<string>();
+  // Single render pass across all 28 chapters: verifies figure cards, field-guide back-links, in-page routes,
+  // and PaperTrails' one-link-per-person-per-chapter rule (IndexPage and ReferencesPage are checked in book-appendix.test.tsx).
+  it('renders every chapter once: links land on valid targets and people are linked once per chapter', { timeout: 20_000 }, async () => {
+    const seen = new Set<string>(), linked = new Map<number, string[]>();
     for (const meta of CHAPTERS) {
       const { container, unmount, findByTestId } = render(<ChapterPage n={meta.n}/>);
       await findByTestId(`chapter-${meta.n}`);
@@ -133,14 +132,20 @@ describe('book companion: pages', () => {
       expect(container.querySelectorAll('.bk-card').length, `chapter ${meta.n}`).toBe(loaded.get(meta.n)!.items.length);
       expect(container.querySelector(`a[href="../${FIELD_GUIDE}#chapter-${meta.n}"]`)).toBeTruthy();
       for (const hash of routes(container)) seen.add(hash);
+      const people = [...container.querySelectorAll('a.pt-link')].filter(a => !a.closest('.bk-ref-pt')).map(a => a.getAttribute('href')!.replace(/^.*scientist:/, ''));
+      expect(new Set(people).size, `chapter ${meta.n} links each person once`).toBe(people.length);
+      if (people.length) linked.set(meta.n, people);
       unmount();
     }
-    for (const Page of [ContentsPage, GuidePage, () => <FuturePage/>, () => <ReferencesPage/>, () => <IndexPage/>]) {
+    for (const Page of [ContentsPage, GuidePage, () => <FuturePage/>]) {
       const { container, unmount } = render(<Page/>);
       for (const hash of routes(container)) seen.add(hash);
       unmount();
     }
     expect(seen.size).toBeGreaterThan(100);
     expect([...seen].filter(h => !valid(h))).toEqual([]);
+    expect(linked.get(7)).toEqual(['maxwell']);
+    expect(linked.get(2)).toEqual(['planck', 'einstein', 'stern', 'nernst', 'heisenberg']);
+    expect(linked.get(27)).toEqual(['bohr', 'casimir']);
   });
 });

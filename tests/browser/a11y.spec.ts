@@ -8,13 +8,19 @@ async function audit(page: Page) {
   return results.violations.map(v => `${v.id} (${v.impact}): ${v.nodes.slice(0, 3).map(n => n.target.join(' ')).join(' | ')}`);
 }
 
-const labs = [['medium', ''], ['light', 'lab-light'], ['double slit', 'lab-double-slit'], ['electron', 'lab-electron'], ['casimir', 'lab-casimir'], ['vdw', 'lab-vdw']] as const;
+const labs: readonly [string, string, string][] = [
+  ['medium', '/', '[data-testid="tick"]'],
+  ['light', '/#/light', '[data-testid="light-tick"]'],
+  ['double slit', '/#/double-slit', '[data-testid="slit-tick"]'],
+  ['electron', '/#/electron', '[data-testid="electron-tick"]'],
+  ['casimir', '/#/casimir', '[data-testid="casimir-time"]'],
+  ['vdw', '/#/vdw', '.vdw-diagram'],
+];
 
-for (const [name, lab] of labs) {
+for (const [name, url, ready] of labs) {
   test(`${name} has no WCAG A/AA violations`, async ({ page }) => {
-    await page.goto('/'); await expect(page.locator('.workbench-status').filter({ visible: true })).toBeVisible();
-    if (lab) await tid(page, lab).filter({ visible: true }).click();
-    await page.waitForTimeout(500);
+    await page.goto(url);
+    await expect(page.locator(ready).filter({ visible: true })).toBeVisible();
     expect(await audit(page)).toEqual([]);
   });
 }
