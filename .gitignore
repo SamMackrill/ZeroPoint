@@ -10,3 +10,7 @@ playwright-report/
 /docs/Ray Fleming Videos/
 /docs/Goodbye Quarks_ The Onium Theory.pdf
 /docs/scans/Goodbye Quarks/
+
+# Python
+__pycache__/
+*.pyc

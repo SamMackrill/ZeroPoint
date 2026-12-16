@@ -10,6 +10,7 @@ const localSources = new Set([
   'Goodbye Quarks_ The Onium Theory.pdf',
   'papers/background/Eddington’s Mass-Luminosity Relationship.pdf',
   'papers/background/Is the electron a photon with toroidal topology (Williamson and van der Mark 1997).pdf',
+  'papers/background/On the nature of the photon and the electron (Williamson 2015).pdf',
   'papers/background/Original_Papers_In_Quantum_Physics_-_Max_Planck.pdf',
   'papers/background/PlanckConstantAndTheNatureOfLight_V3.pdf',
   'papers/background/ReinterpretingLight.pdf',

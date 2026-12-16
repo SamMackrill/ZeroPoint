@@ -1,0 +1,1175 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Can local dipoles form a double loop? · Williamson–Fleming simulation plan</title>
+<meta name="description" content="A plan for testing whether local dipole renewal can generate and sustain the toroidal energy flow proposed by Williamson and van der Mark.">
+<style>
+:root {
+  color-scheme:light;
+  --paper:#fbfcfa; --ink:#14252e; --body:#243740; --muted:#50626a; --rule:#cfdad6;
+  --green:#17684f; --wash:#eff5f2; --soft:#dcefe7; --blue:#186895; --rust:#ac461e;
+  --ui:"Segoe UI",system-ui,sans-serif; --serif:Georgia,"Times New Roman",serif;
+  --mono:Consolas,"Courier New",monospace;
+}
+@media (prefers-color-scheme:dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme:dark;
+    --paper:#101d24; --ink:#eef6f3; --body:#d7e4e5; --muted:#adc2c5; --rule:#395058;
+    --green:#7edbb6; --wash:#182c34; --soft:#193b34; --blue:#84cefb; --rust:#ffac79;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme:dark;
+  --paper:#101d24; --ink:#eef6f3; --body:#d7e4e5; --muted:#adc2c5; --rule:#395058;
+  --green:#7edbb6; --wash:#182c34; --soft:#193b34; --blue:#84cefb; --rust:#ffac79;
+}
+* {box-sizing:border-box}
+html {background:var(--paper);color:var(--body);font:17px/1.65 var(--ui);text-size-adjust:100%}
+body,h1,h2,h3,p,figure,ol,ul,dl,dd {margin:0}
+a {color:var(--green);text-underline-offset:.18em;text-decoration-thickness:1px}
+a:hover {text-decoration-thickness:2px}
+:focus-visible {outline:3px solid var(--blue);outline-offset:3px}
+h1,h2,h3,b,strong,th {color:var(--ink)}
+h1,h2,h3 {text-wrap:balance}
+p,li,dd {max-width:72ch;text-wrap:pretty}
+button {font:600 .85rem/1.25 var(--ui);cursor:pointer;color:var(--ink);border:1px solid var(--rule);background:var(--paper);border-radius:5px;padding:.55rem .8rem;min-height:40px}
+button:hover {background:var(--soft)}
+svg {display:block;stroke-linejoin:round;stroke-linecap:round}
+.mono,.eyebrow,nav b,.num {font:600 .75rem/1.4 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--green)}
+/* Process figure */
+.plate {border:1px solid var(--rule);border-radius:8px;overflow:hidden;container-type:inline-size}
+.steps {display:grid;grid-template-columns:repeat(4,1fr);background:var(--paper)}
+.steps button {border:none;border-radius:0;border-bottom:1px solid var(--rule);display:flex;align-items:center;justify-content:center;gap:.65rem;min-height:54px;font-size:.92rem;color:var(--muted)}
+.steps button+button {border-left:1px solid var(--rule)}
+.steps button[aria-pressed="true"] {background:var(--soft);color:var(--green);box-shadow:inset 0 -3px var(--green)}
+.steps button:focus-visible {outline-offset:-4px}
+.steps span {font:normal .78rem var(--mono)}
+.scene {display:grid;grid-template-columns:1.53fr 1fr;align-items:center;background:var(--wash)}
+.art {min-width:0;background:radial-gradient(circle,color-mix(in srgb,var(--muted) 18%,transparent) .8px,transparent 1px) 50% 50% / 17px 17px}
+.art svg {width:100%;height:auto;max-height:385px}
+.art text {font:600 15px var(--ui);fill:var(--ink);paint-order:stroke;stroke:var(--wash);stroke-width:5px}
+.art text.small {font:14px var(--mono);fill:var(--muted)}
+.art .blue {fill:var(--blue)} .art .rust {fill:var(--rust)}
+.note {padding:1.6rem 2rem 1.6rem 1.3rem;display:grid;gap:.72rem}
+.note h2 {font:normal clamp(1.4rem,3.1cqw,1.85rem)/1.12 var(--serif)}
+.note p {font-size:.96rem;line-height:1.55;max-width:47ch}
+.note .measure {padding-top:.7rem;border-top:1px solid var(--rule);font-size:.84rem;color:var(--muted)}
+.plate figcaption {display:flex;align-items:center;gap:.9rem;justify-content:space-between;padding:.6rem 1.1rem;border-top:1px solid var(--rule);font-size:.8rem;color:var(--muted)}
+.plate figcaption button {flex:none;border:none;color:var(--green);padding:.4rem;min-height:36px}
+@container (max-width:830px) {
+  .scene {grid-template-columns:1.28fr 1fr}
+  .note {padding:1.1rem 1rem 1.1rem .5rem}
+  .note p,.steps button {font-size:.86rem}
+  .steps button {gap:.4rem;padding:.5rem .2rem}
+}
+@container (max-width:650px) {
+  .scene {display:block}
+  .steps {grid-template-columns:1fr 1fr}
+  .steps button {min-height:44px}
+  .steps button:nth-child(3) {border-left:none}
+  .note {padding:1rem 1.15rem 1.25rem}
+  .note p {font-size:.94rem;max-width:none}
+  .plate figcaption {padding:.7rem .85rem;line-height:1.4}
+  .plate figcaption button {font-size:.8rem}
+  .art text {font-size:18px}
+  .art text.small {font-size:16px}
+}
+/* Document */
+.wrap {width:min(1150px,92%);margin-inline:auto}
+.skip {position:absolute;top:-200px;background:var(--paper)}
+.skip:focus {top:0;padding:1rem}
+header {border-bottom:1px solid var(--rule)}
+.bar,.brand,.tools {display:flex;align-items:center;gap:.65rem}
+.bar {justify-content:space-between;min-height:66px}
+.brand {font-size:1.1rem;font-weight:700;letter-spacing:-.03em;text-decoration:none;color:var(--ink)}
+.brand span {font:normal .84rem var(--ui);letter-spacing:0;color:var(--muted);border-left:1px solid var(--rule);padding-left:.9rem;margin-left:.25rem}
+.tools button {display:flex;align-items:center;gap:.5rem;font-weight:500}
+.intro {padding:clamp(2.1rem,4.25vw,3.7rem) 0 1.85rem;display:grid;gap:.9rem}
+h1 {font:normal clamp(2.2rem,5vw,4.1rem)/1.06 var(--serif);letter-spacing:-.04em}
+.intro p {font:normal clamp(1.03rem,1.6vw,1.24rem)/1.5 var(--ui);max-width:78ch;color:var(--muted)}
+.layout {display:grid;grid-template-columns:225px minmax(0,790px);justify-content:space-between;gap:6%;align-items:start;padding:3.1rem 0 5rem}
+nav {display:grid;gap:.14rem;position:sticky;top:1.6rem;max-height:90vh;overflow:auto}
+nav .eyebrow {padding:.4rem .62rem .7rem}
+nav a {display:flex;align-items:baseline;gap:.7rem;text-decoration:none;color:var(--body);font-size:.85rem;padding:.46rem .62rem;line-height:1.4;border-left:2px solid var(--rule)}
+nav a:hover,nav a[aria-current] {background:var(--wash);border-color:var(--green);color:var(--green)}
+nav b {font-weight:400;color:var(--muted)}
+article,section,.block,li,dd {min-width:0}
+article {display:grid;gap:2.6rem}
+section {display:grid;gap:1.1rem;scroll-margin-top:1.5rem}
+section+section {border-top:1px solid var(--rule);padding-top:2.25rem}
+h2 {font:normal clamp(1.8rem,3.1vw,2.4rem)/1.12 var(--serif);letter-spacing:-.028em}
+h3 {font:650 1.13rem/1.35 var(--ui);margin-top:.5rem}
+.note h2 {margin:0}
+ul,ol {padding-left:1.35em;display:grid;gap:.65rem}
+li {padding-left:.18rem} li::marker {color:var(--green);font-weight:600}
+.block {display:grid;gap:.7rem}
+.eq {color:var(--ink);font:normal 1.16rem/1.7 "Cambria Math",var(--serif);background:var(--wash);padding:.75rem 1.12rem;display:grid;gap:.25rem;overflow-wrap:anywhere}
+.eq div {max-width:100%}
+sup,sub {font-size:.73em;line-height:0}
+.eq .explain,small {font:normal .84rem/1.55 var(--ui);color:var(--muted)}
+.aside {background:var(--soft);padding:1rem 1.25rem;font-size:.96rem}
+table {width:100%;border-collapse:collapse;text-align:left;font-size:.92rem;line-height:1.55;font-variant-numeric:tabular-nums}
+th,td {padding:.78rem .88rem;vertical-align:top;border-bottom:1px solid var(--rule)}
+thead th {background:var(--wash);font-weight:600}
+tbody th {width:24%;font-weight:600}
+.sources {display:grid;gap:1rem;padding:0}
+.sources div {display:grid;grid-template-columns:5.1rem 1fr;gap:.65rem}
+dt {font:600 .85rem/1.65 var(--mono);color:var(--green)}
+dd {font-size:.92rem}
+footer {border-top:1px solid var(--rule);padding:1.5rem 0 2rem;display:flex;justify-content:space-between;gap:1rem;font-size:.85rem;color:var(--muted)}
+code {font:normal .9em var(--mono);overflow-wrap:anywhere}
+/* Review notes */
+.rev {border:1px solid color-mix(in srgb,var(--rust) 48%,var(--paper));border-radius:8px;padding:1rem 1.25rem 1.05rem;display:grid;gap:.62rem;font-size:.95rem;line-height:1.6;scroll-margin-top:1.5rem;min-width:0}
+.rev2 {border-color:color-mix(in srgb,var(--blue) 52%,var(--paper))}
+.rev-tag {font:600 .75rem/1.4 var(--mono);letter-spacing:.04em;color:var(--rust)}
+.rev2 .rev-tag {color:var(--blue)}
+.rev-tag span {padding:0 .35em}
+.rev-title {font-weight:650;font-size:1.04rem;line-height:1.35;color:var(--ink);text-wrap:balance}
+.rev .refs {font-size:.82rem;color:var(--muted)}
+.rev table {font-size:.88rem} .rev th,.rev td {padding:.48rem .6rem}
+.rev caption {text-align:left;font-size:.82rem;line-height:1.5;color:var(--muted);padding-bottom:.45rem}
+.rev .eq {font-size:1.06rem;padding:.6rem .95rem}
+.twists {display:grid;grid-template-columns:repeat(3,1fr);gap:.9rem}
+.twists.two {grid-template-columns:repeat(2,1fr);max-width:500px}
+.twists figure {min-width:0;display:grid;gap:.35rem;align-content:start}
+.twists svg {width:100%;height:auto;background:var(--wash)}
+.twists figcaption {font-size:.82rem;line-height:1.45;color:var(--muted)}
+.twists figcaption strong {display:block}
+.key {display:flex;flex-wrap:wrap;gap:.25rem 1.2rem;font-size:.82rem;color:var(--muted)}
+.key span::before {content:"";display:inline-block;width:1.3em;height:3px;vertical-align:middle;margin-right:.5em;background:var(--blue)}
+.key span+span::before {background:var(--rust)}
+#review :is(th,td):first-child {white-space:nowrap}
+.tools button[aria-pressed="true"] {background:var(--soft);color:var(--green)}
+:root[data-notes="off"] :is(.rev,#review,nav a[href="#review"]) {display:none}
+:root[data-notes="off"] #review+section {border-top:none;padding-top:0}
+@media (max-width:970px) {
+  .layout {display:block;padding:2rem 0 3rem}
+  nav {position:static;grid-template-columns:repeat(3,1fr);padding-bottom:2.5rem;max-height:none}
+  nav .eyebrow {grid-column:1/-1}
+  article {max-width:790px;margin:auto}
+}
+@media (max-width:650px) {
+  html {font-size:16px}
+  .brand span,.tools span {display:none}
+  .tools button {padding:.55rem}
+  .intro {gap:.75rem;padding-bottom:1.35rem}
+  nav {grid-template-columns:1fr 1fr;gap:.25rem}
+  nav a {padding:.38rem .45rem;gap:.42rem}
+  th,td {padding:.65rem .35rem;overflow-wrap:anywhere}
+  .eq {font-size:1.08rem;padding:.72rem}
+  .sources div {grid-template-columns:1fr;gap:.1rem}
+  .rev {padding:.9rem .85rem}
+  .twists {grid-template-columns:1fr}
+  .twists.two {grid-template-columns:1fr 1fr}
+  .twists:not(.two) figure {grid-template-columns:minmax(0,11rem) 1fr;gap:.9rem;align-items:center}
+}
+@media print {
+  :root,:root[data-theme] {color-scheme:light;--paper:white;--ink:#14252e;--body:#243740;--muted:#43565c;--rule:#cfdad6;--green:#17684f;--wash:#eff5f2;--soft:#dcefe7;--blue:#186895;--rust:#ac461e;font-size:10.5pt}
+  .wrap {width:100%}
+  header,nav,.steps,.plate figcaption button,footer,.skip {display:none}
+  .layout,article,section,.block,.rev {display:block;padding:0}
+  .rev {padding:.5rem .9rem;margin:.9rem 0}
+  .rev p {margin:.4rem 0}
+  .rev-tag,.rev-title {break-after:avoid}
+  .rev .refs {break-before:avoid}
+  #r9,#r13,#r14,#r15,#r17,#s4,#s6,#s8,#s10,.twists figure {break-inside:avoid}
+  .intro {padding:0 0 .7rem;gap:.45rem}
+  .intro p {margin:0}
+  article {break-before:page}
+  section,section+section {padding:1.2rem 0}
+  .plate,.eq,li,tr,.sources div,.aside {break-inside:avoid}
+  h2,h3,.num {break-after:avoid}
+  p,.eq,ul,ol,table,h2,h3,dl {margin:.65rem 0}
+  a {text-decoration:none}
+  .scene {display:grid;grid-template-columns:1.3fr 1fr}
+  .plate .scene {grid-template-columns:45% 55%;break-inside:avoid}
+  .plate .scene+.scene {border-top:1px solid var(--rule)}
+  .plate .note {padding:.6rem 1rem;gap:.32rem}
+  .plate .note h2 {font-size:1.23rem}
+  .plate .note p {margin:0;font-size:.87rem}
+  .plate .note .measure {padding-top:.28rem}
+  h1 {font-size:2.7rem}
+  .art svg {max-height:46mm}
+}
+</style>
+</head>
+<body id="top">
+<a class="skip" href="#plan">Skip to the plan</a>
+<header>
+  <div class="bar wrap">
+    <a class="brand" href="#top"><svg aria-hidden="true" width="36" height="32" viewBox="0 0 36 32" fill="none" stroke-width="2"><ellipse cx="18" cy="16" rx="17" ry="8" transform="rotate(-24 18 16)" stroke="var(--green)"/><ellipse cx="18" cy="16" rx="17" ry="8" transform="rotate(24 18 16)" stroke="var(--blue)"/></svg>ZeroPoint<span>Research plans</span></a>
+    <div class="tools">
+      <button type="button" id="notes" aria-pressed="true" aria-label="Review notes"><svg width="17" height="17" viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M2.5 3.5h15v10h-8l-4 3.5v-3.5h-3ZM6 7h8M6 10h5"/></svg><span>Review notes</span></button>
+      <button type="button" id="theme" aria-label="Change colour theme"><svg width="17" height="17" viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="10" cy="10" r="8"/><path d="M10 2a8 8 0 0 0 0 16Z" fill="currentColor"/></svg><span>Theme</span></button>
+      <button type="button" id="print" aria-label="Print plan"><svg width="17" height="17" viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M5 7V2h10v5M5 15H2V7h16v8h-3M5 12h10v6H5Z"/></svg><span>Print</span></button>
+    </div>
+  </div>
+</header>
+<main class="wrap">
+  <div class="intro">
+    <div class="eyebrow">Simulation plan &nbsp; / &nbsp; The zero-point aether</div>
+    <h1>Can local dipoles form a double loop?</h1>
+    <p>Can a disturbance in Ray Fleming’s aether organise itself into the toroidal energy flow proposed by J. G. Williamson and M. B. van der Mark? Test formation first. Then supply a loop and see what keeps it alive.</p>
+  </div>
+  <figure class="plate" aria-label="Proposed experiment, in four views">
+    <div class="steps" role="group" aria-label="Choose an experimental view">
+      <button type="button" aria-pressed="true"><span>01</span>Reference</button>
+      <button type="button" aria-pressed="false"><span>02</span>Formation</button>
+      <button type="button" aria-pressed="false"><span>03</span>Persistence</button>
+      <button type="button" aria-pressed="false"><span>04</span>Return test</button>
+    </div>
+    <div class="scene">
+      <div class="art">
+        <svg viewBox="0 0 500 300" role="img" aria-label="A double circuit with one twist, shown in two colours">
+          <ellipse cx="250" cy="150" rx="158" ry="85" fill="none" stroke="var(--green)" stroke-width="2"/>
+          <ellipse cx="250" cy="150" rx="109" ry="56" fill="none" stroke="var(--blue)" stroke-width="2"/>
+          <text x="250" y="150" text-anchor="middle">Two circuits in one period</text>
+        </svg>
+      </div>
+      <div class="note" aria-live="polite" aria-atomic="true">
+        <div class="eyebrow">Target geometry</div>
+        <h2>Two circuits, one field cycle</h2>
+        <p>Follow the energy around the axis. After one circuit it reaches the other side of the tube. A second circuit returns it to the start. The field orientation must return too.</p>
+        <p class="measure"><strong>Reference only.</strong> The drawing specifies what to look for. It supplies no confining force.</p>
+      </div>
+    </div>
+    <figcaption><span>Conceptual views only. No simulation has been run.</span><button type="button" id="next">Formation →</button></figcaption>
+  </figure>
+  <div class="layout" id="plan">
+    <nav aria-label="Plan contents">
+      <div class="eyebrow">In this plan</div>
+      <a href="#review"><b>R</b>Review notes</a>
+      <a href="#question"><b>01</b>Research question</a>
+      <a href="#scales"><b>02</b>Scales &amp; timing</a>
+      <a href="#geometry"><b>03</b>Reference loop</a>
+      <a href="#dynamics"><b>04</b>Local dynamics</a>
+      <a href="#trials"><b>05</b>Two experiments</a>
+      <a href="#detection"><b>06</b>Detecting closure</a>
+      <a href="#electron"><b>07</b>Charge &amp; spin</a>
+      <a href="#build"><b>08</b>Construction order</a>
+      <a href="#decisions"><b>09</b>Interpreting results</a>
+      <a href="#sources"><b>10</b>Sources</a>
+    </nav>
+    <article>
+      <section id="review">
+        <div class="num">Review / 14 December 2026</div>
+        <h2>What to change before building</h2>
+        <p>The plan asks its questions in a sound order, and the formulas checked for this review hold. They include the energy balance, the dispersion relation, the memory estimate and the electron comparisons. Seven points needed settling before any code is written. Left alone, each could make a run fail, or appear to succeed, for reasons that have nothing to do with Fleming or Williamson.</p>
+        <table>
+          <thead><tr><th scope="col">Note</th><th scope="col">Finding</th><th scope="col">Suggested change</th></tr></thead>
+          <tbody>
+            <tr><td><a href="#r1">R1</a></td><td>Fleming’s dipoles already are ε₀. The plan adds them to a vacuum that has its own.</td><td>Let the bare field’s share fall towards zero.</td></tr>
+            <tr><td><a href="#r2">R2</a></td><td>With κ = 0 a straight pulse keeps 3% of its energy after ten periods.</td><td>Make an energy-conserving handover the main rule.</td></tr>
+            <tr><td><a href="#r3">R3</a></td><td>The seed’s true twist is about zero or two turns. The 1997 closure needs one.</td><td>Make the twist a setting and measure it.</td></tr>
+            <tr><td><a href="#r4">R4</a></td><td>A field that cycles averages to zero, so it cannot also point steadily inward.</td><td>Expect zero net sign. Give a steady pattern its own class.</td></tr>
+            <tr><td><a href="#r5">R5</a></td><td>One clean mode gives angular momentum 0, ℏ or 2ℏ. Only a mixture gives ℏ/2.</td><td>Report the mixture. Drop ℏ/2 as a target.</td></tr>
+            <tr><td><a href="#r6">R6</a></td><td>Fixed dipole centres can hold a loop in place by themselves.</td><td>Keep a momentum budget and name what does the holding.</td></tr>
+            <tr><td><a href="#r7">R7</a></td><td>Williamson’s 2015 paper changes the model, and the plan does not mention it.</td><td>Choose which version is under test.</td></tr>
+          </tbody>
+        </table>
+        <p>The other notes are smaller. <strong>Adjust</strong> <a href="#r8">R8</a> Fleming’s own interactions, <a href="#r9">R9</a> circular polarisation, <a href="#r10">R10</a> pilot settings, <a href="#r11">R11</a> tube width, <a href="#r12">R12</a> computing cost, <a href="#r13">R13</a> false localisation, <a href="#r14">R14</a> the first deliverable, <a href="#r15">R15</a> number of runs. <strong>Clarify</strong> <a href="#r16">R16</a> reused symbols, <a href="#r17">R17</a> elastic stiffening, <a href="#r18">R18</a> extra outcomes.</p>
+        <div class="block" id="review-decisions">
+          <h3>Six decisions, settled on 14 December 2026</h3>
+          <ol>
+            <li><strong>Williamson model.</strong> The 1997 loop is the target. The 2015 equations run as a vacuum comparison. <a href="#r7">R7</a>, <a href="#s8">S8</a></li>
+            <li><strong>Medium.</strong> Run two media with equal weight. One is the plan’s, with dipoles added to ordinary vacuum. In the other the dipoles supply ε₀, testing explicit s &lt; 1 and the exact s = 0 elliptic curl–curl limit side by side. <a href="#r1">R1</a>, <a href="#s3">S3</a></li>
+            <li><strong>Renewal rule.</strong> Energy is conserved at each handover, comparing regularised R2 (with E₀ = 0 fallback) against a spin- and dark-mode-aware alternative; κ = 0, 0.5 and 1 become controls. <a href="#r2">R2</a>, <a href="#s2">S2</a></li>
+            <li><strong>Charge sign and ℏ/2.</strong> Measure and report both, with no pass mark. Zero net sign is the expected result. <a href="#r4">R4</a>, <a href="#r5">R5</a>, <a href="#s11">S11</a></li>
+            <li><strong>Seeds and formation suite.</strong> Keep k = +1 (Lk = −1, B16 Fig. 1b) alongside k = 0, +2 (Tw ≈ ±1); dress s &lt; 1 seeds; add head-on circular-photon collisions (Test A2) and Rañada’s divergence-free knotted-light benchmark. <a href="#s1">S1</a>, <a href="#s9">S9</a></li>
+            <li><strong>Phase 1 build and stop-condition gate.</strong> Implement a pure-NumPy offline solver with standard-library <code>unittest</code> under <code>sim/williamson_fleming/</code>, exporting sampled JSON/HTML reports (replayable in the web workbench later). Phase 1 delivers reference fixtures, blind closure detector tests, 1D linear/circular straight-pulse calibration and 2D cylindrical linear runs; full 3D, discrete rotors (<a href="#s4">S4</a>) and viscoelasticity (<a href="#s6">S6</a>) remain deferred until a handover rule clears the Phase 1 straight-pulse gate: S<sub>x</sub>(10)/S<sub>x</sub>(0) ≥ 90%, helicity retention ≥ 90%, u<sub>dark</sub>/U₀ ≤ 5%, |v<sub>g</sub>/c − 1| ≤ 5% and δ<sub>U</sub> &lt; 10<sup>−3</sup>.</li>
+          </ol>
+          <p>The sections below still describe the plan as first written. Where they differ, these decisions take precedence.</p>
+        </div>
+        <div class="block" id="review-2">
+          <h3>Second review addendum (S1–S12)</h3>
+          <p>A follow-up audit of both the original plan and notes R1–R18 found three corrections to the first review, five design or numerical gaps that affect the settled decisions, and four clarifications linking the remaining project documentation.</p>
+          <table>
+            <thead><tr><th scope="col">Note</th><th scope="col">Kind</th><th scope="col">Finding and suggested action</th></tr></thead>
+            <tbody>
+              <tr><td><a href="#s1">S1</a></td><td>Correction (R3)</td><td>By Călugăreanu–White–Fuller (Lk = Tw + Wr), k = +1 has Lk = −1 (one ribbon twist, B16 Fig. 1b), whereas R3’s k = 0, +2 have Lk = −2, 0. Keep k = +1 alongside k = 0, +2 and report (Lk, Tw, Wr).</td></tr>
+              <tr><td><a href="#s2">S2</a></td><td>Refinement (R2)</td><td>R2’s conserving handover leaks 19%–80% of pulse energy into dark inter-group modes, fails at E₀ = 0, and drops circular spin; the κ = 0 blow-up is a Floquet resonance. Score S<sub>x</sub>, helicity, u<sub>dark</sub> and Floquet stability.</td></tr>
+              <tr><td><a href="#s3">S3</a></td><td>Extension (R1)</td><td>Take s = 0 (D = P) directly via a bounded elliptic curl–curl step, matching Fleming’s fast electric field; note μ₀ remains bare.</td></tr>
+              <tr><td><a href="#s4">S4</a></td><td>Correction (R8)</td><td>R8’s −Λ Σ(Ω<sub>i</sub> − Ω<sub>nb</sub>) is viscous friction that fights photon counter-rotation; prescribed ℓ(u) does unbooked work. Use conservative dipole interaction instead.</td></tr>
+              <tr><td><a href="#s5">S5</a></td><td>Refinement (R6)</td><td>The uniform continuum conserves exact Noether momentum P<sub>can</sub> and J<sub>can</sub>; fix the s factor in R6’s virial identity and watch for 3D saturable-ring filamentation.</td></tr>
+              <tr><td><a href="#s6">S6</a></td><td>Design gap</td><td>Add viscoelastic stress relaxation (testing the field guide’s Roth question), handle G₀ = 0 degeneracy and unpolarised K &gt; 0 sound waves, and add a mechanical absorber.</td></tr>
+              <tr><td><a href="#s7">S7</a></td><td>Clarification</td><td>Fleming’s Compton pair length (λ<sub>C</sub>/2) exceeds the double-loop diameter (0.23 λ<sub>C</sub>); avoid double-counting mass between B16 wave energy and P18 excluded modes.</td></tr>
+              <tr><td><a href="#s8">S8</a></td><td>Design gap (R7)</td><td>Linear B17 decouples Π from transverse light; seed Π or ∇·E explicitly, relax the ∇·E = 0 gate, and place Π on the Yee grid with its own absorber.</td></tr>
+              <tr><td><a href="#s9">S9</a></td><td>Design gap</td><td>Add head-on colliding circular photons (B16 §7, B17 Fig. 2) to Test A, dress the s &lt; 1 seed (raising S<sub>x</sub> retention from 25% to 99.8%), and benchmark with Rañada’s divergence-free knotted fields.</td></tr>
+              <tr><td><a href="#s10">S10</a></td><td>Design gap (R13)</td><td>Subtract dark inter-group energy from U<sub>c</sub> and S/u, cross-check markers with azimuthal flux integrals, report standing-wave ratio, and specify sub-cell shifting for drifting cores.</td></tr>
+              <tr><td><a href="#s11">S11</a></td><td>Clarification (R5)</td><td>Use cylindrical m (total J<sub>z</sub> = L<sub>z</sub> + S<sub>z</sub>) in R5/R12, restore s in Q<sub>E</sub> and J<sub>EM</sub>, note g − 2 needs ⟨E⟩ ≠ 0, and tie matter polarity to P23.</td></tr>
+              <tr><td><a href="#s12">S12</a></td><td>Numerical gap</td><td>Fix the s &lt; 1 oscillator limit to ω₀/√s, collocate p<sub>j</sub> on Yee edges to avoid checkerboard modes, drop global event-splitting for 3D stochastic lifetimes, and buffer the PML.</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p><small>Notes sit beside the passages they discuss (first review R1–R18 in rust, second review S1–S12 in blue), and the button at the top hides both sets. The plan’s wording is unchanged except for one page range in Sources. Calculated figures come from the <a href="williamson-fleming-review-checks.py">first review checks</a> and the <a href="williamson-fleming-review2-checks.py">second review checks</a>, short scripts that test the plan’s formulas along a line and on the target curve. Neither is the planned simulation.</small></p>
+      </section>
+
+      <section id="question">
+        <div class="num">01 / Research question</div>
+        <h2>What would count as a double loop?</h2>
+        <p>A packet of energy goes twice around an axis during one period of its field. At the first crossing of a chosen radial plane the configuration is still different. At the second, the energy distribution and the signed orientations return together, even though the individual dipoles may have changed.</p>
+        <p>The <a href="../fleming-field-guide.html#double-loop-investigation">outstanding investigation</a> asks whether the route can emerge from local interactions. Both physical pictures are speculative. This plan tests compatibility within a specified mathematical model. A successful calculation would still leave the physical existence of such an aether and the identification with an electron open.</p>
+        <table>
+          <thead><tr><th scope="col">Basis</th><th scope="col">What the future model may take from it</th></tr></thead>
+          <tbody>
+            <tr><th scope="row"><a href="#fleming">Fleming</a></th><td>Short-lived pairs, local induction, successive opposite half-turns in a travelling excitation and organised rotation around a polariser. The last case already assumes a centre.</td></tr>
+            <tr><th scope="row"><a href="#paper">Williamson &amp; van der Mark</a></th><td>A confined, circularly polarised wave, two circuits and a family of energy paths. Their geometry supplies a reference and an initial condition for the persistence test.</td></tr>
+            <tr><th scope="row">Proposed here</th><td>A field shared by successive dipoles, a response law, a replacement rule and optional restoring stress. Neither paper gives the combined equations or their coefficients.</td></tr>
+          </tbody>
+        </table>
+        <div class="rev" id="r7" role="note" aria-labelledby="r7-title">
+          <div class="rev-tag">Review <span>R7</span> Settle first</div>
+          <p class="rev-title" id="r7-title">There are two Williamson models</p>
+          <p>The plan rests on the 1997 paper. Williamson’s 2015 paper adds a scalar “pivot” field Π to Maxwell’s equations. In units with c = 1 the reduced set is</p>
+          <div class="eq">
+            <div>∇ · E + ∂<sub>t</sub>Π = 0 &nbsp; · &nbsp; ∇ × B − ∂<sub>t</sub>E − ∇Π = 0</div>
+            <div>∇ · B = 0 &nbsp; · &nbsp; ∇ × E + ∂<sub>t</sub>B = 0</div>
+            <div>u = ½(E² + B² + Π²) &nbsp; · &nbsp; S = E × B + ΠE</div>
+          </div>
+          <p>The extra flow ΠE runs along the electric field, and the paper argues that it lets the field confine itself. These reduced equations are still linear, though. Every component obeys the ordinary wave equation, so a packet spreads as light does. The non-linear force equations are left for later work. The paper also places the torus in momentum space, with a spherical shape in ordinary space.</p>
+          <p><strong>Suggestion.</strong> Keep the 1997 loop as the geometry under test, since it is drawn in ordinary space. Add the 2015 set as a vacuum comparison, and expect it to disperse. Say in the conclusion which version a result bears on.</p>
+          <p class="refs"><a href="https://eprints.gla.ac.uk/110952/1/110952.pdf#page=5">B17 · pp. 5–6</a> · <a href="https://eprints.gla.ac.uk/110952/1/110952.pdf#page=8">B17 · pp. 8–9</a> · <a href="https://eprints.gla.ac.uk/110952/1/110952.pdf#page=11">B17 · p. 11</a> · <a href="../fleming-field-guide.html#B17">guide entry</a></p>
+        </div>
+        <div class="rev rev2" id="s8" role="note" aria-labelledby="s8-title">
+          <div class="rev-tag">Second review <span>S8</span> Design gap · R7</div>
+          <p class="rev-title" id="s8-title">Linear B17 decouples Π from transverse light and needs its own seed, grid and divergence check</p>
+          <p>Under Decision 1, running the reduced 2015 set D₄(F₆ + Π) = 0 as a vacuum comparison requires four changes to the Maxwell pipeline. Splitting E into divergence-free and curl-free parts (E = E<sub>⊥</sub> + E<sub>∥</sub>) separates the equations into two non-interacting linear systems:</p>
+          <div class="eq">
+            <div>∇ · E<sub>∥</sub> + ∂<sub>t</sub>Π = 0 &nbsp; · &nbsp; ∂<sub>t</sub>E<sub>∥</sub> + ∇Π = 0 &nbsp; (longitudinal wave at c)</div>
+            <div>∇ × B − ∂<sub>t</sub>E<sub>⊥</sub> = 0 &nbsp; · &nbsp; ∇ × E<sub>⊥</sub> + ∂<sub>t</sub>B = 0 &nbsp; (ordinary Maxwell vacuum)</div>
+          </div>
+          <p>Because the two sectors never exchange energy in the linear PDE, any divergence-free seed (∇ · E = 0, Π = 0) leaves Π identically zero for all time. Cross-coupling only enters through B17’s non-linear force equations G₁₆(D₄G₁₆) = 0 or D₄(GG<sup>†</sup>) = 0, which the paper leaves unsolved.</p>
+          <p><strong>Suggestion.</strong> For the linear B17 comparison: (1) seed nonzero Π or longitudinal E<sub>∥</sub> explicitly (otherwise the run reproduces ordinary vacuum Maxwell); (2) bypass the ∇ · D = 0 Helmholtz projection in Test B and replace section 8’s divergence residual with ‖∇ · E + ∂<sub>t</sub>Π‖₂; (3) stagger Π at Yee cell vertices or centres compatible with discrete ∇ · E and extend the absorbing layer to Π.</p>
+          <p class="refs"><a href="https://eprints.gla.ac.uk/110952/1/110952.pdf#page=6">B17 · pp. 6–10</a> · <a href="../fleming-field-guide.html#B17">guide entry</a></p>
+        </div>
+        <div class="aside"><strong>The first stop condition.</strong> If a proposed transfer law cannot carry orientation and energy along a straight path through replacement, stop there. Bending the path by hand would hide that failure.</div>
+      </section>
+
+      <section id="scales">
+        <div class="num">02 / Scales &amp; timing</div>
+        <h2>Two half-turns and two circuits</h2>
+        <p>Use SI for reporting and the full electron Compton wavelength for comparison. Let <i>h</i> be Planck’s constant, ℏ = h/(2π), <i>m</i><sub>e</sub> the electron mass and <i>c</i> the vacuum light speed. Start with the leading-order comparison in the <a href="../fleming-field-guide.html#spin-radii">field guide</a>, before the toroidal paper’s external-energy correction.</p>
+        <div class="eq">
+          <div>λ<sub>C</sub> = h/(m<sub>e</sub>c) ≈ 2.4263 pm &nbsp; · &nbsp; T<sub>C</sub> = λ<sub>C</sub>/c ≈ 8.0933 × 10<sup>−21</sup> s</div>
+          <div>f<sub>C</sub> = 1/T<sub>C</sub> &nbsp; · &nbsp; ω<sub>C</sub> = 2πf<sub>C</sub> &nbsp; · &nbsp; U<sub>C</sub> = hf<sub>C</sub> = m<sub>e</sub>c² ≈ 511 keV</div>
+        </div>
+        <table>
+          <thead><tr><th scope="col">Motion</th><th scope="col">Scale or duration</th><th scope="col">Rate</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">One induced pair</th><td>T<sub>C</sub>/2, a phase change of π</td><td>2/T<sub>C</sub> handovers per second</td></tr>
+            <tr><th scope="row">Outer pattern</th><td>R = λ<sub>C</sub>/2 ≈ 1.213 pm</td><td>c/(2πR) ≈ 3.93 × 10<sup>19</sup> turns/s</td></tr>
+            <tr><th scope="row">Mean energy path</th><td>r<sub>*</sub> = λ<sub>C</sub>/(4π) ≈ 0.193 pm</td><td>2/T<sub>C</sub> ≈ 2.47 × 10<sup>20</sup> turns/s</td></tr>
+          </tbody>
+        </table>
+        <p>The last two rates differ by 2π. A rigidly rotating shell cannot realise both. The inner radius measures energy transport in the coincident-circle limit. The outer radius is a proposed extent of the organised field. Neither locates a bare charged core.</p>
+        <div class="block">
+          <h3>Calibrate the straight handover first</h3>
+          <p>For a travelling wave of wavelength λ and period T = λ/c, the existing <a href="../light-model.md">Light model</a> illustrates a fixed-centre pair with age fraction u ∈ [0,1]. Write t̂ for travel direction and ê for a perpendicular unit vector. Pair n has</p>
+          <div class="eq">
+            <div>τ<sub>pair</sub> = T/2 &nbsp; · &nbsp; θ = πu &nbsp; · &nbsp; d̂<sub>n</sub> = t̂ cos θ + (−1)<sup>n</sup> ê sin θ</div>
+            <div>ℓ(u) = (λ/2) sin θ &nbsp; · &nbsp; x<sub>±</sub> = x<sub>n</sub> ± ℓ d̂<sub>n</sub>/2</div>
+            <div class="explain">The sinusoidal separation is the project’s illustrative choice. The positive end defines d̂.</div>
+          </div>
+          <p>At midlife the next pair points the other way. The two half-turns belong to different pairs. In the toroidal hypothesis one <em>energy path</em> makes two entire circuits. Compare the signed rotation and timing in a straight calibration run before asking whether transfer through a bend can preserve phase. Count Fleming’s two halves of hf only once per excitation.</p>
+        </div>
+        <div class="rev" id="r9" role="note" aria-labelledby="r9-title">
+          <div class="rev-tag">Review <span>R9</span> Adjust</div>
+          <p class="rev-title" id="r9-title">Calibrate with a circular pulse too</p>
+          <p>This straight check keeps ê in one plane, which is linear polarisation. The loop starts from a circularly polarised wave. Fleming’s book describes that case separately. There the pairs also turn about the direction of travel and trace a double helix.</p>
+          <p><strong>Suggestion.</strong> Add a straight circular run before any bend, and record how steady |E| stays. If overlapping pairs a quarter-turn apart rise and fall as sin², the field dips to 71% between them.</p>
+          <p class="refs"><a href="https://fondationlouisdebroglie.org/AFLB-222/MARK.TEX2.pdf#page=5">B16 · p. 5</a> · <a href="../papers/Book%20-%20the-zero-point-universe.pdf#page=45">P03 · p. 45</a></p>
+        </div>
+        <div class="rev rev2" id="s7" role="note" aria-labelledby="s7-title">
+          <div class="rev-tag">Second review <span>S7</span> Clarification</div>
+          <p class="rev-title" id="s7-title">Finite pair extent (λ<sub>C</sub>/2) exceeds the double-loop diameter, and mass must not be counted twice</p>
+          <p>Two scale and bookkeeping tensions across the project’s sources should be declared before mapping simulation outputs back to Fleming’s electron:</p>
+          <ul>
+            <li><strong>Pair size versus loop size.</strong> In Fleming’s photon model and the existing Light laboratory, a Compton-frequency central pair opens to full lobe separation ℓ<sub>max</sub> = λ<sub>C</sub>/2 ≈ 1.213 pm (half a wavelength). By contrast, Williamson and van der Mark’s double-loop eye diameter is 2r<sub>*</sub> = λ<sub>C</sub>/(2π) ≈ 0.386 pm, and even at β = 0.5 the outer loop diameter is only 0.23 λ<sub>C</sub> ≈ 0.56 pm. A single Compton-wavelength dipole is more than twice as wide as the entire torus. Any finite-pair version must therefore state whether the loop is sustained by much shorter-wavelength background pairs (λ<sub>pair</sub> ≪ r<sub>*</sub>, as in P08 §3) or occupies Fleming’s full outer shell diameter λ<sub>C</sub>.</li>
+            <li><strong>Mass and baseline energy accounting.</strong> Fleming attributes m<sub>e</sub>c² to zero-point modes excluded by a Compton-scale Casimir shell (P08 §5, P18, reproduced in the Electron laboratory’s Mass study), whereas B16 attributes m<sub>e</sub>c² to the confined wave energy hc/λ<sub>C</sub> itself. Counting both in a combined interpretation would double-count the electron mass. Similarly, tie section 4’s excess-energy ledger explicitly to Fleming’s zero-net-energy baseline U<sub>net</sub> = E<sub>identified</sub> + (U<sub>field</sub> − U<sub>baseline</sub>) = 0 and record the book-versus-paper frequency convention (ν<sub>z</sub> = 2f<sub>γ</sub> vs f<sub>γ</sub>, field guide I04 and I05).</li>
+          </ul>
+          <p class="refs"><a href="../light-model.md">light-model.md</a> · <a href="../model-specification.md">model-specification.md</a> · <a href="../electron-video-notes.md">electron-video-notes.md</a> · <a href="../papers/Proton%20and%20electron%20mass%20derived%20as%20the%20vacuum%20energy%20displaced%20by%20a%20Casimir%20cavity.pdf#page=2">P18 · pp. 2–4</a> · <a href="../papers/A%20zero-point%20energy%20inclusive%20principle%20of%20conservation%20of%20energy%20consistent%20with%20zero%20net%20energy%20in%20the%20universe.pdf#page=2">P01 · pp. 2–3</a> · <a href="../fleming-field-guide.html#half">field guide: half-turns</a> · <a href="../fleming-field-guide.html#balance">energy ledger</a> · <a href="../fleming-field-guide.html#mass-title">mass</a></p>
+        </div>
+      </section>
+
+      <section id="geometry">
+        <div class="num">03 / Reference loop</div>
+        <h2>Construct a measurable target</h2>
+        <p>Use one smooth test curve on a torus. Its major radius is A, its tube radius is b with 0 &lt; b &lt; A. Set σ and η independently to ±1 to reverse traversal around the axis and around the tube. The diagram uses the positive choices.</p>
+        <div class="eq">
+          <div>0 ≤ u ≤ 2π &nbsp; · &nbsp; φ = 2σu &nbsp; · &nbsp; ψ = ηu &nbsp; · &nbsp; ρ = A + b cos ψ</div>
+          <div>X(u) = (ρ cos φ, ρ sin φ, b sin ψ)</div>
+          <div>ds/du = √(4ρ² + b²) &nbsp; · &nbsp; L = ∫<sub>0</sub><sup>2π</sup> √(4ρ² + b²) du</div>
+        </div>
+        <p>At u = π the radial distance is A − b, compared with A + b at the start. At 2π the full curve closes. The winding counts are (2σ, η). This is one constructed example of the <a href="#paper">paper’s nested paths</a>. Two axial turns alone do not establish a toroidal surface, a particular knot or a physical field solution.</p>
+        <div class="block">
+          <h3>Fix the length without fixing the answer</h3>
+          <p>Choose β = b/A for a test case. Integrate the dimensionless length, then rescale. Invert cumulative arc length to sample at constant speed. Uniform steps in u would impose a variable speed.</p>
+          <div class="eq">
+            <div>I(β) = ∫<sub>0</sub><sup>2π</sup> √[4(1 + β cos u)² + β²] du</div>
+            <div>A = λ/I(β) &nbsp; · &nbsp; b = βA &nbsp; · &nbsp; s(u) = ∫<sub>0</sub><sup>u</sup> |X′(v)| dv</div>
+            <div>s = ct mod λ &nbsp; · &nbsp; β → 0 gives A → λ/(4π)</div>
+          </div>
+          <p>In the reference only, define the local tangent t̂ = X′/|X′|, surface normal n̂ = (cos ψ cos φ, cos ψ sin φ, sin ψ) and m̂ = t̂ × n̂. These give a periodic transverse frame. At a fixed time, paint one field cycle along the route.</p>
+          <div class="eq">
+            <div>χ = 2πs/λ + χ<sub>0</sub> &nbsp; · &nbsp; ê = n̂ cos χ + H m̂ sin χ &nbsp; · &nbsp; H = ±1</div>
+            <div>E<sub>seed</sub> = E<sub>0</sub> ê &nbsp; · &nbsp; B<sub>seed</sub> = t̂ × E<sub>seed</sub>/c</div>
+          </div>
+          <p>Vary helicity H and phase χ<sub>0</sub> independently of the two windings. This frame rotates with the surface. Compare with a frame transported by minimal rotations between successive tangents, recording the residual twist at the seam. A radial bias produced only by the chosen frame is a seed effect.</p>
+        </div>
+        <div class="rev" id="r3" role="note" aria-labelledby="r3-title">
+          <div class="rev-tag">Review <span>R3</span> Settle first</div>
+          <p class="rev-title" id="r3-title">The seed never has exactly one twist</p>
+          <p>The surface frame already turns about once compared with a frame carried along without twisting. The added phase χ then takes the true total to about zero for H = +1 and about two for H = −1. The 1997 paper calls it crucial that there is exactly one full twist, so neither setting tests its closure.</p>
+          <div class="twists">
+            <figure><svg data-k="1" viewBox="0 0 240 240" role="img" aria-label="Top view. The field points outward along the whole route."></svg><figcaption><strong>H = +1, as written</strong>No true twist. Outward all the way round.</figcaption></figure>
+            <figure><svg data-k="0" viewBox="0 0 240 240" role="img" aria-label="Top view. The field points outward on the outer stretch and inward on the inner stretch."></svg><figcaption><strong>Added phase removed</strong>One true twist. Outward on the outer stretch, inward on the inner.</figcaption></figure>
+            <figure><svg data-k="-1" viewBox="0 0 240 240" role="img" aria-label="Top view. The field direction alternates more often, with two full twists."></svg><figcaption><strong>H = −1, as written</strong>Two true twists.</figcaption></figure>
+          </div>
+          <p class="key"><span>First circuit</span><span>Second circuit</span></p>
+          <p><small>Electric field at release, seen from above, for β = 0.34 and σ = η = +1. Dots mark places where the field points mostly up or down.</small></p>
+          <p>The paper obtains one full twist and an inward field together by assuming curved space. In a flat box they are different seeds. The paper also says that in flat space the overlapping circuits would cancel. With one true twist the two branches do oppose each other across the tube, so expect more cancellation as the tube widens.</p>
+          <p><strong>Suggestion.</strong> Replace H by a whole number k, use k = 0 and k = 2 as the main seeds, and record the measured twist of each.</p>
+          <div class="eq">
+            <div>χ = 2πks/λ + χ<sub>0</sub> &nbsp; · &nbsp; ê = n̂ cos χ + m̂ sin χ</div>
+            <div>k = 1, 0, 2, −1 gives −0.04, −1.04, +0.96, −2.04 turns at β = 0.34</div>
+          </div>
+          <p class="refs"><a href="https://fondationlouisdebroglie.org/AFLB-222/MARK.TEX2.pdf#page=5">B16 · pp. 5–6</a> · <a href="williamson-fleming-review-checks.py">review checks</a></p>
+        </div>
+        <div class="rev rev2" id="s1" role="note" aria-labelledby="s1-title">
+          <div class="rev-tag">Second review <span>S1</span> Correction · R3</div>
+          <p class="rev-title" id="s1-title">Linking number (Lk) differs from geometric twist (Tw) by writhe — do not drop k = +1</p>
+          <p>R3 correctly measures the local geometric twist Tw relative to the parallel-transported (Bishop) frame, but conflates Tw with the total topological twist of a closed ribbon. By the Călugăreanu–White–Fuller theorem, Lk = Tw + Wr. For the (2, 1) torus curve (σ = η = +1), coiling one wavelength into two axial turns gives the centreline a writhe Wr ≈ −0.96 (tending to −1 as β → 0), while the outward surface normal n̂ has integer linking number Lk(n̂) = −2.</p>
+          <table>
+            <caption>Exact ribbon invariants and field alignment at β = 0.34 (σ = η = +1, Wr = −0.958)</caption>
+            <thead><tr><th scope="col">Added phase k</th><th scope="col">Ribbon Lk</th><th scope="col">Local Tw</th><th scope="col">Mean E · ρ̂</th><th scope="col">Mean B<sub>z</sub></th></tr></thead>
+            <tbody>
+              <tr><th scope="row">k = +1 (plan H = +1)</th><td>−1</td><td>−0.043</td><td>+0.966</td><td>−0.964 ± 0.014</td></tr>
+              <tr><th scope="row">k = 0 (R3 first)</th><td>−2</td><td>−1.043</td><td>0.000</td><td>−0.006 ± 0.694</td></tr>
+              <tr><th scope="row">k = +2 (R3 second)</th><td>0</td><td>+0.957</td><td>−0.308</td><td>+0.307 ± 0.698</td></tr>
+              <tr><th scope="row">k = −1 (plan H = −1)</th><td>−3</td><td>−2.043</td><td>+0.020</td><td>−0.004 ± 0.699</td></tr>
+            </tbody>
+          </table>
+          <p>When a flat-space strip with one full twist (Lk = −1, B16 Fig. 1a) is coiled into a double loop without cutting it, Lk is conserved: its twist converts into writhe (Wr ≈ −1), leaving Tw ≈ 0. That is why k = +1 keeps E radial everywhere and B vertical everywhere, matching B16 Fig. 1b. Conversely, R3’s k = 0 and k = +2 have one local geometric twist (Tw ≈ ±1, corresponding to local circular polarisation in flat space via the Berry/Rytov–Vladimirskii phase), but correspond to doubly-twisted (Lk = −2) and untwisted (Lk = 0) strips. In flat 3D space no single seed can have both Lk = −1 and Tw = −1 simultaneously — which is why B16 p. 6 had to invoke curved space.</p>
+          <p><strong>Suggestion.</strong> Do not drop k = +1 as R3 recommended. Test k = +1 (singly-twisted ribbon, B16 Fig. 1b) alongside k = 0 and k = +2 (unit local geometric twist), across both signs of (σ, η), and report the triple (Lk, Tw, Wr) for every seed.</p>
+          <p class="refs"><a href="https://fondationlouisdebroglie.org/AFLB-222/MARK.TEX2.pdf#page=4">B16 · pp. 4–6 (Fig. 1)</a> · <a href="../fleming-field-guide.html#toroidal">field guide: closed light path</a> · <a href="williamson-fleming-review2-checks.py">second review checks</a></p>
+        </div>
+        <p class="aside"><strong>Keep the curve out of the dynamics.</strong> Only the reference generator and the preparation of test B may use X. The field update must never query a target tangent, radius, phase, axis or distance to the torus.</p>
+      </section>
+      <section id="dynamics">
+        <div class="num">04 / Local dynamics</div>
+        <h2>How could one dipole induce the next?</h2>
+        <p>Propose a minimal classical test. An electric field drives a local dipole moment. Its changing polarisation alters the field that reaches nearby cells, including newly born pairs. No cell chooses a downstream neighbour. This <a href="#methods">Maxwell–Lorentz starting point</a> treats polarisation as a response to a field. Fleming describes the fields themselves as the organised medium. The difference limits what this test can establish.</p>
+        <div class="block">
+          <h3>State at each location</h3>
+          <p>Store electric displacement D, magnetic induction B and several groups of dipoles with staggered ages. For group j let p<sub>j</sub> be its polarisation per unit group fraction (C/m²), v<sub>j</sub> = ∂<sub>t</sub>p<sub>j</sub>, w<sub>j</sub> ≥ 0 and Σw<sub>j</sub> = 1. Microscopically a pair contributes a moment qℓd̂ at number density n, giving p = nq⟨ℓd̂⟩. Treat the conversion as uncalibrated unless those quantities are specified independently.</p>
+          <div class="eq">
+            <div>P = Σ<sub>j</sub> w<sub>j</sub> p<sub>j</sub> &nbsp; · &nbsp; D = ε₀E + P &nbsp; · &nbsp; c² = 1/(ε₀μ₀)</div>
+            <div>∂<sub>t</sub>B = −∇ × E &nbsp; · &nbsp; ∂<sub>t</sub>D = ∇ × (B/μ₀)</div>
+            <div>∇ · B = 0 &nbsp; · &nbsp; ∇ · D = 0</div>
+            <div class="explain">ε₀ and μ₀ are the vacuum constants. Free current and free charge vanish throughout the proposed neutral runs.</div>
+          </div>
+          <p>The phase and magnitude of p are free to change. Measure rotation from p × v and alignment from p · E. Mark a direction undefined below the noise floor. A reversing vector that passes through zero can mimic alternating polarity without tracing a half-turn.</p>
+        </div>
+        <div class="rev" id="r1" role="note" aria-labelledby="r1-title">
+          <div class="rev-tag">Review <span>R1</span> Settle first</div>
+          <p class="rev-title" id="r1-title">The medium is counted twice</p>
+          <p>Fleming identifies ε₀ with the polarisability of the quantum field. In that account the dipoles already <em>are</em> the permittivity of empty space. Here ε₀E carries waves with no dipoles present, and P adds a second medium on top. In the straight-line check the pulse travels just as well with the dipoles switched off. A loop found this way might owe nothing to Fleming’s medium.</p>
+          <p><strong>Suggestion.</strong> Give the bare field only a share s of ε₀ and let the dipoles supply the rest.</p>
+          <div class="eq"><div>D = sε₀E + P &nbsp; · &nbsp; (ω<sub>p</sub>/ω₀)² = 1 − s &nbsp; · &nbsp; 0 &lt; s ≤ 1</div></div>
+          <p>Slow waves then travel at c for any s. Replace ε₀ by sε₀ in the electric energy, and report how each result changes as s falls towards zero. The shortest waves move at c/√s, so the time step must shrink too. One limit remains. B is still an independent field, although Fleming also attributes μ₀ to rotating dipoles.</p>
+          <p class="refs"><a href="../papers/Physical%20Constants%20as%20Properties%20of%20the%20van%20der%20Waals%20Torque%20of%20the%20Quantum%20Field.pdf#page=3">P17 · p. 3</a> · <a href="../papers/Photons%20as%20Quantum%20Electron-Positron%20Composites.pdf#page=3">P16 · pp. 3–4</a> · <a href="williamson-fleming-review-checks.py">review checks</a></p>
+        </div>
+        <div class="rev rev2" id="s3" role="note" aria-labelledby="s3-title">
+          <div class="rev-tag">Second review <span>S3</span> Extension · R1</div>
+          <p class="rev-title" id="s3-title">Reach s = 0 directly with an elliptic curl–curl step — and record that μ₀ remains bare</p>
+          <p>Under Decision 2, shrinking the bare share s towards zero in an explicit FDTD solver hits a double stiffness wall: both the bare precursor speed c/√s and the longitudinal plasma frequency ω<sub>L</sub> = ω₀/√s diverge as 1/√s (see <a href="#s12">S12</a>). Yet the exact limit s = 0 (D = P, where the dipoles supply 100% of ε₀ with g = ε₀ω₀²) is well-posed without any explicit speed blow-up. Differentiating D = P twice and eliminating ∂<sub>t</sub>B gives a symmetric positive-definite elliptic equation for E at each step:</p>
+          <div class="eq">
+            <div>[1 + (c²/ω₀²) ∇ × ∇ ×] E = (γ/g) ∂<sub>t</sub>P + (1/ε₀) Σ<sub>j</sub> w<sub>j</sub> F(|p<sub>j</sub>|) p<sub>j</sub></div>
+            <div>ω(k) = ck / √(1 + c²k²/ω₀²) ≤ ω₀ &nbsp; · &nbsp; v<sub>g</sub>/c = (1 − ω²/ω₀²)<sup>3/2</sup></div>
+          </div>
+          <p>Every frequency is bounded above by ω₀, so the time step depends only on ω₀, not on s. In the 1D check at s = 0 (ω₀ = 8π), a straight pulse keeps U(10)/U(0) = 1.0000 and forward flux S<sub>x</sub>(10)/S<sub>x</sub>(0) = 1.0000 at the exact group speed 0.908 c. Physically, the elliptic operator adjusts E instantaneously across a screening length c/ω₀, offering a clean mathematical counterpart to Fleming’s fast-field response (Blueprint §5 Tier 2, P16 §6).</p>
+          <p><strong>Clarification on μ₀.</strong> Even at s = 0, magnetic induction B still evolves with bare vacuum permeability μ₀, whereas Fleming (P17 §3) attributes both ε₀ and μ₀ to dipole van der Waals torque. State explicitly that the s → 0 and s = 0 runs test an emergent-ε₀ medium with bare μ₀ unless a separate magnetisation dynamics B = s<sub>m</sub>μ₀H + μ₀M is added.</p>
+          <p class="refs"><a href="../papers/Physical%20Constants%20as%20Properties%20of%20the%20van%20der%20Waals%20Torque%20of%20the%20Quantum%20Field.pdf#page=3">P17 · pp. 2–4</a> · <a href="../papers/Photons%20as%20Quantum%20Electron-Positron%20Composites.pdf#page=4">P16 · p. 4</a> · <a href="../Ray%20Fleming's%20Zero-Point%20Field%20Physics_%203D%20Simulation%20Blueprint.md">Blueprint §5</a> · <a href="../fleming-field-guide.html#constants">field guide: constants</a> · <a href="../fleming-field-guide.html#reach">field reach</a> · <a href="williamson-fleming-review2-checks.py">second review checks</a></p>
+        </div>
+        <div class="block">
+          <h3>Start linear, then allow a nonlinear response</h3>
+          <div class="eq">
+            <div>∂<sub>t</sub>p<sub>j</sub> = v<sub>j</sub></div>
+            <div>∂<sub>t</sub>v<sub>j</sub> = gE − γv<sub>j</sub> − ω₀² F(|p<sub>j</sub>|) p<sub>j</sub></div>
+            <div>g = ε₀ω<sub>p</sub>² &nbsp; · &nbsp; F(y) = 1 − ζ + ζ/(1 + y²/P<sub>s</sub>²)</div>
+          </div>
+          <p>Here ω₀ is the restoring frequency, ω<sub>p</sub> sets coupling strength, γ ≥ 0 is damping, and P<sub>s</sub> sets the polarisation scale. Use ζ = 0 for the linear control. With 0 &lt; ζ &lt; 1 the restoring force softens at large amplitudes. This is an added hypothesis about how a pulse might change its own propagation. Switch off P entirely for the vacuum control.</p>
+          <div class="eq">
+            <div>χ<sub>e</sub>(ω) = ω<sub>p</sub>² / (ω₀² − ω² − iγω)</div>
+            <div>k²c² = ω²[1 + χ<sub>e</sub>(ω)] &nbsp; · &nbsp; v<sub>g</sub> = dω/dk</div>
+            <div class="explain">Linear plane-wave check for exp[i(kx − ωt)] without replacement. Compare group speed in a transparent band.</div>
+          </div>
+          <p>Measure the delay between two probes and the accumulated phase separately. A substantial response generally changes the propagation speed. Record any departure from c and the half-period transfer distance. Do not rescale time afterwards to make them agree.</p>
+        </div>
+        <div class="rev" id="r10" role="note" aria-labelledby="r10-title">
+          <div class="rev-tag">Review <span>R10</span> Adjust</div>
+          <p class="rev-title" id="r10-title">The pilot settings already miss the speed of light</p>
+          <p>ω₀T₀ = 2π drives the dipoles exactly at resonance, where the lossless linear response is infinite. The other settings give these group speeds.</p>
+          <table>
+            <caption>Linear group speed as a fraction of c, at one cycle per T₀</caption>
+            <thead><tr><th scope="col">ω₀T₀</th><th scope="col">ω<sub>p</sub>/ω₀ = 0.1</th><th scope="col">ω<sub>p</sub>/ω₀ = 0.5</th></tr></thead>
+            <tbody><tr><th scope="row">π</th><td>0.997</td><td>0.932</td></tr><tr><th scope="row">4π</th><td>0.989</td><td>0.799</td></tr></tbody>
+          </table>
+          <p>Softening can hardly steer the loop at these strengths either. At 4π and 0.5 it raises the index from 1.155 to 1.414 at most. Bending a ray to radius λ/(4π) with that change works only across a layer about λ/60 thick.</p>
+          <p><strong>Suggestion.</strong> Drop the resonant case or damp it. State the allowed departure from c in advance. In the medium of <a href="#r1">R1</a> with s near zero, v<sub>g</sub>/c = (1 − ω²/ω₀²)<sup>3/2</sup>, so staying within 1% needs ω₀ above about 12ω. Ask whether that fits Fleming’s pairs, which share the photon’s own wavelength.</p>
+          <p class="refs"><a href="../papers/Photons%20as%20Quantum%20Electron-Positron%20Composites.pdf#page=2">P16 · pp. 2–3</a> · <a href="https://fondationlouisdebroglie.org/AFLB-222/MARK.TEX2.pdf#page=8">B16 · p. 8</a> · <a href="williamson-fleming-review-checks.py">review checks</a></p>
+        </div>
+        <div class="rev" id="r8" role="note" aria-labelledby="r8-title">
+          <div class="rev-tag">Review <span>R8</span> Adjust</div>
+          <p class="rev-title" id="r8-title">Fleming’s own interactions are missing</p>
+          <p>This law would describe any dispersive material. Fleming adds specific behaviour. Neighbouring dipoles prefer to turn in the same sense. The surrounding field resists rotation through the van der Waals torque. Each pair in light turns 180° in its life, and fields reach outward far faster than c because the many dipoles around it need only small turns.</p>
+          <p><strong>Suggestion.</strong> Add a rotor version in which each pair has a direction d̂, an angular velocity Ω and a prescribed opening and closing.</p>
+          <div class="eq">
+            <div>∂<sub>t</sub>d̂ = Ω × d̂ &nbsp; · &nbsp; I<sub>d</sub> ∂<sub>t</sub>Ω<sub>i</sub> = m<sub>i</sub> × E − Λ Σ<sub>nb</sub>(Ω<sub>i</sub> − Ω<sub>nb</sub>)</div>
+            <div class="explain">m is the pair’s dipole moment, I<sub>d</sub> its rotational inertia and Λ the neighbour coupling. The sum covers nearby pairs. This form is proposed here, with no published coefficients.</div>
+          </div>
+          <p>Say which neighbours the coupling joins. Successive pairs in light counter-rotate, while pairs polarised together share a sense. A second variant could let E respond almost instantly, to represent the fast field.</p>
+          <p class="refs"><a href="../papers/Electron%20Properties%20Explained%20as%20Quantum%20Field%20Effects.pdf#page=3">P08 · p. 3</a> · <a href="../papers/Particle%20Spin%20and%20Magnetic%20Moment%20as%20Quantum%20Field%20Effects.pdf#page=3">P15 · p. 3</a> · <a href="../papers/Physical%20Constants%20as%20Properties%20of%20the%20van%20der%20Waals%20Torque%20of%20the%20Quantum%20Field.pdf#page=2">P17 · p. 2</a> · <a href="../papers/Photons%20as%20Quantum%20Electron-Positron%20Composites.pdf#page=4">P16 · p. 4</a></p>
+        </div>
+        <div class="rev rev2" id="s4" role="note" aria-labelledby="s4-title">
+          <div class="rev-tag">Second review <span>S4</span> Correction · R8</div>
+          <p class="rev-title" id="s4-title">R8’s neighbour coupling is viscous drag that fights photon counter-rotation</p>
+          <p>Multiplying R8’s rotor equation I<sub>d</sub> ∂<sub>t</sub>Ω<sub>i</sub> = m<sub>i</sub> × E − Λ Σ<sub>nb</sub>(Ω<sub>i</sub> − Ω<sub>nb</sub>) by Ω<sub>i</sub> and summing over pairs yields a strictly dissipative power loss −½Λ Σ<sub>⟨i,j⟩</sub> |Ω<sub>i</sub> − Ω<sub>j</sub>|² ≤ 0. That viscous term actively damps any difference in angular velocity between neighbours — applying maximum friction against Fleming’s counter-rotating photon sequence (Ω<sub>i</sub> = −Ω<sub>nb</sub>, P16 §5). In contrast, Fleming’s same-sense argument around a charge (P08 §3, P15 §3, field guide Fig. 07) is a conservative electrostatic dipole–dipole energy U<sub>dd</sub>(d̂<sub>i</sub>, d̂<sub>j</sub>) between like ends, not velocity-dependent drag.</p>
+          <p>In addition, prescribing a time-varying dipole opening ℓ(u) ∝ sin(πu) inside E injects unbooked external work −q ℓ′(u) d̂ · E whenever E ≠ 0.</p>
+          <p><strong>Suggestion.</strong> If a discrete rotor variant is built, replace −Λ(Ω<sub>i</sub> − Ω<sub>nb</sub>) with a conservative torque −d̂<sub>i</sub> × ∂U<sub>dd</sub>/∂d̂<sub>i</sub> (preserving energy, as proposed in the Electron video notes), and either give separation ℓ its own dynamical equation or book the explicit work done by the prescribed opening envelope.</p>
+          <p class="refs"><a href="../fleming-field-guide.html#turn">field guide: Fig. 07</a> · <a href="../electron-source-notes.md">electron-source-notes.md</a> · <a href="../electron-video-notes.md">electron-video-notes.md</a> · <a href="../papers/Photons%20as%20Quantum%20Electron-Positron%20Composites.pdf#page=4">P16 · p. 4</a></p>
+        </div>
+        <div class="block">
+          <h3>Replace a pair without silently copying its state</h3>
+          <p>Start groups at independent ages, use a fixed lifetime τ for the first run and repeat with a bounded spread at the same mean. When a group expires, increment its identity, hold D and B fixed and set (p, v)<sup>+</sup> = κ (p, v)<sup>−</sup>. Recompute E immediately. This is a proposed coarse-grained renewal event.</p>
+          <ul>
+            <li><strong>κ = 0.</strong> The successor starts unpolarised and at rest. Only the remaining fields and other groups can induce its motion. This is the decisive renewal test.</li>
+            <li><strong>0 &lt; κ &lt; 1.</strong> Partial memory is an added transfer assumption. Measure dependence on κ.</li>
+            <li><strong>κ = 1.</strong> Changing identities preserves the entire state. Use this as a continuity control. It cannot demonstrate physical renewal.</li>
+          </ul>
+          <p>At a handover record the predecessor and successor identities, phase, rotation axis, work ∫ E · ∂<sub>t</sub>P dt and the interval to the next maximum of transferred energy. Compare signed turns along that sequence with the straight reference. An ensemble oscillator represents a mean response. If single-pair turns remain unresolved, report only collective transfer and require a separate microscopic rule before claiming Fleming’s mechanism.</p>
+        </div>
+        <div class="rev" id="r2" role="note" aria-labelledby="r2-title">
+          <div class="rev-tag">Review <span>R2</span> Settle first</div>
+          <p class="rev-title" id="r2-title">The decisive renewal test fails on a straight line</p>
+          <p>With κ = 0 each expiring group discards the energy it holds. The straight pulse below loses most of its energy within five periods, so no path could meet the 50% threshold in section 6. That would look like evidence against the loop when the cause is the reset.</p>
+          <table>
+            <caption>Energy left in a straight pulse. ω₀T₀ = 4π, ω<sub>p</sub>/ω₀ = 0.5, τ = T₀/2, four groups. One-dimensional check, linear law.</caption>
+            <thead><tr><th scope="col">Renewal rule</th><th scope="col">1 period</th><th scope="col">5 periods</th><th scope="col">10 periods</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">None, or κ = 1</th><td>100%</td><td>100%</td><td>100%</td></tr>
+              <tr><th scope="row">κ = 0.5</th><td>79%</td><td>43%</td><td>22%</td></tr>
+              <tr><th scope="row">κ = 0</th><td>71%</td><td>16%</td><td>3%</td></tr>
+              <tr><th scope="row">Energy kept</th><td>100%</td><td>99.9%</td><td>99.9%</td></tr>
+            </tbody>
+          </table>
+          <p><strong>Suggestion.</strong> Fleming’s pairs are induced so that energy and momentum are conserved. Start from the energy half of that. At fixed D and B, the successor begins at rest with the energy its predecessor held at that point. The field left when the old group is removed sets its direction.</p>
+          <div class="eq">
+            <div>E<sub>0</sub> = (D − Σ<sub>i≠j</sub> w<sub>i</sub>p<sub>i</sub>)/(sε₀) &nbsp; · &nbsp; p<sub>j</sub><sup>+</sup> = y Ê<sub>0</sub> &nbsp; · &nbsp; v<sub>j</sub><sup>+</sup> = 0</div>
+            <div>Choose y &gt; 0 so that u<sup>+</sup> = u<sup>−</sup> &nbsp; · &nbsp; s = 1 in the plan as written</div>
+          </div>
+          <p>Keep κ = 0, 0.5 and 1 as controls. This rule hands energy over by decree. It can test whether orientation survives, but it cannot explain the handover, and it drops the old pair’s own motion. In the medium of <a href="#r1">R1</a> it held the pulse together down to s = 0.35 and scattered it at 0.2. At 0.2 the κ = 0 rule went the other way and multiplied the energy 265 times in ten periods.</p>
+          <p class="refs"><a href="../papers/Book%20-%20the-zero-point-universe.pdf#page=44">P03 · p. 44</a> · <a href="../papers/Photons%20as%20Quantum%20Electron-Positron%20Composites.pdf#page=4">P16 · p. 4</a> · <a href="williamson-fleming-review-checks.py">review checks</a></p>
+        </div>
+        <div class="rev rev2" id="s2" role="note" aria-labelledby="s2-title">
+          <div class="rev-tag">Second review <span>S2</span> Refinement · R2 &amp; R13</div>
+          <p class="rev-title" id="s2-title">The settled handover leaks energy into dark inter-group modes, fails at E₀ = 0 and drops spin</p>
+          <p>R2’s table checks only total energy U(t)/U(0). Decomposing that same 1D pulse into propagating Poynting flux S<sub>x</sub> and internal inter-group oscillations (p<sub>j</sub> − P̄, v<sub>j</sub> − V̄ with Σ w<sub>j</sub>(p<sub>j</sub> − P̄) = 0) exposes a hidden failure mode: the (m − 1) differential modes per component produce zero total P, E, D, B and S, ring in place at ω₀ forever, and absorb a large share of the pulse energy at every handover.</p>
+          <table>
+            <caption>Anatomy of R2’s energy-conserving pulse at t = 10 T₀ (1D linear, m = 4, τ = T₀/2)</caption>
+            <thead><tr><th scope="col">Setting</th><th scope="col">Total U₁₀/U₀</th><th scope="col">Forward S<sub>x</sub>(10)/S<sub>x</sub>(0)</th><th scope="col">Dark ringing u<sub>dark</sub>/U₀</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">Plan (s = 1.0, ω₀ = 4π)</th><td>99.9%</td><td>61.7%</td><td>19.2%</td></tr>
+              <tr><th scope="row">s = 0.50 (ω₀ = 8π)</th><td>99.9%</td><td>75.5%</td><td>16.2%</td></tr>
+              <tr><th scope="row">s = 0.35 (ω₀ = 8π)</th><td>100.0%</td><td>63.9%</td><td>3.7%</td></tr>
+              <tr><th scope="row">s = 0.20 (ω₀ = 8π)</th><td>99.8%</td><td>9.0%</td><td>80.3%</td></tr>
+            </tbody>
+          </table>
+          <p>Four further details must be settled before implementing Decision 3:</p>
+          <ul>
+            <li><strong>Nodal singularity at E₀ = 0.</strong> Where E₀ vanishes, the unit vector Ê₀ is undefined and flips by 180° across every nodal surface, injecting a discontinuous polarisation sheet. Define a regularised fallback (e.g. retain p̂<sub>j</sub><sup>−</sup> or transfer energy into v<sub>j</sub><sup>+</sup> below a small |E₀| floor).</li>
+            <li><strong>Spin loss in circular waves.</strong> Setting v<sub>j</sub><sup>+</sup> = 0 zeroes the expiring group’s local rotational angular momentum w<sub>j</sub>(p<sub>j</sub> × v<sub>j</sub>)/g at every handover, steadily draining helicity in a circular pulse.</li>
+            <li><strong>Nonlinear root-finding.</strong> The quadratic in R2’s script holds only for ζ = 0 without elasticity. With ζ &gt; 0 or elastic W(P), solve u<sup>+</sup>(y) = u<sup>−</sup> by a safeguarded 1D Newton/bisection search.</li>
+            <li><strong>Cause of the κ = 0 blow-up.</strong> R2’s 265× growth at s = 0.20 (m = 4) is a Floquet parametric resonance of globally synchronised resets at k = 2π (exact spectral radius |λ<sub>max</sub>| = 1.129 for m = 4, dropping to a decaying 0.914 at m = 8 or 0.911 at s = 0.15). Detuning or staggering clocks across cells avoids resonant pumping.</li>
+          </ul>
+          <p><strong>Suggestion.</strong> Require the straight calibration (both linear and circular) to pass thresholds on forward flux S<sub>x</sub>(t)/S<sub>x</sub>(0), helicity retention and dark-mode fraction u<sub>dark</sub>/U₀ — not U(t)/U(0) alone — and check the Floquet spectrum of any periodic renewal schedule.</p>
+          <p class="refs"><a href="../light-model.md">light-model.md</a> · <a href="light-through-zero-point.md">light-through-zero-point.md</a> · <a href="williamson-fleming-review2-checks.py">second review checks</a></p>
+        </div>
+        <div class="block">
+          <h3>Account for energy before asking about confinement</h3>
+          <p>The proposed force has a potential. For y = |p|, use the following densities in J/m³ and flux S in W/m². Let U be the integral over the region inside the absorbing layer.</p>
+          <div class="eq">
+            <div>V(y) = (ω₀²/2g)[(1 − ζ)y² + ζP<sub>s</sub>² ln(1 + y²/P<sub>s</sub>²)]</div>
+            <div>u<sub>EM</sub> = (ε₀|E|² + |B|²/μ₀)/2 &nbsp; · &nbsp; S = E × B/μ₀</div>
+            <div>u = u<sub>EM</sub> + Σ<sub>j</sub> w<sub>j</sub>[|v<sub>j</sub>|²/(2g) + V(|p<sub>j</sub>|)]</div>
+            <div>∂<sub>t</sub>u + ∇ · S = −Σ<sub>j</sub> w<sub>j</sub> γ|v<sub>j</sub>|²/g</div>
+          </div>
+          <p>Between events the electric work cancels between field and dipoles. For each renewal book the full change ΔU = U<sup>+</sup> − U<sup>−</sup>, including the electric energy at fixed D. Sum those changes as W<sub>renew</sub>. Keep positive and negative contributions separately. A passive replacement model must explain where any positive work comes from.</p>
+          <div class="eq">
+            <div>U<sub>out</sub> = ∫dt ∮ S · n̂ dA &nbsp; · &nbsp; Q<sub>loss</sub> = ∫dt ∫ Σ<sub>j</sub> w<sub>j</sub> γ|v<sub>j</sub>|²/g dV</div>
+            <div>δ<sub>U</sub> = |U(t) − U(0) + U<sub>out</sub> + Q<sub>loss</sub> − W<sub>renew</sub> − W<sub>kick</sub>| / U(0)</div>
+          </div>
+          <p>Flag any apparent survival sustained by replenishment or incoming boundary flux. A small balance error establishes bookkeeping accuracy. It does not establish isolation.</p>
+        </div>
+        <div class="rev" id="r6" role="note" aria-labelledby="r6-title">
+          <div class="rev-tag">Review <span>R6</span> Settle first</div>
+          <p class="rev-title" id="r6-title">Something has to hold the loop in</p>
+          <p>Trapped field energy pushes outward. In empty space a loop with rms radius λ/(4π) and no net inflow at release is 12.6 times wider after one period. An electron’s energy in a sphere of diameter λ<sub>C</sub> has a mean pressure near 3.7 × 10<sup>21</sup> Pa. For a steady state the dipoles must supply</p>
+          <div class="eq">
+            <div>⟨U<sub>EM</sub>⟩ = ⟨∫ x · f dV⟩ &nbsp; · &nbsp; f = ρ<sub>b</sub>E + ∂<sub>t</sub>P × B</div>
+          </div>
+          <p>The dipoles here have fixed centres, so they can push back without limit and never recoil. Fleming says the centres need not move, but a loop held this way is held by the lattice. The 1997 paper meets the same need with postulated self-confinement in place of Poincaré stresses.</p>
+          <p><strong>Suggestion.</strong> Add a momentum balance beside the energy balance and log the support force. Call such a result “held by fixed centres” unless the medium also carries the recoil.</p>
+          <p class="refs"><a href="https://fondationlouisdebroglie.org/AFLB-222/MARK.TEX2.pdf#page=2">B16 · pp. 2–3</a> · <a href="https://fondationlouisdebroglie.org/AFLB-222/MARK.TEX2.pdf#page=21">B16 · p. 21</a> · <a href="../papers/Electron%20Properties%20Explained%20as%20Quantum%20Field%20Effects.pdf#page=3">P08 · p. 3</a> · <a href="williamson-fleming-review-checks.py">review checks</a></p>
+        </div>
+        <div class="rev rev2" id="s5" role="note" aria-labelledby="s5-title">
+          <div class="rev-tag">Second review <span>S5</span> Refinement · R6</div>
+          <p class="rev-title" id="s5-title">Exact Noether momentum, the s &lt; 1 virial factor and 3D saturable-ring filamentation</p>
+          <p>In the uniform lossless continuum without renewal (including nonlinear F(|p|)), the coupled Maxwell–Lorentz Lagrangian is translation- and rotation-invariant. By Noether’s theorem it conserves exact canonical (pseudomomentum) linear and angular momentum (verified to 4 × 10<sup>−4</sup> in the 1D nonlinear check, where both sε₀E × B and D × B vary strongly):</p>
+          <div class="eq">
+            <div>P<sub>can</sub> = ∫ [D × B − Σ<sub>j</sub> (w<sub>j</sub>/g)(∇p<sub>j</sub>)<sup>T</sup> v<sub>j</sub>] dV</div>
+            <div>J<sub>can</sub> = ∫ (x − X<sub>c</sub>) × [D × B − Σ<sub>j</sub> (w<sub>j</sub>/g)(∇p<sub>j</sub>)<sup>T</sup> v<sub>j</sub>] dV + J<sub>rot</sub></div>
+            <div>⟨U<sub>EM</sub><sup>(s)</sup>⟩ = ⟨∫ x · f dV⟩ &nbsp; · &nbsp; u<sub>EM</sub><sup>(s)</sup> = (sε₀|E|² + |B|²/μ₀)/2</div>
+          </div>
+          <p>Fixed dipole centres therefore do <em>not</em> break continuum translation invariance or nail a soliton to a lattice site. What they suppress is local mechanical recoil of the medium under the Lorentz force f = ρ<sub>b</sub>E + ∂<sub>t</sub>P × B and orbital support torque x × [(P · ∇)E + ∂<sub>t</sub>P × B]. Note also that for s &lt; 1, the bare momentum is sε₀E × B (vanishing as s → 0) and R6’s virial identity uses u<sub>EM</sub><sup>(s)</sup> rather than ε₀|E|²/2 + |B|²/(2μ₀).</p>
+          <p><strong>3D nonlinear hazard.</strong> The softening law F(y) = 1 − ζ + ζ/(1 + y²/P<sub>s</sub>²) is a saturable self-focusing (Kerr-like) nonlinearity. While saturation prevents catastrophic 3D collapse, spinning vortex rings (m ≥ 1) in saturable self-focusing media are classically prone to azimuthal modulation instability that breaks a ring into localised filaments. Log azimuthal peak count and fragmentation explicitly in Tests A and B.</p>
+          <p class="refs"><a href="https://fondationlouisdebroglie.org/AFLB-222/MARK.TEX2.pdf#page=21">B16 · p. 21</a> · <a href="../casimir-model.md">casimir-model.md</a> · <a href="williamson-fleming-review2-checks.py">second review checks</a></p>
+        </div>
+        <div class="block">
+          <h3>Optional test for restoring stress</h3>
+          <p>The <a href="../fleming-field-guide.html#elastic-aether">guide’s elasticity question</a> concerns a change of shape. Turning a dipole alone supplies no shear modulus. As a separate extension, give the medium a displacement ξ, mass density ρ<sub>m</sub> and small strain ε. Let polarisation favour a local distortion.</p>
+          <div class="eq">
+            <div>ε = [∇ξ + (∇ξ)<sup>T</sup>]/2 &nbsp; · &nbsp; dev A = A − I tr(A)/3</div>
+            <div>M = dev(P ⊗ P)/P<sub>s</sub>² &nbsp; · &nbsp; G(P) = G₀ + G₁ |P|²/(P<sub>s</sub>² + |P|²)</div>
+            <div>W = ½K (tr ε)² + G(P) ‖dev ε − aM‖²</div>
+            <div>σ = ∂W/∂ε &nbsp; · &nbsp; ρ<sub>m</sub> ∂<sub>t</sub>²ξ = ∇ · σ</div>
+          </div>
+          <p>K, G₀ and G₁ are non-negative moduli in pascals, a is dimensionless, and I is the identity. Add −g ∂W/∂P to each v equation, W + ρ<sub>m</sub>|∂<sub>t</sub>ξ|²/2 to u, and −σ · ∂<sub>t</sub>ξ to S. Include W in renewal work. Check the small-strain limit and the unpolarised transverse speed √(G₀/ρ<sub>m</sub>).</p>
+          <p>Compare no mechanics, induced shear only (G₀ = 0, G₁ &gt; 0), and a pre-existing elastic solid (G₀ &gt; 0). Repeat with a = 0 and zero initial displacement and velocity. Any reliance on inertia or rigidity belongs to this extension. Fleming’s proposed massless medium supplies neither coefficient.</p>
+        </div>
+        <div class="rev" id="r17" role="note" aria-labelledby="r17-title">
+          <div class="rev-tag">Review <span>R17</span> Clarify</div>
+          <p class="rev-title" id="r17-title">The elastic term also stiffens the dipoles</p>
+          <p>With a ≠ 0 and the medium held still, W still contributes</p>
+          <div class="eq"><div>W = ⅔ G(P) a² |P|⁴/P<sub>s</sub>⁴</div></div>
+          <p>This makes strong dipoles harder to stretch, which works against the softening set by ζ. <strong>Suggestion.</strong> Add a control with ξ clamped at zero, so that this effect is not mistaken for restoring stress.</p>
+          <p class="refs">Derived from the plan’s M and W</p>
+        </div>
+        <div class="rev rev2" id="s6" role="note" aria-labelledby="s6-title">
+          <div class="rev-tag">Second review <span>S6</span> Design gap</div>
+          <p class="rev-title" id="s6-title">Elasticity misses stress relaxation, degenerates at G₀ = 0 and needs its own absorber</p>
+          <p>The field guide’s <a href="../fleming-field-guide.html#roth-elasticity">elastic-medium comparison</a> poses a specific test for this investigation: if neighbouring regions are shifted sideways, does restoring stress persist when the distortion is held, or relax once individual pairs disappear? A transient viscoelastic response could support waves over some frequencies without static rigidity.</p>
+          <ul>
+            <li><strong>Permanent solid vs Maxwell relaxation.</strong> In the plan’s W, the displacement ξ never relaxes when dipoles are replaced, so it tests a permanent elastic solid rather than transient dipole-mediated stress. Add a Maxwell-relaxation variant ∂<sub>t</sub>σ<sub>dev</sub> + σ<sub>dev</sub>/τ<sub>rel</sub> = 2G ∂<sub>t</sub>(dev ε − aM) with τ<sub>rel</sub> ~ τ to separate transient stress from static rigidity.</li>
+            <li><strong>Degeneracy at G₀ = 0, G₁ &gt; 0.</strong> Outside the pulse where P → 0, the shear speed √(G(P)/ρ<sub>m</sub>) collapses to zero, making the shear equation degenerate (leaving frozen zero-energy shear wrinkles and sharp shear caustics). Meanwhile K &gt; 0 still equips unpolarised empty space with longitudinal sound waves at √(K/ρ<sub>m</sub>) unless K is also tied to |P| or set to zero.</li>
+            <li><strong>Mechanical boundary reflections.</strong> An electromagnetic PML does not absorb elastic waves in ξ. Add a matching mechanical sponge or elastic PML whenever mechanics is enabled, or reflected shear/sound waves will return to perturb the core.</li>
+          </ul>
+          <p class="refs"><a href="../fleming-field-guide.html#elastic-aether">field guide: elastic aether</a> · <a href="../fleming-field-guide.html#roth-elasticity">Roth elasticity (Fig. 43)</a> · <a href="../casimir-model.md">casimir-model.md</a></p>
+        </div>
+      </section>
+
+      <section id="trials">
+        <div class="num">05 / Two experiments</div>
+        <h2>Change the initial condition, keep the law</h2>
+        <p>Use identical physical coefficients, boundaries, resolution and renewal schedules for paired runs. Choose an input length λ<sub>0</sub>, time T<sub>0</sub> = λ<sub>0</sub>/c and injected energy U<sub>0</sub>. Define E<sub>ref</sub> = √[U<sub>0</sub>/(ε₀λ<sub>0</sub>³)] and use ε₀E<sub>ref</sub> for polarisation units. The Compton case is one reference point in a scale scan.</p>
+        <div class="block">
+          <h3>A · Formation from a neutral disturbance</h3>
+          <ol>
+            <li>Draw a random centre inside the test volume and two independent unit vectors â and b̂. Use a compact, smooth pulse of width d, with no angular phase ramp, guide or central charge. For r = |x − x<sub>0</sub>| one option is</li>
+          </ol>
+          <div class="eq">
+            <div>F(r) = exp[−1/(1 − r²/d²)] for r &lt; d, otherwise 0</div>
+            <div>D<sub>0</sub> = A<sub>D</sub> ∇ × (F â) &nbsp; · &nbsp; B<sub>0</sub> = A<sub>B</sub> ∇ × (F b̂)</div>
+          </div>
+          <ol start="2">
+            <li>Use the solver’s discrete curls, start p and v at zero and normalise the electric and magnetic energies to U<sub>0</sub>/2 each. The vectors can bias angular structure. Measure the initial momentum and winding, and reject any input already passing the loop test.</li>
+            <li>Repeat with irregular superpositions of displaced pulses, mirror images and simultaneous field reversal. Include initially linear as well as helically polarised packets. Record injected angular momentum. For a zero-total run, look for counter-rotation or outgoing angular momentum if a rotating core appears.</li>
+            <li>Release once. Follow all energy concentrations, including splits and losses, without steering or recentering the equations. Demand evidence that a route emerged after release.</li>
+          </ol>
+        </div>
+        <div class="block">
+          <h3>B · Persistence after release and replacement</h3>
+          <ol>
+            <li>Use the <a href="#geometry">reference curve</a> with a narrow Gaussian cross-section exp[−d<sub>⊥</sub>²/(2w²)], where d<sub>⊥</sub> is distance to the centreline. Taper smoothly before branches overlap. Repeat at several widths and with nearby nested curves.</li>
+            <li>Extend the transverse seed fields through the tube. Start p and v at zero with D = ε₀E<sub>seed</sub>. For each raw field F ∈ {D, B} solve ∇²ϕ = ∇ · F with isolated boundaries and replace F by F − ∇ϕ using compatible discrete operators. Renormalise to U<sub>0</sub>. Log the correction norm and recheck winding, phase and energy direction. Discard a seed destroyed by projection.</li>
+            <li>Delete the geometric guide at t = 0. Compare frozen identities, staggered full replacement and partial memory. After five measured periods, branch a surviving run into a control and a local disturbance. Add a compact curl to B with perturbation energy 1% of the current U. Record the actual energy change including cross terms as W<sub>kick</sub>.</li>
+            <li>Check for recovery within five further periods and survival for ten more. Repeat with smaller and larger kicks and at different phases. A rapid decay here can also indicate a poor seed. Check sensitivity to profile and projection before interpreting it.</li>
+          </ol>
+        </div>
+        <div class="rev" id="r11" role="note" aria-labelledby="r11-title">
+          <div class="rev-tag">Review <span>R11</span> Adjust</div>
+          <p class="rev-title" id="r11-title">These tubes are too thin for one wavelength</p>
+          <p>At w/b = 0.3 the tube is far narrower than the wave it is meant to carry. Once its divergence is removed, the seed averages 12 to 30 cycles per λ₀, and only about 2% of its energy at most lies below two cycles. It will burst sideways before it can travel round. The correction also removes about half the energy and all of the net radial field.</p>
+          <p><strong>Suggestion.</strong> Start wide, at β = 0.5 and w/b = 0.8, where the average falls to 5–7 cycles. The 1997 paper places its photon firmly in the diffractive limit, so a thin ray is only a guide. Before that, check the solver against an exact knotted solution of Maxwell’s equations.</p>
+          <p class="refs"><a href="https://fondationlouisdebroglie.org/AFLB-222/MARK.TEX2.pdf#page=6">B16 · p. 6</a> · <a href="https://doi.org/10.1103/PhysRevLett.111.150404">Kedia et al. 2013</a> · <a href="williamson-fleming-review-checks.py">review checks</a></p>
+        </div>
+        <div class="rev rev2" id="s9" role="note" aria-labelledby="s9-title">
+          <div class="rev-tag">Second review <span>S9</span> Design gap</div>
+          <p class="rev-title" id="s9-title">Add head-on circular-photon collisions (B16 §7), dress the s &lt; 1 seed and benchmark with Rañada knots</p>
+          <ul>
+            <li><strong>Missing primary formation channel (Test A2).</strong> Both B16 §7 (p. 22) and B17 Fig. 2 (pp. 9–11) propose pair creation from <em>two head-on colliding, same-helicity circularly polarised photons</em> (γ + γ → e<sup>−</sup> + e<sup>+</sup>), forming a non-propagating twisted standing wave with E ∥ B (zero Poynting vector, maximal Lorentz invariant E · B) that can split into two charge-conjugate loops with zero net charge and momentum. Add a head-on circular-packet collision (comparing same-helicity E ∥ B against opposite-helicity) alongside Test A’s single-pulse curl starts.</li>
+            <li><strong>Dressed slow-wave start for Test B.</strong> Step 2 starts p = v = 0 with D = ε₀E<sub>seed</sub>. In the s &lt; 1 medium (Decision 2), this creates an immediate 1/s electric-energy shock and launches strong backward waves and plasma ringing: even without renewal, a bare start loses 75.5% of forward flux S<sub>x</sub> at s = 0.35 (and 24.9% at s = 1.0). Initialise a dressed slow-wave state matched to χ<sub>e</sub>(ω) — which raises S<sub>x</sub>(5)/S<sub>x</sub>(0) to 99.8% at s = 0.35 and 99.6% at s = 1.0 — and keep p = v = 0 only as a transient-shock control.</li>
+            <li><strong>Zero net flux is exact, and knotted null solutions avoid projection loss.</strong> Clarifying R11: net outward radial flux drops to 0.000 after Helmholtz projection not because w/b is small, but identically by the divergence theorem for any ∇ · D = 0 field. Note also that Rañada’s (2, 1) knotted null Maxwell solutions (cited in B16 Refs. [14–15] and generalised in Kedia et al. 2013) are already analytically divergence-free, making them ideal zero-projection-loss benchmarks and wide-core seeds for Test B.</li>
+          </ul>
+          <p class="refs"><a href="https://fondationlouisdebroglie.org/AFLB-222/MARK.TEX2.pdf#page=22">B16 · p. 22 (§7)</a> · <a href="https://eprints.gla.ac.uk/110952/1/110952.pdf#page=9">B17 · pp. 9–11 (Fig. 2)</a> · <a href="williamson-fleming-review2-checks.py">second review checks</a></p>
+        </div>
+        <div class="block">
+          <h3>Proposed pilot settings</h3>
+          <table>
+            <thead><tr><th scope="col">Vary</th><th scope="col">First comparisons, subject to calibration</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">Response</th><td>ω₀T<sub>0</sub> = π, 2π, 4π. Test ω<sub>p</sub>/ω₀ = 0.1 and 0.5. Start lossless, then γT<sub>0</sub> = 0.02. Compare ζ = 0 and 0.5 with P<sub>s</sub> = ε₀E<sub>ref</sub>.</td></tr>
+              <tr><th scope="row">Renewal</th><td>τ/T<sub>0</sub> = 0.25, 0.5, 1. Start with four staggered groups, then double the count. Compare κ = 0, 0.5, 1 and renewal disabled. Detune lifetimes by ±20% to test synchronisation.</td></tr>
+              <tr><th scope="row">Input shape</th><td>A uses d/λ<sub>0</sub> = 0.15, 0.3, 0.6. B uses β = 0.2, 0.34, 0.5 and w/b = 0.2, 0.3. Include a single ring, a phase-scrambled tube and a standing wave as negative controls.</td></tr>
+              <tr><th scope="row">Scale</th><td>Halve and double λ<sub>0</sub> with material constants fixed in SI. Vary U<sub>0</sub> independently. Repeat with and without tying τ to T<sub>0</sub>. Ask whether a selected radius follows the input, the medium, the grid or the box.</td></tr>
+            </tbody>
+          </table>
+          <p>Change one factor at a time before testing interactions. Do not begin a full parameter sweep until the straight transfer and numerical controls pass. These trial values are design choices, with no fitted material constants.</p>
+        </div>
+      </section>
+      <section id="detection">
+        <div class="num">06 / Detecting closure</div>
+        <h2>Follow the energy and the signed field</h2>
+        <p>Use a separate analysis pass on saved states. A magnetic field line, a bright ring and a circular flux arrow each omit part of the test. None shows that the full pattern returns for the first time after two turns.</p>
+        <div class="block">
+          <h3>1. Find a bounded core and a clock</h3>
+          <p>Find connected energy peaks at several thresholds above the background. For each candidate, estimate a moving centre X<sub>c</sub> and an axis from the energy covariance and integrated circulation. Fix the axis from an early window, then validate on later frames. If the axis is degenerate or drifts, report that uncertainty. Never rotate each frame to maximise agreement.</p>
+          <div class="eq">
+            <div>U<sub>c</sub> = ∫<sub>C</sub> u dV &nbsp; · &nbsp; X<sub>c</sub> = ∫<sub>C</sub> x u dV / U<sub>c</sub></div>
+            <div>r<sub>rms</sub>² = ∫<sub>C</sub> |x − X<sub>c</sub>|² u dV / U<sub>c</sub> &nbsp; · &nbsp; f<sub>keep</sub> = U<sub>c</sub>/U<sub>0</sub></div>
+          </div>
+          <p>Freeze the scoring volume C to a translating sphere of twice the initial candidate rms radius. Test larger spheres too. Determine a period T̂ from the fundamental of signed E and P at several co-moving probes, with autocorrelation and harmonic checks. Exclude a clock set only by the renewal schedule. If the probes disagree, leave the period unresolved.</p>
+        </div>
+        <div class="block">
+          <h3>2. Count actual turns</h3>
+          <p>Release diagnostic markers throughout the core, weighted by energy. Advect them in the time-dependent flux, using dx/dt = S/u where u is resolved. This is a transport diagnostic for a locally conserved density. Terminate tracks at low signal, strong sources or sinks, and report their lost weight. Cross-check with flux through fixed radial cuts.</p>
+          <div class="eq">
+            <div>φ(t) = unwrap atan2(y′, x′) &nbsp; · &nbsp; N<sub>φ</sub> = [φ(t + T̂) − φ(t)]/(2π)</div>
+            <div>ψ(t) = unwrap atan2(z′, √(x′² + y′²) − A<sub>fit</sub>)</div>
+            <div>N<sub>ψ</sub> = [ψ(t + T̂) − ψ(t)]/(2π)</div>
+          </div>
+          <p>Primes denote coordinates relative to X<sub>c</sub> in the fixed inferred frame. Fit the major radius A<sub>fit</sub> from the measured ridge independently of turn count. Check a family of non-crossing paths with |N<sub>φ</sub>| near 2. For the illustrated family expect |N<sub>ψ</sub>| near 1. If the tube collapses or a track crosses the axis, the corresponding winding is undefined. Record the first and second crossing times, positions, tangent and signed transverse orientation.</p>
+        </div>
+        <div class="block">
+          <h3>3. Reject a one-turn repeat</h3>
+          <p>Sample the co-moving configuration Y = (E, B, P, ∂<sub>t</sub>P, u, S) in fixed Cartesian components between events. Add strain and velocity when enabled. Normalise each resolved channel by its reference rms over a calibration window. Compare the same spatial samples, excluding dipole identity labels. Also check the distribution of group states by age for hidden changes.</p>
+          <div class="eq">
+            <div>D(Δ) = ‖Y(t + Δ) − Y(t)‖<sub>2,C</sub> / ‖Y(t)‖<sub>2,C</sub></div>
+            <div>C<sub>E</sub>(Δ) = ∫<sub>C</sub> E(t) · E(t + Δ) dV / (‖E(t)‖<sub>2,C</sub> ‖E(t + Δ)‖<sub>2,C</sub>)</div>
+          </div>
+          <p>Check D at both actual crossings and scan earlier non-trivial minima. Require initial decorrelation before counting a return. Compare neighbouring points along the route in a parallel-transported frame too. Squaring the field, taking |C<sub>E</sub>| or allowing a free phase rotation could turn a sign reversal into a false return.</p>
+        </div>
+        <div class="block">
+          <h3>Provisional decision thresholds</h3>
+          <p>Use synthetic double loops with known phase, single-turn repeats, straight waves and static rings to calibrate the detector. Freeze thresholds before examining the independent test runs. These are proposed numerical tolerances, with no claim of physical significance.</p>
+          <table>
+            <thead><tr><th scope="col">Check</th><th scope="col">Candidate must satisfy all applicable checks</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">Localisation</th><td>Retain at least 50% of U<sub>0</sub> with less than 10% rms radius drift over ten consecutive measured periods. Publish leakage and any energy supplied by resets.</td></tr>
+              <tr><th scope="row">Winding</th><td>At least 80% of initial marker weight completes two same-sense turns per period within ±0.1 turn. Second crossing within 5% of T̂ and within 0.1 r<sub>rms</sub> of the starting point. Report the poloidal distribution separately.</td></tr>
+              <tr><th scope="row">First return</th><td>D &gt; 0.25 at the first turn, D &lt; 0.10 and C<sub>E</sub> &gt; 0.95 at the second. Reject any earlier full recurrence after decorrelation. Repeat at several starting phases.</td></tr>
+              <tr><th scope="row">Recovery in B</th><td>Require complete replacement of all original groups. After the kick, recover the same winding and return criteria and reach within 10% of the control’s radius and core energy within five periods.</td></tr>
+            </tbody>
+          </table>
+          <p>Report continuous measurements alongside classifications. Repeat with tolerances halved and doubled. A classification that changes under resolution, window or threshold checks remains inconclusive.</p>
+        </div>
+        <div class="rev" id="r13" role="note" aria-labelledby="r13-title">
+          <div class="rev-tag">Review <span>R13</span> Adjust</div>
+          <p class="rev-title" id="r13-title">Energy that never moves could pass as localised</p>
+          <p>The dipoles can ring in place at √(ω₀² + ω<sub>p</sub>²) with D, B and S all zero. In a lossless run without renewal this stays put for ever and would count as retained energy.</p>
+          <p><strong>Suggestion.</strong> Score retention on the part that carries D or B, and report the ringing separately.</p>
+          <p class="refs">Follows from the linear law in section 4</p>
+        </div>
+        <div class="rev rev2" id="s10" role="note" aria-labelledby="s10-title">
+          <div class="rev-tag">Second review <span>S10</span> Design gap · R13</div>
+          <p class="rev-title" id="s10-title">Subtract dark inter-group modes and cross-check S/u markers with azimuthal flux integrals</p>
+          <p>Extending R13: alongside the collective D = B = 0 plasma mode at ω₀/√s, the m-group model contains (m − 1) dark inter-group modes per component (p<sub>j</sub> − P̄, v<sub>j</sub> − V̄ with Σ w<sub>j</sub>(p<sub>j</sub> − P̄) = 0) that ring at ω₀ with P = E = D = B = S = 0 and are continuously populated by R2’s handover (<a href="#s2">S2</a>). Including u<sub>dark</sub> in u both inflates f<sub>keep</sub> with stationary dead energy and artificially slows marker advection dx/dt = S/u.</p>
+          <p>In addition, dx/dt = S/u stalls at 2ω nulls in linearly polarised or interfering fields and loses conservation across discrete resets. Meanwhile, a pure standing wave also satisfies D(T̂/2) &gt; 0.25 and D(T̂) &lt; 0.10, so step 3 relies critically on an accurate circulation count in step 2.</p>
+          <p><strong>Suggestion.</strong> (1) Report u<sub>EM</sub>, collective dipole energy and u<sub>dark</sub> separately, using u<sub>prop</sub> = u − u<sub>dark</sub> for retention and advection. (2) Cross-check marker winding against the cycle-averaged azimuthal flux integral across half-planes φ = φ₀:</p>
+          <div class="eq"><div>N<sub>φ</sub><sup>flux</sup> = (1/U<sub>c</sub>) ∫<sub>0</sub><sup>T̂</sup> dt ∫<sub>φ=φ₀</sub> (S · φ̂) dρ dz</div></div>
+          <p>(3) Report the standing-wave ratio |⟨S⟩|/(c⟨u<sub>EM</sub>⟩), and specify sub-cell spatial interpolation when translating the scoring sphere C by a drifting centre X<sub>c</sub>(t).</p>
+          <p class="refs"><a href="https://fondationlouisdebroglie.org/AFLB-222/MARK.TEX2.pdf#page=18">B16 · §6 (moving frame)</a> · <a href="williamson-fleming-review2-checks.py">second review checks</a></p>
+        </div>
+      </section>
+
+      <section id="electron">
+        <div class="num">07 / Charge &amp; spin</div>
+        <h2>What would make a loop electron-like?</h2>
+        <p>Only after a dynamical candidate survives the checks above, compare its sign, angular momentum, energy and magnetic moment with the two papers. A match obtained by inserting the electron mass or unit charge is a calibration.</p>
+        <div class="block">
+          <h3>Test signed flux before estimating charge</h3>
+          <div class="eq">
+            <div>Φ<sub>P</sub>(r) = ⟨∮<sub>Sᵣ</sub> P · n̂ dA⟩<sub>T̂</sub> &nbsp; · &nbsp; Q<sub>E</sub>(r) = ε₀⟨∮<sub>Sᵣ</sub> E · n̂ dA⟩<sub>T̂</sub></div>
+            <div>ρ<sub>b</sub> = −∇ · P &nbsp; · &nbsp; Q<sub>b</sub>(r) = −Φ<sub>P</sub>(r) &nbsp; · &nbsp; Q<sub>E</sub> + Φ<sub>P</sub> = Q<sub>free</sub> = 0</div>
+          </div>
+          <p>Use outward normals on full spheres at 1.5, 2, 3 and 5 core radii, then farther out before the absorber. Average signed values over whole cycles. Compare with the enclosed volume integral of ρ<sub>b</sub>. Fleming associates charge with polarisation flux. The conventional bound-charge sign above follows from defining P toward the positive end. Keep the conventions visible.</p>
+          <p class="aside"><strong>A hard limit of the proposed equations.</strong> For localised P whose total flux vanishes at infinity, the neutral model cannot create an isolated net charge. A nonzero inner plateau requires compensating polarisation elsewhere. Locate it, including any partner or boundary contribution. A permanent external monopole would require a separately justified change to the source or boundary assumptions.</p>
+          <div class="rev" id="r4" role="note" aria-labelledby="r4-title">
+            <div class="rev-tag">Review <span>R4</span> Settle first</div>
+            <p class="rev-title" id="r4-title">A cycling field cannot also stay inward</p>
+            <p>The untwisted seed points outward everywhere at release and inward everywhere half a period later. Its average over a cycle is zero.</p>
+            <div class="twists two">
+              <figure><svg data-k="1" viewBox="0 0 240 240" role="img" aria-label="Top view at release. The field points outward along the whole route."></svg><figcaption><strong>At release</strong></figcaption></figure>
+              <figure><svg data-k="1" data-flip viewBox="0 0 240 240" role="img" aria-label="Top view half a period later. The field points inward along the whole route."></svg><figcaption><strong>Half a period later</strong></figcaption></figure>
+            </div>
+            <p>The result is general. In the linear law without renewal, any localised field that repeats averages to zero at every point.</p>
+            <div class="eq">
+              <div>∇ × ⟨E⟩ = 0 &nbsp; · &nbsp; ∇ · ⟨D⟩ = 0 &nbsp; · &nbsp; ⟨D⟩ = ε⟨E⟩</div>
+              <div>so ∫ ε|⟨E⟩|² dV = 0</div>
+            </div>
+            <p>Every law and renewal rule here also works equally well with D, B, p and v all reversed, so none prefers a sign. A field that does stay inward has no period, and the detector in section 6 would reject it.</p>
+            <p><strong>Suggestion.</strong> State zero net sign as the expected result. Add a “stationary” class for energy that circulates while the field stays still. If the electron’s sign is wanted, add a term for it and justify it separately. The 2015 paper says the field becomes “rectified”. Finding the equation that does this is the open problem.</p>
+            <p class="refs"><a href="https://fondationlouisdebroglie.org/AFLB-222/MARK.TEX2.pdf#page=6">B16 · p. 6</a> · <a href="https://fondationlouisdebroglie.org/AFLB-222/MARK.TEX2.pdf#page=23">B16 · p. 23</a> · <a href="https://eprints.gla.ac.uk/110952/1/110952.pdf#page=10">B17 · p. 10</a> · <a href="../fleming-field-guide.html#closure-tests">closure tests</a></p>
+          </div>
+          <p>The <a href="#paper">1997 estimate</a> starts with energy hc/λ in a sphere of diameter λ, with E = cB in magnitude. Divide by the sphere volume and use the mean transport radius for the field estimate.</p>
+          <div class="eq">
+            <div>V<sub>s</sub> = πλ³/6 &nbsp; · &nbsp; E<sub>rms</sub> = √[hc/(λε₀V<sub>s</sub>)] = √[6hc/(πε₀λ⁴)]</div>
+            <div>|q<sub>est</sub>| ≈ 4πε₀r<sub>*</sub>² E<sub>rms</sub> = √(3ε₀ℏc)/(2π)</div>
+            <div>|q<sub>est</sub>|/e = √[3/(16π³α)] ≈ 0.9103 &nbsp; · &nbsp; α = e²/(4πε₀ℏc)</div>
+          </div>
+          <p>Here e is the elementary charge magnitude. Area grows as λ² as the rms field falls as λ<sup>−2</sup>. That cancellation supplies a magnitude estimate only. Never add a second polarisation charge to fill the difference from e.</p>
+        </div>
+        <div class="block">
+          <h3>Measure angular momentum independently</h3>
+          <div class="eq">
+            <div>Ω = 2ω<sub>C</sub> &nbsp; · &nbsp; |L<sub>z</sub>|<sub>ref</sub> = U<sub>C</sub>/Ω = r<sub>*</sub>U<sub>C</sub>/c = ℏ/2</div>
+            <div>|I|<sub>Fleming</sub> = m<sub>e</sub>cR/(2π) = ℏ/2</div>
+            <div>J<sub>EM</sub> = ∫ (x − X<sub>c</sub>) × (ε₀E × B) dV</div>
+            <div>J<sub>rot</sub> = ∫ Σ<sub>j</sub> w<sub>j</sub> (p<sub>j</sub> × v<sub>j</sub>)/g dV</div>
+          </div>
+          <p>The first two equalities are reference arguments. Compare the measured axial projections and transverse components separately. J<sub>rot</sub> is the local oscillator angular momentum for the proposed kinetic term. Before reporting a total, derive the angular momentum balance of the chosen medium, including support torques at fixed centres, mechanical motion, renewal impulses and outward flux. A field projection alone cannot establish quantum spin.</p>
+          <div class="rev" id="r5" role="note" aria-labelledby="r5-title">
+            <div class="rev-tag">Review <span>R5</span> Settle first</div>
+            <p class="rev-title" id="r5-title">One clean mode cannot give ℏ/2</p>
+            <p>A field with a single frequency and m whole cycles around its axis has a fixed ratio of angular momentum to energy.</p>
+            <div class="eq"><div>J<sub>z</sub>/U = m/ω &nbsp; · &nbsp; U = ℏω gives J<sub>z</sub> = mℏ</div></div>
+            <p>The possible values are whole multiples of ℏ. A half appears only in a mixture, such as equal parts of m = 0 and m = 1. The 1997 argument reaches ℏ/2 by treating the energy as a ray at radius r<sub>*</sub>, in a space that is not simply connected. An ordinary simulation box does not have that property.</p>
+            <p><strong>Suggestion.</strong> Split the field by m and report J<sub>z</sub>ω/U with the mixture behind it. Treat ½ as something to measure and explain, with no pass mark attached.</p>
+            <p class="refs"><a href="https://doi.org/10.1017/S0305004100018910">Heitler 1936</a> · <a href="https://fondationlouisdebroglie.org/AFLB-222/MARK.TEX2.pdf#page=11">B16 · pp. 11–12</a></p>
+          </div>
+          <div class="rev rev2" id="s11" role="note" aria-labelledby="s11-title">
+            <div class="rev-tag">Second review <span>S11</span> Clarification · R5 &amp; Sources</div>
+            <p class="rev-title" id="s11-title">Use cylindrical m, restore s in Q<sub>E</sub> and J<sub>EM</sub>, and link g − 2 and matter polarity to the sources</p>
+            <ul>
+              <li><strong>Cylindrical vs Cartesian m (R5 &amp; R12).</strong> In J<sub>z</sub>/U = m/ω and Meep’s cylindrical mode, m is the azimuthal mode number of the <em>cylindrical</em> components (E<sub>ρ</sub>, E<sub>φ</sub>, E<sub>z</sub>) ∝ exp(imφ), which is the eigenvalue of total J<sub>z</sub> = L<sub>z</sub> + S<sub>z</sub>. In Cartesian components (E<sub>x</sub>, E<sub>y</sub>, E<sub>z</sub>), a circularly polarised wave with zero azimuthal phase ramp already carries m = ±1. Specify cylindrical decomposition to avoid an off-by-one mismatch.</li>
+              <li><strong>The s factor and Fleming’s flux convention.</strong> In the s &lt; 1 medium (Decision 2), Gauss’s law for the neutral model reads Q<sub>E</sub><sup>(s)</sup> = sε₀⟨∮ E · n̂ dA⟩ = −Φ<sub>P</sub>, not ε₀⟨∮ E · n̂ dA⟩. Keep Fleming’s positive-inward flux convention Q = +∮ P · dA (documented in <a href="../Polarization-Notes.md">Polarization Notes</a> and <a href="../electron-source-notes.md">Electron source notes</a>) distinct from SI bound charge Q<sub>b</sub> = −Φ<sub>P</sub>. Likewise, report bare J<sub>EM</sub><sup>(s)</sup>, Minkowski J<sub>Mink</sub> and exact canonical J<sub>can</sub> (<a href="#s5">S5</a>) side by side.</li>
+              <li><strong>External-energy g − 2 correction.</strong> B16 §5 obtains g = 2(1 + α′/(2π)) from non-rotating external electrostatic field energy U<sub>ext</sub> outside λ/2. Because ⟨E⟩ = 0 in the neutral cycling equations (R4), U<sub>ext</sub> vanishes and g − 2 cannot be tested until charge rectification is solved.</li>
+              <li><strong>Matter polarity source link.</strong> The final paragraph’s four-combination check (electric sign vs Fleming’s separate matter/antimatter polarity) rests on P23 (<em>The Matter-Antimatter Dipole</em>) and the proton-versus-electron polarizer comparison in <a href="../electron-model.md">electron-model.md</a> and <a href="../fleming-field-guide.html#closure-tests">closure tests</a>; link those explicitly in the test matrix.</li>
+            </ul>
+            <p class="refs"><a href="https://fondationlouisdebroglie.org/AFLB-222/MARK.TEX2.pdf#page=15">B16 · pp. 15–16 (§5)</a> · <a href="../papers/The%20Matter-Antimatter%20Dipole.pdf#page=2">P23 · pp. 2–6</a> · <a href="../Polarization-Notes.md">Polarization-Notes.md</a> · <a href="../electron-source-notes.md">electron-source-notes.md</a> · <a href="../electron-model.md">electron-model.md</a> · <a href="../fleming-field-guide.html#closure-tests">closure tests</a></p>
+          </div>
+          <div class="eq">
+            <div>j<sub>b</sub> = ∂<sub>t</sub>P &nbsp; · &nbsp; μ = ½⟨∫ (x − X<sub>c</sub>) × j<sub>b</sub> dV⟩<sub>T̂</sub></div>
+            <div>|μ|<sub>ref</sub> = |q|cr<sub>*</sub> &nbsp; · &nbsp; μ<sub>B</sub> = eℏ/(2m<sub>e</sub>)</div>
+          </div>
+          <p>Include the impulses at replacement. With a fixed centre and exactly periodic local P, the mean of ∂<sub>t</sub>P vanishes, so this current alone gives zero mean moment. To represent circulating charge within a finite pair, resolve its two ends and use ½Σ<sub>±</sub> q<sub>±</sub> r<sub>±</sub> × ṙ<sub>±</sub>, or derive a magnetisation current ∇ × M. Avoid counting the same current twice.</p>
+          <p>Compare all four combinations of axial circulation and signed radial bias. Reverse circulation at fixed bias, then reverse the bias at fixed circulation. Record the sign of μ in each case. Neither spin direction nor helicity by itself supplies Fleming’s separate matter polarity.</p>
+        </div>
+      </section>
+
+      <section id="build">
+        <div class="num">08 / Construction order</div>
+        <h2>Build the tests before the 3D laboratory</h2>
+        <p>Keep the future numerical core independent of the renderer. The current <a href="../model-specification.md">Medium</a> supplies seeded lifecycle examples, <a href="../light-model.md">Light</a> supplies a straight comparison and <a href="../electron-model.md">Electron</a> supplies orientation conventions. The periodic box, prescribed path and polarising core would each bias the formation result.</p>
+        <ol>
+          <li><strong>Reference fixtures.</strong> Build an arc-length sampler, orientation frame and synthetic known-return records. Test the β → 0 limit, reversal symmetries, first-crossing rejection, null fields and distinct one-turn and two-turn examples. Store expected values separately from the detector.</li>
+          <li><strong>Vacuum and straight propagation.</strong> Use a staggered three-dimensional Yee grid for D and B with compatible curl and divergence. Start with one-dimensional wave and oscillator checks. Verify pulse speed, linear dispersion, work exchange, measured half-turns and induction after an independent reset. Publish any mismatch before proceeding.</li>
+          <li><strong>Local step and balance.</strong> Advance B by a half-step, update D by the magnetic curl, integrate the polarisation and velocity with a centred local solve using E = (D − P)/ε₀, then finish B. Centre material variables with adjoint interpolation and deposition. Split steps at renewal events, book jumps and sample synchronised fields. Check convergence of the nonlinear solve.</li>
+          <li><strong>Open-volume trials.</strong> Surround the measurement region with a graded absorbing layer. Measure reflection with a departing pulse before testing A, then B. Keep the detector blind to run labels. Introduce nonlinear response and elasticity independently, only after baseline comparisons.</li>
+          <li><strong>Review and replay.</strong> Export the full parameter set, code version, seed, units, event log, balance terms, probe histories, checkpoints and per-run decision. Reproduce a run from its manifest before adding worker playback, field slices, energy paths, replacement markers and a first-versus-second crossing inspector.</li>
+        </ol>
+        <div class="block">
+          <h3>Numerical limits and practical cost</h3>
+          <div class="eq">
+            <div>Δt ≤ 0.8 / [v<sub>max</sub> √(Δx<sup>−2</sup> + Δy<sup>−2</sup> + Δz<sup>−2</sup>)]</div>
+            <div>Δt · √(ω₀² + ω<sub>p</sub>²) ≤ 0.1 &nbsp; · &nbsp; Δt ≤ τ<sub>min</sub>/40</div>
+          </div>
+          <p>These are starting limits. Bound v<sub>max</sub> using c and any faster mechanical characteristic, including the tangent stiffness of the coupled law. Check stability again for the absorber and nonlinear update. Start with at least 32 cells per shortest propagating wavelength and six per smallest resolved width w. Halve Δt independently of the mesh.</p>
+          <p>Estimate memory first. For N³ cells and m groups, the fields and group vectors alone take at least 8N³(6 + 6m) bytes in double precision. At N = 256 and m = 4 this is 3.75 GiB before scratch arrays. Thin tubes can require much more. Prototype small straight runs first, then use validated local refinement or an offline solver for the 3D tests. Send only sampled data to the browser.</p>
+          <ul>
+            <li><strong>Convergence.</strong> Compare three meshes, e.g. Δx, Δx/1.5 and Δx/2, plus a larger domain and thicker absorber. Rotate and translate the initial condition relative to the mesh. Demand stable classification and under 5% change in period, retained fraction and radius between the finest two runs.</li>
+            <li><strong>Integrity.</strong> Target δ<sub>U</sub> &lt; 10<sup>−3</sup>, reflected energy below 10<sup>−3</sup> of incident energy, and dimensionless divergence residual λ<sub>0</sub>‖∇ · F‖₂/‖F‖₂ &lt; 10<sup>−5</sup> for F = D, B in the interior. For vanishing fields compare absolute error against the initial scale.</li>
+            <li><strong>Replication.</strong> After pilot calibration, freeze the analysis and reserve fresh seeds. As a starting design use 20 independent realisations per shortlisted setting with paired controls. Report counts k/n and 95% Wilson intervals, including failures and ambiguous runs. Compare against the false-positive rate on controls. Expand the sample if intervals remain too wide.</li>
+          </ul>
+        </div>
+        <div class="rev" id="r12" role="note" aria-labelledby="r12-title">
+          <div class="rev-tag">Review <span>R12</span> Adjust</div>
+          <p class="rev-title" id="r12-title">The uniform 3D mesh is out of reach</p>
+          <p>Six cells across w = 0.2b to 0.3b means cells of λ₀/520 to λ₀/1895. A box three wavelengths wide would need 0.8 to 40 TiB. The quoted 256³ mesh spans only 0.14 to 0.49 wavelengths, while the loop itself is about 0.2 wide.</p>
+          <p><strong>Suggestion.</strong> The wide seed of <a href="#r11">R11</a> fits a two-wavelength box with 390³ cells and about 13 GiB. Linear runs are cheaper still. Solve each m separately in (r, z), as Meep’s cylindrical mode does, and keep full 3D for the non-linear cases.</p>
+          <p class="refs"><a href="https://meep.readthedocs.io/en/stable/Python_Tutorials/Cylindrical_Coordinates/">Meep cylindrical coordinates</a> · <a href="williamson-fleming-review-checks.py">review checks</a></p>
+        </div>
+        <div class="rev" id="r15" role="note" aria-labelledby="r15-title">
+          <div class="rev-tag">Review <span>R15</span> Adjust</div>
+          <p class="rev-title" id="r15-title">Twenty runs cannot rule out a rare loop</p>
+          <p>No loops in 20 runs still allows a true rate up to 16% at the 95% level. Bringing that below 5% takes 73 clean runs.</p>
+          <p><strong>Suggestion.</strong> Set the number from the rate you want to exclude. Use formation runs with ζ = 0 only as controls, because a uniform linear medium has nothing that could trap a moving pulse.</p>
+          <p class="refs"><a href="williamson-fleming-review-checks.py">review checks</a></p>
+        </div>
+        <div class="rev rev2" id="s12" role="note" aria-labelledby="s12-title">
+          <div class="rev-tag">Second review <span>S12</span> Numerical gap</div>
+          <p class="rev-title" id="s12-title">Fix the s &lt; 1 oscillator limit, collocate p<sub>j</sub> on Yee edges, drop global event-splitting and buffer the PML</p>
+          <ul>
+            <li><strong>Missing 1/s in the oscillator stability bound.</strong> For s &lt; 1 (Decision 2), the longitudinal plasma frequency at D = 0 is ω<sub>L</sub> = √(ω₀² + ω<sub>p</sub>²/s) = ω₀/√s, not √(ω₀² + ω<sub>p</sub>²). Replace the second stability condition with Δt · √(ω₀² + ω<sub>p</sub>²/s) ≤ 0.1 (which already appears in the first review script, though not in the text above), or bypass the 1/√s time-step collapse with the s = 0 elliptic solve of <a href="#s3">S3</a>.</li>
+            <li><strong>Collocate p<sub>j,α</sub> on Yee edges.</strong> Storing p<sub>j</sub> at cell centres and mapping to Yee edges with adjoint interpolation creates grid-scale checkerboard null modes ((−1)<sup>i+j+k</sup>) that decouple from E. Keep p<sub>j,α</sub> and v<sub>j,α</sub> directly on the D<sub>α</sub> Yee edges so E = (D − P)/(sε₀) is strictly pointwise and exact ∇<sub>h</sub> · D = 0 is preserved, using symmetric averaging only for the scalar |p<sub>j</sub>|² in F.</li>
+            <li><strong>Event-splitting vs 3D stochastic lifetimes.</strong> Step 3 calls for splitting Δt at renewal events. On a 390³ × 4 mesh (~2.4 × 10<sup>8</sup> cell-groups), independent per-cell lifetimes trigger millions of expiries per step, making global step-splitting infeasible. Separate global synchronous group clocks (few events, but vulnerable to Floquet resonance, <a href="#s2">S2</a>) from per-cell fixed-tick expiry (as in <a href="../model-specification.md">model-specification.md</a>, where Δt ≤ τ<sub>min</sub>/40 bounds timing jitter to 2.5%).</li>
+            <li><strong>PML compatibility.</strong> Standard CPML/UPML layers can become unstable if nonlinear F(|p|) or stochastic renewal runs inside the absorber. Insert a thin linear, non-renewing matched buffer before the PML, measure reflection at both ω = 2π/T₀ and the high-frequency c/√s precursor, and add a matching mechanical absorber when elasticity is enabled (<a href="#s6">S6</a>).</li>
+          </ul>
+          <p class="refs"><a href="../model-specification.md">model-specification.md</a> · <a href="../implementation-status.md">implementation-status.md</a> · <a href="williamson-fleming-review2-checks.py">second review checks</a></p>
+        </div>
+      </section>
+
+      <section id="decisions">
+        <div class="num">09 / Interpreting results</div>
+        <h2>What could the study conclude?</h2>
+        <table>
+          <thead><tr><th scope="col">Observation</th><th scope="col">Defensible conclusion</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Controls fail</th><td>The calculation is inconclusive. Fix transfer, boundaries, detection or conservation before interpreting a ring.</td></tr>
+            <tr><th scope="row">Neither test passes</th><td>No support for closure under the tested laws, scales and initial conditions. Report the explored range and failure modes.</td></tr>
+            <tr><th scope="row">Only B passes</th><td>A prepared loop can persist for the observed duration. Its origin remains unexplained.</td></tr>
+            <tr><th scope="row">Only A passes</th><td>Check whether the emergent state differs from the prepared seed. Restart B from an A checkpoint and apply the same perturbations.</td></tr>
+            <tr><th scope="row">Both pass</th><td>Evidence for reproducible formation and persistence within that specific extension. Identify the weakest successful assumptions, then report the independent charge, spin and moment tests.</td></tr>
+          </tbody>
+        </table>
+        <div class="rev" id="r18" role="note" aria-labelledby="r18-title">
+          <div class="rev-tag">Review <span>R18</span> Clarify</div>
+          <p class="rev-title" id="r18-title">Three more outcomes to expect</p>
+          <table>
+            <thead><tr><th scope="col">Observation</th><th scope="col">Defensible conclusion</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">Only a stationary pattern survives</th><td>Energy can circulate, but there is no field cycle to close after two turns. It does not support the double loop.</td></tr>
+              <tr><th scope="row">Survival fades as s falls</th><td>The bare vacuum field was doing the work. It does not support Fleming’s medium.</td></tr>
+              <tr><th scope="row">The loop needs fixed centres</th><td>The lattice supplies the confinement. A freely moving particle remains unexplained.</td></tr>
+            </tbody>
+          </table>
+          <p class="refs">See <a href="#r4">R4</a> · <a href="#r1">R1</a> · <a href="#r6">R6</a></p>
+        </div>
+        <p>If only copied memory, an energy source, imposed shear or a fixed box size works, state that dependency in the conclusion. A match to r<sub>*</sub> or ℏ/2 alone cannot resolve it.</p>
+        <p class="aside"><strong>First deliverable for a future implementation.</strong> A reproducible straight-pulse record showing which replacement received the energy, how far the orientation turned, what work the reset required and whether the pulse still travels at the required speed. No torus is needed for that decision.</p>
+        <div class="rev" id="r14" role="note" aria-labelledby="r14-title">
+          <div class="rev-tag">Review <span>R14</span> Adjust</div>
+          <p class="rev-title" id="r14-title">This model cannot say which replacement received the energy</p>
+          <p>Every cell holds all the age groups at once, and nothing spaces them half a wavelength apart. The averaged equations track how much energy moves but cannot name the next pair.</p>
+          <p><strong>Suggestion.</strong> Build the first deliverable as a one-dimensional chain of separate pairs, λ₀/2 apart, with the same energy rule. Or reword it to ask how much energy reached the next half-wavelength. Mark τ = T₀/2 as Fleming’s value in the settings table, since the other lifetimes are comparisons.</p>
+          <p class="refs"><a href="../papers/Photons%20as%20Quantum%20Electron-Positron%20Composites.pdf#page=2">P16 · pp. 2–4</a> · <a href="../papers/Book%20-%20the-zero-point-universe.pdf#page=43">P03 · pp. 43–44</a></p>
+        </div>
+        <div class="rev" id="r16" role="note" aria-labelledby="r16-title">
+          <div class="rev-tag">Review <span>R16</span> Clarify</div>
+          <p class="rev-title" id="r16-title">Several symbols change meaning</p>
+          <table>
+            <thead><tr><th scope="col">Symbol</th><th scope="col">Used for</th><th scope="col">Suggested change</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">F</th><td>Softening law, pulse shape, any vector field</td><td>Keep for softening. Use Θ(r) for the pulse and V for a general field.</td></tr>
+              <tr><th scope="row">u</th><td>Curve parameter, pair age, energy density</td><td>Keep for energy density. Use ν on the curve and age/τ for pairs.</td></tr>
+              <tr><th scope="row">D</th><td>Displacement field, return distance D(Δ)</td><td>Call the return distance δ<sub>Y</sub>(Δ).</td></tr>
+              <tr><th scope="row">χ</th><td>Field phase, susceptibility χ<sub>e</sub></td><td>Call the phase ϑ.</td></tr>
+              <tr><th scope="row">σ, ε</th><td>Winding sign and stress, permittivity and strain</td><td>Use σ<sub>φ</sub>, σ<sub>ψ</sub> for winding and e<sub>ij</sub> for strain.</td></tr>
+              <tr><th scope="row">A, I</th><td>Major radius and a general matrix. Length integral, Fleming’s spin and the identity</td><td>Use R<sub>0</sub> for the major radius and ℓ(β) for the length integral.</td></tr>
+            </tbody>
+          </table>
+          <p class="refs">Sections 2–7</p>
+        </div>
+      </section>
+
+      <section id="sources">
+        <div class="num">10 / Sources</div>
+        <h2>Reading and equation references</h2>
+        <p>Source codes follow the <a href="../fleming-field-guide.html#sources">project field guide</a>. Page references use PDF pages. The numerical rules, example curve, cut-offs and proposed extensions in this plan are design choices.</p>
+        <dl class="sources">
+          <div id="paper"><dt>B16</dt><dd>J. G. Williamson &amp; M. B. van der Mark, <a href="https://fondationlouisdebroglie.org/AFLB-222/MARK.TEX2.pdf">Is the electron a photon with toroidal topology?</a> (1997). <a href="https://fondationlouisdebroglie.org/AFLB-222/MARK.TEX2.pdf#page=4">Figs. 1–2, pp. 4–8</a> for closure, <a href="https://fondationlouisdebroglie.org/AFLB-222/MARK.TEX2.pdf#page=10">pp. 10–16</a> for charge, spin and moment, <a href="https://fondationlouisdebroglie.org/AFLB-222/MARK.TEX2.pdf#page=21">pp. 21–24</a> for confinement and unresolved assumptions.</dd></div>
+          <div id="paper-2015"><dt>B17</dt><dd>J. G. Williamson, <a href="https://eprints.gla.ac.uk/110952/1/110952.pdf">On the nature of the photon and the electron</a> (2015), Proc. SPIE 9570, 957015. <a href="https://eprints.gla.ac.uk/110952/1/110952.pdf#page=5">Pages 5–6</a> for the extended equations, <a href="https://eprints.gla.ac.uk/110952/1/110952.pdf#page=8">pp. 8–9</a> for energy flow and confinement, <a href="https://eprints.gla.ac.uk/110952/1/110952.pdf#page=10">pp. 10–11</a> for the torus in momentum space, <a href="https://eprints.gla.ac.uk/110952/1/110952.pdf#page=13">p. 13</a> for proposed modelling. See the <a href="../fleming-field-guide.html#B17">guide entry</a>. Added in review.</dd></div>
+          <div id="fleming"><dt>P16</dt><dd>Ray Fleming, <a href="../papers/Photons%20as%20Quantum%20Electron-Positron%20Composites.pdf#page=2">Photons as Quantum Electron-Positron Composites</a>, §§2, 4–6, pp. 2–5. Energy split, rotation, induction and successive pairs. <a href="https://www.gsjournal.net/Science-Journals/Research%20Papers-Quantum%20Theory%20/%20Particle%20Physics/Download/7100">Journal copy</a>.</dd></div>
+          <div><dt>P08 · P10</dt><dd>Ray Fleming, <a href="../papers/Electron%20Properties%20Explained%20as%20Quantum%20Field%20Effects.pdf#page=2">Electron Properties Explained as Quantum Field Effects</a>, pp. 2–5, and <a href="../papers/Fine%20Structure%20Constant%20as%20the%20Polarization%20of%20the%20Quantum%20Field%20by%20a%20Unit%20Charge%20.pdf#page=2">Fine Structure Constant as the Polarization of the Quantum Field by a Unit Charge</a>, pp. 2–3. Polarisation flux, coordinated rotation and renewal.</dd></div>
+          <div><dt>P07 · P15</dt><dd>Ray Fleming, <a href="../papers/Electron%20and%20proton%20radii%20are%20due%20to%20quantum%20polarization%20rate%20and%20the%20speed%20of%20light.pdf#page=3">Electron and proton radii</a>, p. 3, and <a href="../papers/Particle%20Spin%20and%20Magnetic%20Moment%20as%20Quantum%20Field%20Effects.pdf#page=2">Particle Spin and Magnetic Moment as Quantum Field Effects</a>, pp. 2–4. See also the <a href="../fleming-field-guide.html#spin-radii">P19 and V062 reconstruction</a> of the effective lever arm.</dd></div>
+          <div><dt>P17 · P03</dt><dd>Ray Fleming, <a href="../papers/Physical%20Constants%20as%20Properties%20of%20the%20van%20der%20Waals%20Torque%20of%20the%20Quantum%20Field.pdf#page=3">Physical Constants as Properties of the van der Waals Torque of the Quantum Field</a>, pp. 2–4, and <a href="../papers/Book%20-%20the-zero-point-universe.pdf#page=43">The Zero-Point Universe</a>, pp. 43–47. Permittivity as polarisability, conserved handover and circular polarisation. Added in review.</dd></div>
+          <div><dt>P01 · P18 · P23</dt><dd>Ray Fleming, <a href="../papers/A%20zero-point%20energy%20inclusive%20principle%20of%20conservation%20of%20energy%20consistent%20with%20zero%20net%20energy%20in%20the%20universe.pdf#page=2">Zero-point energy inclusive conservation</a> (pp. 1–6), <a href="../papers/Proton%20and%20electron%20mass%20derived%20as%20the%20vacuum%20energy%20displaced%20by%20a%20Casimir%20cavity.pdf#page=2">Mass as displaced Casimir cavity energy</a> (pp. 2–4) and <a href="../papers/The%20Matter-Antimatter%20Dipole.pdf#page=2">The Matter-Antimatter Dipole</a> (pp. 2–6). Baseline energy ledger, Casimir mass accounting and matter/antimatter polarity. Added in second review.</dd></div>
+          <div id="methods"><dt>Methods</dt><dd><a href="https://meep.readthedocs.io/en/stable/Materials/">Meep materials documentation</a> for conventional dispersive polarisation, and K. K. Likharev, <a href="https://phys.libretexts.org/Bookshelves/Electricity_and_Magnetism/Essential_Graduate_Physics_-_Classical_Electrodynamics_(Likharev)/03%3A_Dipoles_and_Dielectrics/3.02%3A_Dipole_Media">Dipole Media</a> for bound charge and displacement. These references describe the classical comparison model.</dd></div>
+          <div><dt>Review</dt><dd>W. Heitler, <a href="https://doi.org/10.1017/S0305004100018910">On the radiation emitted by a multipole and its angular momentum</a>, Proc. Camb. Phil. Soc. 32, 112–126 (1936). H. Kedia, I. Bialynicki-Birula, D. Peralta-Salas and W. T. M. Irvine, <a href="https://doi.org/10.1103/PhysRevLett.111.150404">Tying knots in light fields</a>, Phys. Rev. Lett. 111, 150404 (2013). The <a href="williamson-fleming-review-checks.py">first review checks</a> (R1–R18) and <a href="williamson-fleming-review2-checks.py">second review checks</a> (S1–S12) reproduce the calculated figures quoted in the notes.</dd></div>
+          <div><dt>Project</dt><dd><a href="../fleming-field-guide.html#double-loop-investigation">Future investigation, chapters 5, 6 and 16</a> · <a href="../fleming-field-guide.html#toroidal">Electric sign and the closed path</a> · <a href="../fleming-field-guide.html#closure-tests">Closure tests</a> · <a href="../fleming-field-guide.html#roth-elasticity">Roth elasticity</a> · <a href="../fleming-field-guide.html#half">Half-turns &amp; action</a> · <a href="../fleming-field-guide.html#reach">Field reach</a> · <a href="../fleming-field-guide.html#balance">Energy ledger</a> · <a href="../Ray%20Fleming's%20Zero-Point%20Field%20Physics_%203D%20Simulation%20Blueprint.md">3D Simulation Blueprint</a> · <a href="../Polarization-Notes.md">Polarization Notes</a> · <a href="../electron-source-notes.md">Electron source notes</a> · <a href="../electron-video-notes.md">Electron video notes</a> · <a href="../casimir-model.md">Casimir model</a> · <a href="light-through-zero-point.md">Light experiment plan</a> · <a href="../implementation-status.md">Implementation status</a>. Project links use the repository layout. External papers require a connection.</dd></div>
+        </dl>
+      </section>
+    </article>
+  </div>
+</main>
+<footer class="wrap"><span>ZeroPoint &nbsp; / &nbsp; Williamson–Fleming simulation plan</span><a href="#top">Back to top ↑</a></footer>
+<script>
+// Draw only reference geometry and experimental inputs. No solver or sampled trajectories.
+const figure = document.querySelector('.plate');
+const buttons = [...figure.querySelectorAll('.steps button')];
+const note = figure.querySelector('.note');
+const drawing = figure.querySelector('svg');
+const next = document.querySelector('#next');
+const views = [
+  [note.innerHTML, drawing.getAttribute('aria-label')],
+  [`<div class="eyebrow">Test A · Free start</div><h2>Release a neutral pulse</h2>
+    <p>Place a small disturbance among replaceable dipoles. Give it no ring, preferred electric end or prescribed circulation. Let the local fields determine which neighbours respond.</p>
+    <p class="measure"><strong>Look for</strong> dispersal, a trapped oscillation or a circulating packet. Infer an axis only after release.</p>`,
+   'A local pulse among dipoles with different orientations. No loop or axis is supplied.'],
+  [`<div class="eyebrow">Test B · Supplied loop</div><h2>Remove the guide</h2>
+    <p>Prepare a double loop once, then let the same local rules take over. Replace the dipoles, disturb one patch and compare it with an untouched copy.</p>
+    <p class="measure"><strong>Look for</strong> leakage, loss of orientation or recovery. Survival here says nothing about how a loop first formed.</p>`,
+   'A prescribed double loop with a localised perturbation. The reference path is removed at release.'],
+  [`<div class="eyebrow">Shared measurement</div><h2>Check the first return</h2>
+    <p>Count turns about the inferred axis and compare the signed field with its starting state. Reject an ordinary ring that already repeats after one circuit.</p>
+    <p class="measure"><strong>Required together</strong> are two turns, localisation and a first full return in one measured period.</p>`,
+   'Top view of the target curve. The same radial cut is crossed at two distinct points before full return.']
+];
+const tau = Math.PI * 2;
+const {cos,sin} = Math;
+const col = name => 'var(--' + name + ')';
+const path = (pts,c,w=1,attrs='') => '<path d="M'+pts.map(p=>p.map(v=>v.toFixed(2)).join(' ')).join(' L')+'" fill="none" stroke="'+col(c)+'" stroke-width="'+w+'" '+attrs+'/>';
+const dot = (p,r,c,fill='wash') => `<circle cx="${p[0]}" cy="${p[1]}" r="${r}" stroke="${col(c)}" stroke-width="2.3" fill="${col(fill)}"/>`;
+const label = (x,y,s,cls='',anchor='start') => `<text x="${x}" y="${y}" class="${cls}" text-anchor="${anchor}">${s}</text>`;
+function arrow(a,b,c) {
+  const angle = Math.atan2(b[1]-a[1],b[0]-a[0]);
+  const wing = d => [b[0]-13*cos(angle+d), b[1]-13*sin(angle+d)];
+  return '<polygon points="'+[wing(-.47),b,wing(.47)].map(p=>p.join(',')).join(' ')+'" fill="'+col(c)+'"/>';
+}
+function pulse() {
+  let s = '';
+  for (let k=0;k<54;k++) {
+    const x=40+k%9*52+8*sin(k*5), y=33+Math.floor(k/9)*46+6*cos(k*3);
+    const r=Math.hypot(x-216,y-144);
+    if (r<54 || (y<98 && x>270) || (y>215 && x<180)) continue;
+    const a=2.4*k+cos(k), p=[x+10*cos(a),y+10*sin(a)], q=[x-10*cos(a),y-10*sin(a)];
+    s+=path([p,q],'muted',1.6)+dot(p,3,'rust','rust')+dot(q,3,'blue','blue');
+  }
+  for(let j=0;j<6;j++) s+='<circle cx="216" cy="144" r="'+(9+j*9)+'" fill="'+col('green')+'" opacity=".09"/>';
+  const wave=Array.from({length:121},(_,k)=>{const u=(k-60)/15;return [216+u*16,144-36*sin(u*3)*Math.exp(-u*u/3)]});
+  return s+path(wave,'green',3)+path([[247,113],[291,60],[310,60]],'green',1.5)+label(318,65,'Neutral pulse')+
+    label(28,248,'Local dipoles')+label(28,269,'No assigned path','small');
+}
+function torus(mode) {
+  const top=mode===3, cx=top?210:232, cy=top?149:150, R=top?88:138, a=R*.34;
+  function project(phi,u,scale=1) {
+    const r=R+scale*a*cos(u);
+    return [cx+r*cos(phi),cy+(top?1:.53)*r*sin(phi)-(top?0:.848)*scale*a*sin(u)];
+  }
+  const at = t=>project(2*t,t);
+  const curve = (fn,from=0,to=tau,n=180)=>Array.from({length:n+1},(_,i)=>fn(from+(to-from)*i/n));
+  let s='';
+  if (!top) {
+    s+=path([[cx,267],[cx,25]],'muted',1.1,'stroke-dasharray="5 5"')+arrow([cx,40],[cx,24],'muted')+label(cx+12,34,'axis','small');
+    s+='<g opacity=".31">';
+    for(let j=0;j<12;j++) s+=path(curve(p=>project(p,tau*j/12),0,tau,92),'green',.85);
+    for(let j=0;j<44;j++) s+=path(curve(u=>project(tau*j/44,u),0,tau,44),'green',.85);
+    s+='</g>';
+  } else {
+    s+=path(curve(t=>project(t,0,0)),'muted',1,'stroke-dasharray="3 5"')+
+       path([[cx,cy],[360,cy]],'muted',1.4,'stroke-dasharray="4 4"')+
+       dot([cx,cy],3,'muted','muted')+label(cx,cy+22,'axis','small','middle');
+  }
+  for(const [i,c] of ['blue','rust'].entries()){
+    const pts=curve(at,i*Math.PI,(i+1)*Math.PI);
+    s+=path(pts,'wash',7)+path(pts,c,3.8);
+    for(const u of [.17,.64]) {
+      const t=(i+u)*Math.PI;
+      s+=arrow(at(t-.05),at(t),c);
+    }
+  }
+  const A=at(0),B=at(Math.PI);
+  if(mode===2){
+    const hit=at(.3);
+    s+=path([[450,231],hit],'green',3)+arrow([450,231],hit,'green')+
+       dot(hit,13,'green','soft')+dot(hit,4,'green','green')+
+       label(465,255,'Local kick','','end')+label(25,38,'Seed at release','small');
+  } else {
+    s+=path([A,[A[0]+21,cy-40],[A[0]+21,cy-68]],'muted',1.2)+
+       path([B,[B[0]+16,cy+36],[B[0]+16,cy+74]],'muted',1.2)+
+       dot(A,5.5,'blue')+dot(B,5.5,'rust')+
+       label(top?350:463,cy-78,top?'Full return':'Start / return','',top?'start':'end')+
+       label(top?350:463,cy-57,top?'Δφ = 4π':'s = 0, λ','small',top?'start':'end')+
+       label(top?308:470,cy+91,top?'First crossing':'One circuit','',top?'start':'end')+
+       label(top?308:470,cy+111,top?'Δφ = 2π':'s = λ / 2','small',top?'start':'end');
+  }
+  if(!top) s+=path([[23,278],[46,278]],'blue',3.8)+label(54,283,'Turn 1','blue')+path([[134,278],[157,278]],'rust',3.8)+label(165,283,'Turn 2','rust');
+  return s;
+}
+let current=0;
+function show(i) {
+  current=i;
+  buttons.forEach((b,j)=>b.setAttribute('aria-pressed',String(i===j)));
+  drawing.innerHTML=i===1?pulse():torus(i);
+  drawing.setAttribute('aria-label',views[i][1]);
+  note.innerHTML=views[i][0];
+  next.textContent=['Formation →','Persistence →','Return test →','↺ Reference'][i];
+}
+buttons.forEach((b,i)=>b.addEventListener('click',()=>show(i)));
+next.addEventListener('click',()=>show((current+1)%views.length));
+show(0);
+// Include every view in paper copies, then restore the reader's selection.
+window.addEventListener('beforeprint',()=>{
+  const scene=figure.querySelector('.scene');
+  const selected=current;
+  for(let i=0;i<views.length;i++){
+    show(i);
+    if(i>0) figure.querySelector('figcaption').before(scene.cloneNode(true));
+  }
+  show(0);
+  window.addEventListener('afterprint',()=>{
+    figure.querySelectorAll('.scene+.scene').forEach(copy=>copy.remove());
+    show(selected);
+  },{once:true});
+});
+// Seed directions for the review figures, from the plan's own formula at beta = 0.34.
+function seedView(k,flip) {
+  const R=68, b=R*.34, n=720, total=[0];
+  const speed=u=>Math.hypot(2*(R+b*cos(u)),b);
+  for(let i=1;i<=n;i++) total.push(total[i-1]+speed((i-.5)*tau/n));
+  const at=u=>[120+(R+b*cos(u))*cos(2*u),120-(R+b*cos(u))*sin(2*u)];
+  const arc=(from,to)=>Array.from({length:181},(_,i)=>at(from+(to-from)*i/180));
+  let s=dot([120,120],2,'muted','muted')+path(arc(0,Math.PI),'blue',1.6)+path(arc(Math.PI,tau),'rust',1.6);
+  for(let j=0;j<24;j++) {
+    const i=j*30+15, u=i*tau/n, phi=2*u, rho=R+b*cos(u), v=speed(u), x=tau*k*total[i]/total[n];
+    const N=[cos(u)*cos(phi),cos(u)*sin(phi),sin(u)];
+    const T=[-b*sin(u)*cos(phi)-2*rho*sin(phi),-b*sin(u)*sin(phi)+2*rho*cos(phi),b*cos(u)].map(q=>q/v);
+    const M=[T[1]*N[2]-T[2]*N[1],T[2]*N[0]-T[0]*N[2]];
+    const e=[0,1].map(q=>(flip?-1:1)*(N[q]*cos(x)+M[q]*sin(x))), size=Math.hypot(...e);
+    const p=at(u), c=u<Math.PI?'blue':'rust';
+    if(size<.35) { s+=dot(p,2.6,c,c); continue; }
+    const tip=[p[0]+e[0]*23,p[1]-e[1]*23], a=Math.atan2(tip[1]-p[1],tip[0]-p[0]);
+    const wing=d=>[tip[0]-7*cos(a+d),tip[1]-7*sin(a+d)];
+    s+=path([p,tip],c,2)+'<polygon points="'+[wing(-.5),tip,wing(.5)].map(q=>q.map(z=>z.toFixed(1)).join(',')).join(' ')+'" fill="'+col(c)+'"/>';
+  }
+  return s;
+}
+document.querySelectorAll('svg[data-k]').forEach(svg=>{svg.innerHTML=seedView(Number(svg.dataset.k),'flip' in svg.dataset)});
+const notes=document.querySelector('#notes');
+notes.addEventListener('click',()=>{
+  const on=document.documentElement.dataset.notes==='off';
+  document.documentElement.dataset.notes=on?'on':'off';
+  notes.setAttribute('aria-pressed',String(on));
+  markSection();
+});
+const theme=document.querySelector('#theme');
+function updateThemeLabel() {
+  const dark=getComputedStyle(document.documentElement).colorScheme==='dark';
+  theme.title='Switch to '+(dark?'light':'dark')+' theme';
+  theme.setAttribute('aria-label',theme.title);
+}
+theme.addEventListener('click',()=>{
+  const root=document.documentElement;
+  root.dataset.theme=getComputedStyle(root).colorScheme==='dark'?'light':'dark';
+  updateThemeLabel();
+});
+updateThemeLabel();
+matchMedia('(prefers-color-scheme:dark)').addEventListener('change',updateThemeLabel);
+document.querySelector('#print').addEventListener('click',()=>window.print());
+const links=[...document.querySelectorAll('nav a')];
+const sections=links.map(link=>document.querySelector(link.hash));
+function markSection(){
+  const active=sections.reduce((best,section,i)=>section.getBoundingClientRect().top<innerHeight*.3?i:best,0) || (document.documentElement.dataset.notes==='off'?1:0);
+  links.forEach((link,i)=>{
+    if(i===active) link.setAttribute('aria-current','location');
+    else link.removeAttribute('aria-current');
+  });
+}
+window.addEventListener('scroll',markSection,{passive:true});
+markSection();
+</script>
+</body>
+</html>
