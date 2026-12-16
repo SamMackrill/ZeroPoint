@@ -52,7 +52,8 @@ class Plot:
 
     def dot(self, x: float, y: float, series: int, tip: str, r: float = 4.5, reach: float = 11, focus: bool = True) -> None:
         cx, cy = self.px(x), self.py(y)
-        self.out.append(f'<g class="hit"{' tabindex="0"' if focus else ''} data-tip="{esc(tip)}"><circle cx="{cx:.1f}" cy="{cy:.1f}" r="{reach}" fill="transparent"/>'
+        tab = ' tabindex="0"' if focus else ""  # kept outside the f-string so that Python 3.11 can parse it
+        self.out.append(f'<g class="hit"{tab} data-tip="{esc(tip)}"><circle cx="{cx:.1f}" cy="{cy:.1f}" r="{reach}" fill="transparent"/>'
                         f'<circle class="m{series}" cx="{cx:.1f}" cy="{cy:.1f}" r="{r}"/></g>')
 
     def text(self, x: float, y: float, label: str, anchor: str = "start", dy: float = 0.0) -> None:
@@ -75,7 +76,7 @@ def table(label: str, head: list[str], rows: list[list[object]]) -> str:
 
 
 def build_report(data: dict, phase2: dict) -> str:
-    runs = data["results"]
+    runs = [r for r in data["results"] if r.get("core_energy_defined", True)]  # (every Phase 2b run has a positive core energy)
     scan = [r for r in runs if r["stage"] in ("scan", "cavity")]
     long = [r for r in runs if r["stage"] == "long"]
     renewal = [r for r in runs if r["stage"] == "renewal"]
@@ -92,7 +93,7 @@ def build_report(data: dict, phase2: dict) -> str:
     for k, (label, lo, hi, tip) in enumerate([
         ("A double loop needs", 0, TARGET, "Target: 2 turns per period"),
         ("Phase 2’s supplied loops at release", min(g_turns), max(g_turns), f"{min(g_turns):.2f} to {max(g_turns):.2f} turns per period across {len(gates)} supplied loops"),
-        ("Most that light of wavelength λ₀ or longer can do", 0, limit, f"Upper limit {limit:.3f} turns per period, any shape"),
+        ("Most that light of wavelength λ₀ or longer can do (estimate)", 0, limit, f"Numerical estimate of the most: {limit:.3f} turns per period, any shape"),
     ]):
         y = 0.28 + k
         x0, x1 = f1.px(lo), f1.px(hi)
@@ -165,7 +166,8 @@ def build_report(data: dict, phase2: dict) -> str:
 
 <section class="lead"><p><strong>Short answer.</strong> Phase 2’s headline, “no confinement in local dipole aether”, was too strong. A soft enough aether does hold energy in place:
 the best state still had {pct(best['core_energy_end'])} of its energy after 10 periods. But that energy sits in the dipoles. It hardly circulates, at most {abs(top_turn['turns_per_own_period']):.2f} turns per period
-in any state that kept a tenth of its energy, against the 2 that a double loop needs. <strong>{'None' if n_double_long == 0 else n_double_long} of the {len(scan)} searches and {len(long)} long runs is a double loop.</strong></p>
+in any state that kept a tenth of its energy, against the 2 that a double loop needs. <strong>No search came near that, and the detector found {'no' if n_double_long == 0 else n_double_long} double loop{'' if n_double_long == 1 else 's'} in the {len(long)} long runs.</strong>
+The {len(scan)} short searches were judged by energy kept and circulation; only the long runs saved fields for the detector.</p>
 <p>Fleming’s successive pairs turn out to be compatible with a trapped state, on one condition: each pair has to be replaced just as its separation passes through zero.</p></section>
 
 <section><h2>1. The test is repaired</h2>
@@ -173,7 +175,8 @@ in any state that kept a tenth of its energy, against the 2 that a double loop n
 With it, Phase 2’s {len(p2_scan)} runs still contain {p2_scan.count('double_loop')} double loops.</li>
 <li><strong>Supplied loops.</strong> {n_valid} of Phase 2’s {len(gates)} supplied loops meet the plan’s entry conditions. They circulated {min(g_turns):.2f}–{max(g_turns):.2f} times per period at release, and their tubes were {min(g_cells):.1f}–{max(g_cells):.1f} cells wide instead of 6.</li></ul>
 <h3>No better seed of plain light exists</h3>
-<p>This is a limit, not a fault in the seeds. The calculation covers every possible field at once, rather than trying shapes one by one. Light with no wavelength shorter than λ₀ averages at most {limit:.2f} turns per period.
+<p>This is a limit, not a fault in the seeds. The calculation looks for the best field of all at once, rather than trying shapes one by one. It estimates that light with no wavelength shorter than λ₀ averages at most about {limit:.2f} turns per period.
+The estimate agrees to {abs(data['loop_limit'][0]['max_turns_per_period'] - limit):.3f} across three grids and box sizes, but it is a numerical result on a periodic box, not a proof.
 To reach 2, it would need wavelengths down to about λ₀/{TARGET / limit:.1f}. A loop of radius λ/4π is simply too small for light of wavelength λ to go round.</p>
 {f1.svg()}
 <p class="note">The limit applies to light in a vacuum, or in any uniform medium that slows all wavelengths equally. The supplied loops could exceed it slightly because squeezing them into a thin tube forces in shorter wavelengths. It doesn’t cover a wave held by a structure, so the next section tests that by direct simulation.</p></section>

@@ -245,6 +245,17 @@ def run_1d_pulse(cfg: Sim1DConfig) -> dict[str, object]:
     g = cfg.g_coupling()
     m = cfg.groups
     w = 1.0 / m
+    if g <= 0.0:
+        raise ValueError("the dipoles need a positive coupling; for a near-vacuum control use a small one such as 1e-6")
+    rules = ("none", "kappa", "r2_conserve", "em_induced", "neighbour_induced")
+    if cfg.rule not in rules:
+        raise ValueError(f"unknown rule {cfg.rule!r}; choose one of {rules}")
+    if cfg.share == 0.0 and cfg.rule != "none":
+        # At s = 0, D = sum w p_j and curl B = sum w v_j. Given the other groups, these fix the renewing group's
+        # p and v completely, so no handover can renew it without changing D or B. Only the no-renewal run is valid.
+        raise ValueError("exact s = 0 has no field-preserving handover for one group; use rule='none' or share > 0")
+    if cfg.rule == "neighbour_induced" and m < 2:
+        raise ValueError("neighbour_induced needs at least two groups")
 
     # Time step obeying S12 (including 1/sqrt(s) plasma frequency when s > 0, or bounded by w0 when s == 0)
     if cfg.share > 0.0:
@@ -304,8 +315,9 @@ def run_1d_pulse(cfg: Sim1DConfig) -> dict[str, object]:
         vy = np.broadcast_to(vy0, (m, nx)).copy()
         vz = np.broadcast_to(vz0, (m, nx)).copy()
     else:
-        Dy = E_y0.copy()
-        Dz = E_z0.copy()
+        # Bare start: no dressing, but the configured electric amplitude (at s = 0, D = P is set below).
+        Dy = (cfg.share if cfg.share > 0.0 else 1.0) * E_y0
+        Dz = (cfg.share if cfg.share > 0.0 else 1.0) * E_z0
         py = np.zeros((m, nx))
         pz = np.zeros((m, nx))
         vy = np.zeros((m, nx))
@@ -562,31 +574,6 @@ def run_1d_pulse(cfg: Sim1DConfig) -> dict[str, object]:
                         pz[j, mask] = alpha * pz_tpl
                         vy[j, mask] = (alpha * beta_v) * vy_tpl
                         vz[j, mask] = (alpha * beta_v) * vz_tpl
-                    elif cfg.rule == "em_induced" and cfg.share == 0.0:
-                        # Exact s = 0 pure-field induction: D = P is held fixed via collective match
-                        # Set newly born group velocity from J_disp = curl(B) and polarisation from D
-                        # while conserving kinetic + potential energy across the cell's renewing group.
-                        Jdy = -(Bz - np.roll(Bz, 1)) / dx
-                        Jdz = (By - np.roll(By, 1)) / dx
-                        # At s = 0, D = P = sum w_i p_i so equilibrium p_tpl = D and v_tpl = J_disp
-                        py_tpl = Dy[mask]
-                        pz_tpl = Dz[mask]
-                        vy_tpl = Jdy[mask]
-                        vz_tpl = Jdz[mask]
-                        p_old2 = py[j, mask] ** 2 + pz[j, mask] ** 2
-                        v_old2 = vy[j, mask] ** 2 + vz[j, mask] ** 2
-                        held_dip = v_old2 / (2.0 * g) + _potential_V(p_old2, cfg.omega0, g, cfg.zeta, cfg.Ps)
-                        tpl_e = (vy_tpl**2 + vz_tpl**2) / (2.0 * g) + _potential_V(
-                            py_tpl**2 + pz_tpl**2, cfg.omega0, g, cfg.zeta, cfg.Ps
-                        )
-                        alpha = np.where(tpl_e > 1e-30, np.sqrt(np.maximum(held_dip, 0.0) / np.where(tpl_e > 1e-30, tpl_e, 1.0)), 0.0)
-                        py[j, mask] = alpha * py_tpl
-                        pz[j, mask] = alpha * pz_tpl
-                        vy[j, mask] = alpha * vy_tpl
-                        vz[j, mask] = alpha * vz_tpl
-                        # Keep D = P consistent at s = 0
-                        Dy = w * py.sum(axis=0)
-                        Dz = w * pz.sum(axis=0)
                     elif cfg.rule == "neighbour_induced" and cfg.share > 0.0 and m > 1:
                         P_sum_y = w * py.sum(axis=0)
                         P_sum_z = w * pz.sum(axis=0)
@@ -665,6 +652,7 @@ def run_1d_pulse(cfg: Sim1DConfig) -> dict[str, object]:
         "U_end_ratio": U_end / U0,
         "U_em_ratio": U_em_end / U0,
         "U_dip_ratio": U_dip_end / U0,
+        "U0": U0,
         "u_dark_ratio": u_dark_ratio,
         "Sx_ratio": Sx_ratio,
         "chirality_ratio": chir_ratio,

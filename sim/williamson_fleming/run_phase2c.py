@@ -22,7 +22,7 @@ import time
 
 import torch
 
-from sim.williamson_fleming.trapped_states import TrapConfig, run_trap
+from sim.williamson_fleming.trapped_states import TrapConfig, fmt, run_trap
 
 OUT_DIR = Path(__file__).resolve().parent / "output"
 SEEDS = ("vortex1", "vortex2", "dipole1", "vortex_mix", "double_loop")
@@ -89,6 +89,8 @@ def scoreable(cfg: dict) -> bool:
 
 def score(r: dict) -> float:
     """Energy kept times circulation, capped at the double loop's 2 turns."""
+    if r.get("turns_per_own_period") is None:  # the core energy went negative, so the ratios mean nothing
+        return 0.0
     return r["core_energy_end"] * min(abs(r["turns_per_own_period"]), 2.0)
 
 
@@ -97,6 +99,7 @@ def pick_long(scan: list[dict]) -> list[tuple[str, str, dict]]:
     jobs = []
     for stage in ("charge", "coupling", "both"):
         pool = [r for r in scan if r["stage"] == stage and r["core_energy_end"] >= 0.2 and scoreable(r["config"])
+                and r.get("core_energy_defined", True)
                 and (r["config"]["charge"] > 0.0 or r["config"]["coupling"] > 0.0)]
         for r in sorted(pool, key=score, reverse=True)[:PICKS_PER_STAGE]:
             kw = {k: v for k, v in r["config"].items() if k not in ("periods", "hold", "snapshots_per_T0")}
@@ -124,7 +127,7 @@ def _run(jobs: list, workers: int, tag: str) -> list[dict]:
             r = results[i] = fut.result()
             c = r["config"]
             print(f"[{tag} {k:3d}/{len(jobs)}] {r['stage']:13s}{r['label'][:26]:27s}{c['seed']:12s} q {c['charge']:.2f} c {c['coupling']:.2f}  "
-                  f"core {r['core_energy_end']:.2f}  f {r['f_own']:.2f}  turns {r['turns_per_own_period']:+.3f}  EM {r['em_share']:.2f}  ({r['elapsed_s']:.0f}s)", flush=True)
+                  f"core {r['core_energy_end']:.2f}  f {r['f_own']:.2f}  turns {fmt(r['turns_per_own_period'], '+.3f')}  EM {fmt(r['em_share'], '.2f')}  ({r['elapsed_s']:.0f}s)", flush=True)
     return results
 
 

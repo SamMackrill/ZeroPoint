@@ -64,5 +64,17 @@ class TestSolver2DCyl(unittest.TestCase):
         self.assertLess(res_open["U_interior_ratio"], 0.05, msg=str(res_open))
 
 
+class TestSolver2DValidation(unittest.TestCase):
+    def test_pivot_seed_needs_the_pivot(self):
+        with self.assertRaises(ValueError):
+            run_2d_cylindrical(Sim2DCylConfig(m=0, seed_type="b17_pivot_pulse", b17_pivot=False, nr=12, nz=24, periods=0.05))
+
+    def test_interior_energy_includes_dipoles(self):
+        # With no absorber every cell is interior, so the interior and total ratios must agree.
+        cfg = Sim2DCylConfig(m=1, share=0.5, omega0=12 * PI, r_max=1.5, z_half=1.5, nr=24, nz=48,
+                             absorber_width=0.0, periods=0.3, seed_type="torus_ring")
+        res = run_2d_cylindrical(cfg)
+        self.assertAlmostEqual(res["U_interior_ratio"], res["U_end_ratio"], places=10)
+
 if __name__ == "__main__":
     unittest.main()

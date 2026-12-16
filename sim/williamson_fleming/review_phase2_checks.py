@@ -12,7 +12,7 @@ import inspect, math, time
 import numpy as np
 import torch
 import sim.williamson_fleming.solver_3d as M
-from sim.williamson_fleming.detector import FieldSnapshot, analyse_field_history
+from sim.williamson_fleming.detector import FieldSnapshot, analyse_field_history, scan_field_history
 from sim.williamson_fleming.solver_3d import (
     Sim3DConfig, _yee_curl_E as cE, _yee_curl_B as cB, _edge_p2_components as P2, _edge_mix_avg as mix,
     _softening_F_1d as Ff, _potential_V_1d as Vf, _edges_to_centres as e2c, _faces_to_centres as f2c)
@@ -45,8 +45,10 @@ def detector_check():
         return out,(g,g,g)
     for name,(tf,te,l) in {'already a loop at t=0':(0,4,0),'forms by t=1, no loss':(1,4,0),'forms by t=1, sheds 30%':(1,4,.3),'forms by t=0.5, then 9.5 clean periods':(.5,10,.3)}.items():
         sn,c=formed(tf,te,l); r=analyse_field_history(sn,c); print(f"{name:42s}->",r['classification'],{k:round(r[k],3) if isinstance(r[k],float) else r[k] for k in ('f_keep_min','radius_drift','T_hat','N_phi_flux','D_full')})
-        if tf: 
-            late=[q for q in sn if q.t>=tf]; r=analyse_field_history(late,c); print('   same history scored after formation ->',r['classification'])
+        if tf:
+            # The scanner must find the late loop by itself, from the whole history.
+            r=scan_field_history(sn,c); print('   scanner on the whole history ->',r['classification'],'from t =',round(r.get('t_start',float('nan')),2))
+            late=[q for q in sn if q.t>=tf]; r=analyse_field_history(late,c); print('   control: trimmed by hand after formation ->',r['classification'])
 
 
 def seed_check():

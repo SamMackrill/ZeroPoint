@@ -30,6 +30,10 @@ class TestSolver3D(unittest.TestCase):
         )
         res = run_3d_simulation(cfg)
         self.assertLess(res["delta_U"], 1e-3, msg=f"delta_U={res['delta_U']}")
+        # delta_U subtracts the measured renewal work, so bound the work itself, gains and losses apart.
+        # (The edge-by-edge handover is not exact in a nonlinear medium; here it moves under 0.2% either way.)
+        self.assertLess(res["W_renew_pos_ratio"], 2e-3, msg=str(res["W_renew_pos_ratio"]))
+        self.assertGreater(res["W_renew_neg_ratio"], -2e-3, msg=str(res["W_renew_neg_ratio"]))
         self.assertLess(res["divD_rel_end"], 1e-12)
         self.assertLess(res["divB_rel_end"], 1e-12)
 

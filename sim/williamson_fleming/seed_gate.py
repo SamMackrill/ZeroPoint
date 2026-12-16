@@ -29,7 +29,14 @@ MIN_CELLS_PER_TUBE = 6.0
 
 
 def loop_limit(box: float = 6.0, n: int = 48, iterations: int = 150, seed: int = 0) -> dict[str, float]:
-    """Largest possible turns per period for light with no wavelength shorter than lambda0."""
+    """Estimate the most turns per period for light with no wavelength shorter than lambda0.
+
+    Power iteration for the largest singular value of the band-limited circulation operator on a periodic
+    box. It converges from below, so the result is a numerical estimate of the maximum, not a certified
+    bound. `n` must be even, so that no cell centre lies on the axis.
+    """
+    if n % 2:
+        raise ValueError("loop_limit needs an even n: an odd grid puts a cell centre on the axis")
     h = box / n
     x = (torch.arange(n, dtype=torch.float64) + 0.5) * h - 0.5 * box
     X, Y, Z = torch.meshgrid(x, x, x, indexing="ij")

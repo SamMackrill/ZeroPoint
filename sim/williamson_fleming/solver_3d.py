@@ -552,6 +552,12 @@ def run_3d_simulation(cfg: Sim3DConfig, record_midplane: bool = False) -> dict[s
     if cfg.absorber_width > 0.0:
         in_div &= in_ex & torch.roll(in_ex, 1, dims=0) & in_ey & torch.roll(in_ey, 1, dims=1) & in_ez & torch.roll(in_ez, 1, dims=2)
 
+    # div B sits at cell centres and reads six faces (the backward and forward face on each axis);
+    # all six must be undamped, which the vertex mask above does not guarantee.
+    in_divb = (
+        in_bx & torch.roll(in_bx, -1, dims=0) & in_by & torch.roll(in_by, -1, dims=1) & in_bz & torch.roll(in_bz, -1, dims=2)
+    )
+
     # Allocate state tensors
     Dx = torch.zeros((n, n, n), dtype=tdtype)
     Dy = torch.zeros((n, n, n), dtype=tdtype)
@@ -787,9 +793,10 @@ def run_3d_simulation(cfg: Sim3DConfig, record_midplane: bool = False) -> dict[s
         seed_meta = {
             "torus_k": cfg.torus_k,
             "single_ring": cfg.single_ring_control,
-            "ribbon_Lk": round(inv["Lk"], 3),
-            "ribbon_Tw": round(inv["Tw"], 3),
-            "ribbon_Wr": round(inv["Wr"], 3),
+            # The one-turn control seeds a planar ring, not the torus curve, so the torus invariants don't apply.
+            "ribbon_Lk": None if cfg.single_ring_control else round(inv["Lk"], 3),
+            "ribbon_Tw": None if cfg.single_ring_control else round(inv["Tw"], 3),
+            "ribbon_Wr": None if cfg.single_ring_control else round(inv["Wr"], 3),
             "w_tube": round(w_tube, 4),
             "proj_removed_E": round(rem_e, 4),
             "proj_removed_B": round(rem_b, 4),
@@ -805,11 +812,15 @@ def run_3d_simulation(cfg: Sim3DConfig, record_midplane: bool = False) -> dict[s
         scale = cfg.pulse_width * 1.2
         Ex0, Ey0, Ez0 = _init_edges_from_func(lambda X, Y, Z: tuple(ranada_torus_knot_field(X, Y, Z, 0.0, 2, 1, scale)[0][..., c] for c in range(3)))
         Bx0, By0, Bz0 = _init_faces_from_func(lambda X, Y, Z: tuple(ranada_torus_knot_field(X, Y, Z, 0.0, 2, 1, scale)[1][..., c] for c in range(3)))
+        # Project the sampled transverse fields onto the discretely divergence-free subspace, as the Rañada
+        # benchmark does. Pi's longitudinal field is generated later by the pivot, so it is not removed here.
+        Ex0, Ey0, Ez0, rem_e = _yee_helmholtz_project_edges(Ex0, Ey0, Ez0, h)
+        Bx0, By0, Bz0, rem_b = _yee_helmholtz_project_faces(Bx0, By0, Bz0, h)
         peak = float(torch.sqrt(Ex0**2 + Ey0**2 + Ez0**2).max()) + 1e-30
         sc = 0.5 * cfg.amplitude / peak
         Dx, Dy, Dz = Ex0 * sc, Ey0 * sc, Ez0 * sc
         Bx, By, Bz = Bx0 * sc, By0 * sc, Bz0 * sc
-        seed_meta = {"b17_seeded_Pi": True}
+        seed_meta = {"b17_seeded_Pi": True, "proj_removed_E": round(rem_e, 4), "proj_removed_B": round(rem_b, 4)}
     else:
         raise ValueError(f"Unknown experiment: {cfg.experiment}")
 
@@ -844,6 +855,11 @@ def run_3d_simulation(cfg: Sim3DConfig, record_midplane: bool = False) -> dict[s
     else:
         lt_np = np.full((m, n, n, n), cfg.lifetime)
         age_np = (np.arange(m)[:, None, None, None] / m) * lt_np
+    if cfg.mirror_flip:
+        # Reflect the clocks with the seed, so that the mirror run renews where the reflected original would.
+        # (One clock serves a cell's three components; this uses the z-vertex map of its x and y components.)
+        lt_np = np.roll(np.flip(lt_np, axis=3), 1, axis=3).copy()
+        age_np = np.roll(np.flip(age_np, axis=3), 1, axis=3).copy()
     lifetimes = torch.from_numpy(lt_np).to(tdtype)
     ages = torch.from_numpy(age_np).to(tdtype)
 
@@ -863,6 +879,8 @@ def run_3d_simulation(cfg: Sim3DConfig, record_midplane: bool = False) -> dict[s
 
         u_dip = 0.0
         u_dark = 0.0
+        u_dip_in = 0.0
+        u_dark_in = 0.0
         if has_dipoles:
             v2_sum = float((vx * vx + vy * vy + vz * vz).sum())
             if cfg.zeta == 0.0:
@@ -884,13 +902,33 @@ def run_3d_simulation(cfg: Sim3DConfig, record_midplane: bool = False) -> dict[s
             dv2 = float(((vx - Vbx) ** 2 + (vy - Vby) ** 2 + (vz - Vbz) ** 2).sum())
             u_dark = (w / (2.0 * g)) * (dv2 + cfg.omega0**2 * dp2) * dV
 
+            # The same, outside the absorber only: each component on its own edge, kinetic plus potential.
+            ins = (in_ex, in_ey, in_ez)
+            if cfg.zeta == 0.0:
+                pots = [(cfg.omega0**2 / (2.0 * g)) * q * q for q in (px, py, pz)]
+            else:
+                pots = [vx_pot, vy_pot, vz_pot]
+            kin = [(1.0 / (2.0 * g)) * u * u for u in (vx, vy, vz)]
+            u_dip_in = w * dV * sum(float(k[:, m_].sum()) for k, m_ in zip(kin, ins))
+            if cfg.zeta == 0.0:
+                u_dip_in += w * dV * sum(float(p_[:, m_].sum()) for p_, m_ in zip(pots, ins))
+            else:  # the isotropic potential is already summed over groups per edge
+                u_dip_in += w * dV * sum(float(p_[:, m_].sum()) for p_, m_ in zip(pots, ins)) / 3.0
+            dark_parts = [
+                (q - qb) ** 2 * cfg.omega0**2 + (u - ub) ** 2
+                for q, qb, u, ub in ((px, Pbx, vx, Vbx), (py, Pby, vy, Vby), (pz, Pbz, vz, Vbz))
+            ]
+            u_dark_in = (w / (2.0 * g)) * dV * sum(float(d[:, m_].sum()) for d, m_ in zip(dark_parts, ins))
+
         return {
             "U_total": u_e_all + u_b_all + u_pi_all + u_dip,
             "U_em": u_e_all + u_b_all,
             "U_pi": u_pi_all,
             "U_dip": u_dip,
             "U_dark": u_dark,
-            "U_interior": u_e_in + u_b_in + u_pi_in + u_dip,
+            "U_interior": u_e_in + u_b_in + u_pi_in + u_dip_in,
+            # Propagating interior energy: interior total less the interior dark modes, both over the same region.
+            "U_prop": u_e_in + u_b_in + u_pi_in + u_dip_in - u_dark_in,
         }
 
     def capture_snapshot(t_now: float) -> tuple[FieldSnapshot, np.ndarray, dict[str, float]]:
@@ -951,7 +989,7 @@ def run_3d_simulation(cfg: Sim3DConfig, record_midplane: bool = False) -> dict[s
         d_norm = math.sqrt(float((Dx * Dx + Dy * Dy + Dz * Dz).sum())) + 1e-30
         b_norm = math.sqrt(float((Bx * Bx + By * By + Bz * Bz).sum())) + 1e-30
         divD_rel = math.sqrt(float((divD[in_div] ** 2).sum())) / d_norm
-        divB_rel = math.sqrt(float((divB[in_div] ** 2).sum())) / b_norm
+        divB_rel = math.sqrt(float((divB[in_divb] ** 2).sum())) / b_norm
 
         # Angular momentum: bare J_EM^(s), Minkowski J_Mink, and J_rot
         Xg, Yg, Zg = np.meshgrid(xc, xc, xc, indexing="ij")
@@ -1301,6 +1339,7 @@ def run_3d_simulation(cfg: Sim3DConfig, record_midplane: bool = False) -> dict[s
         "U_end_ratio": eb_end["U_total"] / max(U0, 1e-30),
         "U_interior_ratio": eb_end["U_interior"] / max(U0, 1e-30),
         "U_dark_ratio": eb_end["U_dark"] / max(U0, 1e-30),
+        "U_prop_ratio": max(eb_end["U_prop"], 0.0) / max(U0, 1e-30),
         "U_pi_end_ratio": eb_end["U_pi"] / max(U0, 1e-30),
         "U_absorbed_ratio": U_absorbed / max(U0, 1e-30),
         "W_renew_pos_ratio": W_renew_pos / max(U0, 1e-30),

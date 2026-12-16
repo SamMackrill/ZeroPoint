@@ -104,5 +104,18 @@ class TestTorusGeometry(unittest.TestCase):
         self.assertLess(err_ampere, 1e-7, msg=f"Ampere residual {err_ampere}")
 
 
+class TestGeometryValidation(unittest.TestCase):
+    def test_rejects_bad_wavelength(self):
+        for lam in (0.0, -1.0, float("inf"), float("nan")):
+            with self.assertRaises(ValueError):
+                build_torus_curve(beta=0.34, wavelength=lam, n=64)
+
+    def test_unresolved_ribbon_is_rejected(self):
+        # The turns are closer than the segments, so the ribbon offset cannot be chosen safely.
+        c = build_torus_curve(beta=0.005, n=400)
+        e, _ = seed_frame_fields(c, k=1)
+        with self.assertRaises(ValueError):
+            ribbon_invariants(c, e)
+
 if __name__ == "__main__":
     unittest.main()

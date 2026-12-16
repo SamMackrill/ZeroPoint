@@ -3,6 +3,7 @@
 Needs NumPy only. Takes about two minutes. Units: wavelength = period = eps0 = mu0 = c = 1.
 These are small checks of the plan's own formulas. They are not the planned simulation.
 """
+import math
 import numpy as np
 
 PI = np.pi
@@ -75,9 +76,11 @@ def seed_contents(beta, ratio, k, N=112):
     e = seed(c, k)
     E, B = e[near] * envelope, np.cross(c["t"], e)[near] * envelope
     q = np.fft.fftfreq(N, h) * 2 * PI
+    if N % 2 == 0:
+        q[N // 2] = 0.0  # the Nyquist derivative of a real field is zero; this keeps the projection real
     K = np.stack(np.meshgrid(q, q, q, indexing="ij"), -1)
     K2 = (K**2).sum(-1)
-    K2[0, 0, 0] = 1
+    K2[K2 == 0] = 1  # only the mean (and, with the Nyquist symbol zeroed, its aliases) has no derivative
 
     def project(F):
         f = np.fft.fftn(F, axes=(0, 1, 2))
@@ -87,7 +90,9 @@ def seed_contents(beta, ratio, k, N=112):
     power = (abs(tE) ** 2 + abs(tB) ** 2).sum(-1)
     raw = (abs(fE) ** 2 + abs(fB) ** 2).sum()
     cycles = np.sqrt(K2) / 2 / PI
-    Et = np.fft.ifftn(tE, axes=(0, 1, 2)).real
+    Et_c = np.fft.ifftn(tE, axes=(0, 1, 2))
+    assert abs(Et_c.imag).max() <= 1e-9 * abs(Et_c.real).max(), "projection left an imaginary part"
+    Et = Et_c.real
     r = np.hypot(G[..., 0], G[..., 1]) + 1e-30
     R = np.stack([G[..., 0] / r, G[..., 1] / r, 0 * r], -1)
     outward = lambda F: (F * R).sum() / np.sqrt((F**2).sum(-1)).sum()
@@ -105,6 +110,7 @@ def pulse(rule, share=1.0, w0=4 * PI, coupling=0.5, life=0.5, groups=4, periods=
     if rule == "off":
         g = 1e-12
     dt = min(0.4 * dx * np.sqrt(share), 0.08 / np.sqrt(w0**2 + g / share))
+    dt = life / math.ceil(life / dt)  # whole steps per lifetime, so renewals and samples fall on exact times
     x = np.arange(L * N) * dx
     shape = lambda y: np.exp(-(((y - 4) / 2) ** 2))
     D, B = np.cos(2 * PI * (x - 4)) * shape(x), np.cos(2 * PI * (x + dx / 2 - 4)) * shape(x + dx / 2)
@@ -117,7 +123,8 @@ def pulse(rule, share=1.0, w0=4 * PI, coupling=0.5, life=0.5, groups=4, periods=
     field = lambda: (D - w * p.sum(0)) / share
     energy = lambda: ((share * field() ** 2 + B**2).sum() / 2 + (w * (v**2 + w0**2 * p**2) / (2 * g)).sum()) * dx
     start, D2, marks, t = energy(), (D**2).sum(), {}, 0.0
-    for _ in range(int(periods / dt)):
+    sample_at = {round(T / dt): T for T in (1, 5, 10)}  # sampled after the handovers due at that instant
+    for step in range(1, round(periods / dt) + 1):
         for half in (0, 1):
             E = field()
             B = B - dt / 2 * (np.roll(E, -1) - E) / dx
@@ -127,7 +134,7 @@ def pulse(rule, share=1.0, w0=4 * PI, coupling=0.5, life=0.5, groups=4, periods=
                 p += dt * v
         t += dt
         age += dt
-        for j in np.nonzero(age >= life)[0]:
+        for j in np.nonzero(age >= life - 1e-9 * dt)[0]:
             age[j] -= life
             if isinstance(rule, float):
                 p[j] *= rule
@@ -140,9 +147,8 @@ def pulse(rule, share=1.0, w0=4 * PI, coupling=0.5, life=0.5, groups=4, periods=
                 disc = np.maximum((w * E0) ** 2 - 4 * a * (share * E0**2 / 2 - held), 0)
                 p[j] = (w * E0 + np.where(E0 < 0, -1, 1) * np.sqrt(disc)) / (2 * a)
                 v[j] = 0
-        for T in (1, 5, 10):
-            if T not in marks and t >= T - 2 * dt:
-                marks[T] = energy() / start
+        if step in sample_at:
+            marks[sample_at[step]] = energy() / start
     f = abs(np.fft.rfft(D)) ** 2
     cyc = np.arange(len(f)) / L
     return marks, (D**2).sum() / D2, f[(cyc > 0.7) & (cyc < 1.3)].sum() / f.sum()

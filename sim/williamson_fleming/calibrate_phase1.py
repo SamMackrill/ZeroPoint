@@ -54,40 +54,42 @@ def run_phase1_suite() -> dict[str, object]:
     # whereas w0 = 4*pi (plan pilot) has v_g = 0.80 c. We test both so the comparison is explicit.
     cases_1d = [
         # Plan medium (s = 1.0): pilot coupling 0.1 (v_g ~ 0.995c) vs coupling 0.5 (double-counted n=1.12 -> v_g=0.884c, R1/R10)
-        ("Plan s=1.0, cpl=0.1, circ, no renewal (w0=12π)", Sim1DConfig(share=1.0, omega0=12 * PI, coupling=0.1, rule="none", polarisation="circular")),
-        ("Plan s=1.0, cpl=0.1, circ, R2 conserve (w0=12π)", Sim1DConfig(share=1.0, omega0=12 * PI, coupling=0.1, rule="r2_conserve", polarisation="circular")),
-        ("Plan s=1.0, cpl=0.1, circ, em_induced (w0=12π)", Sim1DConfig(share=1.0, omega0=12 * PI, coupling=0.1, rule="em_induced", polarisation="circular")),
-        ("Plan s=1.0, cpl=0.5, lin, no renewal (w0=12π)", Sim1DConfig(share=1.0, omega0=12 * PI, coupling=0.5, rule="none", polarisation="linear")),
-        ("Plan s=1.0, cpl=0.5, circ, no renewal (w0=12π)", Sim1DConfig(share=1.0, omega0=12 * PI, coupling=0.5, rule="none", polarisation="circular")),
-        ("Plan s=1.0, cpl=0.5, circ, κ=0 control (w0=12π)", Sim1DConfig(share=1.0, omega0=12 * PI, coupling=0.5, rule="kappa", kappa=0.0, polarisation="circular")),
-        ("Plan s=1.0, cpl=0.5, circ, κ=0.5 control (w0=12π)", Sim1DConfig(share=1.0, omega0=12 * PI, coupling=0.5, rule="kappa", kappa=0.5, polarisation="circular")),
-        ("Plan s=1.0, cpl=0.5, circ, R2 conserve (w0=12π)", Sim1DConfig(share=1.0, omega0=12 * PI, coupling=0.5, rule="r2_conserve", polarisation="circular")),
-        ("Plan s=1.0, cpl=0.5, lin, R2 conserve (w0=4π pilot)", Sim1DConfig(share=1.0, omega0=4 * PI, coupling=0.5, rule="r2_conserve", polarisation="linear")),
-        ("Plan s=1.0, cpl=0.5, lin, em_induced (w0=12π)", Sim1DConfig(share=1.0, omega0=12 * PI, coupling=0.5, rule="em_induced", polarisation="linear")),
-        ("Plan s=1.0, cpl=0.5, circ, em_induced (w0=12π)", Sim1DConfig(share=1.0, omega0=12 * PI, coupling=0.5, rule="em_induced", polarisation="circular")),
-        ("Plan s=1.0, cpl=0.5, circ, em_induced ±20% detuned", Sim1DConfig(share=1.0, omega0=12 * PI, coupling=0.5, rule="em_induced", polarisation="circular", detune_spread=0.20)),
+        ("s1_c01_circ_none", "Plan s=1.0, cpl=0.1, circ, no renewal (w0=12π)", Sim1DConfig(share=1.0, omega0=12 * PI, coupling=0.1, rule="none", polarisation="circular")),
+        ("s1_c01_circ_r2", "Plan s=1.0, cpl=0.1, circ, R2 conserve (w0=12π)", Sim1DConfig(share=1.0, omega0=12 * PI, coupling=0.1, rule="r2_conserve", polarisation="circular")),
+        ("s1_c01_circ_em", "Plan s=1.0, cpl=0.1, circ, em_induced (w0=12π)", Sim1DConfig(share=1.0, omega0=12 * PI, coupling=0.1, rule="em_induced", polarisation="circular")),
+        ("s1_c01_lin_em", "Plan s=1.0, cpl=0.1, lin, em_induced (w0=12π)", Sim1DConfig(share=1.0, omega0=12 * PI, coupling=0.1, rule="em_induced", polarisation="linear")),
+        ("s1_c05_lin_none", "Plan s=1.0, cpl=0.5, lin, no renewal (w0=12π)", Sim1DConfig(share=1.0, omega0=12 * PI, coupling=0.5, rule="none", polarisation="linear")),
+        ("s1_c05_circ_none", "Plan s=1.0, cpl=0.5, circ, no renewal (w0=12π)", Sim1DConfig(share=1.0, omega0=12 * PI, coupling=0.5, rule="none", polarisation="circular")),
+        ("s1_c05_circ_k0", "Plan s=1.0, cpl=0.5, circ, κ=0 control (w0=12π)", Sim1DConfig(share=1.0, omega0=12 * PI, coupling=0.5, rule="kappa", kappa=0.0, polarisation="circular")),
+        ("s1_c05_circ_k05", "Plan s=1.0, cpl=0.5, circ, κ=0.5 control (w0=12π)", Sim1DConfig(share=1.0, omega0=12 * PI, coupling=0.5, rule="kappa", kappa=0.5, polarisation="circular")),
+        ("s1_c05_circ_r2", "Plan s=1.0, cpl=0.5, circ, R2 conserve (w0=12π)", Sim1DConfig(share=1.0, omega0=12 * PI, coupling=0.5, rule="r2_conserve", polarisation="circular")),
+        ("s1_c05_lin_r2_pilot", "Plan s=1.0, cpl=0.5, lin, R2 conserve (w0=4π pilot)", Sim1DConfig(share=1.0, omega0=4 * PI, coupling=0.5, rule="r2_conserve", polarisation="linear")),
+        ("s1_c05_lin_em", "Plan s=1.0, cpl=0.5, lin, em_induced (w0=12π)", Sim1DConfig(share=1.0, omega0=12 * PI, coupling=0.5, rule="em_induced", polarisation="linear")),
+        ("s1_c05_circ_em", "Plan s=1.0, cpl=0.5, circ, em_induced (w0=12π)", Sim1DConfig(share=1.0, omega0=12 * PI, coupling=0.5, rule="em_induced", polarisation="circular")),
+        ("s1_c05_circ_em_detuned", "Plan s=1.0, cpl=0.5, circ, em_induced ±20% detuned", Sim1DConfig(share=1.0, omega0=12 * PI, coupling=0.5, rule="em_induced", polarisation="circular", detune_spread=0.20)),
         # Dipole-dominated medium (s < 1, dipoles supply 1 - s of eps0)
-        ("Dipole s=0.50, circ, no renewal (w0=12π)", Sim1DConfig(share=0.50, omega0=12 * PI, rule="none", polarisation="circular")),
-        ("Dipole s=0.50, circ, bare p=v=0 shock (S9)", Sim1DConfig(share=0.50, omega0=12 * PI, rule="none", polarisation="circular", dressed_init=False)),
-        ("Dipole s=0.50, circ, κ=0 control", Sim1DConfig(share=0.50, omega0=12 * PI, rule="kappa", kappa=0.0, polarisation="circular")),
-        ("Dipole s=0.50, circ, R2 conserve", Sim1DConfig(share=0.50, omega0=12 * PI, rule="r2_conserve", polarisation="circular")),
-        ("Dipole s=0.50, lin, em_induced", Sim1DConfig(share=0.50, omega0=12 * PI, rule="em_induced", polarisation="linear")),
-        ("Dipole s=0.50, circ, em_induced", Sim1DConfig(share=0.50, omega0=12 * PI, rule="em_induced", polarisation="circular")),
-        ("Dipole s=0.50, circ, em_induced ±20% detuned", Sim1DConfig(share=0.50, omega0=12 * PI, rule="em_induced", polarisation="circular", detune_spread=0.20)),
-        ("Dipole s=0.50, circ, em_induced ζ=0.5 (NL)", Sim1DConfig(share=0.50, omega0=12 * PI, zeta=0.5, rule="em_induced", polarisation="circular", periods=6.0)),
-        ("Dipole s=0.35, circ, R2 conserve", Sim1DConfig(share=0.35, omega0=12 * PI, rule="r2_conserve", polarisation="circular")),
-        ("Dipole s=0.35, circ, em_induced", Sim1DConfig(share=0.35, omega0=12 * PI, rule="em_induced", polarisation="circular")),
-        ("Dipole s=0.20, circ, R2 conserve", Sim1DConfig(share=0.20, omega0=12 * PI, rule="r2_conserve", polarisation="circular")),
-        ("Dipole s=0.20, circ, em_induced", Sim1DConfig(share=0.20, omega0=12 * PI, rule="em_induced", polarisation="circular")),
+        ("s050_circ_none", "Dipole s=0.50, circ, no renewal (w0=12π)", Sim1DConfig(share=0.50, omega0=12 * PI, rule="none", polarisation="circular")),
+        ("s050_circ_bare", "Dipole s=0.50, circ, bare p=v=0 shock (S9)", Sim1DConfig(share=0.50, omega0=12 * PI, rule="none", polarisation="circular", dressed_init=False)),
+        ("s050_circ_k0", "Dipole s=0.50, circ, κ=0 control", Sim1DConfig(share=0.50, omega0=12 * PI, rule="kappa", kappa=0.0, polarisation="circular")),
+        ("s050_circ_r2", "Dipole s=0.50, circ, R2 conserve", Sim1DConfig(share=0.50, omega0=12 * PI, rule="r2_conserve", polarisation="circular")),
+        ("s050_lin_em", "Dipole s=0.50, lin, em_induced", Sim1DConfig(share=0.50, omega0=12 * PI, rule="em_induced", polarisation="linear")),
+        ("s050_circ_em", "Dipole s=0.50, circ, em_induced", Sim1DConfig(share=0.50, omega0=12 * PI, rule="em_induced", polarisation="circular")),
+        ("s050_circ_em_detuned", "Dipole s=0.50, circ, em_induced ±20% detuned", Sim1DConfig(share=0.50, omega0=12 * PI, rule="em_induced", polarisation="circular", detune_spread=0.20)),
+        ("s050_circ_em_nl", "Dipole s=0.50, circ, em_induced ζ=0.5 (NL)", Sim1DConfig(share=0.50, omega0=12 * PI, zeta=0.5, rule="em_induced", polarisation="circular", periods=6.0)),
+        ("s035_circ_r2", "Dipole s=0.35, circ, R2 conserve", Sim1DConfig(share=0.35, omega0=12 * PI, rule="r2_conserve", polarisation="circular")),
+        ("s035_circ_em", "Dipole s=0.35, circ, em_induced", Sim1DConfig(share=0.35, omega0=12 * PI, rule="em_induced", polarisation="circular")),
+        ("s020_circ_r2", "Dipole s=0.20, circ, R2 conserve", Sim1DConfig(share=0.20, omega0=12 * PI, rule="r2_conserve", polarisation="circular")),
+        ("s020_circ_em", "Dipole s=0.20, circ, em_induced", Sim1DConfig(share=0.20, omega0=12 * PI, rule="em_induced", polarisation="circular")),
+        ("s020_lin_em", "Dipole s=0.20, lin, em_induced", Sim1DConfig(share=0.20, omega0=12 * PI, rule="em_induced", polarisation="linear")),
         # Exact s = 0 elliptic curl-curl medium (S3, 100% dipole permittivity)
-        ("Exact s=0.00 (D=P), circ, no renewal (w0=12π)", Sim1DConfig(share=0.0, omega0=12 * PI, rule="none", polarisation="circular")),
-        ("Exact s=0.00 (D=P), circ, em_induced (w0=12π)", Sim1DConfig(share=0.0, omega0=12 * PI, rule="em_induced", polarisation="circular")),
+        # (No renewal at s = 0: there D = P and curl B fix a renewing group's state, so no handover can keep the field.)
+        ("s0_circ_none", "Exact s=0.00 (D=P), circ, no renewal (w0=12π)", Sim1DConfig(share=0.0, omega0=12 * PI, rule="none", polarisation="circular")),
     ]
 
     results_1d = []
-    for label, cfg in cases_1d:
+    for case_id, label, cfg in cases_1d:
         res = run_1d_pulse(cfg)
-        results_1d.append({"label": label, **res})
+        results_1d.append({"id": case_id, "label": label, **res})
 
     # --- C. Floquet stability spectrum for periodic kappa = 0 resets (S2) ---
     floquet_rows = []
@@ -120,39 +122,22 @@ def run_phase1_suite() -> dict[str, object]:
         res = run_2d_cylindrical(cfg)
         results_2d.append({"label": label, **res})
 
-    # Overall Phase 1 gate summary: check whether any genuine non-copying handover rule clears the gate
-    # on BOTH s = 1.0 and dipole-dominated s <= 0.50 for circular pulses!
-    def find_row(substr: str):
-        for r in results_1d:
-            if substr in r["label"]:
-                return r
-        return None
-
-    key_em_s1_c01 = find_row("Plan s=1.0, cpl=0.1, circ, em_induced (w0=12π)")
-    key_em_s1_c05 = find_row("Plan s=1.0, cpl=0.5, circ, em_induced (w0=12π)")
-    key_em_s05 = find_row("Dipole s=0.50, circ, em_induced")
-    key_em_s02 = find_row("Dipole s=0.20, circ, em_induced")
-    key_em_s0 = find_row("Exact s=0.00 (D=P), circ, em_induced")
-    key_r2_s05 = find_row("Dipole s=0.50, circ, R2 conserve")
-
+    # Overall Phase 1 gate: the pure-field em_induced handover must clear every threshold on both linear and
+    # circular pulses (S2) in the plan's medium (s = 1, coupling 0.1) and in dipole media down to s = 0.20, and the
+    # exact s = 0 medium must carry a pulse (it has no single-group handover; see solver_1d).
+    by_id = {r["id"]: r for r in results_1d}
+    gate_ids = ["s1_c01_circ_em", "s1_c01_lin_em", "s050_circ_em", "s050_lin_em", "s020_circ_em", "s020_lin_em", "s0_circ_none"]
+    key_em_s1_c05 = by_id["s1_c05_circ_em"]
     gate_verdict = {
-        "phase1_cleared": bool(
-            key_em_s1_c01 and key_em_s1_c01["gate_pass"]
-            and key_em_s05 and key_em_s05["gate_pass"]
-            and key_em_s02 and key_em_s02["gate_pass"]
-            and key_em_s0 and key_em_s0["gate_pass"]
-        ),
-        "r2_conserve_cleared_s05": bool(key_r2_s05 and key_r2_s05["gate_pass"]),
+        "gate_cases": gate_ids,
+        "phase1_cleared": all(by_id[k]["gate_pass"] for k in gate_ids),
+        "gate_failures": [k for k in gate_ids if not by_id[k]["gate_pass"]],
+        "em_induced_passing": [r["id"] for r in results_1d if r["config"]["rule"] == "em_induced" and r["gate_pass"]],
+        "r2_conserve_cleared_s05": bool(by_id["s050_circ_r2"]["gate_pass"]),
         "plan_s1_cpl05_slowed_by_double_counting": bool(
-            key_em_s1_c05 and (not key_em_s1_c05["gate_checks"]["vg_within_5pct_c"])
+            (not key_em_s1_c05["gate_checks"]["vg_within_5pct_c"])
             and key_em_s1_c05["gate_checks"]["Sx_ge_90pct"]
             and key_em_s1_c05["gate_checks"]["helicity_ge_90pct"]
-        ),
-        "em_induced_cleared_all_media": bool(
-            key_em_s1_c01 and key_em_s1_c01["gate_pass"]
-            and key_em_s05 and key_em_s05["gate_pass"]
-            and key_em_s02 and key_em_s02["gate_pass"]
-            and key_em_s0 and key_em_s0["gate_pass"]
         ),
     }
 
@@ -218,10 +203,9 @@ def _svg_comparison_chart(r2_row: dict, em_row: dict, title: str) -> str:
 def build_html_report(data: dict[str, object]) -> str:
     verdict = data["gate_verdict"]
     rows_1d = data["calibration_1d"]
-    r2_s05 = next(r for r in rows_1d if "Dipole s=0.50, circ, R2 conserve" in r["label"])
-    em_s05 = next(r for r in rows_1d if r["label"] == "Dipole s=0.50, circ, em_induced")
-    r2_s02 = next(r for r in rows_1d if "Dipole s=0.20, circ, R2 conserve" in r["label"])
-    em_s02 = next(r for r in rows_1d if "Dipole s=0.20, circ, em_induced" in r["label"])
+    by_id = {r["id"]: r for r in rows_1d}
+    r2_s05, em_s05 = by_id["s050_circ_r2"], by_id["s050_circ_em"]
+    r2_s02, em_s02 = by_id["s020_circ_r2"], by_id["s020_circ_em"]
 
     def pct(v: float | None) -> str:
         return "—" if v is None or not math.isfinite(v) else f"{100.0 * v:.1f}%"
@@ -233,6 +217,7 @@ def build_html_report(data: dict[str, object]) -> str:
     for r in rows_1d:
         tr_1d.append(
             f"<tr><td>{html.escape(r['label'])}</td>"
+            f"<td>{r['config']['periods']:g} T</td>"
             f"<td>{pct(r['U_end_ratio'])}</td>"
             f"<td>{pct(r['Sx_ratio'])}</td>"
             f"<td>{pct(r['chirality_ratio'])}</td>"
@@ -250,7 +235,8 @@ def build_html_report(data: dict[str, object]) -> str:
             f"<td>{pct(r['U_end_ratio'])}</td>"
             f"<td>{pct(r['U_interior_ratio'])}</td>"
             f"<td>{pct(r['U_pi_end_ratio'])}</td>"
-            f"<td>{r['divD_rel_end']:.2e}</td></tr>"
+            + (f"<td>{r['b17_continuity_rel_max']:.2e} (∂<sub>t</sub>Π + ∇·E)</td></tr>" if r["config"]["b17_pivot"] and r.get("b17_continuity_rel_max") is not None
+               else f"<td>{r['divD_rel_end']:.2e} (∇·D)</td></tr>")
         )
 
     tr_fl = []
@@ -263,14 +249,21 @@ def build_html_report(data: dict[str, object]) -> str:
             f"<td>{r['rho_w0_12pi']:.4f} ({flag12})</td></tr>"
         )
 
+    labels = {r["id"]: r["label"] for r in rows_1d}
+    passing = [labels[k] for k in verdict["gate_cases"] if by_id[k]["gate_pass"]]
+    failing = [labels[k] for k in verdict["gate_cases"] if not by_id[k]["gate_pass"]]
+    listed = "".join(f"<li>{html.escape(x)}</li>" for x in passing)
     banner = (
         '<div class="verdict ok"><strong>PHASE 1 GATE CLEARED (via pure-field <code>em_induced</code>).</strong> '
-        'The pure-field spin- and dark-mode-aware handover rule clears all five thresholds across '
-        's = 1.0 (coupling 0.1), s = 0.50, s = 0.35, s = 0.20 and exact s = 0.00 (D = P) on 10-period circular pulses. '
-        'By contrast, regularised R2 fails on forward flux S<sub>x</sub> and dark-mode leakage at s ≤ 0.50, '
-        'and the plan’s s = 1.0, coupling 0.5 setting fails |v<sub>g</sub>/c − 1| ≤ 5% even without renewal (v<sub>g</sub> = 0.884 c) because ε₀ is double-counted (R1, R10).</div>'
+        f'Every case the gate checks cleared all five thresholds:<ul>{listed}</ul>'
+        'Exact s = 0 is checked without renewal: there D = P and curl B fix a renewing group’s state, so no handover can keep the field. '
+        f'Regularised R2 {"also clears" if verdict["r2_conserve_cleared_s05"] else "fails"} at s = 0.50'
+        + (', and the plan’s s = 1.0, coupling 0.5 setting fails |v<sub>g</sub>/c − 1| ≤ 5% even without renewal because ε₀ is double-counted (R1, R10).'
+           if verdict["plan_s1_cpl05_slowed_by_double_counting"] else '.')
+        + '</div>'
         if verdict["phase1_cleared"]
-        else '<div class="verdict no"><strong>PHASE 1 GATE NOT CLEARED.</strong> Inspect failing metrics below before proceeding to 3D.</div>'
+        else '<div class="verdict no"><strong>PHASE 1 GATE NOT CLEARED.</strong> Failing: '
+        + html.escape("; ".join(failing)) + '. Inspect the metrics below before proceeding to 3D.</div>'
     )
 
     chart1 = _svg_comparison_chart(r2_s05, em_s05, "Circular pulse, s = 0.50 (w0 = 12π): S_x (solid) & u_dark (dashed)")
@@ -313,6 +306,7 @@ h2 {{font-size:1.55rem;border-top:1px solid var(--rule);padding-top:1.4rem}}
 .ct {{font:600 13px var(--ui);fill:var(--ink)}}
 .legend {{display:flex;flex-wrap:wrap;gap:.5rem 1.4rem;font-size:.82rem;color:var(--muted);margin-top:.3rem}}
 .sw {{display:inline-block;width:18px;height:3px;vertical-align:middle;margin-right:.4rem}}
+section {{overflow-x:auto}}
 table {{width:100%;border-collapse:collapse;font-size:.88rem;font-variant-numeric:tabular-nums}}
 th,td {{padding:.55rem .65rem;border-bottom:1px solid var(--rule);text-align:left;vertical-align:top}}
 thead th {{background:var(--wash);color:var(--ink);font-weight:600}}
@@ -333,21 +327,21 @@ code {{font:.88em var(--mono)}}
     <div class="chart">{chart1}<div class="legend"><span><i class="sw" style="background:var(--green)"></i>em_induced S<sub>x</sub> (dashed: u<sub>dark</sub>)</span><span><i class="sw" style="background:var(--rust)"></i>R2 conserve S<sub>x</sub> (dashed: u<sub>dark</sub>)</span></div></div>
     <div class="chart">{chart2}<div class="legend"><span><i class="sw" style="background:var(--green)"></i>em_induced S<sub>x</sub> (dashed: u<sub>dark</sub>)</span><span><i class="sw" style="background:var(--rust)"></i>R2 conserve S<sub>x</sub> (dashed: u<sub>dark</sub>)</span></div></div>
   </div>
-  <section>
-    <h2>1. Straight-pulse 1D calibration (10 periods)</h2>
+  <section tabindex="0">
+    <h2>1. Straight-pulse 1D calibration (ratios at the end of each run)</h2>
     <table>
-      <thead><tr><th>Case</th><th>U₁₀/U₀</th><th>S<sub>x</sub>(10)/S<sub>x</sub>(0)</th><th>Helicity</th><th>Dark u<sub>dark</sub></th><th>v<sub>g</sub></th><th>δ<sub>U</sub></th><th>Gate</th></tr></thead>
+      <thead><tr><th>Case</th><th>Run</th><th>U<sub>end</sub>/U₀</th><th>S<sub>x</sub>(end)/S<sub>x</sub>(0)</th><th>Helicity</th><th>Dark u<sub>dark</sub></th><th>v<sub>g</sub></th><th>δ<sub>U</sub></th><th>Gate</th></tr></thead>
       <tbody>{''.join(tr_1d)}</tbody>
     </table>
   </section>
-  <section>
+  <section tabindex="0">
     <h2>2. 2D cylindrical (r, z) linear runs &amp; 2015 B17 comparison</h2>
     <table>
-      <thead><tr><th>Case</th><th>m</th><th>U<sub>end</sub>/U₀</th><th>U<sub>int</sub>/U₀</th><th>U<sub>Π</sub>/U₀</th><th>rel ‖∇·D‖</th></tr></thead>
+      <thead><tr><th>Case</th><th>m</th><th>U<sub>end</sub>/U₀</th><th>U<sub>int</sub>/U₀</th><th>U<sub>Π</sub>/U₀</th><th>Constraint residual (relative)</th></tr></thead>
       <tbody>{''.join(tr_2d)}</tbody>
     </table>
   </section>
-  <section>
+  <section tabindex="0">
     <h2>3. Floquet parametric stability of periodic κ = 0 resets (k = 2π, τ = 0.5)</h2>
     <table>
       <thead><tr><th>Groups m</th><th>Bare share s</th><th>|λ<sub>max</sub>| (ω₀ = 8π)</th><th>|λ<sub>max</sub>| (ω₀ = 12π)</th></tr></thead>

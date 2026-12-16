@@ -302,14 +302,15 @@ def analyse_field_history(
         # Locate first lag where CE drops below 0.5 (or D rises above 0.25), then find subsequent peak of CE
         decor_idx = next((i for i in range(1, n_snaps) if CE_curve[i] < 0.5 or D_curve[i] > 0.25), None)
         if decor_idx is not None and decor_idx + 2 < n_snaps:
-            # Find local maxima of CE_curve after decor_idx
-            best_lag = None
-            for i in range(decor_idx + 1, n_snaps):
-                left = CE_curve[i - 1]
-                right = CE_curve[i + 1] if i + 1 < n_snaps else -2.0
-                if CE_curve[i] >= left and CE_curve[i] >= right and CE_curve[i] > 0.5:
-                    best_lag = i
-                    break
+            # Local maxima of CE_curve after decor_idx. A peak in E alone can come from a partial echo; take the
+            # first one where the whole state (E, B, S and u) also returns, and fall back to the first E peak.
+            peaks = [
+                i for i in range(decor_idx + 1, n_snaps)
+                if CE_curve[i] > 0.5 and CE_curve[i] >= CE_curve[i - 1]
+                and CE_curve[i] >= (CE_curve[i + 1] if i + 1 < n_snaps else -2.0)
+            ]
+            full = [i for i in peaks if D_curve[i] < thresholds.max_d_full and CE_curve[i] > thresholds.min_ce_full]
+            best_lag = full[0] if full else (peaks[0] if peaks else None)
             if best_lag is None:
                 # Fallback: global max after decor_idx
                 best_lag = decor_idx + 1 + int(np.argmax(CE_curve[decor_idx + 1 :]))
@@ -473,11 +474,17 @@ def scan_field_history(
             if core_fraction < min_core_fraction:
                 n_empty += 1
                 continue
-            # Only the core and room for it to drift is needed.
+            # Only the core and room for it to move is needed. Follow the core through the window (mean-shift
+            # from where it was last seen) so that one which translates stays inside the crop.
+            track = [centre]
+            for s in snapshots[i0 + 1:i1:max(1, (i1 - i0) // 8)] + [snapshots[i1 - 1]]:
+                up = np.maximum(s.u_total - s.u_dark, 0.0)
+                track.append(_core_centre(up if float(up.sum()) > 0.0 else s.u_total, Rgrid, radius, start=track[-1]))
+            lo, hi = np.min(track, axis=0), np.max(track, axis=0)
             reach = 2.0 * radius
             box = tuple(
-                slice(int(np.searchsorted(a, c - reach)), int(np.searchsorted(a, c + reach)))
-                for a, c in zip((xs, ys, zs), centre)
+                slice(int(np.searchsorted(a, l - reach)), int(np.searchsorted(a, h + reach)))
+                for a, l, h in zip((xs, ys, zs), lo, hi)
             )
             res = analyse_field_history(
                 [_crop(s, box) for s in snapshots[i0:i1]], (xs[box[0]], ys[box[1]], zs[box[2]]),

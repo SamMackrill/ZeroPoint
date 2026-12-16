@@ -21,7 +21,7 @@ import time
 import torch
 
 from sim.williamson_fleming.seed_gate import loop_limit
-from sim.williamson_fleming.trapped_states import TrapConfig, run_trap
+from sim.williamson_fleming.trapped_states import TrapConfig, fmt, run_trap
 
 OUT_DIR = Path(__file__).resolve().parent / "output"
 SEEDS = ("vortex0", "vortex1", "vortex2", "dipole0", "dipole1", "vortex_mix", "dipole_mix")
@@ -102,7 +102,7 @@ def simulate(workers: int) -> dict[str, object]:
             r = results[i] = fut.result()
             c = r["config"]
             print(f"[{k:3d}/{len(jobs)}] {r['stage']:8s}{r['label'][:34]:35s}{c['seed']:12s} core {r['core_energy_end']:.2f}  f {r['f_own']:.2f}  "
-                  f"turns {r['turns_per_own_period']:+.3f}  OJ/U {r['Omega_Jz_over_U']:+.2f}  EM {r['em_share']:.2f}  ({r['elapsed_s']:.0f}s)", flush=True)
+                  f"turns {fmt(r['turns_per_own_period'], '+.3f')}  OJ/U {fmt(r['Omega_Jz_over_U'], '+.2f')}  EM {fmt(r['em_share'], '.2f')}  ({r['elapsed_s']:.0f}s)", flush=True)
     return {
         "generated_utc": datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC"),
         "elapsed_seconds": round(time.perf_counter() - t0, 1), "workers": workers, "loop_limit": limits, "results": results,

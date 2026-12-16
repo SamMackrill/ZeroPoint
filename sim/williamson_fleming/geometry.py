@@ -52,6 +52,8 @@ def build_torus_curve(
     """Construct the (2*sigma, eta) torus reference curve scaled to total length `wavelength`."""
     if sigma not in (-1, 1) or eta not in (-1, 1):
         raise ValueError("sigma and eta must be +/-1")
+    if not (np.isfinite(wavelength) and wavelength > 0.0):
+        raise ValueError(f"wavelength must be finite and positive, got {wavelength}")
     if not (0.0 <= beta < 1.0):
         raise ValueError(f"beta must lie in [0, 1), got {beta}")
 
@@ -179,6 +181,22 @@ def gauss_linking_number(X: np.ndarray, V: np.ndarray, eps: float) -> float:
     return total / (4.0 * PI)
 
 
+def _closest_approach(X: np.ndarray, min_arc: float) -> float:
+    """Smallest distance between two points of the closed curve that are more than `min_arc` apart along it."""
+    n = len(X)
+    seg = np.linalg.norm(np.roll(X, -1, axis=0) - X, axis=1)
+    s = np.concatenate([[0.0], np.cumsum(seg)[:-1]])
+    total = float(seg.sum())
+    best = np.inf
+    for i in range(n):
+        arc = np.abs(s - s[i])
+        arc = np.minimum(arc, total - arc)
+        far = arc > min_arc
+        if far.any():
+            best = min(best, float(np.linalg.norm(X[far] - X[i], axis=1).min()))
+    return best
+
+
 def ribbon_invariants(curve: TorusCurve, e_hat: np.ndarray) -> dict[str, float]:
     """Compute exact Călugăreanu-White-Fuller invariants (Lk, Tw, Wr) and alignment metrics."""
     t = curve.tangent
@@ -186,16 +204,22 @@ def ribbon_invariants(curve: TorusCurve, e_hat: np.ndarray) -> dict[str, float]:
     de = 0.5 * (np.roll(e_hat, -1, axis=0) - np.roll(e_hat, 1, axis=0))
     Tw = float(np.sum((np.cross(t, e_hat) * de).sum(axis=1)) / TAU)
 
-    # Offset scale small compared to tube radius but well above segment length.
+    # The offset must stay well inside the gap to the curve's other turn, or the ribbon edge crosses it,
+    # and well above the segment length, or the discrete Gauss integral is not resolved.
     ds_mean = curve.wavelength / len(curve.X)
-    eps = max(0.05 * curve.tube_radius, 4.0 * ds_mean) if curve.tube_radius > 0 else 4.0 * ds_mean
+    gap = _closest_approach(curve.X, curve.wavelength / 8.0)
+    eps = min(max(0.05 * curve.tube_radius, 4.0 * ds_mean), 0.25 * gap)
+    if eps < 2.0 * ds_mean:
+        raise ValueError(
+            f"sampling too coarse for the ribbon: the turns are {gap:.3g} apart but segments are {ds_mean:.3g}; raise n"
+        )
     Lk = gauss_linking_number(curve.X, e_hat, eps)
     Wr = Lk - Tw
 
     B_hat = np.cross(t, e_hat)
     return {
         "Lk": Lk,
-        "Lk_int": float(round(Lk)),
+        "Lk_int": float(round(Lk)) if abs(Lk - round(Lk)) < 0.1 else None,  # None: not resolved to an integer
         "Tw": Tw,
         "Wr": Wr,
         "mean_E_radial": float((e_hat * curve.radial).sum(axis=1).mean()),

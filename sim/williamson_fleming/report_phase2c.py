@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from sim.williamson_fleming.report_phase2b import SEED_NAMES, TARGET, Plot, esc, legend, page, pct, table
+from sim.williamson_fleming.trapped_states import fmt
 from sim.williamson_fleming.run_phase2c import BOTH_CHARGE, CHARGES, COUPLINGS, scoreable
 
 STAGE_NAMES = {"charge": "Central charge", "coupling": "Same-sense coupling", "both": "Charge and coupling"}
@@ -38,7 +39,8 @@ def _sweep(title: str, runs: list[dict], key: str, values: tuple, names: list[tu
 def _row(r: dict) -> list[object]:
     c = r["config"]
     return [SEED_NAMES[c["seed"]], r["label"], f"{c['charge']:g}" if c["charge"] else "–", f"{c['coupling']:g}" if c["coupling"] else "–",
-            pct(r["core_energy_end"]), f"{r['f_own']:.2f}", f"{r['turns_per_own_period']:+.3f}", f"{r['Omega_Jz_over_U']:+.2f}", pct(r["em_share"])]
+            pct(r["core_energy_end"]), f"{r['f_own']:.2f}", fmt(r['turns_per_own_period'], '+.3f'), fmt(r['Omega_Jz_over_U'], '+.2f'),
+            "n/a" if r["em_share"] is None else pct(r["em_share"])]
 
 
 ROW_HEAD = ["Pattern", "Medium", "Charge radius", "Coupling speed", "Energy kept", "Own frequency", "Turns per period", "ΩJ/U", "Light’s share"]
@@ -46,8 +48,8 @@ ROW_HEAD = ["Pattern", "Medium", "Charge radius", "Coupling speed", "Energy kept
 
 def build_report(data: dict, phase2b: dict) -> str:
     every = data["results"]
-    excluded = [r for r in every if not scoreable(r["config"])]
-    runs = [r for r in every if scoreable(r["config"])]
+    excluded = [r for r in every if not scoreable(r["config"]) or not r.get("core_energy_defined", True)]
+    runs = [r for r in every if scoreable(r["config"]) and r.get("core_energy_defined", True)]
     scan = [r for r in runs if not r["stage"].startswith("long")]
     long = [r for r in runs if r["stage"].startswith("long")]
     charge = [r for r in scan if r["stage"] == "charge"]

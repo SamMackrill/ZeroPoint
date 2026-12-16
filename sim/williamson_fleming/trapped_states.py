@@ -212,6 +212,8 @@ class TrapSim:
         self.due = [torch.full_like(x, math.inf) for x in self.p]
         self.events = self.attempts = self.refused = 0
         self.renewal_work = 0.0
+        self.correction = 0.0   # summed size of the exact-energy settlement at handovers
+        self.rolled_back = 0    # steps whose handovers were undone because the successors could not pay
         self.renewed_energy = self.kept_direction = 0.0
 
     def _make_absorber(self, xv: np.ndarray, xc: np.ndarray) -> None:
@@ -229,9 +231,14 @@ class TrapSim:
         self.inside = [d == 1.0 for d in self.damp_e]
 
     def charge_Q(self) -> float:
-        """Charge whose settled pairs open to Ps at radius cfg.charge, with no coupling."""
+        """Charge whose settled pairs open to Ps at radius cfg.charge, with no coupling.
+
+        The source is a Gaussian of width charge_width, so only part of it lies inside that radius.
+        """
         d1 = 1.0 + self.s * self.w0**2 * (1.0 - 0.5 * self.cfg.zeta) / self.g
-        return 4.0 * math.pi * self.cfg.charge**2 * d1
+        r, w = self.cfg.charge, self.cfg.charge_width
+        enclosed = math.erf(r / (math.sqrt(2.0) * w)) - math.sqrt(2.0 / math.pi) * r / w * math.exp(-r * r / (2.0 * w * w))
+        return 4.0 * math.pi * r * r * d1 / enclosed
 
     def _settle_charge(self) -> None:
         """Static polarisation round a fixed smeared charge: a pointwise guess, then relaxation with friction."""
@@ -318,6 +325,7 @@ class TrapSim:
 
     def _renew(self, before: list[torch.Tensor]) -> None:
         cfg = self.cfg
+        saved = ([d.clone() for d in self.due], self.events, self.attempts, self.refused, self.renewed_energy, self.kept_direction)
         fire = []
         for i in range(3):
             crossed = self.inside[i] & (before[i] * self.p[i] < 0.0)
@@ -366,7 +374,22 @@ class TrapSim:
             self.kept_direction += float(handed[way == torch.sign(v)].sum())
         if cfg.direction == "carry" and cfg.timing_error == 0.0:
             return  # same place, same speed, same direction: the successor is indistinguishable
+        old_p, old_v = self.p, self.v
         self.p, self.v = new_p, new_v
+        # The price above uses each edge's own potential. Removing one component also changes the |p|^2 that
+        # neighbouring edges see, so settle the exact difference from the successors' kinetic energy.
+        excess = self.energy() - u_before
+        kinetic = sum(float((v[f] ** 2).sum()) for v, f in zip(new_v, fire)) / (2.0 * self.g) * self.h**3
+        if excess > kinetic + 1e-12 * abs(u_before):  # (a rounding-level excess is not worth undoing)
+            # The successors can't pay: undo every handover of this step, and let them try again.
+            self.p, self.v = old_p, old_v
+            self.due, self.events, self.attempts, self.refused, self.renewed_energy, self.kept_direction = saved
+            self.rolled_back += 1
+            return
+        if kinetic > 0.0:
+            r = math.sqrt(max(0.0, 1.0 - excess / kinetic))
+            self.v = [torch.where(f, r * v, v) for v, f in zip(self.v, fire)]
+            self.correction += abs(excess)
         self.renewal_work += self.energy() - u_before
 
     def energy(self, raw: bool = False) -> float:
@@ -413,7 +436,8 @@ class TrapSim:
 
     def measure(self, f: dict[str, np.ndarray]) -> dict[str, float]:
         dV, core = self.h**3, self.core
-        s_phi = (-self.R[..., 1] * f["S"][..., 0] + self.R[..., 0] * f["S"][..., 1]) / self.rho
+        rho = np.maximum(self.rho, 0.5 * self.h)  # an odd grid puts cell centres on the axis
+        s_phi = (-self.R[..., 1] * f["S"][..., 0] + self.R[..., 0] * f["S"][..., 1]) / rho
         # Conserved (Noether) angular momentum about z: field, dipole spin, and the orbital part carried
         # by the pattern of p. For a clean linear mode exp(i(m phi - Omega t)), Omega J / U = m.
         d_phi_p = -self.R[..., 1, None] * np.gradient(f["p"], self.h, axis=0) + self.R[..., 0, None] * np.gradient(f["p"], self.h, axis=1)
@@ -424,7 +448,7 @@ class TrapSim:
         U = float(f["u"][core].sum() * dV)
         return {
             "t": self.t, "U_core": U, "em_share": float(f["u_em"][core].sum() * dV) / max(U, 1e-30),
-            "turns_per_T0": float((s_phi / self.rho)[core].sum() * dV) / TAU / max(U, 1e-30),
+            "turns_per_T0": float((s_phi / rho)[core].sum() * dV) / TAU / max(U, 1e-30),
             "Jz_over_U": float(j_z[core].sum() * dV) / max(U, 1e-30),
             "mean_rho": float((self.rho * f["u"])[core].sum() * dV) / max(U, 1e-30),
         }
@@ -451,8 +475,15 @@ def _own_frequency(t: np.ndarray, probes: np.ndarray) -> tuple[float, float]:
     return peak, float(power[near].sum() / max(power.sum(), 1e-30))
 
 
+def fmt(x: float | None, spec: str) -> str:
+    """Format a ratio that run_trap leaves as None when the core energy is not positive."""
+    return "n/a" if x is None else format(x, spec)
+
+
 def run_trap(cfg: TrapConfig) -> dict[str, object]:
     """Hold (optional), release, and measure one seed."""
+    if cfg.periods < 0.5:
+        raise ValueError("run at least half a period, so that the late window can give a frequency")
     wall = time.perf_counter()
     if cfg.pairs > 1 or cfg.lifetime > 0.0:
         from sim.williamson_fleming.pair_ensemble import EnsembleSim  # it builds on TrapSim
@@ -486,9 +517,10 @@ def run_trap(cfg: TrapConfig) -> dict[str, object]:
     t0 = sim.t
     for k in range(n_steps + 1):
         snap_now = every_snap and k % every_snap == 0
-        if k % every == 0 or snap_now:
+        sample = k % every == 0 or k == n_steps  # always measure the final state
+        if sample or snap_now:
             f = sim.centred()
-            if k % every == 0:
+            if sample:
                 series.append(sim.measure(f))
             if snap_now:
                 u = cut(f["u"])
@@ -507,13 +539,18 @@ def run_trap(cfg: TrapConfig) -> dict[str, object]:
         return float(np.mean([row[key] for row in late]))
 
     turns = mean("turns_per_T0") / max(f_own, 1e-9)
+    # Round a charge in a non-convex medium the local energy of the departure can be negative; ratios
+    # to it then mean nothing, so report them as undefined.
+    defined = all(row["U_core"] > 0.0 for row in late)
     out: dict[str, object] = {
         "config": asdict(cfg), "elapsed_s": round(time.perf_counter() - wall, 1), "dt": sim.dt, "h": sim.h,
         "core_energy_start": series[0]["U_core"] / U0, "core_energy_end": series[-1]["U_core"] / U0,
-        "f_own": f_own, "purity": purity, "turns_per_own_period": turns, "em_share": mean("em_share"),
-        "Omega_Jz_over_U": TAU * f_own * mean("Jz_over_U"),
-        "mean_rho": mean("mean_rho"), "energy_added_while_held": held / U_start,
+        "f_own": f_own, "purity": purity, "core_energy_defined": defined,
+        "turns_per_own_period": turns if defined else None, "em_share": mean("em_share") if defined else None,
+        "Omega_Jz_over_U": TAU * f_own * mean("Jz_over_U") if defined else None,
+        "mean_rho": mean("mean_rho") if defined else None, "energy_added_while_held": held / U_start,
         "renewal_events": sim.events, "renewal_work": sim.renewal_work / U0,
+        "handover_correction": sim.correction / U0, "handovers_undone": sim.rolled_back,
         "renewal_refused": sim.refused / sim.attempts if sim.attempts else None,
         # Energy-weighted share of successors that opened the same way as the pair they replaced.
         "renewal_same_direction": sim.kept_direction / sim.renewed_energy if sim.renewed_energy > 0.0 else None,
@@ -525,7 +562,6 @@ def run_trap(cfg: TrapConfig) -> dict[str, object]:
     if hasattr(sim, "stats"):
         out.update(sim.stats())
         out["energy_vanished"] /= U0
-        out["handover_correction"] /= U0  # summed size of the exact-energy correction, relative to the release energy
     if snaps:
         out["detector_scan"] = scan_field_history(snaps, (sim.xc[near],) * 3, U0=U0)
     return out

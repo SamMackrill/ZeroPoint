@@ -4,6 +4,7 @@ williamson-fleming-plan.html (14 December 2026).
 Needs NumPy only. Runs in ~10 seconds. Units: wavelength = period = eps0 = mu0 = c = 1.
 These are independent checks of the plan and first review (R1-R18). Not the planned simulation.
 """
+import math
 import numpy as np
 
 PI = np.pi
@@ -77,6 +78,7 @@ def check_s2_dark_modes_and_floquet():
     ]:
         g = w0**2 * (1 - share) if share < 1 else (0.5 * w0) ** 2
         dt = min(0.4 * dx * np.sqrt(share), 0.08 / np.sqrt(w0**2 + g / share))
+        dt = life / math.ceil(life / dt)  # same convention as the first review: whole steps per lifetime
         shape = lambda y: np.exp(-(((y - 4) / 2) ** 2))
         D = np.cos(2 * PI * (x - 4)) * shape(x)
         B = np.cos(2 * PI * (x + dx / 2 - 4)) * shape(x + dx / 2)
@@ -90,7 +92,7 @@ def check_s2_dark_modes_and_floquet():
         energy = lambda: ((share * field() ** 2 + B**2).sum() / 2 + (w * (v**2 + w0**2 * p**2) / (2 * g)).sum()) * dx
         u0 = energy()
         Sx0 = (field() * 0.5 * (B + np.roll(B, 1))).sum() * dx
-        for _ in range(int(10.0 / dt)):
+        for _ in range(round(10.0 / dt)):  # ends exactly at t = 10, after the handovers due then
             for half in (0, 1):
                 E = field()
                 B = B - dt / 2 * (np.roll(E, -1) - E) / dx
@@ -99,7 +101,7 @@ def check_s2_dark_modes_and_floquet():
                     D = D - dt * (B - np.roll(B, 1)) / dx
                     p += dt * v
             age += dt
-            for j in np.nonzero(age >= life)[0]:
+            for j in np.nonzero(age >= life - 1e-9 * dt)[0]:
                 age[j] -= life
                 E0 = (D - w * (p.sum(0) - p[j])) / share
                 held = share * (E0 - w * p[j] / share) ** 2 / 2 + w * (v[j] ** 2 + w0**2 * p[j] ** 2) / (2 * g)

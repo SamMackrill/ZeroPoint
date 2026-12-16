@@ -263,7 +263,7 @@ def build_experiment_cases() -> list[dict[str, object]]:
             "label": "Test B · double loop k=+1, nonlinear dipole + R2 conserve (s=0.5, ζ=0.5, A=2.5)",
             "record_midplane": True,
             "cfg": Sim3DConfig(
-                experiment="test_b_torus", n=44, box_length=L, absorber_width=WA,
+                experiment="test_b_torus", n=48, box_length=L, absorber_width=WA,
                 share=0.5, omega0=10 * PI, zeta=0.5, Ps=1.0, amplitude=2.5, torus_k=1,
                 rule="r2_conserve", periods=T_MAIN, n_snapshots=SNAPS, dtype="float32",
             ),
@@ -382,6 +382,7 @@ def _svg_lines_chart(
     title: str,
     y_label: str,
     y_max_override: float | None = None,
+    percent: bool = True,
 ) -> str:
     """Build a crisp inline SVG multi-series line chart (zero external dependencies)."""
     w, h = 520, 235
@@ -403,7 +404,7 @@ def _svg_lines_chart(
         frac = k / 4.0
         yv = y_max * frac
         yc = pT + ph * (1.0 - frac)
-        lbl = f"{100*yv:.0f}%" if y_max <= 1.25 else f"{yv:.2g}"
+        lbl = f"{100*yv:.0f}%" if percent else f"{yv:.2g}"
         grid.append(f'<line x1="{pL}" y1="{yc:.1f}" x2="{w-pR}" y2="{yc:.1f}" stroke="var(--rule)" stroke-dasharray="3 3"/>')
         grid.append(f'<text x="{pL-6}" y="{yc+4:.1f}" text-anchor="end" class="ax">{lbl}</text>')
     for tv in np.linspace(0.0, t_max, 6):
@@ -449,7 +450,7 @@ def build_html_report(data: dict[str, object]) -> str:
     n_one = sum(1 for r in non_ctrl if cls_of(r) == "one_turn_ring")
     n_disp = sum(1 for r in non_ctrl if cls_of(r) == "dispersed")
     n_other = len(non_ctrl) - n_double - n_one - n_disp
-    max_prop_end = max((max(r["U_interior_ratio"] - r["U_dark_ratio"], 0.0) for r in non_ctrl), default=0.0)
+    max_prop_end = max((r["U_prop_ratio"] for r in non_ctrl), default=0.0)
     gates = [r["seed_meta"]["seed_gate"] for r in results if "seed_gate" in r["seed_meta"]]
     n_valid = sum(1 for g in gates if g["valid_double_loop"])
     turns_seen = [abs(g["release_turns_per_T0"]) for g in gates] or [0.0]
@@ -480,7 +481,7 @@ def build_html_report(data: dict[str, object]) -> str:
         r = by_id.get(rid)
         if not r:
             return []
-        return [(row["t"], max(row["U_interior"] - row["U_dark"], 0.0)) for row in r["time_series"]]
+        return [(row["t"], max(row["U_prop"], 0.0)) for row in r["time_series"]]
 
     def ts_dark(rid: str) -> list[tuple[float, float]]:
         r = by_id.get(rid)
@@ -529,6 +530,7 @@ def build_html_report(data: dict[str, object]) -> str:
         ],
         "Test A2 head-on photon collision: coherent |∫ E·B dV| vs time",
         "|∫ E·B dV|",
+        percent=False,
     )
 
     chart_conv = _svg_lines_chart(
@@ -553,7 +555,7 @@ def build_html_report(data: dict[str, object]) -> str:
     master_rows = []
     for r in results:
         det = r["detector"]
-        u_prop_end = max(r["U_interior_ratio"] - r["U_dark_ratio"], 0.0)
+        u_prop_end = r["U_prop_ratio"]
         n_phi = det.get("N_phi_flux", 0.0)
         d_full = det.get("D_full")
         ce_full = det.get("C_E_full")
@@ -591,7 +593,7 @@ def build_html_report(data: dict[str, object]) -> str:
         top_m = sorted(ms.items(), key=lambda kv: kv[1], reverse=True)[:3]
         m_txt = ", ".join(f"{k}: {100*v:.0f}%" for k, v in top_m)
         sm = r["seed_meta"]
-        lk_txt = f"Lk={sm['ribbon_Lk']:+.1f}, Tw={sm['ribbon_Tw']:+.2f}, Wr={sm['ribbon_Wr']:+.2f}" if "ribbon_Lk" in sm else "—"
+        lk_txt = f"Lk={sm['ribbon_Lk']:+.1f}, Tw={sm['ribbon_Tw']:+.2f}, Wr={sm['ribbon_Wr']:+.2f}" if sm.get("ribbon_Lk") is not None else "—"
         diag_rows.append(
             f"<tr><td><code>{html.escape(rid)}</code></td>"
             f"<td>{lk_txt}</td>"
@@ -608,7 +610,7 @@ def build_html_report(data: dict[str, object]) -> str:
         r = by_id.get(rid)
         if not r:
             continue
-        u_prop = max(r["U_interior_ratio"] - r["U_dark_ratio"], 0.0)
+        u_prop = r["U_prop_ratio"]
         gf0 = r["gauss_fluxes"][0] if r["gauss_fluxes"] else {"Q_E_s": 0.0}
         sym_conv_rows.append(
             f"<tr><td><code>{html.escape(rid)}</code></td>"
@@ -630,15 +632,15 @@ def build_html_report(data: dict[str, object]) -> str:
     r_a2s = by_id.get("A2_coll_same_vac", {})
     r_a2o = by_id.get("A2_coll_opp_vac", {})
     r_ext = next((r for r in results if r["group"] == "Follow-up"), None)
-    em_prop = max(r_em.get("U_interior_ratio", 0.0) - r_em.get("U_dark_ratio", 0.0), 0.0)
-    r2_prop = max(r_r2.get("U_interior_ratio", 0.0) - r_r2.get("U_dark_ratio", 0.0), 0.0)
-    str_prop = max(r_str.get("U_interior_ratio", 0.0) - r_str.get("U_dark_ratio", 0.0), 0.0)
-    pl_prop = max(r_pl.get("U_interior_ratio", 0.0) - r_pl.get("U_dark_ratio", 0.0), 0.0)
+    em_prop = r_em.get("U_prop_ratio", 0.0)
+    r2_prop = r_r2.get("U_prop_ratio", 0.0)
+    str_prop = r_str.get("U_prop_ratio", 0.0)
+    pl_prop = r_pl.get("U_prop_ratio", 0.0)
     ext_bullet = (
         f"<li><strong>Automatic 5.0 T₀ + 1% kick follow-up (<code>{html.escape(r_ext['id'])}</code>):</strong> "
         f"Extended run finished as <code>{html.escape(cls_of(r_ext))}</code> with "
         f"<code>U<sub>int</sub>/U₀ = {pct(r_ext['U_interior_ratio'])}</code>, "
-        f"<code>U<sub>prop</sub>/U₀ = {pct(max(r_ext['U_interior_ratio'] - r_ext['U_dark_ratio'], 0.0))}</code>, "
+        f"<code>U<sub>prop</sub>/U₀ = {pct(r_ext['U_prop_ratio'])}</code>, "
         f"<code>u<sub>dark</sub>/U₀ = {pct(r_ext['U_dark_ratio'])}</code>.</li>"
         if r_ext is not None
         else ""
@@ -646,8 +648,20 @@ def build_html_report(data: dict[str, object]) -> str:
 
     r_lin = by_id.get("B_torus_k1_lin_s05", {})
     r_ring = by_id.get("B_ring_1turn_ctrl", {})
-    lin_prop = max(r_lin.get("U_interior_ratio", 0.0) - r_lin.get("U_dark_ratio", 0.0), 0.0)
-    ring_prop = max(r_ring.get("U_interior_ratio", 0.0) - r_ring.get("U_dark_ratio", 0.0), 0.0)
+    lin_prop = r_lin.get("U_prop_ratio", 0.0)
+    ring_prop = r_ring.get("U_prop_ratio", 0.0)
+    def compare(x: float) -> str:
+        return "more than" if x > em_prop + 0.005 else ("less than" if x < em_prop - 0.005 else "about the same as")
+
+    src_id = r_ext["id"].removeprefix("Ext_").removesuffix("_5T0_kick") if r_ext is not None else None
+    src = by_id.get(src_id, {}) if src_id else {}
+    ext_src_txt = (
+        f" Extending the run with the most propagating energy (<code>{html.escape(src_id)}</code>, <code>{pct(src.get('U_prop_ratio', 0.0))}</code> at "
+        f"<code>2.5 T₀</code>) to <code>5.0 T₀</code> ends with <code>{pct(r_ext['U_prop_ratio'])}</code>."
+        if r_ext is not None else ""
+    )
+    w_em = r_em.get("W_renew_pos_ratio", 0.0) + r_em.get("W_renew_neg_ratio", 0.0)
+    w_r2 = r_r2.get("W_renew_pos_ratio", 0.0) + r_r2.get("W_renew_neg_ratio", 0.0)
     max_divD_maxwell = max((r["divD_rel_end"] for r in results if not r["config"].get("b17_pivot", False)), default=0.0)
 
     # Interactive midplane dataset (only cases with recorded midplanes)
@@ -859,10 +873,10 @@ code {{font:.87em var(--mono)}}
     <h2>6. Interpretation &amp; next-stage physics (Section 9)</h2>
     <ul>
       <li><strong>Windowed detector outcome across all nonlinear 3D runs:</strong> <code>double_loop = {n_double}</code>, <code>one_turn_ring = {n_one}</code>, <code>dispersed = {n_disp}</code>, other = {n_other} (out of {len(non_ctrl)}). The first version of this report scored every run only against the instant of release. That score cannot recognise a loop that forms later, so its count of zero for Tests A and A2 carried no information. At <code>t = 2.5 T₀</code>, the flagship Test B dipole run (<code>s = 0.5, ζ = 0.5, em_induced</code>) retains <code>U<sub>prop</sub>/U₀ = {pct(em_prop)}</code> (strong <code>ζ = 0.85, A = 3.0</code>: <code>{pct(str_prop)}</code>; plan medium <code>s = 1.0</code>: <code>{pct(pl_prop)}</code>).</li>
-      <li><strong>Why finite energy remains at 2.5 T₀ in s = 0.5 runs (slow light):</strong> The <em>linear</em> dipole control (<code>B_torus_k1_lin_s05</code>, <code>ζ = 0</code>) retains <code>{pct(lin_prop)}</code> and the 1-turn ring negative control retains <code>{pct(ring_prop)}</code> — both equal to or higher than the nonlinear double loop (<code>{pct(em_prop)}</code>) because high-wavenumber components of the compact torus sit near the dipole resonance <code>ω₀ = 10π</code> where group velocity slows. Extending the highest-retention run (<code>B_torus_k0_nl_s05_em</code>, <code>69.1%</code> at <code>2.5 T₀</code>) to <code>5.0 T₀</code> confirms steady outward dispersal.</li>
+      <li><strong>Why finite energy remains at 2.5 T₀ in s = 0.5 runs (slow light):</strong> The <em>linear</em> dipole control (<code>B_torus_k1_lin_s05</code>, <code>ζ = 0</code>) retains <code>{pct(lin_prop)}</code>, {compare(lin_prop)} the nonlinear double loop (<code>{pct(em_prop)}</code>), and the 1-turn ring negative control retains <code>{pct(ring_prop)}</code>, {compare(ring_prop)} it. So the controls keep a large share too: high-wavenumber components of the compact torus sit near the dipole resonance <code>ω₀ = 10π</code>, where light slows.{ext_src_txt}</li>
       {ext_bullet}
       <li><strong>Test A2 head-on circular-photon collision (<code>B16 §7</code> / <code>B17 Fig. 2</code>):</strong> Same-helicity packets generate coherent volume-integrated <code>|∫ E·B dV|<sub>peak</sub> = {r_a2s.get('peak_abs_int_EdotB', 0.0):.3e}</code> versus <code>{r_a2o.get('peak_abs_int_EdotB', 0.0):.3e}</code> for opposite-helicity packets, confirming the helical <code>E ∥ B</code> collision channel before assessing whether nonlinear dipole softening traps the overlap.</li>
-      <li><strong>Renewal rule contrast in 3D:</strong> On Test B (<code>s = 0.5, ζ = 0.5</code>), <code>em_induced</code> ends with <code>u<sub>dark</sub>/U₀ = {pct(r_em.get('U_dark_ratio', 0.0))}</code> (<code>U<sub>prop</sub> = {pct(em_prop)}</code>), whereas regularised <code>R2</code> ends with <code>u<sub>dark</sub>/U₀ = {pct(r_r2.get('U_dark_ratio', 0.0))}</code> (<code>U<sub>prop</sub> = {pct(r2_prop)}</code>), directly quantifying 3D dark-mode trapping versus propagating wave retention.</li>
+      <li><strong>Renewal rule contrast in 3D:</strong> On Test B (<code>s = 0.5, ζ = 0.5</code>), <code>em_induced</code> ends with <code>u<sub>dark</sub>/U₀ = {pct(r_em.get('U_dark_ratio', 0.0))}</code> (<code>U<sub>prop</sub> = {pct(em_prop)}</code>), whereas regularised <code>R2</code> ends with <code>u<sub>dark</sub>/U₀ = {pct(r_r2.get('U_dark_ratio', 0.0))}</code> (<code>U<sub>prop</sub> = {pct(r2_prop)}</code>), directly quantifying 3D dark-mode trapping versus propagating wave retention. <em>Caveat:</em> both rules balance each handover against the renewing edge’s own potential. In this nonlinear medium the solver’s potential also couples neighbouring edges, so the handovers are not exactly energy-conserving: their measured net work was <code>{100 * w_em:+.2f}%</code> (em_induced) and <code>{100 * w_r2:+.2f}%</code> (R2) of the release energy. Phases 2b and 2d correct each handover so that energy is conserved exactly.</li>
       <li><strong>2015 Williamson linear comparison (<code>B17</code>):</strong> The linear reduced equations <code>D₄(F₆ + Π) = 0</code> radiate both the scalar pivot <code>Π</code> and transverse fields away in the open absorber (<code>U<sub>int</sub>/U₀ = {pct(r_b17.get('U_interior_ratio', 0.0))}</code>, <code>U<sub>Π</sub>/U₀ = {pct(r_b17.get('U_pi_end_ratio', 0.0))}</code>), matching Williamson’s own statement (<code>B17</code> pp. 8–9) that non-linear coupling is required for confinement.</li>
       <li><strong>What comes next:</strong> <a href="phase2b_report.html">Phase 2b</a> comes first, because it stays within the local dipole medium. The two further extensions documented in the plan are (i) a <strong>conservative rigid-rotor dipole law (S4)</strong> testing whether nonlinear angular-momentum exchange between rotating dipoles creates an effective magnetic pinch, and (ii) a <strong>viscoelastic / elastic restoring stress term (S6)</strong> inspired by Fleming’s and Roth’s elastic-aether analogies, explicitly tagged as an added assumption beyond local dipole induction.</li>
     </ul>
@@ -1007,7 +1021,7 @@ def run_phase2_suite(workers: int = 2, threads: int = 4) -> dict[str, object]:
         for task in tasks:
             res = _run_one_worker(task)
             results_map[res["id"]] = res
-            u_prop = max(res["U_interior_ratio"] - res["U_dark_ratio"], 0.0)
+            u_prop = res["U_prop_ratio"]
             print(
                 f"  [{len(results_map):2d}/{len(tasks)}] {res['id']:26s} "
                 f"{res['detector_scan']['classification']:15s}  Uint={100*res['U_interior_ratio']:5.1f}%  "
@@ -1021,7 +1035,7 @@ def run_phase2_suite(workers: int = 2, threads: int = 4) -> dict[str, object]:
             for fut in as_completed(fut_map):
                 res = fut.result()
                 results_map[res["id"]] = res
-                u_prop = max(res["U_interior_ratio"] - res["U_dark_ratio"], 0.0)
+                u_prop = res["U_prop_ratio"]
                 print(
                     f"  [{len(results_map):2d}/{len(tasks)}] {res['id']:26s} "
                     f"{res['detector_scan']['classification']:15s}  Uint={100*res['U_interior_ratio']:5.1f}%  "
@@ -1041,11 +1055,11 @@ def run_phase2_suite(workers: int = 2, threads: int = 4) -> dict[str, object]:
         r for r in ordered_results
         if r["group"] in ("Benchmark", "Test A", "Test A2", "Test B")
         and r["config"].get("zeta", 0.0) > 0.0
-        and max(r["U_interior_ratio"] - r["U_dark_ratio"], 0.0) >= 0.35
+        and r["U_prop_ratio"] >= 0.35
     ]
     if nl_candidates:
-        best = max(nl_candidates, key=lambda r: max(r["U_interior_ratio"] - r["U_dark_ratio"], 0.0))
-        print(f"\n  Follow-up triggered on {best['id']} (Uprop={100*max(best['U_interior_ratio']-best['U_dark_ratio'],0):.1f}%) -> 5.0 T0 + 1% kick...", flush=True)
+        best = max(nl_candidates, key=lambda r: r["U_prop_ratio"])
+        print(f"\n  Follow-up triggered on {best['id']} (Uprop={100*best['U_prop_ratio']:.1f}%) -> 5.0 T0 + 1% kick...", flush=True)
         cfg_d = dict(best["config"])
         cfg_d["periods"] = 5.0
         cfg_d["n_snapshots"] = 41
@@ -1061,7 +1075,7 @@ def run_phase2_suite(workers: int = 2, threads: int = 4) -> dict[str, object]:
             threads,
         ))
         ordered_results.append(ext_res)
-        u_prop = max(ext_res["U_interior_ratio"] - ext_res["U_dark_ratio"], 0.0)
+        u_prop = ext_res["U_prop_ratio"]
         print(
             f"  [EXT] {ext_res['id']:26s} {ext_res['detector_scan']['classification']:15s}  "
             f"Uint={100*ext_res['U_interior_ratio']:5.1f}%  Uprop={100*u_prop:5.1f}%  "

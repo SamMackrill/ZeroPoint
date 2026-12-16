@@ -38,6 +38,24 @@ class TestEnsemble(unittest.TestCase):
         self.assertLess(abs(sim.renewal_work) / u0, 1e-9)
         self.assertLess(abs(sim.energy() / u0 - 1.0), 1e-2)  # integrator drift, shrinking as dt^2
 
+    def test_unaffordable_handovers_are_undone_completely(self):
+        class Costly(EnsembleSim):  # every birth appears to cost far more than the newborns can pay
+            def energy(self, raw=False):
+                return super().energy(raw) + 1e6 * self.deaths
+
+        sim = Costly(TrapConfig(**BASE, pairs=4, lifetime=2.27, death="gate"))
+        _run(sim, 0.2)
+        for a in sim.age:
+            a.fill_(sim.tau)  # every pair is due
+        q0, u0 = [q.clone() for q in sim.q], [u.clone() for u in sim.u]
+        undone, deaths = sim.rolled_back, sim.deaths
+        sim._expire([q.clone() for q in sim.q])
+        self.assertEqual((sim.rolled_back, sim.deaths), (undone + 1, deaths))
+        for a, b in zip(sim.q + sim.u, q0 + u0):
+            self.assertIsInstance(a, torch.Tensor)
+            self.assertTrue(torch.equal(a, b))
+        sim.step()  # the restored state still steps
+
     def test_window_limits_the_phase_at_which_pairs_end(self):
         sim = _run(EnsembleSim(TrapConfig(**BASE, pairs=4, lifetime=2.27, death="gate", death_window=0.05)), 3.0)
         self.assertGreater(sim.deaths, 100)

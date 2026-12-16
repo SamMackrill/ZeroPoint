@@ -60,10 +60,15 @@ class TestPhaseLockedRenewal(unittest.TestCase):
         for _ in range(int(0.8 / sim.dt)):
             sim.step()
         sim.B = [-b for b in sim.B]
-        before = [-x for x in sim.p]  # every component has "just crossed zero"
+        # The components that are nearly closed have "just crossed zero". (Ending wide-open pairs would ask the
+        # successors for more energy than they hold, and the step would rightly be undone.)
+        pmax = max(float(x.abs().max()) for x in sim.p)
+        picked = [inside & (x.abs() < 1e-3 * pmax) for x, inside in zip(sim.p, sim.inside)]
+        before = [torch.where(m, -x, x) for x, m in zip(sim.p, picked)]
         old_v = [v.clone() for v in sim.v]
-        kept0, renewed0 = sim.kept_direction, sim.renewed_energy
+        kept0, renewed0, undone0 = sim.kept_direction, sim.renewed_energy, sim.rolled_back
         sim._renew(before)
+        self.assertEqual(sim.rolled_back, undone0)
         share = (sim.kept_direction - kept0) / (sim.renewed_energy - renewed0)
         self.assertLess(share, 0.5)
         self.assertFalse(all(torch.equal(a, b) for a, b in zip(old_v, sim.v)))

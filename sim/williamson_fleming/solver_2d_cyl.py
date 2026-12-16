@@ -40,7 +40,7 @@ class Sim2DCylConfig:
     absorber_width: float = 0.5   # outer matched conductive buffer width (0 => PEC walls)
     absorber_sigma: float = 18.0  # peak conductivity in outer absorber
     periods: float = 2.0          # simulation duration in T_0
-    seed_type: str = "torus_ring" # torus_ring | b17_pivot_pulse | cavity_eigen | dipole_pulse
+    seed_type: str = "torus_ring" # torus_ring | b17_pivot_pulse
     seed_radius: float = 0.35     # torus / ring radius
     seed_width: float = 0.18      # Gaussian cross-section width
 
@@ -49,6 +49,10 @@ def run_2d_cylindrical(cfg: Sim2DCylConfig) -> dict[str, object]:
     """Run a linear 2D cylindrical mode-m simulation (Maxwell-Lorentz or B17 vacuum)."""
     if cfg.share <= 0.0:
         raise ValueError("2D cylindrical explicit Yee solver requires share > 0")
+    if cfg.seed_type not in ("torus_ring", "b17_pivot_pulse"):
+        raise ValueError(f"Unknown seed_type: {cfg.seed_type}")
+    if cfg.seed_type == "b17_pivot_pulse" and not cfg.b17_pivot:
+        raise ValueError("seed_type='b17_pivot_pulse' seeds the pivot field, which exists only with b17_pivot=True")
     nr, nz = cfg.nr, cfg.nz
     dr = cfg.r_max / nr
     dz = (2.0 * cfg.z_half) / nz
@@ -185,50 +189,6 @@ def run_2d_cylindrical(cfg: Sim2DCylConfig) -> dict[str, object]:
         Pi[:, :] = rad_factor * np.exp(-(rr_p**2 + zz_p**2) / (2.0 * w0s * w0s))
         if m != 0:
             Pi[0, :] = 0.0
-    elif cfg.seed_type == "cavity_eigen":
-        # Pure single-frequency PEC cylindrical cavity mode (for verifying exact Heitler J_z * omega / U = m!)
-        # For m >= 1, seed a travelling-in-phi TM_{m,1,1} mode with E_z ~ J_m(k_r r) cos(k_z z) (approx via smooth ansatz)
-        # or run a cavity with absorber_width=0 and measure J_z and U at a single cavity frequency!
-        # Better: seed exact curl-free-free B_z = 0, E = (E_r, E_phi, E_z) via vector potential with PEC walls.
-        rr_z, zz_z = np.meshgrid(r_node, z_half, indexing="ij")
-        # Smooth radial profile vanishing at r=0 (for m!=0) and r=r_max, and cos(pi z / (2 z_half))
-        u_r = rr_z / cfg.r_max
-        radial_prof = (u_r ** max(abs(m), 1)) * ((1.0 - u_r**2) ** 2)
-        axial_prof = np.cos(0.5 * PI * zz_z / cfg.z_half)
-        A_z = radial_prof * axial_prof
-        # E_z = A_z, B_r = (im/r) A_z, B_phi = -d_r A_z (note E and B are 90 deg out of phase in a standing cavity,
-        # wait: for real rotating azimuth exp(i m phi - i w t), B_r = (im / (w r)) E_z => B_r is +i*m * E_z!
-        # Setting E_z = A_z and B_r = (im/r) A_z / k0, B_phi = -d_r A_z / k0 gives S_phi = Re(E_z* B_r) = (m/r)|A_z|^2 / k0 != 0!)
-        k0 = math.sqrt((2.4 / cfg.r_max) ** 2 + (0.5 * PI / cfg.z_half) ** 2)
-        Dz[:] = s * A_z
-        Br[1:nr, :] = (1j * m * inv_r_node[1:nr, None] / k0) * A_z[1:nr, :]
-        Bp[:, :] = -(A_z[1:, :] - A_z[:-1, :]) / (dr * k0)
-        # Wait: ensure div(D) = 0 by setting D_r = (1/k_r^2) d_r d_z D_z? Or simpler: TE mode with E_z = 0, B_z = A_z!
-        # Actually for TE mode: H_z = B_z at (r_half, z_node) ~ r^|m| (1-u^2)^2 cos(pi z / 2Z), and
-        # E_r = (m / (w r)) B_z, E_phi = i / w d_r B_z -> Wait: div(E) = (1/r)d_r(r E_r) + (im/r)E_phi = (m/wr)d_r B_z - (m/wr)d_r B_z = 0 IDENTICALLY!
-        Dz[:] = 0.0
-        Br[:] = 0.0
-        Bp[:] = 0.0
-        rr_r, zz_r = np.meshgrid(r_half, z_node, indexing="ij")
-        u_rh = rr_r / cfg.r_max
-        # Use a smooth Bessel-like envelope at (r_node, z_node) to generate E = curl(0, 0, psi) cleanly!
-        rr_n, zz_n = np.meshgrid(r_node, z_node, indexing="ij")
-        u_rn = rr_n / cfg.r_max
-        psi = (u_rn ** max(abs(m), 1)) * ((1.0 - u_rn**2) ** 2) * np.cos(0.5 * PI * zz_n / cfg.z_half)
-        # B_z at (r_half, z_node) = psi_half, and E_r = (m/r) psi_half / k0, E_phi = i d_r psi / k0:
-        # Check discrete div(E) at (r_i, z_k) = (1/r_i)[r_{i+1/2} E_r(i) - r_{i-1/2} E_r(i-1)]/dr + (im/r_i) E_phi(i):
-        # Put phi_pot at (r_half, z_node): E_r = (m / r_half) * phi_pot / k0? Wait: then r_{i+1/2} E_r = m * phi_pot / k0,
-        # so d_r(r E_r) = m * (phi_pot(i) - phi_pot(i-1)) / dr / k0, which cancels (im/r_i) E_phi(i)
-        # if E_phi(i) = +i * (phi_pot(i) - phi_pot(i-1)) / dr / k0!! EXACT DISCRETE div(E) = 0!!
-        phi_pot = (u_rh ** max(abs(m), 1)) * ((1.0 - u_rh**2) ** 2) * np.cos(0.5 * PI * zz_r / cfg.z_half)
-        Bz[:] = phi_pot.astype(np.complex128)
-        Er0 = (m * inv_r_half[:, None] / k0) * phi_pot
-        Ep0 = np.zeros_like(Dp)
-        Ep0[1:nr, :] = (1j / k0) * (phi_pot[1:, :] - phi_pot[:-1, :]) / dr
-        if abs(m) == 1:
-            Ep0[0, :] = 1j * m * Er0[0, :]
-        Dr[:] = s * Er0
-        Dp[:] = s * Ep0
     else:
         raise ValueError(f"Unknown seed_type: {cfg.seed_type}")
 
@@ -304,6 +264,12 @@ def run_2d_cylindrical(cfg: Sim2DCylConfig) -> dict[str, object]:
             + float((np.abs(Bp) ** 2 * vol_half * in_bp).sum())
             + float((np.abs(Bz) ** 2 * vol_half * in_r).sum())
         ) + (0.5 * float((np.abs(Pi) ** 2 * vol_node * in_p).sum()) if cfg.b17_pivot else 0.0)
+        if has_dipoles:  # the oscillators outside the absorber, on the same grid points as their D components
+            u_in += (0.5 / g) * (
+                float(((np.abs(Vr) ** 2 + cfg.omega0**2 * np.abs(Pr) ** 2) * vol_half * in_r).sum())
+                + float(((np.abs(Vp) ** 2 + cfg.omega0**2 * np.abs(Pp) ** 2) * vol_node * in_p).sum())
+                + float(((np.abs(Vz) ** 2 + cfg.omega0**2 * np.abs(Pz) ** 2) * vol_node * in_z).sum())
+            )
 
         # Axial angular momentum J_z = int r * S_phi dV = int r * Re(Ez* Br - Er* Bz) dV (using s*E x B bare)
         # Note for B17, S = E x B + Pi E so S_phi includes Re(Pi* E_phi)
@@ -348,7 +314,10 @@ def run_2d_cylindrical(cfg: Sim2DCylConfig) -> dict[str, object]:
     probe_i = min(nr - 2, max(2, int(round(cfg.seed_radius / dr))))
     probe_k = nz // 2
     probe_trace = []
+    # Trace an electric component that the seed actually excites (an m = 0 ring has no D_r, for example).
+    probe_name = max(("Dr", "Dp", "Dz"), key=lambda k: float(np.abs({"Dr": Dr, "Dp": Dp, "Dz": Dz}[k][probe_i, :]).max()))
     t = 0.0
+    continuity = []  # B17: |d_t Pi + div E| / |div E| on the interior, per step
 
     for _ in range(n_steps):
         Er, Ep, Ez = get_E()
@@ -379,7 +348,14 @@ def run_2d_cylindrical(cfg: Sim2DCylConfig) -> dict[str, object]:
             )
             if m == 0:
                 divE[0, 1:] = 4.0 * Er[0, 1:] / dr + (Ez[0, 1:] - Ez[0, :-1]) / dz
+            Pi_old = Pi
             Pi = damp_p * (Pi - dt * divE)
+            # Plan S8: in B17 the pivot sources div E, so div D is no constraint. The law to check is
+            # d_t Pi + div E = 0, here across this step on the interior (away from walls and absorber).
+            res = ((Pi - Pi_old) / dt + divE) * in_div
+            ref = float(np.sqrt((np.abs(divE * in_div) ** 2 * vol_node).sum()))
+            if ref > 0.0:
+                continuity.append(float(np.sqrt((np.abs(res) ** 2 * vol_node).sum())) / ref)
 
         # Update axis BCs for B and Pi
         Br[nr, :] = 0.0
@@ -438,7 +414,7 @@ def run_2d_cylindrical(cfg: Sim2DCylConfig) -> dict[str, object]:
 
         apply_axis_and_outer_bc()
         t += dt
-        probe_trace.append(complex(Dr[probe_i, probe_k]))
+        probe_trace.append(complex({"Dr": Dr, "Dp": Dp, "Dz": Dz}[probe_name][probe_i, probe_k]))
 
     m_end = measure_state()
 
@@ -466,6 +442,8 @@ def run_2d_cylindrical(cfg: Sim2DCylConfig) -> dict[str, object]:
         "Jz_0": m0["Jz"],
         "Jz_end": m_end["Jz"],
         "omega_est": omega_est,
+        "probe_component": probe_name,
+        "b17_continuity_rel_max": max(continuity) if continuity else None,
         "Jz_omega_over_U": (m_end["Jz"] * omega_est / max(m_end["U_total"], 1e-30)) if math.isfinite(omega_est) else float("nan"),
         "divD_rel_0": m0["divD_rel"],
         "divD_rel_end": m_end["divD_rel"],

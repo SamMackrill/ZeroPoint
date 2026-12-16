@@ -88,9 +88,12 @@ def build_report(data: dict, phase2b: dict) -> str:
 
     def row(r):
         c = r["config"]
-        return [r["stage"], c["pairs"], f"{life(r):g}" if c["lifetime"] else "–", f"{c['death_window']:g}" if c["death_window"] else "–", c["n"],
+        rule = c["death"] if c["lifetime"] else "none"
+        stage = f"{rule}, finer grid" if r["stage"] == "grid" else r["stage"]
+        turns = "–" if r.get("turns_per_own_period") is None else f"{r['turns_per_own_period']:+.3f}"
+        return [stage, c["pairs"], f"{life(r):g}" if c["lifetime"] else "–", f"{c['death_window']:g}" if c["death_window"] else "–", c["n"],
                 pct(r["core_energy_end"], 1), "–" if r.get("death_phase") is None else f"{r['death_phase']:.3f}", f"{r.get('pair_deaths', 0):,}",
-                f"{r['turns_per_own_period']:+.3f}", pct(r.get("handover_correction", 0.0), 2), pct(r.get("energy_vanished", 0.0), 0)]
+                turns, pct(r.get("handover_correction", 0.0), 2), pct(r.get("energy_vanished", 0.0), 0)]
 
     body = f"""
 <header><p class="eyebrow">Phase 2d · {esc(data['generated_utc'])} · {len(runs)} runs</p>

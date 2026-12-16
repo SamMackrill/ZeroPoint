@@ -236,7 +236,7 @@ code {font:normal .9em var(--mono);overflow-wrap:anywhere}
         <p class="measure"><strong>Reference only.</strong> The drawing specifies what to look for. It supplies no confining force.</p>
       </div>
     </div>
-    <figcaption><span>Conceptual views only. No simulation has been run.</span><button type="button" id="next">Formation →</button></figcaption>
+    <figcaption><span>Conceptual views only: these drawings show no simulation output. The plan as first proposed is below; Phases 1–2d have since run, with reports in <a href="https://github.com/SamMackrill/ZeroPoint/tree/main/sim/williamson_fleming">sim/williamson_fleming</a>.</span><button type="button" id="next">Formation →</button></figcaption>
   </figure>
   <div class="layout" id="plan">
     <nav aria-label="Plan contents">
@@ -275,11 +275,11 @@ code {font:normal .9em var(--mono);overflow-wrap:anywhere}
           <h3>Six decisions, settled on 14 December 2026</h3>
           <ol>
             <li><strong>Williamson model.</strong> The 1997 loop is the target. The 2015 equations run as a vacuum comparison. <a href="#r7">R7</a>, <a href="#s8">S8</a></li>
-            <li><strong>Medium.</strong> Run two media with equal weight. One is the plan’s, with dipoles added to ordinary vacuum. In the other the dipoles supply ε₀, testing explicit s &lt; 1 and the exact s = 0 elliptic curl–curl limit side by side. <a href="#r1">R1</a>, <a href="#s3">S3</a></li>
+            <li><strong>Medium.</strong> Run two media with equal weight. One is the plan’s, with dipoles added to ordinary vacuum. In the other the dipoles supply ε₀, testing explicit s &lt; 1 and the exact s = 0 elliptic curl–curl limit side by side. At exact s = 0, D = P and ∂<sub>t</sub>P = ∇ × B/μ₀ fix a renewing group’s p and v once the other groups are given, so no single-group handover can keep D and B. The s = 0 runs therefore use no renewal, and regularised R2, which divides by s, is a finite-s rule only. <a href="#r1">R1</a>, <a href="#s3">S3</a></li>
             <li><strong>Renewal rule.</strong> Energy is conserved at each handover, comparing regularised R2 (with E₀ = 0 fallback) against a spin- and dark-mode-aware alternative; κ = 0, 0.5 and 1 become controls. <a href="#r2">R2</a>, <a href="#s2">S2</a></li>
             <li><strong>Charge sign and ℏ/2.</strong> Measure and report both, with no pass mark. Zero net sign is the expected result. <a href="#r4">R4</a>, <a href="#r5">R5</a>, <a href="#s11">S11</a></li>
             <li><strong>Seeds and formation suite.</strong> Keep k = +1 (Lk = −1, B16 Fig. 1b) alongside k = 0, +2 (Tw ≈ ±1); dress s &lt; 1 seeds; add head-on circular-photon collisions (Test A2) and Rañada’s divergence-free knotted-light benchmark. <a href="#s1">S1</a>, <a href="#s9">S9</a></li>
-            <li><strong>Phase 1 build and stop-condition gate.</strong> Implement a pure-NumPy offline solver with standard-library <code>unittest</code> under <code>sim/williamson_fleming/</code>, exporting sampled JSON/HTML reports (replayable in the web workbench later). Phase 1 delivers reference fixtures, blind closure detector tests, 1D linear/circular straight-pulse calibration and 2D cylindrical linear runs; full 3D, discrete rotors (<a href="#s4">S4</a>) and viscoelasticity (<a href="#s6">S6</a>) remain deferred until a handover rule clears the Phase 1 straight-pulse gate: S<sub>x</sub>(10)/S<sub>x</sub>(0) ≥ 90%, helicity retention ≥ 90%, u<sub>dark</sub>/U₀ ≤ 5%, |v<sub>g</sub>/c − 1| ≤ 5% and δ<sub>U</sub> &lt; 10<sup>−3</sup>.</li>
+            <li><strong>Phase 1 build and stop-condition gate.</strong> Implement a pure-NumPy offline solver with standard-library <code>unittest</code> under <code>sim/williamson_fleming/</code>, exporting sampled JSON/HTML reports (replayable in the web workbench later). Phase 1 delivers reference fixtures, blind closure detector tests, 1D linear/circular straight-pulse calibration and 2D cylindrical linear runs; full 3D, discrete rotors (<a href="#s4">S4</a>) and viscoelasticity (<a href="#s6">S6</a>) remain deferred until a handover rule clears the Phase 1 straight-pulse gate, on both linear and circular pulses (helicity applies only to circular ones), at s = 1 and in the dipole medium down to s = 0.20, with exact s = 0 checked without renewal: S<sub>x</sub>(10)/S<sub>x</sub>(0) ≥ 90%, helicity retention ≥ 90%, u<sub>dark</sub>/U₀ ≤ 5%, |v<sub>g</sub>/c − 1| ≤ 5% and δ<sub>U</sub> &lt; 10<sup>−3</sup>.</li>
           </ol>
           <p>The sections below still describe the plan as first written. Where they differ, these decisions take precedence.</p>
         </div>
@@ -561,8 +561,8 @@ code {font:normal .9em var(--mono);overflow-wrap:anywhere}
             <thead><tr><th scope="col">Renewal rule</th><th scope="col">1 period</th><th scope="col">5 periods</th><th scope="col">10 periods</th></tr></thead>
             <tbody>
               <tr><th scope="row">None, or κ = 1</th><td>100%</td><td>100%</td><td>100%</td></tr>
-              <tr><th scope="row">κ = 0.5</th><td>79%</td><td>43%</td><td>22%</td></tr>
-              <tr><th scope="row">κ = 0</th><td>71%</td><td>16%</td><td>3%</td></tr>
+              <tr><th scope="row">κ = 0.5</th><td>75%</td><td>42%</td><td>22%</td></tr>
+              <tr><th scope="row">κ = 0</th><td>68%</td><td>16%</td><td>3%</td></tr>
               <tr><th scope="row">Energy kept</th><td>100%</td><td>99.9%</td><td>99.9%</td></tr>
             </tbody>
           </table>
@@ -571,7 +571,7 @@ code {font:normal .9em var(--mono);overflow-wrap:anywhere}
             <div>E<sub>0</sub> = (D − Σ<sub>i≠j</sub> w<sub>i</sub>p<sub>i</sub>)/(sε₀) &nbsp; · &nbsp; p<sub>j</sub><sup>+</sup> = y Ê<sub>0</sub> &nbsp; · &nbsp; v<sub>j</sub><sup>+</sup> = 0</div>
             <div>Choose y &gt; 0 so that u<sup>+</sup> = u<sup>−</sup> &nbsp; · &nbsp; s = 1 in the plan as written</div>
           </div>
-          <p>Keep κ = 0, 0.5 and 1 as controls. This rule hands energy over by decree. It can test whether orientation survives, but it cannot explain the handover, and it drops the old pair’s own motion. In the medium of <a href="#r1">R1</a> it held the pulse together down to s = 0.35 and scattered it at 0.2. At 0.2 the κ = 0 rule went the other way and multiplied the energy 265 times in ten periods.</p>
+          <p>Keep κ = 0, 0.5 and 1 as controls. This rule hands energy over by decree. It can test whether orientation survives, but it cannot explain the handover, and it drops the old pair’s own motion. In the medium of <a href="#r1">R1</a> it held the pulse together down to s = 0.35 and scattered it at 0.2. At 0.2 the κ = 0 rule went the other way and multiplied the energy 290 times in ten periods.</p>
           <p class="refs"><a href="../papers/Book%20-%20the-zero-point-universe.pdf#page=44">P03 · p. 44</a> · <a href="../papers/Photons%20as%20Quantum%20Electron-Positron%20Composites.pdf#page=4">P16 · p. 4</a> · <a href="williamson-fleming-review-checks.py">review checks</a></p>
         </div>
         <div class="rev rev2" id="s2" role="note" aria-labelledby="s2-title">
@@ -582,10 +582,10 @@ code {font:normal .9em var(--mono);overflow-wrap:anywhere}
             <caption>Anatomy of R2’s energy-conserving pulse at t = 10 T₀ (1D linear, m = 4, τ = T₀/2)</caption>
             <thead><tr><th scope="col">Setting</th><th scope="col">Total U₁₀/U₀</th><th scope="col">Forward S<sub>x</sub>(10)/S<sub>x</sub>(0)</th><th scope="col">Dark ringing u<sub>dark</sub>/U₀</th></tr></thead>
             <tbody>
-              <tr><th scope="row">Plan (s = 1.0, ω₀ = 4π)</th><td>99.9%</td><td>61.7%</td><td>19.2%</td></tr>
-              <tr><th scope="row">s = 0.50 (ω₀ = 8π)</th><td>99.9%</td><td>75.5%</td><td>16.2%</td></tr>
-              <tr><th scope="row">s = 0.35 (ω₀ = 8π)</th><td>100.0%</td><td>63.9%</td><td>3.7%</td></tr>
-              <tr><th scope="row">s = 0.20 (ω₀ = 8π)</th><td>99.8%</td><td>9.0%</td><td>80.3%</td></tr>
+              <tr><th scope="row">Plan (s = 1.0, ω₀ = 4π)</th><td>99.9%</td><td>56.3%</td><td>18.4%</td></tr>
+              <tr><th scope="row">s = 0.50 (ω₀ = 8π)</th><td>99.9%</td><td>58.1%</td><td>16.2%</td></tr>
+              <tr><th scope="row">s = 0.35 (ω₀ = 8π)</th><td>100.0%</td><td>62.0%</td><td>3.5%</td></tr>
+              <tr><th scope="row">s = 0.20 (ω₀ = 8π)</th><td>99.8%</td><td>6.3%</td><td>78.3%</td></tr>
             </tbody>
           </table>
           <p>Four further details must be settled before implementing Decision 3:</p>
@@ -593,7 +593,7 @@ code {font:normal .9em var(--mono);overflow-wrap:anywhere}
             <li><strong>Nodal singularity at E₀ = 0.</strong> Where E₀ vanishes, the unit vector Ê₀ is undefined and flips by 180° across every nodal surface, injecting a discontinuous polarisation sheet. Define a regularised fallback (e.g. retain p̂<sub>j</sub><sup>−</sup> or transfer energy into v<sub>j</sub><sup>+</sup> below a small |E₀| floor).</li>
             <li><strong>Spin loss in circular waves.</strong> Setting v<sub>j</sub><sup>+</sup> = 0 zeroes the expiring group’s local rotational angular momentum w<sub>j</sub>(p<sub>j</sub> × v<sub>j</sub>)/g at every handover, steadily draining helicity in a circular pulse.</li>
             <li><strong>Nonlinear root-finding.</strong> The quadratic in R2’s script holds only for ζ = 0 without elasticity. With ζ &gt; 0 or elastic W(P), solve u<sup>+</sup>(y) = u<sup>−</sup> by a safeguarded 1D Newton/bisection search.</li>
-            <li><strong>Cause of the κ = 0 blow-up.</strong> R2’s 265× growth at s = 0.20 (m = 4) is a Floquet parametric resonance of globally synchronised resets at k = 2π (exact spectral radius |λ<sub>max</sub>| = 1.129 for m = 4, dropping to a decaying 0.914 at m = 8 or 0.911 at s = 0.15). Detuning or staggering clocks across cells avoids resonant pumping.</li>
+            <li><strong>Cause of the κ = 0 blow-up.</strong> R2’s 290× growth at s = 0.20 (m = 4) is a Floquet parametric resonance of globally synchronised resets at k = 2π (exact spectral radius |λ<sub>max</sub>| = 1.129 for m = 4, dropping to a decaying 0.914 at m = 8 or 0.911 at s = 0.15). Detuning or staggering clocks across cells avoids resonant pumping.</li>
           </ul>
           <p><strong>Suggestion.</strong> Require the straight calibration (both linear and circular) to pass thresholds on forward flux S<sub>x</sub>(t)/S<sub>x</sub>(0), helicity retention and dark-mode fraction u<sub>dark</sub>/U₀ — not U(t)/U(0) alone — and check the Floquet spectrum of any periodic renewal schedule.</p>
           <p class="refs"><a href="../light-model.md">light-model.md</a> · <a href="light-through-zero-point.md">light-through-zero-point.md</a> · <a href="williamson-fleming-review2-checks.py">second review checks</a></p>
@@ -685,7 +685,7 @@ code {font:normal .9em var(--mono);overflow-wrap:anywhere}
             <div>D<sub>0</sub> = A<sub>D</sub> ∇ × (F â) &nbsp; · &nbsp; B<sub>0</sub> = A<sub>B</sub> ∇ × (F b̂)</div>
           </div>
           <ol start="2">
-            <li>Use the solver’s discrete curls, start p and v at zero and normalise the electric and magnetic energies to U<sub>0</sub>/2 each. The vectors can bias angular structure. Measure the initial momentum and winding, and reject any input already passing the loop test.</li>
+            <li>Use the solver’s discrete curls, start p and v at zero and normalise the electric and magnetic energies to U<sub>0</sub>/2 each. This zero material state is a finite-s start (and control) only. At exact s = 0 it is not allowed, because D = P and ∂<sub>t</sub>P = ∇ × B/μ₀: set P = D and the weighted mean velocity from the projected B before the elliptic solve for E, then normalise the whole compatible state. The vectors can bias angular structure. Measure the initial momentum and winding, and reject any input already passing the loop test.</li>
             <li>Repeat with irregular superpositions of displaced pulses, mirror images and simultaneous field reversal. Include initially linear as well as helically polarised packets. Record injected angular momentum. For a zero-total run, look for counter-rotation or outgoing angular momentum if a rotating core appears.</li>
             <li>Release once. Follow all energy concentrations, including splits and losses, without steering or recentering the equations. Demand evidence that a route emerged after release.</li>
           </ol>
@@ -694,7 +694,7 @@ code {font:normal .9em var(--mono);overflow-wrap:anywhere}
           <h3>B · Persistence after release and replacement</h3>
           <ol>
             <li>Use the <a href="#geometry">reference curve</a> with a narrow Gaussian cross-section exp[−d<sub>⊥</sub>²/(2w²)], where d<sub>⊥</sub> is distance to the centreline. Taper smoothly before branches overlap. Repeat at several widths and with nearby nested curves.</li>
-            <li>Extend the transverse seed fields through the tube. Start p and v at zero with D = ε₀E<sub>seed</sub>. For each raw field F ∈ {D, B} solve ∇²ϕ = ∇ · F with isolated boundaries and replace F by F − ∇ϕ using compatible discrete operators. Renormalise to U<sub>0</sub>. Log the correction norm and recheck winding, phase and energy direction. Discard a seed destroyed by projection.</li>
+            <li>Extend the transverse seed fields through the tube. Start p and v at zero with D = ε₀E<sub>seed</sub> (at finite s; at exact s = 0 build the compatible state as in Test A step 2). For each raw field F ∈ {D, B} solve ∇²ϕ = ∇ · F with isolated boundaries and replace F by F − ∇ϕ using compatible discrete operators. Renormalise to U<sub>0</sub>. Log the correction norm and recheck winding, phase and energy direction. Discard a seed destroyed by projection.</li>
             <li>Delete the geometric guide at t = 0. Compare frozen identities, staggered full replacement and partial memory. After five measured periods, branch a surviving run into a control and a local disturbance. Add a compact curl to B with perturbation energy 1% of the current U. Record the actual energy change including cross terms as W<sub>kick</sub>.</li>
             <li>Check for recovery within five further periods and survival for ten more. Repeat with smaller and larger kicks and at different phases. A rapid decay here can also indicate a poor seed. Check sensitivity to profile and projection before interpreting it.</li>
           </ol>
@@ -789,7 +789,7 @@ code {font:normal .9em var(--mono);overflow-wrap:anywhere}
           <p>Extending R13: alongside the collective D = B = 0 plasma mode at ω₀/√s, the m-group model contains (m − 1) dark inter-group modes per component (p<sub>j</sub> − P̄, v<sub>j</sub> − V̄ with Σ w<sub>j</sub>(p<sub>j</sub> − P̄) = 0) that ring at ω₀ with P = E = D = B = S = 0 and are continuously populated by R2’s handover (<a href="#s2">S2</a>). Including u<sub>dark</sub> in u both inflates f<sub>keep</sub> with stationary dead energy and artificially slows marker advection dx/dt = S/u.</p>
           <p>In addition, dx/dt = S/u stalls at 2ω nulls in linearly polarised or interfering fields and loses conservation across discrete resets. Meanwhile, a pure standing wave also satisfies D(T̂/2) &gt; 0.25 and D(T̂) &lt; 0.10, so step 3 relies critically on an accurate circulation count in step 2.</p>
           <p><strong>Suggestion.</strong> (1) Report u<sub>EM</sub>, collective dipole energy and u<sub>dark</sub> separately, using u<sub>prop</sub> = u − u<sub>dark</sub> for retention and advection. (2) Cross-check marker winding against the cycle-averaged azimuthal flux integral across half-planes φ = φ₀:</p>
-          <div class="eq"><div>N<sub>φ</sub><sup>flux</sup> = (1/U<sub>c</sub>) ∫<sub>0</sub><sup>T̂</sup> dt ∫<sub>φ=φ₀</sub> (S · φ̂) dρ dz</div></div>
+          <div class="eq"><div>N<sub>φ</sub><sup>flux</sup> = (1/U<sub>c</sub>) ∫<sub>0</sub><sup>T̂</sup> dt ∫<sub>φ=φ₀</sub> [(S − u<sub>prop</sub> dX<sub>c</sub>/dt) · φ̂] dρ dz</div><div>with the half-plane and φ̂ taken about the moving centre X<sub>c</sub>(t), and the same u<sub>prop</sub> as the markers. Pure translation then gives zero, and a fixed centre gives the usual flux.</div></div>
           <p>(3) Report the standing-wave ratio |⟨S⟩|/(c⟨u<sub>EM</sub>⟩), and specify sub-cell spatial interpolation when translating the scoring sphere C by a drifting centre X<sub>c</sub>(t).</p>
           <p class="refs"><a href="https://fondationlouisdebroglie.org/AFLB-222/MARK.TEX2.pdf#page=18">B16 · §6 (moving frame)</a> · <a href="williamson-fleming-review2-checks.py">second review checks</a></p>
         </div>

@@ -92,7 +92,9 @@ class EnsembleSim(TrapSim):
         due = [self.inside_k[i] & (self.age[i] >= self.tau) for i in range(3)]
         if not any(bool(d.any()) for d in due):
             return
-        u_before = self.energy()
+        u_before, mech_before = self.energy(), self.mechanical()
+        saved = ([q.clone() for q in self.q], [u.clone() for u in self.u],
+                 [a.clone() for a in self.age], (self.deaths, self.phase_sum, self.phase_weight, self.wait_sum))
         curl = _yee_curl_B(*self.B, self.ih)
         born = []
         for k in range(K):  # one pair at a time, so each handover sees the field the last one left
@@ -112,7 +114,6 @@ class EnsembleSim(TrapSim):
                         continue
                 if cfg.death == "vanish":
                     speed, way = torch.zeros_like(u), torch.ones_like(u)
-                    self.lost += float(((u * u / (2.0 * self.g) + _potential_V_1d(q * q, self.w0, self.g, cfg.zeta, 1.0))[fire]).sum()) / K
                 else:
                     freed = _potential_V_1d(p2[i], self.w0, self.g, cfg.zeta, 1.0) - _potential_V_1d(
                         torch.clamp(p2[i] - q * q, min=0.0), self.w0, self.g, cfg.zeta, 1.0)
@@ -132,26 +133,42 @@ class EnsembleSim(TrapSim):
                 self.age[i][k] = torch.where(fire, torch.zeros_like(q), self.age[i][k])
                 born.append((i, k, fire))
             self._sync()
-        if cfg.death != "vanish" and born:
+        if cfg.death == "vanish":
+            # The pairs' own energy, from the same isotropic potential as energy(), so it includes how removing
+            # one component changes the |p|^2 that the neighbouring edges see. The field's change is separate:
+            # it shows in renewal_work.
+            self.lost += mech_before - self.mechanical()
+        elif born:
             # The handover above prices each pair from its own potential, which leaves out how removing one
-            # component shifts the |p|^2 seen by the neighbouring edges. Scale the newborn pairs' speeds so
-            # that the total energy is exactly unchanged.
+            # component shifts the |p|^2 seen by the neighbouring edges. The newborns pay that difference out
+            # of their own kinetic energy, so the total is exactly unchanged. If they cannot pay it, the
+            # whole step's handovers are undone and the pairs wait for the next step.
             kinetic = sum(float((self.u[i][k][m] ** 2).sum()) for i, k, m in born) / (2.0 * self.g * self.K) * self.h**3
             excess = self.energy() - u_before
-            if kinetic > 0.0:
+            if excess > kinetic + 1e-12 * abs(u_before):  # (a rounding-level excess is not worth undoing)
+                q0, u0, a0, counts = saved
+                self.q, self.u, self.age = q0, u0, a0
+                self.deaths, self.phase_sum, self.phase_weight, self.wait_sum = counts
+                self._sync()
+                self.rolled_back += 1
+            elif kinetic > 0.0:
                 r = math.sqrt(max(0.0, 1.0 - excess / kinetic))
                 for i, k, m in born:
                     self.u[i][k] = torch.where(m, r * self.u[i][k], self.u[i][k])
                 self._sync()
-                self.correction = getattr(self, "correction", 0.0) + abs(excess)
+                self.correction += abs(excess)
         self.renewal_work += self.energy() - u_before
+
+    def mechanical(self) -> float:
+        """The pairs' own energy, kinetic plus the isotropic potential, as energy() counts it."""
+        mech = sum(float((x * x).sum()) for x in self.u) / (2.0 * self.g)
+        mech += sum(float(_potential_V_1d(q, self.w0, self.g, self.cfg.zeta, 1.0).sum()) for q in _edge_p2_components(*self.q)) / 3.0
+        return mech / self.K * self.h**3
 
     def energy(self, raw: bool = False) -> float:
         E = self.E()
         u = 0.5 * self.s * sum(float((x * x).sum()) for x in E) + 0.5 * sum(float((x * x).sum()) for x in self.B)
-        mech = sum(float((x * x).sum()) for x in self.u) / (2.0 * self.g)
-        mech += sum(float(_potential_V_1d(q, self.w0, self.g, self.cfg.zeta, 1.0).sum()) for q in _edge_p2_components(*self.q)) / 3.0
-        return (u + mech / self.K) * self.h**3
+        return u * self.h**3 + self.mechanical()
 
     def centred(self):
         f = super().centred()  # fields, and p and v as the cell means
@@ -175,6 +192,5 @@ class EnsembleSim(TrapSim):
             "pair_deaths": self.deaths,
             "death_phase": self.phase_sum / self.phase_weight if self.phase_weight > 0 else None,
             "death_wait": self.wait_sum / n / self.cfg.half_cycle,
-            "energy_vanished": self.lost * self.h**3,
-            "handover_correction": getattr(self, "correction", 0.0),
+            "energy_vanished": self.lost,
         }

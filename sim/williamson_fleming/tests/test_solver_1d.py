@@ -79,5 +79,27 @@ class TestSolver1D(unittest.TestCase):
         self.assertLess(rho_m8, 0.95)
 
 
+class TestSolver1DValidation(unittest.TestCase):
+    def test_rejects_unsupported_setups(self):
+        bad = [
+            Sim1DConfig(share=1.0, coupling=0.0, rule="none"),             # no dipoles to couple
+            Sim1DConfig(share=0.0, omega0=12 * PI, rule="kappa"),          # s = 0 has no field-preserving handover
+            Sim1DConfig(share=0.0, omega0=12 * PI, rule="em_induced"),
+            Sim1DConfig(share=0.5, omega0=12 * PI, rule="neighbour_induced", groups=1),
+            Sim1DConfig(share=0.5, omega0=12 * PI, rule="no_such_rule"),
+        ]
+        for cfg in bad:
+            with self.assertRaises(ValueError, msg=str(cfg)):
+                run_1d_pulse(cfg)
+
+    def test_bare_start_keeps_the_configured_amplitude(self):
+        # A bare start at s = 0.5 must begin with the same field energy density scale as the dressed one's E,
+        # i.e. E = D / s = amplitude, not twice it.
+        cfg = Sim1DConfig(share=0.5, omega0=12 * PI, rule="none", polarisation="linear", dressed_init=False, periods=0.05)
+        res = run_1d_pulse(cfg)
+        vac = run_1d_pulse(Sim1DConfig(share=1.0, omega0=12 * PI, coupling=1e-6, rule="none", polarisation="linear", periods=0.05))
+        # Bare start: U0 = s E^2/2 + B^2/2 per unit volume, against E^2/2 + B^2/2 in vacuum.
+        self.assertAlmostEqual(res["U0"] / vac["U0"], 0.75, delta=0.02)
+
 if __name__ == "__main__":
     unittest.main()
