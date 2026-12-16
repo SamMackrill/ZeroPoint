@@ -97,6 +97,45 @@ def _synthetic_ring_history(
     return snaps, (xs, ys, zs)
 
 
+def _echo_history():
+    """E turns between two patterns; frame 5 returns exactly, but its refined lag sits 0.45 of a frame towards
+    frame 6, where a strong B makes the state differ. Frame 11 is a clean return."""
+    g = (np.arange(20) + 0.5) / 20 - 0.5
+    X, Y, Z = np.meshgrid(g, g, g, indexing="ij")
+    env = np.exp(-(X**2 + Y**2 + Z**2) / (2 * 0.12**2))
+    zero = np.zeros(env.shape + (3,))
+    half = math.sqrt(0.75)
+    frames = [(1, 0, 0), (0, 1, 0), (-1, 0, 0), (-1, 0, 0), (-1, 0, 0), (1, 0, 0), (0.9, math.sqrt(0.19), 3.0),
+              (0, 1, 0), (-1, 0, 0), (-1, 0, 0), (0.5, half, 0), (1, 0, 0), (0.5, half, 0), (0, 1, 0), (-1, 0, 0)]
+    snaps = []
+    for k, (c, s, b) in enumerate(frames):  # E = env (c z + s x), B = b env y
+        E = zero.copy()
+        E[..., 2], E[..., 0] = c * env, s * env
+        B = zero.copy()
+        B[..., 1] = b * env
+        u = 0.5 * ((E**2).sum(-1) + (B**2).sum(-1))
+        snaps.append(FieldSnapshot(t=0.1 * k, E=E, B=B, u_em=u, u_total=u, u_dark=0 * u, S=zero.copy()))
+    return snaps, (g, g, g)
+
+
+def _translating_pair(speed: float = 0.5, n_frames: int = 21, dt: float = 0.05):
+    """Two unequal packets carried along x with flux S = u v: pure translation, no circulation."""
+    xs = (np.arange(64) + 0.5) * 0.03 - 0.96
+    yz = (np.arange(32) + 0.5) * 0.03 - 0.48
+    X, Y, Z = np.meshgrid(xs, yz, yz, indexing="ij")
+    snaps = []
+    for k in range(n_frames):
+        xc = -0.3 + speed * dt * k
+        u = (np.exp(-((X - xc) ** 2 + (Y - 0.08) ** 2 + Z**2) / (2 * 0.05**2))
+             + 0.4 * np.exp(-((X - xc) ** 2 + (Y + 0.08) ** 2 + Z**2) / (2 * 0.05**2)))
+        E = np.zeros(u.shape + (3,))
+        E[..., 2] = np.sqrt(u)
+        S = np.zeros_like(E)
+        S[..., 0] = speed * u
+        snaps.append(FieldSnapshot(t=dt * k, E=E, B=np.zeros_like(E), u_em=u, u_total=u, u_dark=0 * u, S=S))
+    return snaps, (xs, yz, yz)
+
+
 class TestBlindDetector(unittest.TestCase):
     def test_accepts_synthetic_double_loop(self):
         snaps, coords = _synthetic_ring_history("double_loop")
@@ -140,6 +179,18 @@ class TestBlindDetector(unittest.TestCase):
         self.assertGreater(res["dark_frac_max"], 0.9)
         self.assertLess(res["f_keep_min"], 0.01)
 
+    def test_peak_is_judged_at_its_refined_lag(self):
+        # The echo at frame 5 passes on its own sample but not at the lag the period would use; the
+        # detector must move on to the clean return at frame 11.
+        res = analyse_field_history(*_echo_history())
+        self.assertAlmostEqual(res["T_hat"], 1.1, places=9)
+        self.assertLess(res["D_full"], 1e-9)
+
+    def test_carrying_a_core_along_is_not_circulation(self):
+        # The flux is measured relative to the moving core (S10); before, this lopsided pair showed -0.25 turns.
+        res = analyse_field_history(*_translating_pair())
+        self.assertLess(abs(res["N_phi_flux"]), 1e-3)
+
 
 def _late_loop_history(t_form: float, t_end: float, shed: float, turns: float = 2.0, n: int = 36, steps: int = 61):
     """A diffuse pulse becomes a loop of known winding at `t_form`, radiating `shed` of its energy."""
@@ -173,6 +224,21 @@ def _late_loop_history(t_form: float, t_end: float, shed: float, turns: float = 
     return snaps, (g, g, g)
 
 
+def _moving_core(n_frames: int = 73, step: float = 0.05, size: float = 0.12, jump_at: int | None = None):
+    """A compact blob of energy (zero beyond `size`) moving along x, on a long thin grid."""
+    xs = (np.arange(96) + 0.5) * 0.05 - 2.4
+    yz = (np.arange(16) + 0.5) * 0.05 - 0.4
+    X, Y, Z = np.meshgrid(xs, yz, yz, indexing="ij")
+    snaps = []
+    for k in range(n_frames):
+        xc = -1.8 + step * k + (1.0 if jump_at is not None and k >= jump_at else 0.0)
+        u = np.clip(1.0 - ((X - xc) ** 2 + Y**2 + Z**2) / size**2, 0.0, None) ** 2
+        E = np.zeros(u.shape + (3,))
+        E[..., 2] = np.sqrt(u)
+        snaps.append(FieldSnapshot(t=0.05 * k, E=E, B=np.zeros_like(E), u_em=u, u_total=u, u_dark=0 * u, S=np.zeros_like(E)))
+    return snaps, (xs, yz, yz)
+
+
 class TestWindowedScan(unittest.TestCase):
     def test_finds_loop_that_forms_after_release(self):
         for shed in (0.0, 0.3, 0.6):
@@ -195,6 +261,20 @@ class TestWindowedScan(unittest.TestCase):
             snaps, coords = _synthetic_ring_history(mode)
             res = scan_field_history(snaps, coords)
             self.assertNotIn("double_loop", res["window_counts"], msg=mode)
+
+    def test_crop_follows_a_translating_core(self):
+        # A compact core moving 0.05 per frame, a quarter of the scoring radius: tracking every snapshot keeps
+        # it inside the crop, so the whole history is one window that keeps its energy.
+        snaps, coords = _moving_core()
+        res = scan_field_history(snaps, coords, core_radii=(0.2,))
+        self.assertNotIn("dispersed", res["window_counts"], msg=str(res["window_counts"]))
+        self.assertAlmostEqual(res["t_end"] - res["t_start"], snaps[-1].t, places=9)
+        self.assertGreater(res["f_keep_min"], 0.99)
+
+    def test_core_that_jumps_away_is_scored_on_the_whole_grid(self):
+        snaps, coords = _moving_core(jump_at=40)
+        res = scan_field_history(snaps, coords, core_radii=(0.2,))
+        self.assertIn("classification", res)  # the lost track falls back to the uncropped grid without failing
 
     def test_faint_remnant_is_ignored(self):
         snaps, coords = _late_loop_history(t_form=1.0, t_end=5.0, shed=0.97)

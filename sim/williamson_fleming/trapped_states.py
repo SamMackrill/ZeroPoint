@@ -325,7 +325,6 @@ class TrapSim:
 
     def _renew(self, before: list[torch.Tensor]) -> None:
         cfg = self.cfg
-        saved = ([d.clone() for d in self.due], self.events, self.attempts, self.refused, self.renewed_energy, self.kept_direction)
         fire = []
         for i in range(3):
             crossed = self.inside[i] & (before[i] * self.p[i] < 0.0)
@@ -338,6 +337,8 @@ class TrapSim:
                 fire.append(crossed)
         if not any(bool(f.any()) for f in fire):
             return
+        # Taken after new crossings are booked, so undoing this step's handovers keeps those appointments.
+        saved = ([x.clone() for x in self.due], self.events, self.attempts, self.refused, self.renewed_energy, self.kept_direction)
         u_before = self.energy()
         curl = _yee_curl_B(*self.B, self.ih)
         E = self.E()
@@ -353,6 +354,9 @@ class TrapSim:
                 way = torch.sign(curl[i])  # the surrounding field's own displacement current
             else:
                 way = torch.sign(torch.rand(p.shape, generator=self.gen, dtype=self.dt_type) - 0.5)
+            # Where the chosen guide is exactly zero (no curl, or an old pair at rest), open the successor in
+            # the + direction rather than leaving it without the energy it was given.
+            way = torch.where(way == 0.0, torch.ones_like(way), way)
             # The successor is born at zero separation and takes the old pair's whole energy:
             # its potential energy, plus the change in field energy when p is removed with D fixed.
             freed = _potential_V_1d(p2[i], self.w0, self.g, cfg.zeta, 1.0) - _potential_V_1d(
@@ -380,8 +384,10 @@ class TrapSim:
         # neighbouring edges see, so settle the exact difference from the successors' kinetic energy.
         excess = self.energy() - u_before
         kinetic = sum(float((v[f] ** 2).sum()) for v, f in zip(new_v, fire)) / (2.0 * self.g) * self.h**3
-        if excess > kinetic + 1e-12 * abs(u_before):  # (a rounding-level excess is not worth undoing)
-            # The successors can't pay: undo every handover of this step, and let them try again.
+        tol = 1e-12 * abs(u_before)  # (a rounding-level mismatch is not worth undoing)
+        if excess > kinetic + tol or (kinetic <= 0.0 and excess < -tol):
+            # The successors can't pay, or hold no motion to absorb the difference: undo every handover of
+            # this step, and let them try again.
             self.p, self.v = old_p, old_v
             self.due, self.events, self.attempts, self.refused, self.renewed_energy, self.kept_direction = saved
             self.rolled_back += 1

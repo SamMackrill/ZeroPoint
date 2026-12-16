@@ -36,7 +36,7 @@ See the full specification, review notes (`R1–R18`, `S1–S12`), and settled d
 - `pair_ensemble.py` — `EnsembleSim`: each Yee edge holds K pairs at random ages, each living a fixed time and then ending by one of three rules: `gate` (as soon as a successor can take its energy exactly; `death_window` also requires it to be nearly closed), `closure` (only when its ends meet) or `vanish` (on time, taking its energy).
 - `run_phase2d.py`, `report_phase2d.py` — 35 runs on Phase 2b's best trapped state. Report: `output/phase2d_report.html`.
 
-**Result:** pairs don't fall into step by themselves. Gated pairs end at almost any point in their swing and the state keeps 0.1–6.5% after 20 periods, against 64% with no renewal. Pairs that end only when their ends meet keep it untouched (63.3–63.7%) for 1–8 pairs and lifetimes of 0.5–2 half-turns. A pair must end within about 1% of a half-turn of closure (|sin| ≤ 0.03) for the state to keep at least 90% of the energy it keeps with no renewal (58.4% against 63.7%).
+**Result:** pairs don't fall into step by themselves. Gated pairs end at almost any point in their swing and the state keeps 0.1–6.5% after 20 periods, against 64% with no renewal. Pairs that end only when their ends meet keep it untouched (63.3–63.7%) for 1–8 pairs and lifetimes of 0.5–2 half-turns. With 4 pairs per cell and a one-half-turn lifetime, of the windows tried (|sin| ≤ 0.01, 0.03, 0.1, 0.3) the widest that kept at least 90% of the no-renewal energy was 0.03, about 1% of a half-turn (58.4% against 63.7%).
 
 ## Running
 

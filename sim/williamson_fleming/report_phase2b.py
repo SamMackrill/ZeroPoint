@@ -80,7 +80,7 @@ def build_report(data: dict, phase2: dict) -> str:
     scan = [r for r in runs if r["stage"] in ("scan", "cavity")]
     long = [r for r in runs if r["stage"] == "long"]
     renewal = [r for r in runs if r["stage"] == "renewal"]
-    limit = data["loop_limit"][-1]["max_turns_per_period"]
+    limit = data["loop_limit"][-1]["turns_per_period_estimate"]
     gates = [r["seed_meta"]["seed_gate"] for r in phase2["results"] if "seed_gate" in r["seed_meta"]]
     g_turns = [abs(g["release_turns_per_T0"]) for g in gates]
     g_cells = [g["cells_per_tube_width"] for g in gates]
@@ -88,7 +88,7 @@ def build_report(data: dict, phase2: dict) -> str:
     p2_scan = [r["detector_scan"]["classification"] for r in phase2["results"]]
 
     # --- Figure 1: what light can do against what a double loop needs
-    f1 = Plot("Turns per period: limit for light, Phase 2 seeds and the target", (0, 2.2), (0, 3), "energy-averaged turns per period", "", 190)
+    f1 = Plot("Turns per period: estimated limit for light, Phase 2 seeds and the target", (0, 2.2), (0, 3), "energy-averaged turns per period", "", 190)
     f1.xticks([(v, f"{v:g}") for v in (0, 0.5, 1, 1.5, 2)])
     for k, (label, lo, hi, tip) in enumerate([
         ("A double loop needs", 0, TARGET, "Target: 2 turns per period"),
@@ -174,12 +174,12 @@ The {len(scan)} short searches were judged by energy kept and circulation; only 
 <ul><li><strong>Detector.</strong> It now scores sliding windows with a fixed core, so it recognises a loop that forms after release. In tests it finds one that forms late and sheds 60% of its energy, and it invents none in the controls.
 With it, Phase 2’s {len(p2_scan)} runs still contain {p2_scan.count('double_loop')} double loops.</li>
 <li><strong>Supplied loops.</strong> {n_valid} of Phase 2’s {len(gates)} supplied loops meet the plan’s entry conditions. They circulated {min(g_turns):.2f}–{max(g_turns):.2f} times per period at release, and their tubes were {min(g_cells):.1f}–{max(g_cells):.1f} cells wide instead of 6.</li></ul>
-<h3>No better seed of plain light exists</h3>
-<p>This is a limit, not a fault in the seeds. The calculation looks for the best field of all at once, rather than trying shapes one by one. It estimates that light with no wavelength shorter than λ₀ averages at most about {limit:.2f} turns per period.
-The estimate agrees to {abs(data['loop_limit'][0]['max_turns_per_period'] - limit):.3f} across three grids and box sizes, but it is a numerical result on a periodic box, not a proof.
-To reach 2, it would need wavelengths down to about λ₀/{TARGET / limit:.1f}. A loop of radius λ/4π is simply too small for light of wavelength λ to go round.</p>
+<h3>Plain light is unlikely to make a better seed</h3>
+<p>This points to a limit, not a fault in the seeds. The calculation looks for the best field of all at once, rather than trying shapes one by one. It estimates that light with no wavelength shorter than λ₀ averages at most about {limit:.2f} turns per period.
+The estimate agrees to {abs(data['loop_limit'][0]['turns_per_period_estimate'] - limit):.3f} across three grids and box sizes, but it is a numerical result on a periodic box, not a proof.
+On this estimate, reaching 2 would take wavelengths down to about λ₀/{TARGET / limit:.1f}. It suggests that a loop of radius λ/4π is too small for light of wavelength λ to go round.</p>
 {f1.svg()}
-<p class="note">The limit applies to light in a vacuum, or in any uniform medium that slows all wavelengths equally. The supplied loops could exceed it slightly because squeezing them into a thin tube forces in shorter wavelengths. It doesn’t cover a wave held by a structure, so the next section tests that by direct simulation.</p></section>
+<p class="note">The estimate applies to light in a vacuum, or in any uniform medium that slows all wavelengths equally. The supplied loops could exceed it slightly because squeezing them into a thin tube forces in shorter wavelengths. It doesn’t cover a wave held by a structure, so the next section tests that by direct simulation.</p></section>
 
 <section><h2>2. Trapped states exist, but they don’t circulate</h2>
 <p>Each run started with the energy in the dipoles, in one of eight patterns, across {len({r['label'] for r in scan})} media and starting conditions. {len(held)} of {len(scan)} kept at least half their energy for 10 periods. All {len(held)} had softening dipoles.</p>

@@ -137,5 +137,19 @@ class TestSolver3D(unittest.TestCase):
         self.assertAlmostEqual(ra["U_end_ratio"], rm["U_end_ratio"], delta=1e-4)
 
 
+    def test_mirror_with_renewal_reproduces_the_original(self):
+        # Detuned clocks renew at different times in every cell, so the mirror run matches only if each component's
+        # clock is reflected with that component's own Yee map. A linear medium keeps the comparison exact
+        # (the nonlinear handover amplifies rounding, so it cannot be compared to this precision).
+        kw = dict(
+            experiment="test_a_curl", n=24, box_length=1.8, absorber_width=0.0, share=0.5, omega0=10 * PI,
+            zeta=0.0, amplitude=1.0, groups=4, lifetime=0.1, detune_spread=0.3, rule="em_induced",
+            periods=0.4, n_snapshots=6, seed=7, dtype="float64",
+        )
+        ra = run_3d_simulation(Sim3DConfig(**kw))
+        rm = run_3d_simulation(Sim3DConfig(**kw, mirror_flip=True))
+        self.assertAlmostEqual(ra["U_end_ratio"], rm["U_end_ratio"], delta=1e-12)
+        self.assertAlmostEqual(ra["delta_U"], rm["delta_U"], delta=1e-12)
+
 if __name__ == "__main__":
     unittest.main()

@@ -558,9 +558,9 @@ def build_html_report(data: dict[str, object]) -> str:
         u_prop_end = r["U_prop_ratio"]
         n_phi = det.get("N_phi_flux", 0.0)
         d_full = det.get("D_full")
-        ce_full = det.get("C_E_full")
-        d_str = "—" if d_full is None else f"{d_full:.3f}"
-        ce_str = "—" if ce_full is None else f"{ce_full:+.2f}"
+        ce_full = det.get("CE_full")
+        d_str = "—" if d_full is None or d_full != d_full else f"{d_full:.3f}"
+        ce_str = "—" if ce_full is None or ce_full != ce_full else f"{ce_full:+.2f}"  # (x != x only for NaN)
         master_rows.append(
             f"<tr><td><code>{html.escape(r['id'])}</code></td>"
             f"<td>{html.escape(r['label'])}</td>"
@@ -621,6 +621,22 @@ def build_html_report(data: dict[str, object]) -> str:
             f"<td>{r['r_rms_end']:.4f}</td>"
             f"<td>{gf0['Q_E_s']:+.2e}</td>"
             f"<td>{r['elapsed_s']:.1f}s</td></tr>"
+        )
+
+    # The mirror control is exact in a linear medium, but nonlinear renewal amplifies rounding: nudging the seed
+    # amplitude by 1e-14 moves the end energy by about 1e-4 of U0. Say how closely A4 and A5 match A2.
+    r_a2, r_a4, r_a5 = by_id.get("A2_curl_nl_dip_s05"), by_id.get("A4_curl_sym_mirror"), by_id.get("A5_curl_sym_flip")
+    sym_note = ""
+    if r_a2 and r_a4 and r_a5:
+        d4 = abs(r_a4["U_prop_ratio"] - r_a2["U_prop_ratio"])
+        d5 = abs(r_a5["U_prop_ratio"] - r_a2["U_prop_ratio"])
+        sym_note = (
+            f"The field-reversal control (A5) matches A2 {'exactly' if d5 == 0.0 else f'to {100 * d5:.2g} points'}. "
+            f"The mirror control (A4) matches it to {100 * d4:.2g} points of U<sub>prop</sub>/U₀. The mirror is exact "
+            "for the fields and the renewal clocks, and a linear medium with renewal reproduces it to rounding. "
+            "In this nonlinear medium, though, the handover amplifies rounding: changing the seed amplitude by one "
+            "part in 10<sup>14</sup> moves the end energy by about 10<sup>−4</sup> of U₀. So the A4 difference "
+            "measures that sensitivity, not a broken symmetry."
         )
 
     # Dynamic numbers for Section 6 interpretation bullets
@@ -867,6 +883,7 @@ code {{font:.87em var(--mono)}}
         <tbody>{''.join(sym_conv_rows)}</tbody>
       </table>
     </div>
+    <p>{sym_note}</p>
   </section>
 
   <section>

@@ -295,6 +295,27 @@ def analyse_field_history(
     # A truly stationary field never decorrelates (min CE > 0.90 and max D < 0.15)
     decorrelated = bool(np.min(CE_curve) < 0.70 or np.max(D_curve) > 0.25)
 
+    # D and C_E at any lag, linearly interpolating Y and E in time between saved frames.
+    def eval_at_lag(lag_time: float) -> tuple[float, float]:
+        t_target = times[0] + lag_time
+        idx = int(np.searchsorted(times, t_target) - 1)
+        idx = max(0, min(idx, n_snaps - 2))
+        alpha = float(np.clip((t_target - times[idx]) / max(times[idx + 1] - times[idx], 1e-30), 0.0, 1.0))
+        Y_interp = (1.0 - alpha) * pack_Y(idx) + alpha * pack_Y(idx + 1)
+        E_interp = ((1.0 - alpha) * E_comov[idx][mask0] + alpha * E_comov[idx + 1][mask0]).ravel()
+        d_val = float(np.linalg.norm(Y_interp - Y0) / Y0_norm)
+        ce_val = float(np.dot(E0_vec, E_interp) / (E0_norm * (float(np.linalg.norm(E_interp)) + 1e-30)))
+        return d_val, ce_val
+
+    def refined_lag(i: int) -> float:
+        """The lag of C_E peak i, refined between samples by a parabola through its neighbours."""
+        if 0 < i < n_snaps - 1:
+            y_m, y_0, y_p = CE_curve[i - 1], CE_curve[i], CE_curve[i + 1]
+            denom_p = y_m - 2.0 * y_0 + y_p
+            delta = 0.5 * (y_m - y_p) / denom_p if abs(denom_p) > 1e-12 else 0.0
+            return float(times[i] - times[0] + float(np.clip(delta, -0.5, 0.5)) * dt_snap)
+        return float(times[i] - times[0])
+
     # Find first non-trivial return period T_hat after initial decorrelation
     T_hat = None
     period_idx = None
@@ -309,21 +330,18 @@ def analyse_field_history(
                 if CE_curve[i] > 0.5 and CE_curve[i] >= CE_curve[i - 1]
                 and CE_curve[i] >= (CE_curve[i + 1] if i + 1 < n_snaps else -2.0)
             ]
-            full = [i for i in peaks if D_curve[i] < thresholds.max_d_full and CE_curve[i] > thresholds.min_ce_full]
-            best_lag = full[0] if full else (peaks[0] if peaks else None)
+            # Each candidate is judged at its refined lag, the one the period would actually use.
+            best_lag = None
+            for i in peaks:
+                d_i, ce_i = eval_at_lag(refined_lag(i))
+                if d_i < thresholds.max_d_full and ce_i > thresholds.min_ce_full:
+                    best_lag = i
+                    break
             if best_lag is None:
-                # Fallback: global max after decor_idx
-                best_lag = decor_idx + 1 + int(np.argmax(CE_curve[decor_idx + 1 :]))
+                # Fallback: the first E peak, else the global max after decor_idx
+                best_lag = peaks[0] if peaks else decor_idx + 1 + int(np.argmax(CE_curve[decor_idx + 1 :]))
             period_idx = best_lag
-            # Parabolic sub-sample peak refinement around best_lag
-            if 0 < best_lag < n_snaps - 1:
-                y_m, y_0, y_p = CE_curve[best_lag - 1], CE_curve[best_lag], CE_curve[best_lag + 1]
-                denom_p = y_m - 2.0 * y_0 + y_p
-                delta = 0.5 * (y_m - y_p) / denom_p if abs(denom_p) > 1e-12 else 0.0
-                delta = float(np.clip(delta, -0.5, 0.5))
-                T_hat = float(times[best_lag] - times[0] + delta * dt_snap)
-            else:
-                T_hat = float(times[period_idx] - times[0])
+            T_hat = refined_lag(best_lag)
 
     # 4. Standing-wave ratio and azimuthal energy-flux winding N_phi^flux (S10)
     # Compute local cylindrical azimuthal unit vector phi_hat around frozen axis z_hat
@@ -336,7 +354,11 @@ def analyse_field_history(
 
     # Window for cycle averages: [0, period_idx] if resolved, else full window
     end_idx = period_idx if (period_idx is not None and period_idx >= 2) else (n_snaps - 1)
-    S_mean = np.mean(S_comov[: end_idx + 1], axis=0)
+    # Flux relative to the moving core (S10): S - u_prop dXc/dt, so that carrying the core along is not counted
+    # as circulation. With a fixed centroid the velocity is exactly zero and S is unchanged.
+    vel = np.gradient(centroids, times, axis=0) if n_snaps > 1 else np.zeros((1, 3))
+    S_rel = [S_comov[i] - u_prop_comov[i][..., None] * vel[i] for i in range(end_idx + 1)]
+    S_mean = np.mean(S_rel, axis=0)
     u_em_mean = np.mean(u_em_comov[: end_idx + 1], axis=0)
     u_prop_mean = np.mean(u_prop_comov[: end_idx + 1], axis=0)
 
@@ -354,19 +376,6 @@ def analyse_field_history(
     U_c_mean = float(u_prop_mean[mask0].sum() * dV) + 1e-30
     turns_per_time = mean_flux_per_time / U_c_mean
     N_phi_flux = turns_per_time * (T_hat if T_hat is not None else float(times[-1] - times[0]))
-
-    # Evaluate D and C_E at half-period (first turn) and full period (second turn),
-    # linearly interpolating Y and E in time when T_hat falls between saved frames.
-    def eval_at_lag(lag_time: float) -> tuple[float, float]:
-        t_target = times[0] + lag_time
-        idx = int(np.searchsorted(times, t_target) - 1)
-        idx = max(0, min(idx, n_snaps - 2))
-        alpha = float(np.clip((t_target - times[idx]) / max(times[idx + 1] - times[idx], 1e-30), 0.0, 1.0))
-        Y_interp = (1.0 - alpha) * pack_Y(idx) + alpha * pack_Y(idx + 1)
-        E_interp = ((1.0 - alpha) * E_comov[idx][mask0] + alpha * E_comov[idx + 1][mask0]).ravel()
-        d_val = float(np.linalg.norm(Y_interp - Y0) / Y0_norm)
-        ce_val = float(np.dot(E0_vec, E_interp) / (E0_norm * (float(np.linalg.norm(E_interp)) + 1e-30)))
-        return d_val, ce_val
 
     if period_idx is not None and T_hat is not None:
         D_half, CE_half = eval_at_lag(0.5 * T_hat)
@@ -474,16 +483,22 @@ def scan_field_history(
             if core_fraction < min_core_fraction:
                 n_empty += 1
                 continue
-            # Only the core and room for it to move is needed. Follow the core through the window (mean-shift
-            # from where it was last seen) so that one which translates stays inside the crop.
-            track = [centre]
-            for s in snapshots[i0 + 1:i1:max(1, (i1 - i0) // 8)] + [snapshots[i1 - 1]]:
+            # Only the core and room for it to move is needed. Follow the core through every snapshot of the
+            # window (mean-shift from where it was last seen) so that one which translates stays inside the
+            # crop. If the sphere ever comes up empty, the track is lost: score on the whole grid instead.
+            track, lost = [centre], False
+            for s in snapshots[i0 + 1:i1]:
                 up = np.maximum(s.u_total - s.u_dark, 0.0)
-                track.append(_core_centre(up if float(up.sum()) > 0.0 else s.u_total, Rgrid, radius, start=track[-1]))
+                u = up if float(up.sum()) > 0.0 else s.u_total
+                c = _core_centre(u, Rgrid, radius, start=track[-1])
+                if float(u[((Rgrid - c) ** 2).sum(axis=-1) <= radius * radius].sum()) <= 1e-30:
+                    lost = True
+                    break
+                track.append(c)
             lo, hi = np.min(track, axis=0), np.max(track, axis=0)
             reach = 2.0 * radius
             box = tuple(
-                slice(int(np.searchsorted(a, l - reach)), int(np.searchsorted(a, h + reach)))
+                slice(None) if lost else slice(int(np.searchsorted(a, l - reach)), int(np.searchsorted(a, h + reach)))
                 for a, l, h in zip((xs, ys, zs), lo, hi)
             )
             res = analyse_field_history(

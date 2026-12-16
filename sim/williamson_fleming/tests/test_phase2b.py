@@ -13,9 +13,9 @@ torch.set_num_threads(4)
 class TestLoopLimit(unittest.TestCase):
     def test_limit_is_far_below_two_and_grid_independent(self):
         coarse, fine = loop_limit(box=6.0, n=30), loop_limit(box=6.0, n=48)
-        self.assertAlmostEqual(coarse["max_turns_per_period"], fine["max_turns_per_period"], delta=0.002)
-        self.assertLess(fine["max_turns_per_period"], 0.35)
-        self.assertGreater(fine["max_turns_per_period"], 0.28)
+        self.assertAlmostEqual(coarse["turns_per_period_estimate"], fine["turns_per_period_estimate"], delta=0.002)
+        self.assertLess(fine["turns_per_period_estimate"], 0.35)
+        self.assertGreater(fine["turns_per_period_estimate"], 0.28)
 
 
 class TestTrapSolver(unittest.TestCase):
@@ -73,6 +73,48 @@ class TestPhaseLockedRenewal(unittest.TestCase):
         self.assertLess(share, 0.5)
         self.assertFalse(all(torch.equal(a, b) for a, b in zip(old_v, sim.v)))
 
+
+    def test_delayed_handover_with_no_field_to_follow_keeps_energy(self):
+        # With no curl anywhere the field gives a successor no direction. It must still open with the old pair's
+        # energy (or wait), never take that energy away.
+        sim = TrapSim(TrapConfig(**self.CFG, direction="induced", timing_error=0.1))
+        for _ in range(int(0.8 / sim.dt)):
+            sim.step()
+        sim.B = [torch.zeros_like(b) for b in sim.B]
+        pmax = max(float(x.abs().max()) for x in sim.p)
+        for i, (x, inside) in enumerate(zip(sim.p, sim.inside)):
+            due_now = inside & (x.abs() < 1e-3 * pmax)  # nearly closed pairs whose delayed handover is due now
+            sim.due[i] = torch.where(due_now, torch.full_like(sim.due[i], sim.t), sim.due[i])
+        u0, events0, undone0 = sim.energy(), sim.events, sim.rolled_back
+        sim._renew([x.clone() for x in sim.p])
+        self.assertGreater(sim.events - events0 + sim.rolled_back - undone0, 0)
+        self.assertLess(abs(sim.energy() / u0 - 1.0), 1e-9)
+
+    def test_undone_handover_keeps_appointments_booked_in_the_same_step(self):
+        class Costly(TrapSim):  # every handover appears to cost far more than the successors can pay
+            def energy(self, raw=False):
+                return super().energy(raw) + 1e6 * self.events
+
+        sim = Costly(TrapConfig(**self.CFG, direction="induced", timing_error=0.1))
+        for _ in range(int(0.8 / sim.dt)):
+            sim.step()
+        for d in sim.due:
+            d.fill_(math.inf)
+        pmax = max(float(x.abs().max()) for x in sim.p)
+        closed = [inside & (x.abs() < 1e-3 * pmax) for x, inside in zip(sim.p, sim.inside)]
+        i = next(k for k, m in enumerate(closed) if int(m.sum()) >= 2)
+        flat = closed[i].flatten().nonzero().flatten()
+        due_now, crossing = torch.zeros_like(closed[i]).flatten(), torch.zeros_like(closed[i]).flatten()
+        due_now[flat[0]], crossing[flat[1]] = True, True
+        due_now, crossing = due_now.view_as(closed[i]), crossing.view_as(closed[i])
+        sim.due[i] = torch.where(due_now, torch.full_like(sim.due[i], sim.t), sim.due[i])  # A: due now
+        before = [x.clone() for x in sim.p]
+        before[i] = torch.where(crossing, -sim.p[i], sim.p[i])  # B: has just crossed zero
+        undone = sim.rolled_back
+        sim._renew(before)
+        self.assertEqual(sim.rolled_back, undone + 1)
+        self.assertTrue(bool(torch.isfinite(sim.due[i][crossing]).all()))  # B keeps its new appointment
+        self.assertTrue(bool((sim.due[i][due_now] <= sim.t).all()))  # A is still due, to try again
 
 if __name__ == "__main__":
     unittest.main()

@@ -76,6 +76,7 @@ def seed_contents(beta, ratio, k, N=112):
     e = seed(c, k)
     E, B = e[near] * envelope, np.cross(c["t"], e)[near] * envelope
     q = np.fft.fftfreq(N, h) * 2 * PI
+    KP = np.stack(np.meshgrid(q, q, q, indexing="ij"), -1)  # physical wavenumbers, for counting cycles
     if N % 2 == 0:
         q[N // 2] = 0.0  # the Nyquist derivative of a real field is zero; this keeps the projection real
     K = np.stack(np.meshgrid(q, q, q, indexing="ij"), -1)
@@ -89,7 +90,7 @@ def seed_contents(beta, ratio, k, N=112):
     (fE, tE), (fB, tB) = project(E), project(B)
     power = (abs(tE) ** 2 + abs(tB) ** 2).sum(-1)
     raw = (abs(fE) ** 2 + abs(fB) ** 2).sum()
-    cycles = np.sqrt(K2) / 2 / PI
+    cycles = np.sqrt((KP**2).sum(-1)) / 2 / PI  # not K2: zeroing the Nyquist derivative must not lower a mode's frequency
     Et_c = np.fft.ifftn(tE, axes=(0, 1, 2))
     assert abs(Et_c.imag).max() <= 1e-9 * abs(Et_c.real).max(), "projection left an imaginary part"
     Et = Et_c.real

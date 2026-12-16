@@ -855,13 +855,18 @@ def run_3d_simulation(cfg: Sim3DConfig, record_midplane: bool = False) -> dict[s
     else:
         lt_np = np.full((m, n, n, n), cfg.lifetime)
         age_np = (np.arange(m)[:, None, None, None] / m) * lt_np
+    # The x and y components share one clock per cell and z has its own copy, so that a mirror run can reflect
+    # each with its own Yee map and renew exactly where the reflected original would.
+    lt_z_np, age_z_np = lt_np.copy(), age_np.copy()
     if cfg.mirror_flip:
-        # Reflect the clocks with the seed, so that the mirror run renews where the reflected original would.
-        # (One clock serves a cell's three components; this uses the z-vertex map of its x and y components.)
-        lt_np = np.roll(np.flip(lt_np, axis=3), 1, axis=3).copy()
+        lt_np = np.roll(np.flip(lt_np, axis=3), 1, axis=3).copy()     # z-vertex map of x and y components
         age_np = np.roll(np.flip(age_np, axis=3), 1, axis=3).copy()
+        lt_z_np = np.flip(lt_z_np, axis=3).copy()                     # z-half-cell map of z components
+        age_z_np = np.flip(age_z_np, axis=3).copy()
     lifetimes = torch.from_numpy(lt_np).to(tdtype)
     ages = torch.from_numpy(age_np).to(tdtype)
+    lifetimes_z = torch.from_numpy(lt_z_np).to(tdtype)
+    ages_z = torch.from_numpy(age_z_np).to(tdtype)
 
     def get_E():
         if has_dipoles:
@@ -1177,11 +1182,12 @@ def run_3d_simulation(cfg: Sim3DConfig, record_midplane: bool = False) -> dict[s
         # 6. Process per-cell dipole renewal events in interior (batched across groups & axes, S2, S12)
         if has_dipoles and cfg.rule != "none":
             ages = ages + dt
+            ages_z = ages_z + dt
             if (step % renew_stride == 0) or (step == n_steps):
-                expired = ages >= lifetimes
+                expired, expired_z = ages >= lifetimes, ages_z >= lifetimes_z
             else:
-                expired = None
-            if (expired is not None) and bool(expired.any()):
+                expired = expired_z = None
+            if (expired is not None) and (bool(expired.any()) or bool(expired_z.any())):
                 # Fast total electric + dipole energy before renewal (B and Pi unchanged by renewal!)
                 def _ed_energy() -> float:
                     Ex_, Ey_, Ez_ = get_E()
@@ -1200,10 +1206,11 @@ def run_3d_simulation(cfg: Sim3DConfig, record_midplane: bool = False) -> dict[s
 
                 U_before = _ed_energy()
                 ages = torch.where(expired, ages - lifetimes, ages)
+                ages_z = torch.where(expired_z, ages_z - lifetimes_z, ages_z)
                 if cfg.rule == "kappa":
                     mx = expired & in_ex
                     my = expired & in_ey
-                    mz = expired & in_ez
+                    mz = expired_z & in_ez
                     px[mx] *= cfg.kappa
                     vx[mx] *= cfg.kappa
                     py[my] *= cfg.kappa
@@ -1222,11 +1229,9 @@ def run_3d_simulation(cfg: Sim3DConfig, record_midplane: bool = False) -> dict[s
                     # Process each group j (since multiple groups at the same cell share D_c), batching x,y,z together!
                     for j in range(m):
                         m_j = expired[j]
-                        if not bool(m_j.any()):
-                            continue
                         mx = m_j & in_ex
                         my = m_j & in_ey
-                        mz = m_j & in_ez
+                        mz = expired_z[j] & in_ez
                         nx_m = int(mx.sum())
                         ny_m = int(my.sum())
                         nz_m = int(mz.sum())

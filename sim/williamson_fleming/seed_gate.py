@@ -8,11 +8,13 @@ For divergence-free fields E and B, the energy-weighted rate of circulation is
 in turns per T0 when c = 1. N is bilinear in E and B, so its maximum over every field with no
 wavelength shorter than lambda0 is the largest singular value of  Pi (a x .) Pi , where
 a = phi_hat / (2 pi rho) and Pi projects onto divergence-free fields with |k| <= 1 / lambda0.
-Alternating projection finds it. Both sides scale with 1 / wavelength, so the same number is the
-limit in turns per own period for any shortest wavelength, and for any uniform, non-dispersive index.
+Power iteration from one random start estimates it. That is a numerical estimate on a periodic grid,
+not a certified bound: it can fall short of the true maximum. Both sides scale with 1 / wavelength,
+so the same estimate applies in turns per own period for any shortest wavelength, and for any
+uniform, non-dispersive index.
 
-It does not bound a wave held by a structure: fields inside a guide or cavity can vary faster than
-the free wavelength. `trapped_states.py` covers those by direct simulation.
+It says nothing about a wave held by a structure: fields inside a guide or cavity can vary faster
+than the free wavelength. `trapped_states.py` covers those by direct simulation.
 """
 from __future__ import annotations
 
@@ -66,7 +68,7 @@ def loop_limit(box: float = 6.0, n: int = 48, iterations: int = 150, seed: int =
         if abs(sigma - previous) < 1e-9:
             break
         previous = sigma
-    return {"max_turns_per_period": sigma, "box": box, "n": n, "cycles_per_lambda0_needed": TARGET_TURNS / sigma}
+    return {"turns_per_period_estimate": sigma, "box": box, "n": n, "cycles_per_lambda0_estimate": TARGET_TURNS / sigma}
 
 
 def turns_per_period(snap: FieldSnapshot, coords: tuple[np.ndarray, np.ndarray, np.ndarray], radius: float = 0.25) -> float:
