@@ -42,6 +42,7 @@ import torch
 
 from sim.williamson_fleming.detector import FieldSnapshot, scan_field_history
 from sim.williamson_fleming.geometry import build_torus_curve, seed_frame_fields
+from sim.williamson_fleming.gpu_backend import gpu_available
 from sim.williamson_fleming.solver_3d import (
     _edge_mix_avg, _edge_p2_components, _edges_to_centres, _faces_to_centres, _potential_V_1d,
     _softening_F_1d, _yee_curl_B, _yee_curl_E, _yee_helmholtz_project_edges,
@@ -49,6 +50,79 @@ from sim.williamson_fleming.solver_3d import (
 
 TAU = 2.0 * math.pi
 DIRECTIONS = ("none", "carry", "induced", "random", "counter")
+
+
+def _edges_to_centres_np(fx: np.ndarray, fy: np.ndarray, fz: np.ndarray, sl: slice | None = None) -> np.ndarray:
+    """Fast periodic 4-point edge-to-centre average in numpy (no full-array roll copies)."""
+    n = fx.shape[0]
+    if sl is not None and not (sl.start == 0 and sl.stop == n):
+        s0, s1 = sl.start, sl.stop
+        # Periodic next indices along each axis
+        idx = np.arange(s0, s1)
+        idx1 = (idx + 1) % n
+        # Slice each axis cleanly
+        fx_00 = fx[idx][:, idx][:, :, idx]
+        fx_10 = fx[idx][:, idx1][:, :, idx]
+        fx_01 = fx[idx][:, idx][:, :, idx1]
+        fx_11 = fx[idx][:, idx1][:, :, idx1]
+        cx = 0.25 * (fx_00.astype(np.float64) + fx_10 + fx_01 + fx_11)
+
+        fy_00 = fy[idx][:, idx][:, :, idx]
+        fy_10 = fy[idx1][:, idx][:, :, idx]
+        fy_01 = fy[idx][:, idx][:, :, idx1]
+        fy_11 = fy[idx1][:, idx][:, :, idx1]
+        cy = 0.25 * (fy_00.astype(np.float64) + fy_10 + fy_01 + fy_11)
+
+        fz_00 = fz[idx][:, idx][:, :, idx]
+        fz_10 = fz[idx1][:, idx][:, :, idx]
+        fz_01 = fz[idx][:, idx1][:, :, idx]
+        fz_11 = fz[idx1][:, idx1][:, :, idx]
+        cz = 0.25 * (fz_00.astype(np.float64) + fz_10 + fz_01 + fz_11)
+        return np.stack([cx, cy, cz], axis=-1)
+
+    def avg2(a: np.ndarray, ax1: int, ax2: int) -> np.ndarray:
+        t = np.empty_like(a, dtype=np.float64)
+        if ax1 == 0:
+            t[:-1] = a[:-1] + a[1:]
+            t[-1] = a[-1] + a[0]
+        elif ax1 == 1:
+            t[:, :-1] = a[:, :-1] + a[:, 1:]
+            t[:, -1] = a[:, -1] + a[:, 0]
+        else:
+            t[:, :, :-1] = a[:, :, :-1] + a[:, :, 1:]
+            t[:, :, -1] = a[:, :, -1] + a[:, :, 0]
+        out = np.empty_like(t)
+        if ax2 == 1:
+            out[:, :-1] = 0.25 * (t[:, :-1] + t[:, 1:])
+            out[:, -1] = 0.25 * (t[:, -1] + t[:, 0])
+        else:
+            out[:, :, :-1] = 0.25 * (t[:, :, :-1] + t[:, :, 1:])
+            out[:, :, -1] = 0.25 * (t[:, :, -1] + t[:, :, 0])
+        return out
+
+    return np.stack([avg2(fx, 1, 2), avg2(fy, 0, 2), avg2(fz, 0, 1)], axis=-1)
+
+
+def _faces_to_centres_np(bx: np.ndarray, by: np.ndarray, bz: np.ndarray, sl: slice | None = None) -> np.ndarray:
+    """Fast periodic 2-point face-to-centre average in numpy."""
+    n = bx.shape[0]
+    if sl is not None and not (sl.start == 0 and sl.stop == n):
+        idx = np.arange(sl.start, sl.stop)
+        idx1 = (idx + 1) % n
+        cx = 0.5 * (bx[idx][:, idx][:, :, idx].astype(np.float64) + bx[idx1][:, idx][:, :, idx])
+        cy = 0.5 * (by[idx][:, idx][:, :, idx].astype(np.float64) + by[idx][:, idx1][:, :, idx])
+        cz = 0.5 * (bz[idx][:, idx][:, :, idx].astype(np.float64) + bz[idx][:, idx][:, :, idx1])
+        return np.stack([cx, cy, cz], axis=-1)
+    cx = np.empty(bx.shape, dtype=np.float64)
+    cx[:-1] = 0.5 * (bx[:-1] + bx[1:])
+    cx[-1] = 0.5 * (bx[-1] + bx[0])
+    cy = np.empty(by.shape, dtype=np.float64)
+    cy[:, :-1] = 0.5 * (by[:, :-1] + by[:, 1:])
+    cy[:, -1] = 0.5 * (by[:, -1] + by[:, 0])
+    cz = np.empty(bz.shape, dtype=np.float64)
+    cz[:, :, :-1] = 0.5 * (bz[:, :, :-1] + bz[:, :, 1:])
+    cz[:, :, -1] = 0.5 * (bz[:, :, -1] + bz[:, :, 0])
+    return np.stack([cx, cy, cz], axis=-1)
 
 
 @dataclass(frozen=True)
@@ -154,6 +228,12 @@ def _seed_fields(cfg: TrapConfig, xv: np.ndarray, xc: np.ndarray, h: float, dtyp
 class TrapSim:
     """Velocity-Verlet Yee-dipole solver with one dipole per edge and an open, absorbing boundary."""
 
+    _use_trap_gpu: bool = True
+
+    @staticmethod
+    def _base_energy_fn():
+        return TrapSim.energy
+
     def __init__(self, cfg: TrapConfig):
         if cfg.direction not in DIRECTIONS:
             raise ValueError(cfg.direction)
@@ -177,28 +257,32 @@ class TrapSim:
         self.friction = 0.0
         self.t = 0.0
         self.D_eq = self.p_eq = None
+        self._gpu = None
+        self._gpu_valid = False
+        self._host_valid = True
         self._make_absorber(xv, xc)
         self.U_eq, self.E_eq = 0.0, None
+        self._D = self._B = self._p = self._v = self._due = None
         if cfg.charge > 0.0:
             self._settle_charge()
         p, v = _seed_fields(cfg, xv, xc, h, self.dt_type)
-        self.p = [cfg.amplitude * x for x in p]
-        self.v = [cfg.amplitude * TAU * cfg.f_seed * x for x in v]
-        self.D = [x.clone() for x in self.p]  # so that E = 0 at release
-        self.B = [torch.zeros_like(x) for x in self.p]
+        self._p = [cfg.amplitude * x for x in p]
+        self._v = [cfg.amplitude * TAU * cfg.f_seed * x for x in v]
+        self._D = [x.clone() for x in self._p]  # so that E = 0 at release
+        self._B = [torch.zeros_like(x) for x in self._p]
         if self.p_eq is not None:
-            self.p = [a + b for a, b in zip(self.p_eq, self.p)]
-            self.D = [a + b for a, b in zip(self.D_eq, self.D)]
+            self._p = [a + b for a, b in zip(self.p_eq, self._p)]
+            self._D = [a + b for a, b in zip(self.D_eq, self._D)]
         if cfg.dressed:
             # Steady drive at W: g E = (w0^2 F - W^2) p in each quadrature, then B = curl(E_quad) / W.
             W = TAU * cfg.f_seed
-            quad = [x / W for x in self.v]
-            mean2 = [0.5 * (a * a + b * b) for a, b in zip(self.p, quad)]
+            quad = [x / W for x in self._v]
+            mean2 = [0.5 * (a * a + b * b) for a, b in zip(self._p, quad)]
             F = [_softening_F_1d(q, cfg.zeta, 1.0) for q in _edge_mix_avg(*mean2)]
-            E_in = [(self.w0**2 * f - W**2) / self.g * x for f, x in zip(F, self.p)]
+            E_in = [(self.w0**2 * f - W**2) / self.g * x for f, x in zip(F, self._p)]
             E_quad = [(self.w0**2 * f - W**2) / self.g * x for f, x in zip(F, quad)]
-            self.D = list(_yee_helmholtz_project_edges(*[self.s * e + x for e, x in zip(E_in, self.p)], h)[:3])
-            self.B = [c / W for c in _yee_curl_E(*E_quad, self.ih)]
+            self._D = list(_yee_helmholtz_project_edges(*[self.s * e + x for e, x in zip(E_in, self._p)], h)[:3])
+            self._B = [c / W for c in _yee_curl_E(*E_quad, self.ih)]
         X, Y, Z = np.meshgrid(xc, xc, xc, indexing="ij")
         self.R = np.stack([X, Y, Z], axis=-1)
         self.rho = np.hypot(X, Y)
@@ -209,12 +293,98 @@ class TrapSim:
         self.probe = torch.from_numpy(probe & (X * X + Y * Y + Z * Z < 0.3**2))
         self.t = 0.0
         self.gen = torch.Generator().manual_seed(cfg.rng)
-        self.due = [torch.full_like(x, math.inf) for x in self.p]
+        self._due = [torch.full_like(x, math.inf) for x in self._p]
         self.events = self.attempts = self.refused = 0
         self.renewal_work = 0.0
         self.correction = 0.0   # summed size of the exact-energy settlement at handovers
         self.rolled_back = 0    # steps whose handovers were undone because the successors could not pay
         self.renewed_energy = self.kept_direction = 0.0
+        self._host_valid = True
+        self._gpu_valid = False
+        if self._use_trap_gpu and gpu_available(cfg.dtype):
+            if self._gpu is None:
+                from sim.williamson_fleming.gpu_trap import TrapGPU
+                self._gpu = TrapGPU(self)
+                self._gpu_valid = True
+            else:
+                self._gpu.upload_eq(self)
+                self._gpu.upload_state(self)
+                self._gpu_valid = True
+
+    def _ensure_gpu(self) -> None:
+        if self._gpu is not None and not self._gpu_valid:
+            self._gpu.upload_state(self)
+            self._gpu_valid = True
+
+    def _ensure_host(self) -> None:
+        if self._gpu is not None and not self._host_valid:
+            self._gpu.download_state(self)
+            self._host_valid = True
+
+    @property
+    def D(self) -> list[torch.Tensor]:
+        self._ensure_host()
+        self._gpu_valid = False
+        return self._D
+
+    @D.setter
+    def D(self, val: list[torch.Tensor]) -> None:
+        self._ensure_host()
+        self._D = val
+        self._host_valid = True
+        self._gpu_valid = False
+
+    @property
+    def B(self) -> list[torch.Tensor]:
+        self._ensure_host()
+        self._gpu_valid = False
+        return self._B
+
+    @B.setter
+    def B(self, val: list[torch.Tensor]) -> None:
+        self._ensure_host()
+        self._B = val
+        self._host_valid = True
+        self._gpu_valid = False
+
+    @property
+    def p(self) -> list[torch.Tensor]:
+        self._ensure_host()
+        self._gpu_valid = False
+        return self._p
+
+    @p.setter
+    def p(self, val: list[torch.Tensor]) -> None:
+        self._ensure_host()
+        self._p = val
+        self._host_valid = True
+        self._gpu_valid = False
+
+    @property
+    def v(self) -> list[torch.Tensor]:
+        self._ensure_host()
+        self._gpu_valid = False
+        return self._v
+
+    @v.setter
+    def v(self, val: list[torch.Tensor]) -> None:
+        self._ensure_host()
+        self._v = val
+        self._host_valid = True
+        self._gpu_valid = False
+
+    @property
+    def due(self) -> list[torch.Tensor]:
+        self._ensure_host()
+        self._gpu_valid = False
+        return self._due
+
+    @due.setter
+    def due(self, val: list[torch.Tensor]) -> None:
+        self._ensure_host()
+        self._due = val
+        self._host_valid = True
+        self._gpu_valid = False
 
     def _make_absorber(self, xv: np.ndarray, xc: np.ndarray) -> None:
         cfg = self.cfg
@@ -249,7 +419,7 @@ class TrapSim:
             P = np.meshgrid(*pts, indexing="ij")
             r = np.sqrt(P[0] ** 2 + P[1] ** 2 + P[2] ** 2)
             rs = np.maximum(r, 1e-12)
-            enclosed = np.vectorize(math.erf)(rs / (math.sqrt(2.0) * w)) - math.sqrt(2.0 / math.pi) * rs / w * np.exp(-rs * rs / (2 * w * w))
+            enclosed = torch.erf(torch.from_numpy(rs / (math.sqrt(2.0) * w))).numpy() - math.sqrt(2.0 / math.pi) * rs / w * np.exp(-rs * rs / (2 * w * w))
             mag = Q * enclosed / (4.0 * math.pi * rs * rs)
             # |p| solves g (|D| - |p|) / s = w0^2 F(|p|) |p|, by bisection.
             lo, hi = np.zeros_like(mag), mag.copy()
@@ -261,69 +431,95 @@ class TrapSim:
             unit = P[i] / rs
             D.append(torch.from_numpy(mag * unit).to(self.dt_type))
             p.append(torch.from_numpy(0.5 * (lo + hi) * unit).to(self.dt_type))
-        self.D, self.p = D, p
-        self.v = [torch.zeros_like(x) for x in p]
-        self.B = [torch.zeros_like(x) for x in p]
+        self._D, self._p = D, p
+        self._v = [torch.zeros_like(x) for x in p]
+        self._B = [torch.zeros_like(x) for x in p]
+        self._due = [torch.full_like(x, math.inf) for x in p]
         self.D_eq, self.p_eq = [x.clone() for x in D], [x.clone() for x in p]
+        if self._use_trap_gpu and gpu_available(cfg.dtype):
+            from sim.williamson_fleming.gpu_trap import TrapGPU
+            self._gpu = TrapGPU(self)
+            self._gpu_valid = True
         self.friction = self.w0
         for _ in range(int(round(cfg.relax / self.dt))):
             self.step()
         self.friction = 0.0
-        self.residual = (self.energy(raw=True), sum(float((x * x).sum()) for x in self.B) * 0.5 * self.h**3)
-        self.D_eq, self.p_eq = [x.clone() for x in self.D], [x.clone() for x in self.p]
-        self.E_eq = self.E()
-        self.v = [torch.zeros_like(x) for x in self.p]
-        self.B = [torch.zeros_like(x) for x in self.p]
+        self._ensure_host()
+        self.residual = (self.energy(raw=True), sum(float((x * x).sum()) for x in self._B) * 0.5 * self.h**3)
+        self.D_eq, self.p_eq = [x.clone() for x in self._D], [x.clone() for x in self._p]
+        self.E_eq = [(a - b) / self.s for a, b in zip(self._D, self._p)]
+        self._v = [torch.zeros_like(x) for x in self._p]
+        self._B = [torch.zeros_like(x) for x in self._p]
+        self._gpu_valid = False
         self.U_eq = self.energy(raw=True)
         self.t = 0.0
 
     def scale(self, r: float) -> None:
         """Scale the departure from the settled state."""
-        for name, eq in (("D", self.D_eq), ("p", self.p_eq), ("v", None), ("B", None)):
+        if self._gpu is not None:
+            self._ensure_gpu()
+            self._gpu.scale(r)
+            self._host_valid = False
+            return
+        for name, eq in (("_D", self.D_eq), ("_p", self.p_eq), ("_v", None), ("_B", None)):
             cur = getattr(self, name)
             setattr(self, name, [x * r if e is None else e + r * (x - e) for x, e in zip(cur, eq or [None] * 3)])
 
     def E(self) -> list[torch.Tensor]:
-        return [(a - b) / self.s for a, b in zip(self.D, self.p)]
+        self._ensure_host()
+        return [(a - b) / self.s for a, b in zip(self._D, self._p)]
 
     def _accelerate(self, dt: float) -> None:
         E = self.E()
         if self.cfg.zeta == 0.0:
             F = [1.0, 1.0, 1.0]
         else:
-            F = [x / 3.0 for x in _edge_mix_avg(*[_softening_F_1d(q, self.cfg.zeta, 1.0) for q in _edge_p2_components(*self.p)])]
-        self.v = [v + dt * (self.g * e - self.w0**2 * f * p) for v, e, f, p in zip(self.v, E, F, self.p)]
+            F = [x / 3.0 for x in _edge_mix_avg(*[_softening_F_1d(q, self.cfg.zeta, 1.0) for q in _edge_p2_components(*self._p)])]
+        self._v = [v + dt * (self.g * e - self.w0**2 * f * p) for v, e, f, p in zip(self._v, E, F, self._p)]
         if self.c2 > 0.0:
-            self.v = [v + dt * self.c2 * _laplacian(p, self.h) for v, p in zip(self.v, self.p)]
+            self._v = [v + dt * self.c2 * _laplacian(p, self.h) for v, p in zip(self._v, self._p)]
         if self.friction > 0.0:
             k = math.exp(-self.friction * dt)
-            self.v = [v * k for v in self.v]
+            self._v = [v * k for v in self._v]
 
     def _curl_b_step(self, dt: float) -> None:
-        self.B = [b - dt * c for b, c in zip(self.B, _yee_curl_E(*self.E(), self.ih))]
+        self._B = [b - dt * c for b, c in zip(self._B, _yee_curl_E(*self.E(), self.ih))]
 
     def step(self) -> None:
+        if self._gpu is not None:
+            self._ensure_gpu()
+            self._gpu.step_physics(self)
+            self._host_valid = False
+            self.t += self.dt
+            if self.cfg.direction != "none":
+                self._gpu.renew(self)
+            return
         dt = self.dt
         self._curl_b_step(0.5 * dt)
         self._accelerate(0.5 * dt)
-        before = self.p
-        self.D = [d + dt * c for d, c in zip(self.D, _yee_curl_B(*self.B, self.ih))]
-        self.p = [p + dt * v for p, v in zip(self.p, self.v)]
+        before = self._p
+        self._D = [d + dt * c for d, c in zip(self._D, _yee_curl_B(*self._B, self.ih))]
+        self._p = [p + dt * v for p, v in zip(self._p, self._v)]
         self._curl_b_step(0.5 * dt)
         self._accelerate(0.5 * dt)
         if self.D_eq is None:
-            self.D = [a * k for a, k in zip(self.D, self.damp_e)]
-            self.p = [a * k for a, k in zip(self.p, self.damp_e)]
+            self._D = [a * k for a, k in zip(self._D, self.damp_e)]
+            self._p = [a * k for a, k in zip(self._p, self.damp_e)]
         else:
-            self.D = [e + (a - e) * k for a, e, k in zip(self.D, self.D_eq, self.damp_e)]
-            self.p = [e + (a - e) * k for a, e, k in zip(self.p, self.p_eq, self.damp_e)]
-        self.v = [a * k for a, k in zip(self.v, self.damp_e)]
-        self.B = [a * k for a, k in zip(self.B, self.damp_b)]
+            self._D = [e + (a - e) * k for a, e, k in zip(self._D, self.D_eq, self.damp_e)]
+            self._p = [e + (a - e) * k for a, e, k in zip(self._p, self.p_eq, self.damp_e)]
+        self._v = [a * k for a, k in zip(self._v, self.damp_e)]
+        self._B = [a * k for a, k in zip(self._B, self.damp_b)]
         self.t += dt
         if self.cfg.direction != "none":
             self._renew(before)
 
     def _renew(self, before: list[torch.Tensor]) -> None:
+        if self._gpu is not None:
+            self._ensure_gpu()
+            self._gpu.renew(self, before_tensors=before)
+            self._host_valid = False
+            return
         cfg = self.cfg
         fire = []
         for i in range(3):
@@ -400,55 +596,79 @@ class TrapSim:
 
     def energy(self, raw: bool = False) -> float:
         """Conserved energy. Round a charge, the settled state's energy is removed (see the module notes)."""
+        if self._gpu is not None:
+            self._ensure_gpu()
+            return self._gpu.energy(self, raw=raw)
         E = self.E()
-        u = 0.5 * self.s * sum(float((x * x).sum()) for x in E) + 0.5 * sum(float((x * x).sum()) for x in self.B)
-        u += sum(float((x * x).sum()) for x in self.v) / (2.0 * self.g)
-        u += sum(float(_potential_V_1d(q, self.w0, self.g, self.cfg.zeta, 1.0).sum()) for q in _edge_p2_components(*self.p)) / 3.0
+        u = 0.5 * self.s * sum(float((x * x).sum()) for x in E) + 0.5 * sum(float((x * x).sum()) for x in self._B)
+        u += sum(float((x * x).sum()) for x in self._v) / (2.0 * self.g)
+        u += sum(float(_potential_V_1d(q, self.w0, self.g, self.cfg.zeta, 1.0).sum()) for q in _edge_p2_components(*self._p)) / 3.0
         if self.c2 > 0.0:
-            u += self.c2 / (2.0 * self.g) * sum(_grad2(x, self.h) for x in self.p)
+            u += self.c2 / (2.0 * self.g) * sum(_grad2(x, self.h) for x in self._p)
         if not raw and self.E_eq is not None:
-            u -= self.U_eq / self.h**3 + sum(float((e * (d - d0)).sum()) for e, d, d0 in zip(self.E_eq, self.D, self.D_eq))
+            u -= self.U_eq / self.h**3 + sum(float((e * (d - d0)).sum()) for e, d, d0 in zip(self.E_eq, self._D, self.D_eq))
         return u * self.h**3
 
-    def centred(self) -> dict[str, np.ndarray]:
+    def centred(self, region: slice | None = None) -> dict[str, np.ndarray]:
         """Cell-centred departure from the settled state (the whole state when there is no charge)."""
-        E = _edges_to_centres(*self.E()).double().numpy()
-        B = _faces_to_centres(*self.B).double().numpy()
-        p = _edges_to_centres(*self.p).double().numpy()
-        v = _edges_to_centres(*self.v).double().numpy()
+        self._ensure_host()
+        Dn = [x.numpy() for x in self._D]
+        pn = [x.numpy() for x in self._p]
+        vn = [x.numpy() for x in self._v]
+        Bn = [x.numpy() for x in self._B]
+        E = (_edges_to_centres_np(*Dn, sl=region) - _edges_to_centres_np(*pn, sl=region)) / self.s
+        B = _faces_to_centres_np(*Bn, sl=region)
+        p = _edges_to_centres_np(*pn, sl=region)
+        v = _edges_to_centres_np(*vn, sl=region)
 
         def V(x):
-            return _potential_V_1d(torch.from_numpy((x**2).sum(-1)), self.w0, self.g, self.cfg.zeta, 1.0).numpy()
+            y2 = (x * x).sum(-1)
+            if self.cfg.zeta == 0.0:
+                return (self.w0**2 / (2.0 * self.g)) * y2
+            return (self.w0**2 / (2.0 * self.g)) * ((1.0 - self.cfg.zeta) * y2 + self.cfg.zeta * np.log1p(y2))
 
         if self.E_eq is None:
             pot = V(p)
         else:
             if not hasattr(self, "_eq_c"):
-                self._eq_c = (_edges_to_centres(*self.E_eq).double().numpy(), _edges_to_centres(*self.p_eq).double().numpy())
+                self._eq_c = (
+                    _edges_to_centres_np(*[x.numpy() for x in self.E_eq]),
+                    _edges_to_centres_np(*[x.numpy() for x in self.p_eq]),
+                )
             E0, p0 = self._eq_c
-            F0 = _softening_F_1d(torch.from_numpy((p0**2).sum(-1)), self.cfg.zeta, 1.0).numpy()
+            if region is not None:
+                E0 = E0[region, region, region]
+                p0 = p0[region, region, region]
+            p0_2 = (p0 * p0).sum(-1)
+            F0 = 1.0 if self.cfg.zeta == 0.0 else ((1.0 - self.cfg.zeta) + self.cfg.zeta / (1.0 + p0_2))
             E, p = E - E0, p - p0
             # V(p) - V(p0) - V'(p0) . dp, which is not negative while V stays convex.
             pot = V(p0 + p) - V(p0) - (self.w0**2 / self.g) * F0 * (p0 * p).sum(-1)
-        u_em = 0.5 * (self.s * (E**2).sum(-1) + (B**2).sum(-1))
+        u_em = 0.5 * (self.s * (E * E).sum(-1) + (B * B).sum(-1))
         S = np.cross(E, B)
-        u = u_em + (v**2).sum(-1) / (2.0 * self.g) + pot
+        u = u_em + (v * v).sum(-1) / (2.0 * self.g) + pot
         if self.c2 > 0.0:
             grads = [np.gradient(p[..., i], self.h) for i in range(3)]  # grads[i][j] = d p_i / d x_j
-            u = u + self.c2 / (2.0 * self.g) * sum((g_ij**2) for g in grads for g_ij in g)
+            u = u + self.c2 / (2.0 * self.g) * sum((g_ij * g_ij) for g in grads for g_ij in g)
             # Energy carried pair to pair: -(c_d^2 / g) (d_j p_i) v_i.
             S = S - self.c2 / self.g * np.stack([sum(grads[i][j] * v[..., i] for i in range(3)) for j in range(3)], axis=-1)
         return {"E": E, "B": B, "p": p, "v": v, "u_em": u_em, "u": u, "S": S}
 
-    def measure(self, f: dict[str, np.ndarray]) -> dict[str, float]:
-        dV, core = self.h**3, self.core
-        rho = np.maximum(self.rho, 0.5 * self.h)  # an odd grid puts cell centres on the axis
-        s_phi = (-self.R[..., 1] * f["S"][..., 0] + self.R[..., 0] * f["S"][..., 1]) / rho
+    def measure(self, f: dict[str, np.ndarray], region: slice | None = None) -> dict[str, float]:
+        dV = self.h**3
+        if region is None:
+            R, rho_raw, core = self.R, self.rho, self.core
+        else:
+            R = self.R[region, region, region]
+            rho_raw = self.rho[region, region, region]
+            core = self.core[region, region, region]
+        rho = np.maximum(rho_raw, 0.5 * self.h)  # an odd grid puts cell centres on the axis
+        s_phi = (-R[..., 1] * f["S"][..., 0] + R[..., 0] * f["S"][..., 1]) / rho
         # Conserved (Noether) angular momentum about z: field, dipole spin, and the orbital part carried
         # by the pattern of p. For a clean linear mode exp(i(m phi - Omega t)), Omega J / U = m.
-        d_phi_p = -self.R[..., 1, None] * np.gradient(f["p"], self.h, axis=0) + self.R[..., 0, None] * np.gradient(f["p"], self.h, axis=1)
+        d_phi_p = -R[..., 1, None] * np.gradient(f["p"], self.h, axis=0) + R[..., 0, None] * np.gradient(f["p"], self.h, axis=1)
         j_z = (
-            np.cross(self.R, np.cross(self.s * f["E"] + f["p"], f["B"]))[..., 2]
+            np.cross(R, np.cross(self.s * f["E"] + f["p"], f["B"]))[..., 2]
             + (np.cross(f["p"], f["v"])[..., 2] - (f["v"] * d_phi_p).sum(-1)) / self.g
         )
         U = float(f["u"][core].sum() * dV)
@@ -456,7 +676,7 @@ class TrapSim:
             "t": self.t, "U_core": U, "em_share": float(f["u_em"][core].sum() * dV) / max(U, 1e-30),
             "turns_per_T0": float((s_phi / rho)[core].sum() * dV) / TAU / max(U, 1e-30),
             "Jz_over_U": float(j_z[core].sum() * dV) / max(U, 1e-30),
-            "mean_rho": float((self.rho * f["u"])[core].sum() * dV) / max(U, 1e-30),
+            "mean_rho": float((rho_raw * f["u"])[core].sum() * dV) / max(U, 1e-30),
         }
 
 
@@ -516,30 +736,50 @@ def run_trap(cfg: TrapConfig) -> dict[str, object]:
     every_probe = max(1, int(round(0.02 / sim.dt)))
     series, probes, probe_t, snaps = [], [], [], []
     near = slice(*np.searchsorted(sim.xc, (-1.5 * cfg.core, 1.5 * cfg.core)))  # all the detector needs
+    # 1-cell halo around `near` so np.gradient at every core cell matches the full-grid gradient identically.
+    pad_lo = max(0, near.start - 1)
+    pad_hi = min(cfg.n, near.stop + 1)
+    region = slice(pad_lo, pad_hi)
+    inner = slice(near.start - pad_lo, near.stop - pad_lo)
 
     def cut(x):
-        return x[near, near, near].astype(np.float32)
+        return x[inner, inner, inner].astype(np.float32)
+
+    use_gpu_probes = getattr(sim, "_gpu", None) is not None and hasattr(sim._gpu, "init_probes")
+    max_probes = n_steps // every_probe + 2
+    if use_gpu_probes:
+        sim._gpu.init_probes(sim.probe, max_probes)
+        probe_row = 0
 
     t0 = sim.t
     for k in range(n_steps + 1):
         snap_now = every_snap and k % every_snap == 0
         sample = k % every == 0 or k == n_steps  # always measure the final state
         if sample or snap_now:
-            f = sim.centred()
+            f = sim.centred(region=region)
             if sample:
-                series.append(sim.measure(f))
+                series.append(sim.measure(f, region=region))
             if snap_now:
                 u = cut(f["u"])
                 snaps.append(FieldSnapshot(
                     t=sim.t - t0, E=cut(f["E"]), B=cut(f["B"]), u_em=cut(f["u_em"]), u_total=u, u_dark=np.zeros_like(u), S=cut(f["S"])))
         if k % every_probe == 0:
-            probes.append(torch.cat([x[sim.probe] for x in sim.p]).double().numpy())
+            if use_gpu_probes:
+                sim._ensure_gpu()
+                sim._gpu.gather_probe(probe_row)
+                probe_row += 1
+            else:
+                probes.append(torch.cat([x[sim.probe] for x in sim.p]).double().numpy())
             probe_t.append(sim.t)
         if k < n_steps:
             sim.step()
     late = [row for row in series if row["t"] - t0 >= 0.5 * cfg.periods]
     half = len(probe_t) // 2
-    f_own, purity = _own_frequency(np.array(probe_t[half:]), np.array(probes[half:]))
+    if use_gpu_probes:
+        probes_arr = sim._gpu.read_probes(probe_row)
+        f_own, purity = _own_frequency(np.array(probe_t[half:]), probes_arr[half:])
+    else:
+        f_own, purity = _own_frequency(np.array(probe_t[half:]), np.array(probes[half:]))
 
     def mean(key):
         return float(np.mean([row[key] for row in late]))

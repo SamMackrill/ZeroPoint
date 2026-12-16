@@ -15,9 +15,11 @@ Writes reproducible outputs to sim/williamson_fleming/output/:
 from __future__ import annotations
 
 import datetime as dt_mod
+from concurrent.futures import ProcessPoolExecutor
 import html
 import json
 import math
+import os
 from pathlib import Path
 import time
 
@@ -37,7 +39,31 @@ from sim.williamson_fleming.solver_2d_cyl import Sim2DCylConfig, run_2d_cylindri
 OUT_DIR = Path(__file__).resolve().parent / "output"
 
 
-def run_phase1_suite() -> dict[str, object]:
+def _run_1d_worker(item: tuple[str, str, Sim1DConfig]) -> dict[str, object]:
+    case_id, label, cfg = item
+    return {"id": case_id, "label": label, **run_1d_pulse(cfg)}
+
+
+def _run_2d_worker(item: tuple[str, Sim2DCylConfig]) -> dict[str, object]:
+    label, cfg = item
+    return {"label": label, **run_2d_cylindrical(cfg)}
+
+
+def _run_floquet_worker(item: tuple[int, float]) -> dict[str, object]:
+    m, s = item
+    rho_8 = floquet_spectral_radius(share=s, omega0=8 * PI, groups=m, lifetime=0.5)
+    rho_12 = floquet_spectral_radius(share=s, omega0=12 * PI, groups=m, lifetime=0.5)
+    return {
+        "m": m,
+        "s": s,
+        "rho_w0_8pi": rho_8,
+        "rho_w0_12pi": rho_12,
+        "unstable_8pi": rho_8 > 1.001,
+        "unstable_12pi": rho_12 > 1.001,
+    }
+
+
+def run_phase1_suite(workers: int | None = None) -> dict[str, object]:
     t0 = time.perf_counter()
 
     # --- A. Geometry & ribbon invariants (S1) ---
@@ -86,25 +112,8 @@ def run_phase1_suite() -> dict[str, object]:
         ("s0_circ_none", "Exact s=0.00 (D=P), circ, no renewal (w0=12π)", Sim1DConfig(share=0.0, omega0=12 * PI, rule="none", polarisation="circular")),
     ]
 
-    results_1d = []
-    for case_id, label, cfg in cases_1d:
-        res = run_1d_pulse(cfg)
-        results_1d.append({"id": case_id, "label": label, **res})
-
-    # --- C. Floquet stability spectrum for periodic kappa = 0 resets (S2) ---
-    floquet_rows = []
-    for m in (4, 8):
-        for s in (0.80, 0.50, 0.35, 0.25, 0.20, 0.15, 0.10):
-            rho_8 = floquet_spectral_radius(share=s, omega0=8 * PI, groups=m, lifetime=0.5)
-            rho_12 = floquet_spectral_radius(share=s, omega0=12 * PI, groups=m, lifetime=0.5)
-            floquet_rows.append({
-                "m": m,
-                "s": s,
-                "rho_w0_8pi": rho_8,
-                "rho_w0_12pi": rho_12,
-                "unstable_8pi": rho_8 > 1.001,
-                "unstable_12pi": rho_12 > 1.001,
-            })
+    n_workers = workers if workers is not None else max(1, min(os.cpu_count() or 4, 12))
+    floquet_tasks = [(m, s) for m in (4, 8) for s in (0.80, 0.50, 0.35, 0.25, 0.20, 0.15, 0.10)]
 
     # --- D. 2D cylindrical (r, z) linear runs & linear B17 comparison ---
     cases_2d = [
@@ -117,10 +126,19 @@ def run_phase1_suite() -> dict[str, object]:
         ("2D B17 linear m=0 seeded Π (lossless cavity)", Sim2DCylConfig(m=0, b17_pivot=True, r_max=1.5, z_half=1.5, nr=36, nz=72, absorber_width=0.0, periods=1.2, seed_type="b17_pivot_pulse", seed_width=0.22)),
         ("2D B17 linear m=0 seeded Π (open absorber)", Sim2DCylConfig(m=0, b17_pivot=True, r_max=2.0, z_half=2.0, nr=48, nz=96, absorber_width=0.55, periods=2.5, seed_type="b17_pivot_pulse", seed_width=0.22)),
     ]
-    results_2d = []
-    for label, cfg in cases_2d:
-        res = run_2d_cylindrical(cfg)
-        results_2d.append({"label": label, **res})
+
+    if n_workers > 1:
+        with ProcessPoolExecutor(max_workers=n_workers) as pool:
+            f_1d = [pool.submit(_run_1d_worker, item) for item in cases_1d]
+            f_fl = [pool.submit(_run_floquet_worker, item) for item in floquet_tasks]
+            f_2d = [pool.submit(_run_2d_worker, item) for item in cases_2d]
+            results_1d = [f.result() for f in f_1d]
+            floquet_rows = [f.result() for f in f_fl]
+            results_2d = [f.result() for f in f_2d]
+    else:
+        results_1d = [_run_1d_worker(item) for item in cases_1d]
+        floquet_rows = [_run_floquet_worker(item) for item in floquet_tasks]
+        results_2d = [_run_2d_worker(item) for item in cases_2d]
 
     # Overall Phase 1 gate: the pure-field em_induced handover must clear every threshold on both linear and
     # circular pulses (S2) in the plan's medium (s = 1, coupling 0.1) and in dipole media down to s = 0.20, and the

@@ -20,6 +20,7 @@ import time
 
 import torch
 
+from sim.williamson_fleming.gpu_backend import recommended_workers
 from sim.williamson_fleming.seed_gate import loop_limit
 from sim.williamson_fleming.trapped_states import TrapConfig, fmt, run_trap
 
@@ -111,7 +112,7 @@ def simulate(workers: int) -> dict[str, object]:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Phase 2b: trapped states and phase-locked renewal")
-    parser.add_argument("--workers", type=int, default=max(1, (os.cpu_count() or 4) - 2))
+    parser.add_argument("--workers", type=int, default=recommended_workers(max(1, (os.cpu_count() or 4) - 2), gpu_workers=3))
     parser.add_argument("--report", action="store_true", help="only rebuild the HTML report")
     args = parser.parse_args()
     sys.stdout.reconfigure(encoding="utf-8")  # labels contain Greek letters; a redirected Windows console would refuse them

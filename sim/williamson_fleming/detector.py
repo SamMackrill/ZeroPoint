@@ -46,47 +46,44 @@ class DetectionThresholds:
     max_dark_fraction: float = 0.25
 
 
+def _shift_1d(arr: np.ndarray, s: float, axis: int) -> np.ndarray:
+    """1D linear shift along `axis`: out[..., i, ...] = arr[..., i + s, ...] with zero outside bounds."""
+    if abs(s) <= 1e-12:
+        return arr.astype(np.float64, copy=False)
+    n = arr.shape[axis]
+    i0 = math.floor(s)
+    f = s - i0
+    w0 = 1.0 - f
+    w1 = f
+    out = np.zeros(arr.shape, dtype=np.float64)
+    for shift, w in ((i0, w0), (i0 + 1, w1)):
+        if w == 0.0:
+            continue
+        d_lo = max(0, -shift)
+        d_hi = min(n, n - shift)
+        if d_lo >= d_hi:
+            continue
+        s_lo = d_lo + shift
+        s_hi = d_hi + shift
+        if axis == 0:
+            out[d_lo:d_hi] += w * arr[s_lo:s_hi]
+        elif axis == 1:
+            out[:, d_lo:d_hi] += w * arr[:, s_lo:s_hi]
+        else:
+            out[:, :, d_lo:d_hi] += w * arr[:, :, s_lo:s_hi]
+    return out
+
+
 def _trilinear_shift(field: np.ndarray, shift_cells: np.ndarray) -> np.ndarray:
     """Shift a 3D scalar or vector field by continuous cell offset `shift_cells` (dx, dy, dz).
 
     Evaluates output[i, j, k] = field(i + sx, j + sy, k + sz) with zero outside bounds.
+    Uses separable 1D linear passes (algebraically identical to 8-corner trilinear interpolation).
     """
-    nx, ny, nz = field.shape[:3]
     sx, sy, sz = float(shift_cells[0]), float(shift_cells[1]), float(shift_cells[2])
-    gx = np.arange(nx, dtype=np.float64) + sx
-    gy = np.arange(ny, dtype=np.float64) + sy
-    gz = np.arange(nz, dtype=np.float64) + sz
-
-    ix = np.floor(gx).astype(int)
-    iy = np.floor(gy).astype(int)
-    iz = np.floor(gz).astype(int)
-    fx = gx - ix
-    fy = gy - iy
-    fz = gz - iz
-
-    out = np.zeros_like(field, dtype=np.float64)
-    for ox in (0, 1):
-        wx = (1.0 - fx) if ox == 0 else fx
-        x_idx = ix + ox
-        mx = (x_idx >= 0) & (x_idx < nx)
-        x_safe = np.clip(x_idx, 0, nx - 1)
-        wx_m = wx * mx
-        for oy in (0, 1):
-            wy = (1.0 - fy) if oy == 0 else fy
-            y_idx = iy + oy
-            my = (y_idx >= 0) & (y_idx < ny)
-            y_safe = np.clip(y_idx, 0, ny - 1)
-            wy_m = wy * my
-            for oz in (0, 1):
-                wz = (1.0 - fz) if oz == 0 else fz
-                z_idx = iz + oz
-                mz = (z_idx >= 0) & (z_idx < nz)
-                z_safe = np.clip(z_idx, 0, nz - 1)
-                wz_m = wz * mz
-                w = wx_m[:, None, None] * wy_m[None, :, None] * wz_m[None, None, :]
-                if field.ndim == 4:
-                    w = w[..., None]
-                out += w * field[np.ix_(x_safe, y_safe, z_safe)]
+    out = _shift_1d(field, sx, 0)
+    out = _shift_1d(out, sy, 1)
+    out = _shift_1d(out, sz, 2)
     return out
 
 
@@ -104,24 +101,72 @@ def _orthonormal_frame(axis: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.nda
     return e1, e2, z_hat
 
 
+def _sphere_slices(
+    xs: np.ndarray, ys: np.ndarray, zs: np.ndarray, centre: np.ndarray, radius: float
+) -> tuple[slice, slice, slice]:
+    """Tight bounding-box slices covering all grid points within `radius` of `centre`."""
+    cx, cy, cz = float(centre[0]), float(centre[1]), float(centre[2])
+    x0 = int(np.searchsorted(xs, cx - radius, side="left"))
+    x1 = int(np.searchsorted(xs, cx + radius, side="right"))
+    y0 = int(np.searchsorted(ys, cy - radius, side="left"))
+    y1 = int(np.searchsorted(ys, cy + radius, side="right"))
+    z0 = int(np.searchsorted(zs, cz - radius, side="left"))
+    z1 = int(np.searchsorted(zs, cz + radius, side="right"))
+    return slice(x0, x1), slice(y0, y1), slice(z0, z1)
+
+
+def _core_centre_xyz(
+    u: np.ndarray,
+    xs: np.ndarray,
+    ys: np.ndarray,
+    zs: np.ndarray,
+    radius: float,
+    start: np.ndarray | None = None,
+    iterations: int = 12,
+) -> np.ndarray:
+    """Mean-shift the energy centroid inside a sphere, using tight bounding-box slices."""
+    if start is None:
+        ix, iy, iz = np.unravel_index(int(np.argmax(u)), u.shape)
+        centre = np.array([xs[ix], ys[iy], zs[iz]], dtype=np.float64)
+    else:
+        centre = np.asarray(start, dtype=np.float64).copy()
+    r2 = radius * radius
+    tol = 1e-4 * radius
+    for _ in range(iterations):
+        sx, sy, sz = _sphere_slices(xs, ys, zs, centre, radius)
+        if sx.start >= sx.stop or sy.start >= sy.stop or sz.start >= sz.stop:
+            break
+        xs_s, ys_s, zs_s = xs[sx], ys[sy], zs[sz]
+        u_s = u[sx, sy, sz]
+        dist2 = (
+            (xs_s - centre[0]) ** 2
+        )[:, None, None] + (
+            (ys_s - centre[1]) ** 2
+        )[None, :, None] + (
+            (zs_s - centre[2]) ** 2
+        )[None, None, :]
+        w = np.where(dist2 <= r2, u_s, 0.0)
+        wx = w.sum(axis=(1, 2))
+        total = float(wx.sum())
+        if total <= 1e-30:
+            break
+        new = np.array([
+            float(wx @ xs_s) / total,
+            float(w.sum(axis=(0, 2)) @ ys_s) / total,
+            float(w.sum(axis=(0, 1)) @ zs_s) / total,
+        ], dtype=np.float64)
+        moved = float(np.linalg.norm(new - centre))
+        centre = new
+        if moved < tol:
+            break
+    return centre
+
+
 def _core_centre(
     u: np.ndarray, Rgrid: np.ndarray, radius: float, start: np.ndarray | None = None, iterations: int = 12
 ) -> np.ndarray:
     """Mean-shift the energy centroid inside a sphere, starting from the energy peak."""
-    if start is None:
-        start = Rgrid[np.unravel_index(int(np.argmax(u)), u.shape)]
-    centre = np.asarray(start, dtype=np.float64).copy()
-    for _ in range(iterations):
-        w = u * (((Rgrid - centre) ** 2).sum(axis=-1) <= radius * radius)
-        total = float(w.sum())
-        if total <= 1e-30:
-            break
-        new = (Rgrid * w[..., None]).sum(axis=(0, 1, 2)) / total
-        moved = float(np.linalg.norm(new - centre))
-        centre = new
-        if moved < 1e-4 * radius:
-            break
-    return centre
+    return _core_centre_xyz(u, Rgrid[:, 0, 0, 0], Rgrid[0, :, 0, 1], Rgrid[0, 0, :, 2], radius, start, iterations)
 
 
 def analyse_field_history(
@@ -147,11 +192,21 @@ def analyse_field_history(
     xs, ys, zs = [np.asarray(a, dtype=np.float64) for a in coords]
     dx, dy, dz = float(xs[1] - xs[0]), float(ys[1] - ys[0]), float(zs[1] - zs[0])
     dV = dx * dy * dz
-    X, Y, Z = np.meshgrid(xs, ys, zs, indexing="ij")
-    Rgrid = np.stack([X, Y, Z], axis=-1)
 
     times = np.array([s.t for s in snapshots], dtype=np.float64)
     dt_snap = float(np.median(np.diff(times)))
+
+    def _sphere_mask_sub(centre: np.ndarray, r: float):
+        sx, sy, sz = _sphere_slices(xs, ys, zs, centre, r)
+        xs_s, ys_s, zs_s = xs[sx], ys[sy], zs[sz]
+        d2 = (
+            (xs_s - centre[0]) ** 2
+        )[:, None, None] + (
+            (ys_s - centre[1]) ** 2
+        )[None, :, None] + (
+            (zs_s - centre[2]) ** 2
+        )[None, None, :]
+        return sx, sy, sz, xs_s, ys_s, zs_s, d2, d2 <= r * r
 
     # 1. Core energy, dark-mode separation, centroid, rms radius, and early circulation axis.
     u0_prop = np.maximum(snapshots[0].u_total - snapshots[0].u_dark, 0.0)
@@ -162,10 +217,15 @@ def analyse_field_history(
 
     # Initial centroid and rms radius from propagating energy (fall back to u_total if all energy is dark)
     u0_loc = u0_prop if U_init_prop > 1e-12 * U_init_total else np.maximum(snapshots[0].u_total, 0.0)
-    U0_loc_sum = float(u0_loc.sum() * dV)
+    w0x = u0_loc.sum(axis=(1, 2))
+    U0_loc_raw = float(w0x.sum())
+    U0_loc_sum = U0_loc_raw * dV
     if U0_loc_sum > 1e-30:
-        Xc0 = (Rgrid * u0_loc[..., None]).sum(axis=(0, 1, 2)) * dV / U0_loc_sum
-        r_rms0 = math.sqrt(float((((Rgrid - Xc0) ** 2).sum(-1) * u0_loc).sum() * dV / U0_loc_sum))
+        w0y = u0_loc.sum(axis=(0, 2))
+        w0z = u0_loc.sum(axis=(0, 1))
+        Xc0 = np.array([float(w0x @ xs), float(w0y @ ys), float(w0z @ zs)], dtype=np.float64) / U0_loc_raw
+        r2_sum = float(w0x @ ((xs - Xc0[0]) ** 2) + w0y @ ((ys - Xc0[1]) ** 2) + w0z @ ((zs - Xc0[2]) ** 2))
+        r_rms0 = math.sqrt(max(r2_sum / U0_loc_raw, 0.0))
     else:
         Xc0 = np.array([xs.mean(), ys.mean(), zs.mean()])
         r_rms0 = max(dx, dy, dz)
@@ -173,10 +233,10 @@ def analyse_field_history(
     score_radius = max(2.0 * r_rms0, 2.0 * max(dx, dy, dz))
     if core_radius is not None:
         score_radius = float(core_radius)
-        Xc0 = _core_centre(u0_loc, Rgrid, score_radius, core_centre)
-        in_core = ((Rgrid - Xc0) ** 2).sum(axis=-1) <= score_radius * score_radius
+        Xc0 = _core_centre_xyz(u0_loc, xs, ys, zs, score_radius, core_centre)
+        sx, sy, sz, _, _, _, _, m_sub = _sphere_mask_sub(Xc0, score_radius)
         if U0 is None:
-            U_init_total = float(snapshots[0].u_total[in_core].sum() * dV)
+            U_init_total = float(snapshots[0].u_total[sx, sy, sz][m_sub].sum() * dV)
         if U_init_total <= 1e-30:
             return {"classification": "dispersed", "reason": "empty core"}
 
@@ -189,28 +249,54 @@ def analyse_field_history(
     circ_vecs = []
 
     prev_c = Xc0.copy()
-    for snap in snapshots:
-        u_prop = np.maximum(snap.u_total - snap.u_dark, 0.0)
-        # Re-centre on translating sphere around previous centroid
-        dist2 = ((Rgrid - prev_c) ** 2).sum(axis=-1)
-        mask = dist2 <= score_radius * score_radius
-        up_m = u_prop * mask
-        U_p = float(up_m.sum() * dV)
-        U_d = float((snap.u_dark * mask).sum() * dV)
-        U_e = float((snap.u_em * mask).sum() * dV)
+    u_props = [np.maximum(snap.u_total - snap.u_dark, 0.0) for snap in snapshots]
+    for snap, u_prop in zip(snapshots, u_props):
+        sx, sy, sz, xs_s, ys_s, zs_s, _, m_sub = _sphere_mask_sub(prev_c, score_radius)
+        up_m = np.where(m_sub, u_prop[sx, sy, sz], 0.0)
+        wx = up_m.sum(axis=(1, 2))
+        U_p_raw = float(wx.sum())
+        U_p = U_p_raw * dV
         if U_p > 1e-30:
-            xc = (Rgrid * up_m[..., None]).sum(axis=(0, 1, 2)) * dV / U_p
+            xc = np.array([
+                float(wx @ xs_s),
+                float(up_m.sum(axis=(0, 2)) @ ys_s),
+                float(up_m.sum(axis=(0, 1)) @ zs_s),
+            ], dtype=np.float64) / U_p_raw
             # Re-evaluate mask on updated centre once
-            mask = ((Rgrid - xc) ** 2).sum(axis=-1) <= score_radius * score_radius
-            up_m = u_prop * mask
-            U_p = float(up_m.sum() * dV)
-            U_d = float((snap.u_dark * mask).sum() * dV)
-            U_e = float((snap.u_em * mask).sum() * dV)
-            xc = (Rgrid * up_m[..., None]).sum(axis=(0, 1, 2)) * dV / max(U_p, 1e-30)
-            r_rms = math.sqrt(float((((Rgrid - xc) ** 2).sum(-1) * up_m).sum() * dV / max(U_p, 1e-30)))
-            circ = np.cross(Rgrid - xc, snap.S * mask[..., None]).sum(axis=(0, 1, 2)) * dV
+            sx, sy, sz, xs_s, ys_s, zs_s, _, m_sub = _sphere_mask_sub(xc, score_radius)
+            up_m = np.where(m_sub, u_prop[sx, sy, sz], 0.0)
+            wx = up_m.sum(axis=(1, 2))
+            U_p_raw = float(wx.sum())
+            U_p = U_p_raw * dV
+            U_d = float(snap.u_dark[sx, sy, sz][m_sub].sum() * dV)
+            U_e = float(snap.u_em[sx, sy, sz][m_sub].sum() * dV)
+            if U_p > 1e-30:
+                wy = up_m.sum(axis=(0, 2))
+                wz = up_m.sum(axis=(0, 1))
+                xc = np.array([float(wx @ xs_s), float(wy @ ys_s), float(wz @ zs_s)], dtype=np.float64) / U_p_raw
+                r2_sum = float(wx @ ((xs_s - xc[0]) ** 2) + wy @ ((ys_s - xc[1]) ** 2) + wz @ ((zs_s - xc[2]) ** 2))
+                r_rms = math.sqrt(max(r2_sum / U_p_raw, 0.0))
+            else:
+                xc = np.zeros(3, dtype=np.float64)
+                r_rms = 0.0
+            S_sub = snap.S[sx, sy, sz]
+            Sm = np.where(m_sub[..., None], S_sub, 0.0)
+            rx = xs_s - xc[0]
+            ry = ys_s - xc[1]
+            rz = zs_s - xc[2]
+            # sum(r x S) = (sum(ry*Sz - rz*Sy), sum(rz*Sx - rx*Sz), sum(rx*Sy - ry*Sx))
+            Sx_yz = Sm[..., 0].sum(axis=0)  # (ny, nz)
+            Sy_xz = Sm[..., 1].sum(axis=1)  # (nx, nz)
+            Sz_xy = Sm[..., 2].sum(axis=2)  # (nx, ny)
+            circ = np.array([
+                float(Sz_xy.sum(axis=0) @ ry - Sy_xz.sum(axis=0) @ rz),
+                float(Sx_yz.sum(axis=0) @ rz - Sz_xy.sum(axis=1) @ rx),
+                float(Sy_xz.sum(axis=1) @ rx - Sx_yz.sum(axis=1) @ ry),
+            ], dtype=np.float64) * dV
             prev_c = xc
         else:
+            U_d = float(snap.u_dark[sx, sy, sz][m_sub].sum() * dV)
+            U_e = float(snap.u_em[sx, sy, sz][m_sub].sum() * dV)
             xc = prev_c.copy()
             r_rms = r_rms0
             circ = np.zeros(3)
@@ -237,59 +323,64 @@ def analyse_field_history(
     radius_drift = float(np.max(np.abs(r_rms_arr - r_rms_arr[0])) / max(r_rms_arr[0], 1e-30))
 
     # 2. Build co-moving shifted fields in the fixed early frame (sub-cell interpolation, S10)
-    mask0 = ((Rgrid - Xc0) ** 2).sum(axis=-1) <= score_radius * score_radius
+    sx0, sy0, sz0, xs0, ys0, zs0, _, mask0_sub = _sphere_mask_sub(Xc0, score_radius)
+    m0_flat = mask0_sub
     cell_step = np.array([dx, dy, dz])
-    E_comov = []
-    B_comov = []
-    S_comov = []
-    u_prop_comov = []
-    u_em_comov = []
-    for i, snap in enumerate(snapshots):
+    E_m_list = []
+    B_m_list = []
+    S_m_list = []
+    up_m_list = []
+    ue_m_list = []
+    for i, (snap, u_prop) in enumerate(zip(snapshots, u_props)):
         shift_cells = (centroids[i] - Xc0) / cell_step
         if float(np.linalg.norm(shift_cells)) > 1e-9:
-            Ec = _trilinear_shift(snap.E, shift_cells)
-            Bc = _trilinear_shift(snap.B, shift_cells)
-            Sc = _trilinear_shift(snap.S, shift_cells)
-            upc = np.maximum(_trilinear_shift(snap.u_total - snap.u_dark, shift_cells), 0.0)
-            uec = np.maximum(_trilinear_shift(snap.u_em, shift_cells), 0.0)
+            Ec = _trilinear_shift(snap.E, shift_cells)[sx0, sy0, sz0][m0_flat]
+            Bc = _trilinear_shift(snap.B, shift_cells)[sx0, sy0, sz0][m0_flat]
+            Sc = _trilinear_shift(snap.S, shift_cells)[sx0, sy0, sz0][m0_flat]
+            upc = np.maximum(_trilinear_shift(snap.u_total - snap.u_dark, shift_cells)[sx0, sy0, sz0][m0_flat], 0.0)
+            uec = np.maximum(_trilinear_shift(snap.u_em, shift_cells)[sx0, sy0, sz0][m0_flat], 0.0)
         else:
-            Ec, Bc, Sc = snap.E, snap.B, snap.S
-            upc = np.maximum(snap.u_total - snap.u_dark, 0.0)
-            uec = np.maximum(snap.u_em, 0.0)
-        E_comov.append(Ec)
-        B_comov.append(Bc)
-        S_comov.append(Sc)
-        u_prop_comov.append(upc)
-        u_em_comov.append(uec)
+            Ec = np.asarray(snap.E[sx0, sy0, sz0][m0_flat], dtype=np.float64)
+            Bc = np.asarray(snap.B[sx0, sy0, sz0][m0_flat], dtype=np.float64)
+            Sc = np.asarray(snap.S[sx0, sy0, sz0][m0_flat], dtype=np.float64)
+            upc = np.asarray(u_prop[sx0, sy0, sz0][m0_flat], dtype=np.float64)
+            uec = np.maximum(np.asarray(snap.u_em[sx0, sy0, sz0][m0_flat], dtype=np.float64), 0.0)
+        E_m_list.append(Ec)
+        B_m_list.append(Bc)
+        S_m_list.append(Sc)
+        up_m_list.append(upc)
+        ue_m_list.append(uec)
+
+    E_arr = np.stack(E_m_list, axis=0)   # (n_snaps, n_mask, 3)
+    B_arr = np.stack(B_m_list, axis=0)
+    S_arr = np.stack(S_m_list, axis=0)
+    up_arr = np.stack(up_m_list, axis=0) # (n_snaps, n_mask)
+    ue_arr = np.stack(ue_m_list, axis=0)
 
     # 3. Compute signed E autocorrelation C_E(lag) and normalised state distance D(lag)
     # Normalise channels over whole window (excluding dipole identity labels)
-    E_rms = math.sqrt(float(np.mean([(E[mask0] ** 2).mean() for E in E_comov]))) + 1e-30
-    B_rms = math.sqrt(float(np.mean([(B[mask0] ** 2).mean() for B in B_comov]))) + 1e-30
-    S_rms = math.sqrt(float(np.mean([(S[mask0] ** 2).mean() for S in S_comov]))) + 1e-30
-    u_rms = math.sqrt(float(np.mean([(u[mask0] ** 2).mean() for u in u_prop_comov]))) + 1e-30
-
-    def pack_Y(idx: int) -> np.ndarray:
-        return np.concatenate([
-            (E_comov[idx][mask0] / E_rms).ravel(),
-            (B_comov[idx][mask0] / B_rms).ravel(),
-            (S_comov[idx][mask0] / S_rms).ravel(),
-            (u_prop_comov[idx][mask0] / u_rms).ravel(),
-        ])
-
-    Y0 = pack_Y(0)
-    Y0_norm = float(np.linalg.norm(Y0)) + 1e-30
-    E0_vec = E_comov[0][mask0].ravel()
-    E0_norm = float(np.linalg.norm(E0_vec)) + 1e-30
+    E_rms = math.sqrt(float((E_arr * E_arr).mean())) + 1e-30 if E_arr.size else 1e-30
+    B_rms = math.sqrt(float((B_arr * B_arr).mean())) + 1e-30 if B_arr.size else 1e-30
+    S_rms = math.sqrt(float((S_arr * S_arr).mean())) + 1e-30 if S_arr.size else 1e-30
+    u_rms = math.sqrt(float((up_arr * up_arr).mean())) + 1e-30 if up_arr.size else 1e-30
 
     n_snaps = len(snapshots)
-    D_curve = np.zeros(n_snaps)
-    CE_curve = np.zeros(n_snaps)
-    for lag in range(n_snaps):
-        Yl = pack_Y(lag)
-        D_curve[lag] = float(np.linalg.norm(Yl - Y0) / Y0_norm)
-        El = E_comov[lag][mask0].ravel()
-        CE_curve[lag] = float(np.dot(E0_vec, El) / (E0_norm * (float(np.linalg.norm(El)) + 1e-30)))
+    Y_all = np.concatenate([
+        (E_arr / E_rms).reshape(n_snaps, -1),
+        (B_arr / B_rms).reshape(n_snaps, -1),
+        (S_arr / S_rms).reshape(n_snaps, -1),
+        (up_arr / u_rms).reshape(n_snaps, -1),
+    ], axis=1)
+
+    Y0 = Y_all[0]
+    Y0_norm = float(np.linalg.norm(Y0)) + 1e-30
+    E_flat = E_arr.reshape(n_snaps, -1)
+    E0_vec = E_flat[0]
+    E0_norm = float(np.linalg.norm(E0_vec)) + 1e-30
+
+    D_curve = np.linalg.norm(Y_all - Y0, axis=1) / Y0_norm
+    E_norms = np.linalg.norm(E_flat, axis=1) + 1e-30
+    CE_curve = (E_flat @ E0_vec) / (E0_norm * E_norms)
 
     # Detect stationary (non-cycling) field vs cycling field (R4)
     # A truly stationary field never decorrelates (min CE > 0.90 and max D < 0.15)
@@ -301,8 +392,8 @@ def analyse_field_history(
         idx = int(np.searchsorted(times, t_target) - 1)
         idx = max(0, min(idx, n_snaps - 2))
         alpha = float(np.clip((t_target - times[idx]) / max(times[idx + 1] - times[idx], 1e-30), 0.0, 1.0))
-        Y_interp = (1.0 - alpha) * pack_Y(idx) + alpha * pack_Y(idx + 1)
-        E_interp = ((1.0 - alpha) * E_comov[idx][mask0] + alpha * E_comov[idx + 1][mask0]).ravel()
+        Y_interp = (1.0 - alpha) * Y_all[idx] + alpha * Y_all[idx + 1]
+        E_interp = (1.0 - alpha) * E_flat[idx] + alpha * E_flat[idx + 1]
         d_val = float(np.linalg.norm(Y_interp - Y0) / Y0_norm)
         ce_val = float(np.dot(E0_vec, E_interp) / (E0_norm * (float(np.linalg.norm(E_interp)) + 1e-30)))
         return d_val, ce_val
@@ -344,36 +435,37 @@ def analyse_field_history(
             T_hat = refined_lag(best_lag)
 
     # 4. Standing-wave ratio and azimuthal energy-flux winding N_phi^flux (S10)
-    # Compute local cylindrical azimuthal unit vector phi_hat around frozen axis z_hat
-    rel = Rgrid - Xc0
-    x_loc = rel @ e1
-    y_loc = rel @ e2
+    # Compute local cylindrical azimuthal unit vector phi_hat around frozen axis z_hat (only at mask0 points!)
+    X0, Y0g, Z0g = np.meshgrid(xs0, ys0, zs0, indexing="ij")
+    rel_m = np.stack([X0[m0_flat] - Xc0[0], Y0g[m0_flat] - Xc0[1], Z0g[m0_flat] - Xc0[2]], axis=-1)
+    x_loc = rel_m @ e1
+    y_loc = rel_m @ e2
     rho_loc = np.hypot(x_loc, y_loc)
     safe_rho = np.where(rho_loc > 1e-12, rho_loc, 1.0)
-    phi_hat = ((-y_loc / safe_rho)[..., None] * e1 + (x_loc / safe_rho)[..., None] * e2)
+    phi_hat = ((-y_loc / safe_rho)[:, None] * e1 + (x_loc / safe_rho)[:, None] * e2)
 
     # Window for cycle averages: [0, period_idx] if resolved, else full window
     end_idx = period_idx if (period_idx is not None and period_idx >= 2) else (n_snaps - 1)
     # Flux relative to the moving core (S10): S - u_prop dXc/dt, so that carrying the core along is not counted
     # as circulation. With a fixed centroid the velocity is exactly zero and S is unchanged.
     vel = np.gradient(centroids, times, axis=0) if n_snaps > 1 else np.zeros((1, 3))
-    S_rel = [S_comov[i] - u_prop_comov[i][..., None] * vel[i] for i in range(end_idx + 1)]
-    S_mean = np.mean(S_rel, axis=0)
-    u_em_mean = np.mean(u_em_comov[: end_idx + 1], axis=0)
-    u_prop_mean = np.mean(u_prop_comov[: end_idx + 1], axis=0)
+    S_rel = S_arr[: end_idx + 1] - up_arr[: end_idx + 1, :, None] * vel[: end_idx + 1, None, :]
+    S_mean = S_rel.mean(axis=0)
+    u_em_mean = ue_arr[: end_idx + 1].mean(axis=0)
+    u_prop_mean = up_arr[: end_idx + 1].mean(axis=0)
 
-    S_mean_mag = float(np.linalg.norm(S_mean[mask0], axis=-1).sum() * dV)
-    u_em_int = float(u_em_mean[mask0].sum() * dV) + 1e-30
+    S_mean_mag = float(np.linalg.norm(S_mean, axis=-1).sum() * dV)
+    u_em_int = float(u_em_mean.sum() * dV) + 1e-30
     travelling_ratio = S_mean_mag / u_em_int
 
     # Exact azimuthal flux integral averaged over all azimuthal angles:
     # By Fubini's theorem, average over phi_0 in [0, 2*pi) of int_{phi=phi_0} (S . phi_hat) drho dz
     # equals (1 / (2*pi)) * int_C (S . phi_hat / rho) dV !!
     # (No slice interpolation bias, exact 3D volume integral over mask0 excluding r < 0.5*dx!)
-    valid_rho = mask0 & (rho_loc > 0.5 * max(dx, dy, dz))
+    valid_rho = rho_loc > 0.5 * max(dx, dy, dz)
     S_phi_mean = (S_mean * phi_hat).sum(axis=-1)
     mean_flux_per_time = float((S_phi_mean[valid_rho] / rho_loc[valid_rho]).sum() * dV / TAU)
-    U_c_mean = float(u_prop_mean[mask0].sum() * dV) + 1e-30
+    U_c_mean = float(u_prop_mean.sum() * dV) + 1e-30
     turns_per_time = mean_flux_per_time / U_c_mean
     N_phi_flux = turns_per_time * (T_hat if T_hat is not None else float(times[-1] - times[0]))
 
@@ -468,39 +560,79 @@ def scan_field_history(
             if (i0, i0 + length) not in spans:
                 spans.append((i0, i0 + length))
 
-    Rgrid = np.stack(np.meshgrid(xs, ys, zs, indexing="ij"), axis=-1)
+    u_loc_list = []
+    for s in snapshots:
+        up = np.maximum(s.u_total - s.u_dark, 0.0)
+        u_loc_list.append(up if float(up.sum()) > 0.0 else s.u_total)
+
     counts: dict[str, int] = {}
     best: dict[str, object] | None = None
     best_key: tuple[float, float] | None = None
     n_empty = 0
+
+    # Group spans by start index i0 so the core track from i0 is computed once up to max_i1.
+    max_end_by_start: dict[int, int] = {}
+    for i0, i1 in spans:
+        if i1 > max_end_by_start.get(i0, 0):
+            max_end_by_start[i0] = i1
+
     for radius in core_radii:
+        r2 = radius * radius
+        track_cache: dict[int, tuple[np.ndarray, float, list[np.ndarray], int | None]] = {}
+        for i0, max_i1 in max_end_by_start.items():
+            first = snapshots[i0]
+            centre = _core_centre_xyz(u_loc_list[i0], xs, ys, zs, radius)
+            sx, sy, sz = _sphere_slices(xs, ys, zs, centre, radius)
+            d2 = (
+                (xs[sx] - centre[0]) ** 2
+            )[:, None, None] + (
+                (ys[sy] - centre[1]) ** 2
+            )[None, :, None] + (
+                (zs[sz] - centre[2]) ** 2
+            )[None, None, :]
+            core_fraction = float(first.u_total[sx, sy, sz][d2 <= r2].sum() * dV) / max(release, 1e-30)
+            if core_fraction < min_core_fraction:
+                track_cache[i0] = (centre, core_fraction, [], 0)
+                continue
+            track = [centre]
+            lost_at: int | None = None
+            for k_idx in range(i0 + 1, max_i1):
+                u = u_loc_list[k_idx]
+                c = _core_centre_xyz(u, xs, ys, zs, radius, start=track[-1])
+                sx, sy, sz = _sphere_slices(xs, ys, zs, c, radius)
+                if sx.start >= sx.stop or sy.start >= sy.stop or sz.start >= sz.stop:
+                    lost_at = k_idx
+                    break
+                d2 = (
+                    (xs[sx] - c[0]) ** 2
+                )[:, None, None] + (
+                    (ys[sy] - c[1]) ** 2
+                )[None, :, None] + (
+                    (zs[sz] - c[2]) ** 2
+                )[None, None, :]
+                if float(u[sx, sy, sz][d2 <= r2].sum()) <= 1e-30:
+                    lost_at = k_idx
+                    break
+                track.append(c)
+            track_cache[i0] = (centre, core_fraction, track, lost_at)
+
         for i0, i1 in spans:
             first = snapshots[i0]
-            u_prop = np.maximum(first.u_total - first.u_dark, 0.0)
-            centre = _core_centre(u_prop if float(u_prop.sum()) > 0.0 else first.u_total, Rgrid, radius)
-            mask = ((Rgrid - centre) ** 2).sum(axis=-1) <= radius * radius
-            core_fraction = float(first.u_total[mask].sum() * dV) / max(release, 1e-30)
+            centre, core_fraction, full_track, lost_at = track_cache[i0]
             if core_fraction < min_core_fraction:
                 n_empty += 1
                 continue
-            # Only the core and room for it to move is needed. Follow the core through every snapshot of the
-            # window (mean-shift from where it was last seen) so that one which translates stays inside the
-            # crop. If the sphere ever comes up empty, the track is lost: score on the whole grid instead.
-            track, lost = [centre], False
-            for s in snapshots[i0 + 1:i1]:
-                up = np.maximum(s.u_total - s.u_dark, 0.0)
-                u = up if float(up.sum()) > 0.0 else s.u_total
-                c = _core_centre(u, Rgrid, radius, start=track[-1])
-                if float(u[((Rgrid - c) ** 2).sum(axis=-1) <= radius * radius].sum()) <= 1e-30:
-                    lost = True
-                    break
-                track.append(c)
-            lo, hi = np.min(track, axis=0), np.max(track, axis=0)
-            reach = 2.0 * radius
-            box = tuple(
-                slice(None) if lost else slice(int(np.searchsorted(a, l - reach)), int(np.searchsorted(a, h + reach)))
-                for a, l, h in zip((xs, ys, zs), lo, hi)
-            )
+            lost = lost_at is not None and lost_at < i1
+            if lost:
+                box = (slice(None), slice(None), slice(None))
+            else:
+                sub_track = full_track[: i1 - i0]
+                lo, hi = np.min(sub_track, axis=0), np.max(sub_track, axis=0)
+                reach = 2.0 * radius
+                box = tuple(
+                    slice(int(np.searchsorted(a, l - reach)), int(np.searchsorted(a, h + reach)))
+                    for a, l, h in zip((xs, ys, zs), lo, hi)
+                )
             res = analyse_field_history(
                 [_crop(s, box) for s in snapshots[i0:i1]], (xs[box[0]], ys[box[1]], zs[box[2]]),
                 thresholds=thresholds, core_radius=radius, core_centre=centre,

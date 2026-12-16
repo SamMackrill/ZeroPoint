@@ -22,18 +22,26 @@ from __future__ import annotations
 
 import math
 
+import numpy as np
 import torch
 
+from sim.williamson_fleming.gpu_backend import gpu_available
 from sim.williamson_fleming.solver_3d import (
     _edge_mix_avg, _edge_p2_components, _edges_to_centres, _faces_to_centres, _potential_V_1d,
     _softening_F_1d, _yee_curl_B,
 )
-from sim.williamson_fleming.trapped_states import TrapConfig, TrapSim
+from sim.williamson_fleming.trapped_states import TrapConfig, TrapSim, _edges_to_centres_np
 
 DEATHS = ("gate", "closure", "vanish")
 
 
 class EnsembleSim(TrapSim):
+    _use_trap_gpu: bool = False
+
+    @staticmethod
+    def _base_energy_fn():
+        return EnsembleSim.energy
+
     def __init__(self, cfg: TrapConfig):
         if cfg.charge or cfg.coupling or cfg.dressed or cfg.direction != "none":
             raise ValueError("several pairs per cell are not combined with a charge, coupling, dressed start or Phase 2b renewal")
@@ -41,51 +49,115 @@ class EnsembleSim(TrapSim):
             raise ValueError(cfg.death)
         super().__init__(cfg)
         K = self.K = cfg.pairs
-        self.q = [x.unsqueeze(0).repeat(K, 1, 1, 1) for x in self.p]
-        self.u = [x.unsqueeze(0).repeat(K, 1, 1, 1) for x in self.v]
+        self._q = [x.unsqueeze(0).repeat(K, 1, 1, 1) for x in self._p]
+        self._u = [x.unsqueeze(0).repeat(K, 1, 1, 1) for x in self._v]
         self.damp_k = [d.unsqueeze(0) for d in self.damp_e]
         self.inside_k = [m.unsqueeze(0).expand(K, -1, -1, -1) for m in self.inside]
         self.tau = cfg.lifetime
-        self.age = [torch.rand(q.shape, generator=self.gen, dtype=self.dt_type) * self.tau for q in self.q] if self.tau > 0 else None
+        self._age = [torch.rand(q.shape, generator=self.gen, dtype=self.dt_type) * self.tau for q in self._q] if self.tau > 0 else None
         self.omega = math.pi / cfg.half_cycle  # the state's own angular frequency
         self.deaths = 0
         self.phase_sum = self.phase_weight = 0.0  # energy-weighted |sin| of the phase at death (0 = ends together)
         self.wait_sum = 0.0
         self.lost = 0.0
+        self._host_valid = True
+        self._gpu_valid = False
+        if gpu_available(cfg.dtype):
+            from sim.williamson_fleming.gpu_ensemble import EnsembleGPU
+            self._gpu = EnsembleGPU(self)
+            self._gpu_valid = True
+
+    @property
+    def q(self) -> list[torch.Tensor]:
+        self._ensure_host()
+        self._gpu_valid = False
+        return self._q
+
+    @q.setter
+    def q(self, val: list[torch.Tensor]) -> None:
+        self._ensure_host()
+        self._q = val
+        self._p = [q.mean(0) for q in val]
+        self._host_valid = True
+        self._gpu_valid = False
+
+    @property
+    def u(self) -> list[torch.Tensor]:
+        self._ensure_host()
+        self._gpu_valid = False
+        return self._u
+
+    @u.setter
+    def u(self, val: list[torch.Tensor]) -> None:
+        self._ensure_host()
+        self._u = val
+        self._v = [u.mean(0) for u in val]
+        self._host_valid = True
+        self._gpu_valid = False
+
+    @property
+    def age(self) -> list[torch.Tensor] | None:
+        if self._age is None:
+            return None
+        self._ensure_host()
+        self._gpu_valid = False
+        return self._age
+
+    @age.setter
+    def age(self, val: list[torch.Tensor] | None) -> None:
+        self._ensure_host()
+        self._age = val
+        if val is not None and self._gpu is not None:
+            self._gpu.ensure_age_buffers(self)
+        self._host_valid = True
+        self._gpu_valid = False
 
     def _sync(self) -> None:
-        self.p = [q.mean(0) for q in self.q]
-        self.v = [u.mean(0) for u in self.u]
+        self._p = [q.mean(0) for q in self._q]
+        self._v = [u.mean(0) for u in self._u]
 
     def _accelerate(self, dt: float) -> None:
         E = self.E()
         if self.cfg.zeta == 0.0:
             F = [1.0, 1.0, 1.0]
         else:
-            F = [x / 3.0 for x in _edge_mix_avg(*[_softening_F_1d(q, self.cfg.zeta, 1.0) for q in _edge_p2_components(*self.q)])]
-        self.u = [u + dt * (self.g * e - self.w0**2 * f * q) for u, e, f, q in zip(self.u, E, F, self.q)]
-        self.v = [u.mean(0) for u in self.u]
+            F = [x / 3.0 for x in _edge_mix_avg(*[_softening_F_1d(q, self.cfg.zeta, 1.0) for q in _edge_p2_components(*self._q)])]
+        self._u = [u + dt * (self.g * e - self.w0**2 * f * q) for u, e, f, q in zip(self._u, E, F, self._q)]
+        self._v = [u.mean(0) for u in self._u]
 
     def step(self) -> None:
+        if self._gpu is not None:
+            self._ensure_gpu()
+            self._gpu.step_physics(self)
+            self._host_valid = False
+            self.t += self.dt
+            if self._age is not None:
+                self._gpu.expire(self)
+            return
         dt = self.dt
         self._curl_b_step(0.5 * dt)
         self._accelerate(0.5 * dt)
-        before = [q.clone() for q in self.q]
-        self.D = [d + dt * c for d, c in zip(self.D, _yee_curl_B(*self.B, self.ih))]
-        self.q = [q + dt * u for q, u in zip(self.q, self.u)]
+        before = [q.clone() for q in self._q]
+        self._D = [d + dt * c for d, c in zip(self._D, _yee_curl_B(*self._B, self.ih))]
+        self._q = [q + dt * u for q, u in zip(self._q, self._u)]
         self._sync()
         self._curl_b_step(0.5 * dt)
         self._accelerate(0.5 * dt)
-        self.D = [a * k for a, k in zip(self.D, self.damp_e)]
-        self.q = [a * k for a, k in zip(self.q, self.damp_k)]
-        self.u = [a * k for a, k in zip(self.u, self.damp_k)]
-        self.B = [a * k for a, k in zip(self.B, self.damp_b)]
+        self._D = [a * k for a, k in zip(self._D, self.damp_e)]
+        self._q = [a * k for a, k in zip(self._q, self.damp_k)]
+        self._u = [a * k for a, k in zip(self._u, self.damp_k)]
+        self._B = [a * k for a, k in zip(self._B, self.damp_b)]
         self._sync()
         self.t += dt
-        if self.age is not None:
+        if self._age is not None:
             self._expire(before)
 
     def _expire(self, before: list[torch.Tensor]) -> None:
+        if self._gpu is not None:
+            self._ensure_gpu()
+            self._gpu.expire(self, before_tensors=before)
+            self._host_valid = False
+            return
         cfg, K = self.cfg, self.K
         for i in range(3):
             self.age[i] += self.dt
@@ -161,29 +233,44 @@ class EnsembleSim(TrapSim):
 
     def mechanical(self) -> float:
         """The pairs' own energy, kinetic plus the isotropic potential, as energy() counts it."""
-        mech = sum(float((x * x).sum()) for x in self.u) / (2.0 * self.g)
-        mech += sum(float(_potential_V_1d(q, self.w0, self.g, self.cfg.zeta, 1.0).sum()) for q in _edge_p2_components(*self.q)) / 3.0
+        if self._gpu is not None:
+            self._ensure_gpu()
+            return self._gpu.mechanical(self)
+        mech = sum(float((x * x).sum()) for x in self._u) / (2.0 * self.g)
+        mech += sum(float(_potential_V_1d(q, self.w0, self.g, self.cfg.zeta, 1.0).sum()) for q in _edge_p2_components(*self._q)) / 3.0
         return mech / self.K * self.h**3
 
     def energy(self, raw: bool = False) -> float:
+        if self._gpu is not None:
+            self._ensure_gpu()
+            return self._gpu.energy(self, raw=raw)
         E = self.E()
-        u = 0.5 * self.s * sum(float((x * x).sum()) for x in E) + 0.5 * sum(float((x * x).sum()) for x in self.B)
+        u = 0.5 * self.s * sum(float((x * x).sum()) for x in E) + 0.5 * sum(float((x * x).sum()) for x in self._B)
         return u * self.h**3 + self.mechanical()
 
-    def centred(self):
-        f = super().centred()  # fields, and p and v as the cell means
+    def centred(self, region: slice | None = None):
+        f = super().centred(region=region)  # fields, and p and v as the cell means
         mech = 0.0
         for k in range(self.K):
-            q = _edges_to_centres(*[x[k] for x in self.q]).double().numpy()
-            u = _edges_to_centres(*[x[k] for x in self.u]).double().numpy()
-            pot = _potential_V_1d(torch.from_numpy((q**2).sum(-1)), self.w0, self.g, self.cfg.zeta, 1.0).numpy()
-            mech = mech + ((u**2).sum(-1) / (2.0 * self.g) + pot) / self.K
+            q = _edges_to_centres_np(*[x[k].numpy() for x in self._q], sl=region)
+            u = _edges_to_centres_np(*[x[k].numpy() for x in self._u], sl=region)
+            y2 = (q * q).sum(-1)
+            if self.cfg.zeta == 0.0:
+                pot = (self.w0**2 / (2.0 * self.g)) * y2
+            else:
+                pot = (self.w0**2 / (2.0 * self.g)) * ((1.0 - self.cfg.zeta) * y2 + self.cfg.zeta * np.log1p(y2))
+            mech = mech + ((u * u).sum(-1) / (2.0 * self.g) + pot) / self.K
         f["u"] = f["u_em"] + mech
         return f
 
     def scale(self, r: float) -> None:
-        self.D, self.B = [x * r for x in self.D], [x * r for x in self.B]
-        self.q, self.u = [x * r for x in self.q], [x * r for x in self.u]
+        if self._gpu is not None:
+            self._ensure_gpu()
+            self._gpu.scale(r)
+            self._host_valid = False
+            return
+        self._D, self._B = [x * r for x in self._D], [x * r for x in self._B]
+        self._q, self._u = [x * r for x in self._q], [x * r for x in self._u]
         self._sync()
 
     def stats(self) -> dict[str, object]:
