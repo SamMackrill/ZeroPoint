@@ -329,6 +329,7 @@ class TrapSim:
 
     @D.setter
     def D(self, val: list[torch.Tensor]) -> None:
+        self._ensure_host()
         self._D = val
         self._host_valid = True
         self._gpu_valid = False
@@ -341,6 +342,7 @@ class TrapSim:
 
     @B.setter
     def B(self, val: list[torch.Tensor]) -> None:
+        self._ensure_host()
         self._B = val
         self._host_valid = True
         self._gpu_valid = False
@@ -353,6 +355,7 @@ class TrapSim:
 
     @p.setter
     def p(self, val: list[torch.Tensor]) -> None:
+        self._ensure_host()
         self._p = val
         self._host_valid = True
         self._gpu_valid = False
@@ -365,6 +368,7 @@ class TrapSim:
 
     @v.setter
     def v(self, val: list[torch.Tensor]) -> None:
+        self._ensure_host()
         self._v = val
         self._host_valid = True
         self._gpu_valid = False
@@ -377,6 +381,7 @@ class TrapSim:
 
     @due.setter
     def due(self, val: list[torch.Tensor]) -> None:
+        self._ensure_host()
         self._due = val
         self._host_valid = True
         self._gpu_valid = False

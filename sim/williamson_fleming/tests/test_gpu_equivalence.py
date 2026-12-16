@@ -6,10 +6,27 @@ import unittest
 
 import torch
 
-from sim.williamson_fleming.gpu_backend import gpu_available
+from sim.williamson_fleming.gpu_backend import _select_candidate, gpu_available, recommended_workers
 from sim.williamson_fleming.pair_ensemble import EnsembleSim
 from sim.williamson_fleming.solver_3d import PI, Sim3DConfig, run_3d_simulation
 from sim.williamson_fleming.trapped_states import TrapConfig, TrapSim, run_trap
+
+
+class TestGPUBackendSelection(unittest.TestCase):
+    def test_select_candidate_filters_by_precision_before_ranking(self):
+        cands = [
+            (32, 16_000_000_000, 1, "FP32-Only-Fast", False),
+            (16, 8_000_000_000, 2, "FP64-Capable", True),
+        ]
+        self.assertEqual(_select_candidate(cands, "float32")[3], "FP32-Only-Fast")
+        self.assertEqual(_select_candidate(cands, "float64")[3], "FP64-Capable")
+        self.assertIsNone(_select_candidate([cands[0]], "float64"))
+
+    def test_recommended_workers_does_not_raise_without_gpu_under_forced_mode(self):
+        from unittest.mock import patch
+        with patch("sim.williamson_fleming.gpu_backend._discover_gpu_candidates", return_value=(None, [])):
+            res = _with_device("gpu", lambda: recommended_workers(cpu_default=7, gpu_workers=3))
+        self.assertEqual(res, 7)
 
 
 def _with_device(mode: str, fn):
@@ -109,6 +126,100 @@ class TestGPUEquivalence(unittest.TestCase):
             self.assertAlmostEqual(rg["U_end_ratio"], rc["U_end_ratio"], delta=1e-10, msg=f"{cfg.experiment}/{cfg.rule}")
             self.assertAlmostEqual(rg["U_interior_ratio"], rc["U_interior_ratio"], delta=1e-10, msg=f"{cfg.experiment}/{cfg.rule}")
             self.assertAlmostEqual(rg["delta_U"], rc["delta_U"], delta=1e-10, msg=f"{cfg.experiment}/{cfg.rule}")
+
+    def test_partial_field_setters_and_noncontiguous_uploads(self):
+        cfg_t = TrapConfig(n=12, zeta=0.85, amplitude=4.0, f_seed=0.45, dtype="float64")
+        sg = _with_device("gpu", lambda: TrapSim(cfg_t))
+        sc = _with_device("cpu", lambda: TrapSim(cfg_t))
+        for _ in range(5):
+            sg.step()
+            sc.step()
+        # Replace only D with a non-contiguous (transposed) tensor list without reading B first
+        new_D = [torch.arange(12**3, dtype=torch.float64).reshape(12, 12, 12).transpose(0, 2) * (0.01 * (i + 1)) for i in range(3)]
+        sg.D = new_D
+        sc.D = [x.clone() for x in new_D]
+        self.assertLess(_max_diff(sg.B, sc.B), 1e-12)
+        self.assertAlmostEqual(sg.energy(), sc.energy(), delta=1e-10)
+        sg.step()
+        sc.step()
+        self.assertLess(_max_diff(sg.p, sc.p), 1e-11)
+
+        cfg_e = TrapConfig(n=10, zeta=0.85, amplitude=4.0, f_seed=0.45, pairs=2, lifetime=0.6, death="gate", half_cycle=2.27, dtype="float64")
+        eg = _with_device("gpu", lambda: EnsembleSim(cfg_e))
+        ec = _with_device("cpu", lambda: EnsembleSim(cfg_e))
+        for _ in range(5):
+            eg.step()
+            ec.step()
+        new_q = [torch.arange(2 * 10**3, dtype=torch.float64).reshape(2, 10, 10, 10).transpose(1, 3) * (0.01 * (i + 1)) for i in range(3)]
+        eg.q = new_q
+        ec.q = [x.clone() for x in new_q]
+        self.assertLess(_max_diff(eg.B, ec.B), 1e-12)
+        self.assertLess(_max_diff(eg.u, ec.u), 1e-10)
+        self.assertAlmostEqual(eg.energy(), ec.energy(), delta=1e-10)
+
+        # Disabling expiry via age = None must work cleanly on GPU
+        eg.age = None
+        ec.age = None
+        d0 = eg.deaths
+        for _ in range(5):
+            eg.step()
+            ec.step()
+        self.assertEqual(eg.deaths, d0)
+        self.assertLess(_max_diff(eg.p, ec.p), 1e-11)
+
+    def test_custom_energy_override_inspecting_fields_on_renewal_and_vanish(self):
+        class InspectTrap(TrapSim):
+            def energy(self, raw=False):
+                _ = self.p[0].sum()
+                return super().energy(raw) + 100.0
+
+        cfg_t = TrapConfig(n=12, zeta=0.85, amplitude=6.0, f_seed=0.5, direction="induced", dtype="float64")
+        tg = _with_device("gpu", lambda: InspectTrap(cfg_t))
+        tc = _with_device("cpu", lambda: InspectTrap(cfg_t))
+        for _ in range(15):
+            tg.step()
+            tc.step()
+        self.assertGreater(tg.events, 0)
+        self.assertAlmostEqual(tg.renewal_work, tc.renewal_work, delta=1e-8)
+
+        class InspectEnsemble(EnsembleSim):
+            def energy(self, raw=False):
+                _ = self.q[0].sum()
+                return super().energy(raw) + 100.0
+
+        for death in ("gate", "vanish"):
+            cfg_e = TrapConfig(n=10, zeta=0.85, amplitude=6.0, f_seed=0.5, pairs=2, lifetime=0.1, death=death, half_cycle=2.27, dtype="float64")
+            eg = _with_device("gpu", lambda: InspectEnsemble(cfg_e))
+            ec = _with_device("cpu", lambda: InspectEnsemble(cfg_e))
+            for _ in range(10):
+                eg.step()
+                ec.step()
+            self.assertGreater(eg.deaths, 0, msg=death)
+            self.assertAlmostEqual(eg.renewal_work, ec.renewal_work, delta=1e-8, msg=death)
+            self.assertAlmostEqual(eg.lost, ec.lost, delta=1e-8, msg=death)
+
+    def test_same_step_kick_precedes_em_induced_renewal(self):
+        cfg = Sim3DConfig(
+            experiment="test_a_curl", n=16, box_length=1.8, absorber_width=0.0,
+            share=0.5, omega0=4.0, zeta=0.5, groups=40, detune_spread=0.0,
+            lifetime=0.15625, periods=0.03, n_snapshots=5,
+            kick_time=0.0, kick_fraction=0.05, rule="em_induced", dtype="float64",
+        )
+        rg = _with_device("gpu", lambda: run_3d_simulation(cfg))
+        rc = _with_device("cpu", lambda: run_3d_simulation(cfg))
+        self.assertAlmostEqual(rg["U_end_ratio"], rc["U_end_ratio"], delta=1e-11)
+        self.assertAlmostEqual(rg["W_renew_pos_ratio"], rc["W_renew_pos_ratio"], delta=1e-11)
+        self.assertAlmostEqual(rg["W_renew_neg_ratio"], rc["W_renew_neg_ratio"], delta=1e-11)
+
+    def test_empty_probe_mask_on_gpu(self):
+        for pairs in (1, 2):
+            cfg = TrapConfig(n=4, box=2.4, core=0.9, periods=0.6, pairs=pairs, dtype="float32")
+            sim = _with_device("gpu", lambda: EnsembleSim(cfg) if pairs > 1 else TrapSim(cfg))
+            self.assertEqual(int(sim.probe.sum()), 0)
+            sim._gpu.init_probes(sim.probe, 10)
+            sim._gpu.gather_probe(0)
+            arr = sim._gpu.read_probes(1)
+            self.assertEqual(arr.shape, (1, 0))
 
 
 if __name__ == "__main__":

@@ -918,11 +918,8 @@ class Solver3DGPU:
             k.set_real(31, cfg.kappa, self.is_f64); k.set_real(32, self.p_sc, self.is_f64)
             k.set_real(33, self.v_sc, self.is_f64)
 
-    def step(self, check_renew: bool) -> float:
-        """Run one Velocity-Verlet + absorber + optional renewal step on GPU.
-
-        Returns renewal work dU for this step (0.0 if no renewal fired).
-        """
+    def step_physics(self) -> None:
+        """Enqueue one Velocity-Verlet + absorber step on GPU (without renewal)."""
         use_nl = self.has_dipoles and self.cfg.zeta != 0.0
         # 1. Half-step B (Pi) and v
         self.k_half_b.launch_1d(self.q, self.n3)
@@ -941,7 +938,12 @@ class Solver3DGPU:
         # 4. Absorber
         if self.has_absorber:
             self.k_abs.launch_1d(self.q, self.n3)
-        # 5. Ages & optional renewal
+
+    def step_renew(self, check_renew: bool) -> float:
+        """Advance dipole ages and execute optional renewal on GPU.
+
+        Returns renewal work dU for this step (0.0 if no renewal fired).
+        """
         if self.rule_id == 0:
             return 0.0
         if check_renew:
@@ -961,6 +963,11 @@ class Solver3DGPU:
             self.k_renew.set_i32(22, grp)
             self.k_renew.launch_1d(self.q, self.n3)
         return self._ed_energy() - U_before
+
+    def step(self, check_renew: bool) -> float:
+        """Run one Velocity-Verlet + absorber + optional renewal step on GPU."""
+        self.step_physics()
+        return self.step_renew(check_renew=check_renew)
 
     def _ed_energy(self) -> float:
         self.k_ed_e.launch_1d(self.q, self.n3)

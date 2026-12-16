@@ -143,8 +143,10 @@ class CLBuffer:
             except Exception:
                 pass
 
-    def write(self, queue: int, arr: np.ndarray, blocking: bool = False) -> None:
+    def write(self, queue: int, arr: np.ndarray, blocking: bool = True) -> None:
         a = np.ascontiguousarray(arr)
+        if a.nbytes == 0:
+            return
         err = self._cl.clEnqueueWriteBuffer(
             queue, self._mem, CL_TRUE if blocking else CL_FALSE,
             0, a.nbytes, ctypes.c_void_p(a.ctypes.data), 0, None, None,
@@ -264,13 +266,15 @@ class GPUContext:
 
     def from_numpy(self, arr: np.ndarray, flags: int = CL_MEM_READ_WRITE) -> CLBuffer:
         a = np.ascontiguousarray(arr)
+        if a.nbytes == 0:
+            return self.empty(4, flags=flags)
         err = ctypes.c_int32(0)
         mem = self.cl.clCreateBuffer(
-            self.ctx, flags | CL_MEM_COPY_HOST_PTR, max(a.nbytes, 4),
-            ctypes.c_void_p(a.ctypes.data) if a.nbytes > 0 else None, ctypes.byref(err),
+            self.ctx, flags | CL_MEM_COPY_HOST_PTR, a.nbytes,
+            ctypes.c_void_p(a.ctypes.data), ctypes.byref(err),
         )
         _check(err.value, "clCreateBuffer(COPY_HOST_PTR)")
-        return CLBuffer(self.cl, mem, max(a.nbytes, 4))
+        return CLBuffer(self.cl, mem, a.nbytes)
 
     def get_program(self, key: str, source: str, dtype: str, extra_opts: str = "") -> int:
         if dtype == "float64" and not self.has_fp64:
@@ -327,50 +331,83 @@ class GPUContext:
 
 
 _CTX_LOCK = threading.Lock()
-_CTX_INITIALIZED = False
-_CTX_INSTANCE: GPUContext | None = None
+_CACHE_PID: int | None = None
+_CL_LIB: Any = None
+_GPU_CANDIDATES: list[tuple[int, int, int, str, bool]] | None = None
+_CTX_BY_DEVICE: dict[int, GPUContext] = {}
 
 
-def _probe_best_gpu() -> GPUContext | None:
+def _reset_if_forked() -> None:
+    """Clear cached OpenCL handles in a forked child so each process owns its own context."""
+    global _CACHE_PID, _CL_LIB, _GPU_CANDIDATES, _CTX_BY_DEVICE
+    pid = os.getpid()
+    if _CACHE_PID != pid:
+        _CACHE_PID = pid
+        _CL_LIB = None
+        _GPU_CANDIDATES = None
+        _CTX_BY_DEVICE = {}
+
+
+def _discover_gpu_candidates() -> tuple[Any, list[tuple[int, int, int, str, bool]]]:
+    """Enumerate OpenCL GPUs sorted by (compute_units, vram_bytes) descending without creating a context."""
+    global _CL_LIB, _GPU_CANDIDATES
+    _reset_if_forked()
+    if _GPU_CANDIDATES is not None:
+        return _CL_LIB, _GPU_CANDIDATES
+
     cl = _load_opencl_lib()
-    if cl is None:
-        return None
-    n_plat = ctypes.c_uint32(0)
-    if cl.clGetPlatformIDs(0, None, ctypes.byref(n_plat)) != CL_SUCCESS or n_plat.value == 0:
-        return None
-    plats = (ctypes.c_void_p * n_plat.value)()
-    if cl.clGetPlatformIDs(n_plat.value, plats, None) != CL_SUCCESS:
-        return None
+    cands: list[tuple[int, int, int, str, bool]] = []
+    if cl is not None:
+        n_plat = ctypes.c_uint32(0)
+        if cl.clGetPlatformIDs(0, None, ctypes.byref(n_plat)) == CL_SUCCESS and n_plat.value > 0:
+            plats = (ctypes.c_void_p * n_plat.value)()
+            if cl.clGetPlatformIDs(n_plat.value, plats, None) == CL_SUCCESS:
+                buf = ctypes.create_string_buffer(256)
+                for p in plats:
+                    n_dev = ctypes.c_uint32(0)
+                    if cl.clGetDeviceIDs(p, CL_DEVICE_TYPE_GPU, 0, None, ctypes.byref(n_dev)) != CL_SUCCESS or n_dev.value == 0:
+                        continue
+                    devs = (ctypes.c_void_p * n_dev.value)()
+                    if cl.clGetDeviceIDs(p, CL_DEVICE_TYPE_GPU, n_dev.value, devs, None) != CL_SUCCESS:
+                        continue
+                    for d in devs:
+                        cu = ctypes.c_uint32(0)
+                        mem = ctypes.c_uint64(0)
+                        fp64 = ctypes.c_uint64(0)
+                        cl.clGetDeviceInfo(d, CL_DEVICE_MAX_COMPUTE_UNITS, 4, ctypes.byref(cu), None)
+                        cl.clGetDeviceInfo(d, CL_DEVICE_GLOBAL_MEM_SIZE, 8, ctypes.byref(mem), None)
+                        cl.clGetDeviceInfo(d, CL_DEVICE_DOUBLE_FP_CONFIG, 8, ctypes.byref(fp64), None)
+                        name = ""
+                        if cl.clGetDeviceInfo(d, CL_DEVICE_BOARD_NAME_AMD, 256, buf, None) == CL_SUCCESS and buf.value:
+                            name = buf.value.decode("utf-8", "replace").strip()
+                        if not name and cl.clGetDeviceInfo(d, CL_DEVICE_NAME, 256, buf, None) == CL_SUCCESS:
+                            name = buf.value.decode("utf-8", "replace").strip()
+                        cands.append((int(cu.value), int(mem.value), int(d), name, bool(fp64.value)))
+                cands.sort(key=lambda c: (c[0], c[1]), reverse=True)
+    _CL_LIB = cl
+    _GPU_CANDIDATES = cands
+    return cl, cands
 
-    best: tuple[int, int, int, str, bool] | None = None
-    buf = ctypes.create_string_buffer(256)
-    for p in plats:
-        n_dev = ctypes.c_uint32(0)
-        if cl.clGetDeviceIDs(p, CL_DEVICE_TYPE_GPU, 0, None, ctypes.byref(n_dev)) != CL_SUCCESS or n_dev.value == 0:
-            continue
-        devs = (ctypes.c_void_p * n_dev.value)()
-        if cl.clGetDeviceIDs(p, CL_DEVICE_TYPE_GPU, n_dev.value, devs, None) != CL_SUCCESS:
-            continue
-        for d in devs:
-            cu = ctypes.c_uint32(0)
-            mem = ctypes.c_uint64(0)
-            fp64 = ctypes.c_uint64(0)
-            cl.clGetDeviceInfo(d, CL_DEVICE_MAX_COMPUTE_UNITS, 4, ctypes.byref(cu), None)
-            cl.clGetDeviceInfo(d, CL_DEVICE_GLOBAL_MEM_SIZE, 8, ctypes.byref(mem), None)
-            cl.clGetDeviceInfo(d, CL_DEVICE_DOUBLE_FP_CONFIG, 8, ctypes.byref(fp64), None)
-            name = ""
-            if cl.clGetDeviceInfo(d, CL_DEVICE_BOARD_NAME_AMD, 256, buf, None) == CL_SUCCESS and buf.value:
-                name = buf.value.decode("utf-8", "replace").strip()
-            if not name and cl.clGetDeviceInfo(d, CL_DEVICE_NAME, 256, buf, None) == CL_SUCCESS:
-                name = buf.value.decode("utf-8", "replace").strip()
-            cand = (int(cu.value), int(mem.value), int(d), name, bool(fp64.value))
-            if best is None or (cand[0], cand[1]) > (best[0], best[1]):
-                best = cand
 
-    if best is None:
-        return None
-    cu_val, mem_val, dev_id, name, has_fp64 = best
-    return GPUContext(cl, dev_id, name, cu_val, mem_val, has_fp64)
+def _select_candidate(cands: list[tuple[int, int, int, str, bool]], dtype: str) -> tuple[int, int, int, str, bool] | None:
+    """Pick the highest-ranked GPU supporting the requested precision."""
+    for cand in cands:
+        if dtype != "float64" or cand[4]:
+            return cand
+    return None
+
+
+def has_gpu_device(dtype: str = "float32") -> bool:
+    """Non-throwing probe for whether a compatible OpenCL GPU exists without creating a context."""
+    mode = os.environ.get("WF_DEVICE", "auto").strip().lower()
+    if mode == "cpu":
+        return False
+    with _CTX_LOCK:
+        try:
+            _, cands = _discover_gpu_candidates()
+        except Exception:
+            return False
+    return _select_candidate(cands, dtype) is not None
 
 
 def get_gpu_context(dtype: str = "float32") -> GPUContext | None:
@@ -378,25 +415,29 @@ def get_gpu_context(dtype: str = "float32") -> GPUContext | None:
     mode = os.environ.get("WF_DEVICE", "auto").strip().lower()
     if mode == "cpu":
         return None
-    global _CTX_INITIALIZED, _CTX_INSTANCE
-    if not _CTX_INITIALIZED:
-        with _CTX_LOCK:
-            if not _CTX_INITIALIZED:
-                try:
-                    _CTX_INSTANCE = _probe_best_gpu()
-                except Exception:
-                    _CTX_INSTANCE = None
-                _CTX_INITIALIZED = True
-    ctx = _CTX_INSTANCE
-    if ctx is None:
-        if mode == "gpu":
-            raise RuntimeError("WF_DEVICE=gpu was requested, but no usable OpenCL GPU was found")
-        return None
-    if dtype == "float64" and not ctx.has_fp64:
-        if mode == "gpu":
-            raise RuntimeError(f"WF_DEVICE=gpu was requested for float64, but {ctx.name} lacks FP64")
-        return None
-    return ctx
+    with _CTX_LOCK:
+        try:
+            cl, cands = _discover_gpu_candidates()
+        except Exception:
+            cl, cands = None, []
+        chosen = _select_candidate(cands, dtype)
+        if chosen is None:
+            if mode == "gpu":
+                if dtype == "float64" and cands:
+                    raise RuntimeError("WF_DEVICE=gpu was requested for float64, but no OpenCL GPU supports FP64")
+                raise RuntimeError("WF_DEVICE=gpu was requested, but no usable OpenCL GPU was found")
+            return None
+        cu_val, mem_val, dev_id, name, has_fp64 = chosen
+        ctx = _CTX_BY_DEVICE.get(dev_id)
+        if ctx is None:
+            try:
+                ctx = GPUContext(cl, dev_id, name, cu_val, mem_val, has_fp64)
+            except Exception:
+                if mode == "gpu":
+                    raise
+                return None
+            _CTX_BY_DEVICE[dev_id] = ctx
+        return ctx
 
 
 def gpu_available(dtype: str = "float32") -> bool:
@@ -405,8 +446,8 @@ def gpu_available(dtype: str = "float32") -> bool:
 
 
 def recommended_workers(cpu_default: int, gpu_workers: int = 2) -> int:
-    """Default worker count: fewer workers when GPU-accelerated to keep queues saturated with low overhead."""
-    return gpu_workers if gpu_available("float32") else cpu_default
+    """Default worker count: fewer workers when a GPU is present, without creating a context or raising."""
+    return gpu_workers if has_gpu_device("float32") else cpu_default
 
 
 # Common OpenCL C helper snippet for indexing, Yee stencils, and fast stateless PRNG.

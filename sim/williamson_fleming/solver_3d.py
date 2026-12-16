@@ -1073,13 +1073,7 @@ def run_3d_simulation(cfg: Sim3DConfig, record_midplane: bool = False) -> dict[s
                 vx, vy, vz = st["vx"], st["vy"], st["vz"]
 
         for step in range(1, n_steps + 1):
-            check_renew = (step % renew_stride == 0) or (step == n_steps)
-            dU = gpu.step(check_renew=check_renew)
-            if dU != 0.0:
-                if dU >= 0.0:
-                    W_renew_pos += dU
-                else:
-                    W_renew_neg += dU
+            gpu.step_physics()
             t += dt
 
             if (not kick_done) and (cfg.kick_time is not None) and (t >= cfg.kick_time):
@@ -1103,6 +1097,14 @@ def run_3d_simulation(cfg: Sim3DConfig, record_midplane: bool = False) -> dict[s
                 Bz = Bz + sc_k * dBz
                 W_kick += energy_breakdown()["U_total"] - eb_pre["U_total"]
                 gpu.upload_B(Bx, By, Bz)
+
+            check_renew = (step % renew_stride == 0) or (step == n_steps)
+            dU = gpu.step_renew(check_renew=check_renew)
+            if dU != 0.0:
+                if dU >= 0.0:
+                    W_renew_pos += dU
+                else:
+                    W_renew_neg += dU
 
             if (step % snap_interval == 0) or (step == n_steps):
                 _sync_from_gpu()

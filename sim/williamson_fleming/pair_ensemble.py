@@ -75,7 +75,9 @@ class EnsembleSim(TrapSim):
 
     @q.setter
     def q(self, val: list[torch.Tensor]) -> None:
+        self._ensure_host()
         self._q = val
+        self._p = [q.mean(0) for q in val]
         self._host_valid = True
         self._gpu_valid = False
 
@@ -87,7 +89,9 @@ class EnsembleSim(TrapSim):
 
     @u.setter
     def u(self, val: list[torch.Tensor]) -> None:
+        self._ensure_host()
         self._u = val
+        self._v = [u.mean(0) for u in val]
         self._host_valid = True
         self._gpu_valid = False
 
@@ -101,7 +105,10 @@ class EnsembleSim(TrapSim):
 
     @age.setter
     def age(self, val: list[torch.Tensor] | None) -> None:
+        self._ensure_host()
         self._age = val
+        if val is not None and self._gpu is not None:
+            self._gpu.ensure_age_buffers(self)
         self._host_valid = True
         self._gpu_valid = False
 

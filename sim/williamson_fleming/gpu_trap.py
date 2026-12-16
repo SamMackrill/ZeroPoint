@@ -277,16 +277,16 @@ __kernel void trap_scale(
 __kernel void trap_gather_probes(
     __global const real* px, __global const real* py, __global const real* pz,
     __global const int* probe_idx,
-    __global double* probe_out,
+    __global real* probe_out,
     const int n_pts, const int row
 ) {
     const int tid = get_global_id(0);
     if (tid >= n_pts) return;
     const int g = probe_idx[tid];
     const int base = row * 3 * n_pts;
-    probe_out[base + tid] = (double)px[g];
-    probe_out[base + n_pts + tid] = (double)py[g];
-    probe_out[base + 2 * n_pts + tid] = (double)pz[g];
+    probe_out[base + tid] = px[g];
+    probe_out[base + n_pts + tid] = py[g];
+    probe_out[base + 2 * n_pts + tid] = pz[g];
 }
 
 // Energy reduction kernel -> writes 1 acc_t per workgroup into partial[wg_id]
@@ -864,8 +864,13 @@ class TrapGPU:
     def init_probes(self, probe_mask: torch.Tensor, max_rows: int) -> None:
         flat_idx = np.flatnonzero(probe_mask.detach().cpu().numpy().ravel()).astype(np.int32)
         self.n_probe_pts = int(len(flat_idx))
+        if self.n_probe_pts == 0:
+            self.probe_idx_buf = None
+            self.probe_out_buf = None
+            return
+        elem_bytes = 8 if self.is_f64 else 4
         self.probe_idx_buf = self.ctx.from_numpy(flat_idx)
-        self.probe_out_buf = self.ctx.empty(max(1, max_rows * 3 * self.n_probe_pts) * 8)
+        self.probe_out_buf = self.ctx.empty(max(1, max_rows * 3 * self.n_probe_pts) * elem_bytes)
 
     def gather_probe(self, row: int) -> None:
         if self.n_probe_pts == 0:
@@ -881,9 +886,9 @@ class TrapGPU:
     def read_probes(self, n_rows: int) -> np.ndarray:
         if n_rows == 0 or self.n_probe_pts == 0:
             return np.zeros((n_rows, 3 * self.n_probe_pts), dtype=np.float64)
-        out = np.empty((n_rows, 3 * self.n_probe_pts), dtype=np.float64)
+        out = np.empty((n_rows, 3 * self.n_probe_pts), dtype=self.np_dtype)
         self.probe_out_buf.read(self.q, out, nbytes=out.nbytes, blocking=True)
-        return out
+        return out.astype(np.float64, copy=False)
 
     def renew(self, sim, before_tensors: list[torch.Tensor] | None = None) -> None:
         """Execute Phase 2b phase-locked renewal on GPU (matching TrapSim._renew semantics)."""
@@ -916,12 +921,15 @@ class TrapGPU:
 
         # Save appointments & counters AFTER new crossings were booked (matches TrapSim._renew!)
         if has_err:
+            sim._host_valid = False
             for s_b, d_b in zip(self.saved_due, self.due):
                 d_b.copy_to(self.q, s_b)
         saved_counts = (sim.events, sim.attempts, sim.refused, sim.renewed_energy, sim.kept_direction)
 
         custom_energy = type(sim).energy is not sim._base_energy_fn()
         u_before = sim.energy() if custom_energy else self.energy(sim)
+        if custom_energy:
+            sim._ensure_gpu()
 
         carry_noop = (cfg.direction == "carry" and cfg.timing_error == 0.0)
         ka = self.k_r_app
@@ -968,6 +976,8 @@ class TrapGPU:
         self.p, self.new_p = self.new_p, self.p
         self.v, self.new_v = self.new_v, self.v
         self._bind_pv_args()
+        sim._host_valid = False
+        sim._gpu_valid = True
 
         u_after = sim.energy() if custom_energy else self.energy(sim)
         excess = u_after - u_before
@@ -980,11 +990,15 @@ class TrapGPU:
             if has_err:
                 for s_b, d_b in zip(self.saved_due, self.due):
                     s_b.copy_to(self.q, d_b)
+            sim._host_valid = False
+            sim._gpu_valid = True
             sim.events, sim.attempts, sim.refused, sim.renewed_energy, sim.kept_direction = saved_counts
             sim.rolled_back += 1
             return
 
         if kinetic > 0.0:
+            if custom_energy:
+                sim._ensure_gpu()
             r = math.sqrt(max(0.0, 1.0 - excess / kinetic))
             ks = self.k_r_sc
             ks.set_buf(0, self.v[0]); ks.set_buf(1, self.v[1]); ks.set_buf(2, self.v[2])
@@ -992,6 +1006,8 @@ class TrapGPU:
             ks.set_i32(4, self.n3)
             ks.set_real(5, r, self.is_f64)
             ks.launch_1d(self.q, self.n3)
+            sim._host_valid = False
+            sim._gpu_valid = True
             sim.correction += abs(excess)
             u_final = sim.energy() if custom_energy else self.energy(sim)
         else:

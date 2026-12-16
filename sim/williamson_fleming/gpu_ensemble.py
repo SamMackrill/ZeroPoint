@@ -587,16 +587,16 @@ __kernel void ens_scale_born(
 __kernel void ens_gather_probes(
     __global const real* px, __global const real* py, __global const real* pz,
     __global const int* probe_idx,
-    __global double* probe_out,
+    __global real* probe_out,
     const int n_pts, const int row
 ) {
     const int tid = get_global_id(0);
     if (tid >= n_pts) return;
     const int g = probe_idx[tid];
     const int base = row * 3 * n_pts;
-    probe_out[base + tid] = (double)px[g];
-    probe_out[base + n_pts + tid] = (double)py[g];
-    probe_out[base + 2 * n_pts + tid] = (double)pz[g];
+    probe_out[base + tid] = px[g];
+    probe_out[base + n_pts + tid] = py[g];
+    probe_out[base + 2 * n_pts + tid] = pz[g];
 }
 """
 
@@ -639,9 +639,9 @@ class EnsembleGPU:
         self.k_scale_born = ctx.kernel(prog, "ens_scale_born")
         self.k_probe = ctx.kernel(prog, "ens_gather_probes")
 
-        elem_bytes = 8 if self.is_f64 else 4
-        n3_bytes = self.n3 * elem_bytes
-        kn3_bytes = self.kn3 * elem_bytes
+        self.elem_bytes = 8 if self.is_f64 else 4
+        self.n3_bytes = self.n3 * self.elem_bytes
+        self.kn3_bytes = self.kn3 * self.elem_bytes
 
         def make3(tensors):
             return [ctx.from_numpy(t.detach().cpu().numpy().astype(self.np_dtype, copy=False)) for t in tensors]
@@ -652,30 +652,16 @@ class EnsembleGPU:
         self.v = make3(sim._v)
         self.q_buf = make3(sim._q)
         self.u_buf = make3(sim._u)
-        self.F = [ctx.empty(kn3_bytes) for _ in range(3)]
+        self.F = [ctx.empty(self.kn3_bytes) for _ in range(3)]
         self.damp_e = make3(sim.damp_e)
         self.damp_b = make3(sim.damp_b)
         self.has_absorber = sim.cfg.absorber > 0.0
 
-        self.has_age = sim._age is not None
-        if self.has_age:
-            self.age = make3(sim._age)
-            self.before_q = [ctx.empty(kn3_bytes) for _ in range(3)]
-            self.saved_q = [ctx.empty(kn3_bytes) for _ in range(3)]
-            self.saved_u = [ctx.empty(kn3_bytes) for _ in range(3)]
-            self.saved_age = [ctx.empty(kn3_bytes) for _ in range(3)]
-            self.curl_b = [ctx.empty(n3_bytes) for _ in range(3)]
-            self.qk_out = [ctx.empty(n3_bytes) for _ in range(3)]
-            self.inside = [ctx.from_numpy(m.detach().cpu().numpy().astype(np.uint8, copy=False)) for m in sim.inside]
-            self.born_mask = ctx.empty(self.kn3)
-            self.any_due = ctx.empty(4)
-            self.wg_stats = ctx.empty(self.K * self.n_wg * 5 * np.dtype(self.acc_dtype).itemsize)
-            self._stats_host = np.empty((self.K * self.n_wg, 5), dtype=self.acc_dtype)
-            self._zero_i32 = np.zeros(1, dtype=np.int32)
-            self._one_i32 = np.empty(1, dtype=np.int32)
-        else:
-            dummy = ctx.empty(4)
-            self.before_q = [dummy, dummy, dummy]
+        self.has_age_buffers = False
+        dummy = ctx.empty(4)
+        self.before_q = [dummy, dummy, dummy]
+        if sim._age is not None:
+            self.ensure_age_buffers(sim)
 
         self.wg_energy = ctx.empty(self.n_wg * 2 * np.dtype(self.acc_dtype).itemsize)
         self._energy_host = np.empty((self.n_wg, 2), dtype=self.acc_dtype)
@@ -684,6 +670,28 @@ class EnsembleGPU:
         self.probe_out_buf: CLBuffer | None = None
         self.n_probe_pts = 0
         self._bind_static(sim)
+
+    def ensure_age_buffers(self, sim) -> None:
+        if self.has_age_buffers:
+            return
+        ctx = self.ctx
+        self.age = [ctx.from_numpy(t.detach().cpu().numpy().astype(self.np_dtype, copy=False)) for t in sim._age]
+        self.before_q = [ctx.empty(self.kn3_bytes) for _ in range(3)]
+        self.saved_q = [ctx.empty(self.kn3_bytes) for _ in range(3)]
+        self.saved_u = [ctx.empty(self.kn3_bytes) for _ in range(3)]
+        self.saved_age = [ctx.empty(self.kn3_bytes) for _ in range(3)]
+        self.curl_b = [ctx.empty(self.n3_bytes) for _ in range(3)]
+        self.qk_out = [ctx.empty(self.n3_bytes) for _ in range(3)]
+        self.inside = [ctx.from_numpy(m.detach().cpu().numpy().astype(np.uint8, copy=False)) for m in sim.inside]
+        self.born_mask = ctx.empty(self.kn3)
+        self.any_due = ctx.empty(4)
+        self.wg_stats = ctx.empty(self.K * self.n_wg * 5 * np.dtype(self.acc_dtype).itemsize)
+        self._stats_host = np.empty((self.K * self.n_wg, 5), dtype=self.acc_dtype)
+        self._zero_i32 = np.zeros(1, dtype=np.int32)
+        self._one_i32 = np.empty(1, dtype=np.int32)
+        self.has_age_buffers = True
+        for i in range(3):
+            self.k_push.set_buf(12 + i, self.before_q[i])
 
     def _bind_static(self, sim) -> None:
         inv_s = 1.0 / sim.s
@@ -717,7 +725,7 @@ class EnsembleGPU:
             k.set_buf(12 + i, self.before_q[i]); k.set_buf(15 + i, self.p[i])
         k.set_i32(18, self.K); k.set_i32(19, self.n); k.set_real(20, sim.dt, self.is_f64)
         k.set_real(21, sim.ih, self.is_f64); k.set_real(22, inv_K, self.is_f64)
-        k.set_i32(23, 1 if self.has_age else 0)
+        k.set_i32(23, 1 if (self.has_age_buffers and sim._age is not None) else 0)
 
         k = self.k_damp
         for i in range(3):
@@ -753,7 +761,7 @@ class EnsembleGPU:
             b.write(self.q_cmd, t.detach().cpu().numpy().astype(self.np_dtype, copy=False))
         for b, t in zip(self.u_buf, sim._u):
             b.write(self.q_cmd, t.detach().cpu().numpy().astype(self.np_dtype, copy=False))
-        if self.has_age:
+        if self.has_age_buffers and sim._age is not None:
             for b, t in zip(self.age, sim._age):
                 b.write(self.q_cmd, t.detach().cpu().numpy().astype(self.np_dtype, copy=False))
         self.k_sync.launch_1d(self.q_cmd, self.n3)
@@ -770,7 +778,7 @@ class EnsembleGPU:
                 arr = np.empty(shp, dtype=self.np_dtype)
                 bufs[i].read(self.q_cmd, arr, blocking=True)
                 lst[i] = torch.from_numpy(arr)
-        if self.has_age:
+        if self.has_age_buffers and sim._age is not None:
             for i in range(3):
                 arr = np.empty(s4, dtype=self.np_dtype)
                 self.age[i].read(self.q_cmd, arr, blocking=True)
@@ -778,6 +786,7 @@ class EnsembleGPU:
 
     def step_physics(self, sim) -> None:
         use_nl = sim.cfg.zeta != 0.0
+        self.k_push.set_i32(23, 1 if (self.has_age_buffers and sim._age is not None) else 0)
         self.k_half_b.launch_1d(self.q_cmd, self.n3)
         if use_nl:
             self.k_soft.launch_1d(self.q_cmd, self.kn3)
@@ -817,8 +826,12 @@ class EnsembleGPU:
     def init_probes(self, probe_mask: torch.Tensor, max_rows: int) -> None:
         flat_idx = np.flatnonzero(probe_mask.detach().cpu().numpy().ravel()).astype(np.int32)
         self.n_probe_pts = int(len(flat_idx))
+        if self.n_probe_pts == 0:
+            self.probe_idx_buf = None
+            self.probe_out_buf = None
+            return
         self.probe_idx_buf = self.ctx.from_numpy(flat_idx)
-        self.probe_out_buf = self.ctx.empty(max(1, max_rows * 3 * self.n_probe_pts) * 8)
+        self.probe_out_buf = self.ctx.empty(max(1, max_rows * 3 * self.n_probe_pts) * self.elem_bytes)
 
     def gather_probe(self, row: int) -> None:
         if self.n_probe_pts == 0:
@@ -832,12 +845,13 @@ class EnsembleGPU:
     def read_probes(self, n_rows: int) -> np.ndarray:
         if n_rows == 0 or self.n_probe_pts == 0:
             return np.zeros((n_rows, 3 * self.n_probe_pts), dtype=np.float64)
-        out = np.empty((n_rows, 3 * self.n_probe_pts), dtype=np.float64)
+        out = np.empty((n_rows, 3 * self.n_probe_pts), dtype=self.np_dtype)
         self.probe_out_buf.read(self.q_cmd, out, nbytes=out.nbytes, blocking=True)
-        return out
+        return out.astype(np.float64, copy=False)
 
     def expire(self, sim, before_tensors: list[torch.Tensor] | None = None) -> None:
         cfg, K = sim.cfg, self.K
+        self.ensure_age_buffers(sim)
         if before_tensors is not None:
             for b, t in zip(self.before_q, before_tensors):
                 b.write(self.q_cmd, t.detach().cpu().numpy().astype(self.np_dtype, copy=False))
@@ -851,12 +865,14 @@ class EnsembleGPU:
         ka.set_real(9, sim.dt, self.is_f64); ka.set_real(10, sim.tau, self.is_f64)
         ka.launch_1d(self.q_cmd, self.kn3)
         self.any_due.read(self.q_cmd, self._one_i32, blocking=True)
+        sim._host_valid = False
         if self._one_i32[0] == 0:
             return
 
         custom_energy = type(sim).energy is not sim._base_energy_fn()
         if custom_energy:
             u_before = sim.energy()
+            sim._ensure_gpu()
             mech_before = self.mechanical(sim) if cfg.death == "vanish" else 0.0
         else:
             u_em0, mech_before = self.energy_parts(sim)
@@ -906,6 +922,8 @@ class EnsembleGPU:
             kcom.launch_1d(self.q_cmd, self.n3)
 
         self.k_sync.launch_1d(self.q_cmd, self.n3)
+        sim._host_valid = False
+        sim._gpu_valid = True
         self.wg_stats.read(self.q_cmd, self._stats_host, blocking=True)
         sums = self._stats_host.sum(axis=0)
         total_deaths = int(round(float(sums[0])))
@@ -917,9 +935,16 @@ class EnsembleGPU:
             sim.wait_sum += float(sums[3])
 
         if death_mode == 2:
-            u_em_after, mech_after = self.energy_parts(sim)
-            sim.lost += mech_before - mech_after
-            sim.renewal_work += (u_em_after + mech_after) - u_before
+            if custom_energy:
+                u_after = sim.energy()
+                sim._ensure_gpu()
+                mech_after = self.mechanical(sim)
+                sim.lost += mech_before - mech_after
+                sim.renewal_work += u_after - u_before
+            else:
+                u_em_after, mech_after = self.energy_parts(sim)
+                sim.lost += mech_before - mech_after
+                sim.renewal_work += (u_em_after + mech_after) - u_before
             return
 
         if total_deaths > 0:
@@ -927,17 +952,23 @@ class EnsembleGPU:
             u_after = sim.energy() if custom_energy else self.energy(sim)
             excess = u_after - u_before
             if excess > kinetic + 1e-12 * abs(u_before):
+                if custom_energy:
+                    sim._ensure_gpu()
                 for i in range(3):
                     self.saved_q[i].copy_to(self.q_cmd, self.q_buf[i])
                     self.saved_u[i].copy_to(self.q_cmd, self.u_buf[i])
                     self.saved_age[i].copy_to(self.q_cmd, self.age[i])
                 self.k_sync.launch_1d(self.q_cmd, self.n3)
+                sim._host_valid = False
+                sim._gpu_valid = True
                 sim.deaths, sim.phase_sum, sim.phase_weight, sim.wait_sum = saved_counts
                 sim.rolled_back += 1
                 u_final = sim.energy() if custom_energy else self.energy(sim)
                 sim.renewal_work += u_final - u_before
                 return
             if kinetic > 0.0:
+                if custom_energy:
+                    sim._ensure_gpu()
                 r = math.sqrt(max(0.0, 1.0 - excess / kinetic))
                 ks = self.k_scale_born
                 for i in range(3):
@@ -946,6 +977,8 @@ class EnsembleGPU:
                 ks.set_i32(7, K); ks.set_i32(8, self.n3)
                 ks.set_real(9, r, self.is_f64); ks.set_real(10, inv_K, self.is_f64)
                 ks.launch_1d(self.q_cmd, self.n3)
+                sim._host_valid = False
+                sim._gpu_valid = True
                 sim.correction += abs(excess)
                 u_final = sim.energy() if custom_energy else self.energy(sim)
             else:
