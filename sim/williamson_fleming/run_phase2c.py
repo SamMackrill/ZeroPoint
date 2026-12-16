@@ -22,6 +22,7 @@ import time
 
 import torch
 
+from sim.williamson_fleming.gpu_backend import recommended_workers
 from sim.williamson_fleming.trapped_states import TrapConfig, fmt, run_trap
 
 OUT_DIR = Path(__file__).resolve().parent / "output"
@@ -143,7 +144,7 @@ def simulate(workers: int) -> dict[str, object]:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Phase 2c: central charge and same-sense neighbour coupling")
-    parser.add_argument("--workers", type=int, default=max(1, (os.cpu_count() or 4) - 2))
+    parser.add_argument("--workers", type=int, default=recommended_workers(max(1, (os.cpu_count() or 4) - 2), gpu_workers=3))
     parser.add_argument("--report", action="store_true", help="only rebuild the HTML report")
     parser.add_argument("--long-only", action="store_true", help="keep the saved search, redo only the long runs")
     args = parser.parse_args()

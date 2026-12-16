@@ -29,6 +29,7 @@ from sim.williamson_fleming.geometry import (
     ribbon_invariants,
     seed_frame_fields,
 )
+from sim.williamson_fleming.gpu_backend import gpu_available
 from sim.williamson_fleming.seed_gate import check_seed
 
 PI = math.pi
@@ -297,7 +298,7 @@ def _solve_edge_energy_root(
             lo_m = torch.where(pos, lo_m, a)
             d2u = c_e * p2_t + c_v * beta2_t * v2_t + c_o * p2_t * ((1.0 - zeta) + zeta * (1.0 - y2 / ps2) * inv_q * inv_q)
             cand = a - du / torch.clamp(d2u, min=1e-30)
-            in_b = (cand > lo_m) & (cand < hi_m)
+            in_b = (cand >= lo_m) & (cand <= hi_m)
             a = torch.where(in_b, cand, 0.5 * (lo_m + hi_m))
         a_lo = torch.where(active, a, torch.zeros_like(a))
         e_lo = E0_t - (w / share) * a_lo * pt_t
@@ -363,7 +364,7 @@ def _solve_edge_energy_root(
             hi_s = torch.where(above, a, hi_s)
             lo_s = torch.where(above, lo_s, a)
             cand = a - diff / torch.clamp(du_v, min=1e-30)
-            in_b = (cand > lo_s) & (cand < hi_s)
+            in_b = (cand >= lo_s) & (cand <= hi_s)
             a = torch.where(in_b, cand, 0.5 * (lo_s + hi_s))
         alpha[solve_mask] = a
 
@@ -936,6 +937,10 @@ def run_3d_simulation(cfg: Sim3DConfig, record_midplane: bool = False) -> dict[s
             "U_prop": u_e_in + u_b_in + u_pi_in + u_dip_in - u_dark_in,
         }
 
+    in_c = _edges_to_centres(in_ex.to(tdtype), in_ey.to(tdtype), in_ez.to(tdtype)).cpu().numpy().mean(axis=-1) > 0.99
+    _Xg_c, _Yg_c, _Zg_c = np.meshgrid(xc, xc, xc, indexing="ij")
+    _Rvec_c = np.stack([_Xg_c, _Yg_c, _Zg_c], axis=-1)
+
     def capture_snapshot(t_now: float) -> tuple[FieldSnapshot, np.ndarray, dict[str, float]]:
         Ex, Ey, Ez = get_E()
         Ec = _edges_to_centres(Ex, Ey, Ez).cpu().numpy()
@@ -945,6 +950,7 @@ def run_3d_simulation(cfg: Sim3DConfig, record_midplane: bool = False) -> dict[s
             Pbx, Pby, Pbz = w * px.sum(dim=0), w * py.sum(dim=0), w * pz.sum(dim=0)
             Pc = _edges_to_centres(Pbx, Pby, Pbz).cpu().numpy()
             Vbx, Vby, Vbz = w * vx.sum(dim=0), w * vy.sum(dim=0), w * vz.sum(dim=0)
+            vc_bar = _edges_to_centres(Vbx, Vby, Vbz).cpu().numpy()
             # Local per-cell dipole and dark energy density on cell centres
             u_dip_c = np.zeros((n, n, n), dtype=np.float64)
             u_dark_c = np.zeros((n, n, n), dtype=np.float64)
@@ -960,7 +966,6 @@ def run_3d_simulation(cfg: Sim3DConfig, record_midplane: bool = False) -> dict[s
                     Vj = (cfg.omega0**2 / (2.0 * g)) * ((1.0 - cfg.zeta) * p2 + cfg.zeta * ps2 * np.log1p(p2 / ps2))
                 u_dip_c += w * (v2 / (2.0 * g) + Vj)
                 dp2 = ((pjc - Pc) ** 2).sum(axis=-1)
-                vc_bar = _edges_to_centres(Vbx, Vby, Vbz).cpu().numpy()
                 dv2 = ((vjc - vc_bar) ** 2).sum(axis=-1)
                 u_dark_c += w * (dv2 / (2.0 * g) + (cfg.omega0**2 / (2.0 * g)) * dp2)
         else:
@@ -982,7 +987,6 @@ def run_3d_simulation(cfg: Sim3DConfig, record_midplane: bool = False) -> dict[s
 
         u_tot_c = u_em_c + u_dip_c
         # Mask absorber region out of detector scoring
-        in_c = _edges_to_centres(in_ex.to(tdtype), in_ey.to(tdtype), in_ez.to(tdtype)).cpu().numpy().mean(axis=-1) > 0.99
         u_tot_in = u_tot_c * in_c
         u_em_in = u_em_c * in_c
         u_dark_in = u_dark_c * in_c
@@ -997,10 +1001,8 @@ def run_3d_simulation(cfg: Sim3DConfig, record_midplane: bool = False) -> dict[s
         divB_rel = math.sqrt(float((divB[in_divb] ** 2).sum())) / b_norm
 
         # Angular momentum: bare J_EM^(s), Minkowski J_Mink, and J_rot
-        Xg, Yg, Zg = np.meshgrid(xc, xc, xc, indexing="ij")
-        Rvec = np.stack([Xg, Yg, Zg], axis=-1)
-        Jz_bare = float(np.cross(Rvec, s * np.cross(Ec, Bc))[..., 2][in_c].sum() * dV)
-        Jz_mink = float(np.cross(Rvec, np.cross(Dc, Bc))[..., 2][in_c].sum() * dV)
+        Jz_bare = float(np.cross(_Rvec_c, s * np.cross(Ec, Bc))[..., 2][in_c].sum() * dV)
+        Jz_mink = float(np.cross(_Rvec_c, np.cross(Dc, Bc))[..., 2][in_c].sum() * dV)
         # Peak |E . B| and volume-integrated Lorentz pseudoscalar int(E . B) dV (for Test A2!)
         eb_field = (Ec * Bc).sum(axis=-1)
         eb_dot = float(np.abs(eb_field)[in_c].max())
@@ -1049,254 +1051,326 @@ def run_3d_simulation(cfg: Sim3DConfig, record_midplane: bool = False) -> dict[s
     kick_done = False
     t = 0.0
 
-    for step in range(1, n_steps + 1):
-        # 1. Half-step B (and Pi if B17)
-        Ex, Ey, Ez = get_E()
-        cEx, cEy, cEz = _yee_curl_E(Ex, Ey, Ez, inv_h)
-        Bx = Bx - 0.5 * dt * cEx
-        By = By - 0.5 * dt * cEy
-        Bz = Bz - 0.5 * dt * cEz
-        if cfg.b17_pivot:
-            Pi = Pi - 0.5 * dt * _yee_div_E(Ex, Ey, Ez, inv_h)
+    use_gpu = gpu_available(cfg.dtype)
+    if use_gpu:
+        from sim.williamson_fleming.gpu_solver3d import Solver3DGPU
+        gpu = Solver3DGPU(
+            cfg, dt, h, s, g, has_dipoles,
+            Dx, Dy, Dz, Bx, By, Bz, Pi, px, py, pz, vx, vy, vz,
+            damp_ex, damp_ey, damp_ez, damp_bx, damp_by, damp_bz, damp_v,
+            in_ex, in_ey, in_ez, ages, lifetimes, ages_z, lifetimes_z,
+        )
 
-        # Half-step v (in interior)
-        if has_dipoles:
-            if cfg.gamma > 0.0:
-                Q_loss += float(0.5 * dt * (w * cfg.gamma / g) * (vx * vx + vy * vy + vz * vz).sum() * dV)
-            if cfg.zeta == 0.0:
-                vx = vx + 0.5 * dt * (g * Ex - cfg.gamma * vx - (cfg.omega0**2) * px)
-                vy = vy + 0.5 * dt * (g * Ey - cfg.gamma * vy - (cfg.omega0**2) * py)
-                vz = vz + 0.5 * dt * (g * Ez - cfg.gamma * vz - (cfg.omega0**2) * pz)
-            else:
-                # Batched exact variational gradient of V_tot = (1/3) sum [V(p2x)+V(p2y)+V(p2z)] across all m groups
-                p2x, p2y, p2z = _edge_p2_components(px, py, pz)
-                Fx = torch.where(in_ex, _softening_F_1d(p2x, cfg.zeta, cfg.Ps), torch.ones_like(p2x))
-                Fy = torch.where(in_ey, _softening_F_1d(p2y, cfg.zeta, cfg.Ps), torch.ones_like(p2y))
-                Fz = torch.where(in_ez, _softening_F_1d(p2z, cfg.zeta, cfg.Ps), torch.ones_like(p2z))
-                Fvx, Fvy, Fvz = _edge_mix_avg(Fx, Fy, Fz)
-                vx = vx + 0.5 * dt * (g * Ex - cfg.gamma * vx - (cfg.omega0**2 / 3.0) * Fvx * px)
-                vy = vy + 0.5 * dt * (g * Ey - cfg.gamma * vy - (cfg.omega0**2 / 3.0) * Fvy * py)
-                vz = vz + 0.5 * dt * (g * Ez - cfg.gamma * vz - (cfg.omega0**2 / 3.0) * Fvz * pz)
-
-        # 2. Full-step D and p
-        cBx, cBy, cBz = _yee_curl_B(Bx, By, Bz, inv_h)
-        if cfg.b17_pivot:
-            gPx, gPy, gPz = _yee_grad_vertex(Pi, inv_h)
-            Dx = Dx + dt * (cBx - gPx)
-            Dy = Dy + dt * (cBy - gPy)
-            Dz = Dz + dt * (cBz - gPz)
-        else:
-            Dx = Dx + dt * cBx
-            Dy = Dy + dt * cBy
-            Dz = Dz + dt * cBz
-
-        if has_dipoles:
-            px = px + dt * vx
-            py = py + dt * vy
-            pz = pz + dt * vz
-
-        # 3. Second half-step B, Pi, v
-        Ex, Ey, Ez = get_E()
-        cEx, cEy, cEz = _yee_curl_E(Ex, Ey, Ez, inv_h)
-        Bx = Bx - 0.5 * dt * cEx
-        By = By - 0.5 * dt * cEy
-        Bz = Bz - 0.5 * dt * cEz
-        if cfg.b17_pivot:
-            Pi = Pi - 0.5 * dt * _yee_div_E(Ex, Ey, Ez, inv_h)
-
-        if has_dipoles:
-            if cfg.gamma > 0.0:
-                Q_loss += float(0.5 * dt * (w * cfg.gamma / g) * (vx * vx + vy * vy + vz * vz).sum() * dV)
-            if cfg.zeta == 0.0:
-                vx = vx + 0.5 * dt * (g * Ex - cfg.gamma * vx - (cfg.omega0**2) * px)
-                vy = vy + 0.5 * dt * (g * Ey - cfg.gamma * vy - (cfg.omega0**2) * py)
-                vz = vz + 0.5 * dt * (g * Ez - cfg.gamma * vz - (cfg.omega0**2) * pz)
-            else:
-                # Batched exact variational gradient of V_tot = (1/3) sum [V(p2x)+V(p2y)+V(p2z)] across all m groups
-                p2x, p2y, p2z = _edge_p2_components(px, py, pz)
-                Fx = torch.where(in_ex, _softening_F_1d(p2x, cfg.zeta, cfg.Ps), torch.ones_like(p2x))
-                Fy = torch.where(in_ey, _softening_F_1d(p2y, cfg.zeta, cfg.Ps), torch.ones_like(p2y))
-                Fz = torch.where(in_ez, _softening_F_1d(p2z, cfg.zeta, cfg.Ps), torch.ones_like(p2z))
-                Fvx, Fvy, Fvz = _edge_mix_avg(Fx, Fy, Fz)
-                vx = vx + 0.5 * dt * (g * Ex - cfg.gamma * vx - (cfg.omega0**2 / 3.0) * Fvx * px)
-                vy = vy + 0.5 * dt * (g * Ey - cfg.gamma * vy - (cfg.omega0**2 / 3.0) * Fvy * py)
-                vz = vz + 0.5 * dt * (g * Ez - cfg.gamma * vz - (cfg.omega0**2 / 3.0) * Fvz * pz)
-
-        # 4. Apply matched absorber in outer buffer (fast exact absorbed energy tracking!)
-        if cfg.absorber_width > 0.0:
-            # Compute energy absorbed directly from (1 - damp^2) without recomputing interior nonlinear V
-            Ex, Ey, Ez = get_E()
-            d_abs = (
-                0.5 * s * float(((1.0 - damp_ex * damp_ex) * Ex * Ex + (1.0 - damp_ey * damp_ey) * Ey * Ey + (1.0 - damp_ez * damp_ez) * Ez * Ez).sum())
-                + 0.5 * float(((1.0 - damp_bx * damp_bx) * Bx * Bx + (1.0 - damp_by * damp_by) * By * By + (1.0 - damp_bz * damp_bz) * Bz * Bz).sum())
-            )
+        def _sync_from_gpu():
+            nonlocal Dx, Dy, Dz, Bx, By, Bz, Pi, px, py, pz, vx, vy, vz
+            st = gpu.download_state()
+            Dx, Dy, Dz = st["Dx"], st["Dy"], st["Dz"]
+            Bx, By, Bz = st["Bx"], st["By"], st["Bz"]
             if cfg.b17_pivot:
-                d_abs += 0.5 * float(((1.0 - damp_v * damp_v) * Pi * Pi).sum())
+                Pi = st["Pi"]
             if has_dipoles:
-                d_abs += (w / (2.0 * g)) * float(
-                    ((1.0 - damp_ex * damp_ex) * (vx * vx + cfg.omega0**2 * px * px)).sum()
-                    + ((1.0 - damp_ey * damp_ey) * (vy * vy + cfg.omega0**2 * py * py)).sum()
-                    + ((1.0 - damp_ez * damp_ez) * (vz * vz + cfg.omega0**2 * pz * pz)).sum()
-                )
-            U_absorbed += d_abs * dV
-            Dx = Dx * damp_ex
-            Dy = Dy * damp_ey
-            Dz = Dz * damp_ez
-            Bx = Bx * damp_bx
-            By = By * damp_by
-            Bz = Bz * damp_bz
-            if cfg.b17_pivot:
-                Pi = Pi * damp_v
-            if has_dipoles:
-                px = px * damp_ex
-                py = py * damp_ey
-                pz = pz * damp_ez
-                vx = vx * damp_ex
-                vy = vy * damp_ey
-                vz = vz * damp_ez
+                px, py, pz = st["px"], st["py"], st["pz"]
+                vx, vy, vz = st["vx"], st["vy"], st["vz"]
 
-        t += dt
-
-        # 5. Optional Test B local perturbation kick (Section 5: compact curl added to B)
-        if (not kick_done) and (cfg.kick_time is not None) and (t >= cfg.kick_time):
-            kick_done = True
-            eb_pre = energy_breakdown()
-            # Compact smooth bump off-centre on the torus
-            k_pos = np.array([0.16, 0.0, 0.0])
-            k_rad = 0.14
-            Akx, Aky, Akz = _init_edges_from_func(
-                lambda X, Y, Z: (
-                    np.zeros_like(X),
-                    np.zeros_like(X),
-                    _compact_bump((X - k_pos[0]) ** 2 + (Y - k_pos[1]) ** 2 + (Z - k_pos[2]) ** 2, k_rad),
-                )
-            )
-            dBx, dBy, dBz = _yee_curl_E(Akx, Aky, Akz, inv_h)
-            e_kick_raw = 0.5 * float((dBx**2 + dBy**2 + dBz**2).sum()) * dV + 1e-30
-            sc_k = math.sqrt(cfg.kick_fraction * eb_pre["U_total"] / e_kick_raw)
-            Bx = Bx + sc_k * dBx
-            By = By + sc_k * dBy
-            Bz = Bz + sc_k * dBz
-            W_kick += energy_breakdown()["U_total"] - eb_pre["U_total"]
-
-        # 6. Process per-cell dipole renewal events in interior (batched across groups & axes, S2, S12)
-        if has_dipoles and cfg.rule != "none":
-            ages = ages + dt
-            ages_z = ages_z + dt
-            if (step % renew_stride == 0) or (step == n_steps):
-                expired, expired_z = ages >= lifetimes, ages_z >= lifetimes_z
-            else:
-                expired = expired_z = None
-            if (expired is not None) and (bool(expired.any()) or bool(expired_z.any())):
-                # Fast total electric + dipole energy before renewal (B and Pi unchanged by renewal!)
-                def _ed_energy() -> float:
-                    Ex_, Ey_, Ez_ = get_E()
-                    ue = 0.5 * s * float((Ex_ * Ex_ + Ey_ * Ey_ + Ez_ * Ez_).sum())
-                    v2s = float((vx * vx + vy * vy + vz * vz).sum())
-                    if cfg.zeta == 0.0:
-                        p2s = float((px * px + py * py + pz * pz).sum())
-                        ud = (w / (2.0 * g)) * (v2s + cfg.omega0**2 * p2s)
-                    else:
-                        p2x_, p2y_, p2z_ = _edge_p2_components(px, py, pz)
-                        vxp = torch.where(in_ex, _potential_V_1d(p2x_, cfg.omega0, g, cfg.zeta, cfg.Ps), (cfg.omega0**2 / (2.0 * g)) * p2x_)
-                        vyp = torch.where(in_ey, _potential_V_1d(p2y_, cfg.omega0, g, cfg.zeta, cfg.Ps), (cfg.omega0**2 / (2.0 * g)) * p2y_)
-                        vzp = torch.where(in_ez, _potential_V_1d(p2z_, cfg.omega0, g, cfg.zeta, cfg.Ps), (cfg.omega0**2 / (2.0 * g)) * p2z_)
-                        ud = w * v2s / (2.0 * g) + (w / 3.0) * float((vxp + vyp + vzp).sum())
-                    return (ue + ud) * dV
-
-                U_before = _ed_energy()
-                ages = torch.where(expired, ages - lifetimes, ages)
-                ages_z = torch.where(expired_z, ages_z - lifetimes_z, ages_z)
-                if cfg.rule == "kappa":
-                    mx = expired & in_ex
-                    my = expired & in_ey
-                    mz = expired_z & in_ez
-                    px[mx] *= cfg.kappa
-                    vx[mx] *= cfg.kappa
-                    py[my] *= cfg.kappa
-                    vy[my] *= cfg.kappa
-                    pz[mz] *= cfg.kappa
-                    vz[mz] *= cfg.kappa
-                else:
-                    if cfg.rule == "em_induced":
-                        Jdx, Jdy, Jdz = _yee_curl_B(Bx, By, Bz, inv_h)
-                        p_sc = chi0 / (1.0 + w * chi0 / s)
-                        v_sc = chi0 / (s + chi0)
-                    else:
-                        Jdx = Jdy = Jdz = None
-                        p_sc = v_sc = 0.0
-
-                    # Process each group j (since multiple groups at the same cell share D_c), batching x,y,z together!
-                    for j in range(m):
-                        m_j = expired[j]
-                        mx = m_j & in_ex
-                        my = m_j & in_ey
-                        mz = expired_z[j] & in_ez
-                        nx_m = int(mx.sum())
-                        ny_m = int(my.sum())
-                        nz_m = int(mz.sum())
-                        if nx_m + ny_m + nz_m == 0:
-                            continue
-                        E0_parts, pt_parts, vt_parts, hu_parts = [], [], [], []
-                        slices = []
-                        for D_c, p_c, v_c, msk, J_c, cnt in (
-                            (Dx, px, vx, mx, Jdx, nx_m),
-                            (Dy, py, vy, my, Jdy, ny_m),
-                            (Dz, pz, vz, mz, Jdz, nz_m),
-                        ):
-                            if cnt == 0:
-                                slices.append(None)
-                                continue
-                            P_sum = w * p_c.sum(dim=0)
-                            p_old = p_c[j][msk]
-                            v_old = v_c[j][msk]
-                            E0_c = (D_c[msk] - (P_sum[msk] - w * p_old)) / s
-                            E_old = E0_c - (w / s) * p_old
-                            held_c = 0.5 * s * E_old * E_old + (w / (2.0 * g)) * v_old * v_old + w * _potential_V_1d(p_old * p_old, cfg.omega0, g, cfg.zeta, cfg.Ps)
-                            if cfg.rule == "r2_conserve":
-                                pt_c = torch.where(E0_c >= 0.0, torch.ones_like(E0_c), -torch.ones_like(E0_c))
-                                vt_c = torch.zeros_like(pt_c)
-                            else:
-                                pt_c = p_sc * E0_c
-                                vt_c = v_sc * J_c[msk]
-                            E0_parts.append(E0_c)
-                            pt_parts.append(pt_c)
-                            vt_parts.append(vt_c)
-                            hu_parts.append(held_c)
-                            slices.append((p_c, v_c, msk, pt_c, vt_c, cnt))
-
-                        E0_cat = torch.cat(E0_parts)
-                        pt_cat = torch.cat(pt_parts)
-                        vt_cat = torch.cat(vt_parts)
-                        hu_cat = torch.cat(hu_parts)
-                        al_cat, bv_cat = _solve_edge_energy_root(
-                            E0_cat, pt_cat, vt_cat, hu_cat, s, w, cfg.omega0, g, cfg.zeta, cfg.Ps
-                        )
-                        off = 0
-                        for item in slices:
-                            if item is None:
-                                continue
-                            p_c, v_c, msk, pt_c, vt_c, cnt = item
-                            al_s = al_cat[off : off + cnt]
-                            bv_s = bv_cat[off : off + cnt]
-                            p_c[j][msk] = al_s * pt_c
-                            v_c[j][msk] = (al_s * bv_s) * vt_c if cfg.rule == "em_induced" else 0.0
-                            off += cnt
-
-                dU = _ed_energy() - U_before
+        for step in range(1, n_steps + 1):
+            check_renew = (step % renew_stride == 0) or (step == n_steps)
+            dU = gpu.step(check_renew=check_renew)
+            if dU != 0.0:
                 if dU >= 0.0:
                     W_renew_pos += dU
                 else:
                     W_renew_neg += dU
+            t += dt
 
-        if (step % snap_interval == 0) or (step == n_steps):
-            eb_now = energy_breakdown()
-            snap_now, (mid_xy_now, mid_xz_now), ex_now = capture_snapshot(t)
-            snapshots.append(snap_now)
-            if record_midplane:
-                midplanes_xy.append(np.round(mid_xy_now, 4).tolist())
-                midplanes_xz.append(np.round(mid_xz_now, 4).tolist())
-            time_series.append({"t": round(t, 4), **{k: v / max(U0, 1e-30) for k, v in eb_now.items()}, **ex_now})
+            if (not kick_done) and (cfg.kick_time is not None) and (t >= cfg.kick_time):
+                kick_done = True
+                _sync_from_gpu()
+                eb_pre = energy_breakdown()
+                k_pos = np.array([0.16, 0.0, 0.0])
+                k_rad = 0.14
+                Akx, Aky, Akz = _init_edges_from_func(
+                    lambda X, Y, Z: (
+                        np.zeros_like(X),
+                        np.zeros_like(X),
+                        _compact_bump((X - k_pos[0]) ** 2 + (Y - k_pos[1]) ** 2 + (Z - k_pos[2]) ** 2, k_rad),
+                    )
+                )
+                dBx, dBy, dBz = _yee_curl_E(Akx, Aky, Akz, inv_h)
+                e_kick_raw = 0.5 * float((dBx**2 + dBy**2 + dBz**2).sum()) * dV + 1e-30
+                sc_k = math.sqrt(cfg.kick_fraction * eb_pre["U_total"] / e_kick_raw)
+                Bx = Bx + sc_k * dBx
+                By = By + sc_k * dBy
+                Bz = Bz + sc_k * dBz
+                W_kick += energy_breakdown()["U_total"] - eb_pre["U_total"]
+                gpu.upload_B(Bx, By, Bz)
+
+            if (step % snap_interval == 0) or (step == n_steps):
+                _sync_from_gpu()
+                eb_now = energy_breakdown()
+                snap_now, (mid_xy_now, mid_xz_now), ex_now = capture_snapshot(t)
+                snapshots.append(snap_now)
+                if record_midplane:
+                    midplanes_xy.append(np.round(mid_xy_now, 4).tolist())
+                    midplanes_xz.append(np.round(mid_xz_now, 4).tolist())
+                time_series.append({"t": round(t, 4), **{k: v / max(U0, 1e-30) for k, v in eb_now.items()}, **ex_now})
+
+        U_absorbed, Q_loss = gpu.read_totals()
+    else:
+        om_ex = 1.0 - damp_ex * damp_ex
+        om_ey = 1.0 - damp_ey * damp_ey
+        om_ez = 1.0 - damp_ez * damp_ez
+        om_bx = 1.0 - damp_bx * damp_bx
+        om_by = 1.0 - damp_by * damp_by
+        om_bz = 1.0 - damp_bz * damp_bz
+        om_v = 1.0 - damp_v * damp_v
+        for step in range(1, n_steps + 1):
+            # 1. Half-step B (and Pi if B17)
+            Ex, Ey, Ez = get_E()
+            cEx, cEy, cEz = _yee_curl_E(Ex, Ey, Ez, inv_h)
+            Bx = Bx - 0.5 * dt * cEx
+            By = By - 0.5 * dt * cEy
+            Bz = Bz - 0.5 * dt * cEz
+            if cfg.b17_pivot:
+                Pi = Pi - 0.5 * dt * _yee_div_E(Ex, Ey, Ez, inv_h)
+
+            # Half-step v (in interior)
+            if has_dipoles:
+                if cfg.gamma > 0.0:
+                    Q_loss += float(0.5 * dt * (w * cfg.gamma / g) * (vx * vx + vy * vy + vz * vz).sum() * dV)
+                if cfg.zeta == 0.0:
+                    vx = vx + 0.5 * dt * (g * Ex - cfg.gamma * vx - (cfg.omega0**2) * px)
+                    vy = vy + 0.5 * dt * (g * Ey - cfg.gamma * vy - (cfg.omega0**2) * py)
+                    vz = vz + 0.5 * dt * (g * Ez - cfg.gamma * vz - (cfg.omega0**2) * pz)
+                else:
+                    # Batched exact variational gradient of V_tot = (1/3) sum [V(p2x)+V(p2y)+V(p2z)] across all m groups
+                    p2x, p2y, p2z = _edge_p2_components(px, py, pz)
+                    Fx = torch.where(in_ex, _softening_F_1d(p2x, cfg.zeta, cfg.Ps), torch.ones_like(p2x))
+                    Fy = torch.where(in_ey, _softening_F_1d(p2y, cfg.zeta, cfg.Ps), torch.ones_like(p2y))
+                    Fz = torch.where(in_ez, _softening_F_1d(p2z, cfg.zeta, cfg.Ps), torch.ones_like(p2z))
+                    Fvx, Fvy, Fvz = _edge_mix_avg(Fx, Fy, Fz)
+                    vx = vx + 0.5 * dt * (g * Ex - cfg.gamma * vx - (cfg.omega0**2 / 3.0) * Fvx * px)
+                    vy = vy + 0.5 * dt * (g * Ey - cfg.gamma * vy - (cfg.omega0**2 / 3.0) * Fvy * py)
+                    vz = vz + 0.5 * dt * (g * Ez - cfg.gamma * vz - (cfg.omega0**2 / 3.0) * Fvz * pz)
+
+            # 2. Full-step D and p
+            cBx, cBy, cBz = _yee_curl_B(Bx, By, Bz, inv_h)
+            if cfg.b17_pivot:
+                gPx, gPy, gPz = _yee_grad_vertex(Pi, inv_h)
+                Dx = Dx + dt * (cBx - gPx)
+                Dy = Dy + dt * (cBy - gPy)
+                Dz = Dz + dt * (cBz - gPz)
+            else:
+                Dx = Dx + dt * cBx
+                Dy = Dy + dt * cBy
+                Dz = Dz + dt * cBz
+
+            if has_dipoles:
+                px = px + dt * vx
+                py = py + dt * vy
+                pz = pz + dt * vz
+
+            # 3. Second half-step B, Pi, v
+            Ex, Ey, Ez = get_E()
+            cEx, cEy, cEz = _yee_curl_E(Ex, Ey, Ez, inv_h)
+            Bx = Bx - 0.5 * dt * cEx
+            By = By - 0.5 * dt * cEy
+            Bz = Bz - 0.5 * dt * cEz
+            if cfg.b17_pivot:
+                Pi = Pi - 0.5 * dt * _yee_div_E(Ex, Ey, Ez, inv_h)
+
+            if has_dipoles:
+                if cfg.gamma > 0.0:
+                    Q_loss += float(0.5 * dt * (w * cfg.gamma / g) * (vx * vx + vy * vy + vz * vz).sum() * dV)
+                if cfg.zeta == 0.0:
+                    vx = vx + 0.5 * dt * (g * Ex - cfg.gamma * vx - (cfg.omega0**2) * px)
+                    vy = vy + 0.5 * dt * (g * Ey - cfg.gamma * vy - (cfg.omega0**2) * py)
+                    vz = vz + 0.5 * dt * (g * Ez - cfg.gamma * vz - (cfg.omega0**2) * pz)
+                else:
+                    # Batched exact variational gradient of V_tot = (1/3) sum [V(p2x)+V(p2y)+V(p2z)] across all m groups
+                    p2x, p2y, p2z = _edge_p2_components(px, py, pz)
+                    Fx = torch.where(in_ex, _softening_F_1d(p2x, cfg.zeta, cfg.Ps), torch.ones_like(p2x))
+                    Fy = torch.where(in_ey, _softening_F_1d(p2y, cfg.zeta, cfg.Ps), torch.ones_like(p2y))
+                    Fz = torch.where(in_ez, _softening_F_1d(p2z, cfg.zeta, cfg.Ps), torch.ones_like(p2z))
+                    Fvx, Fvy, Fvz = _edge_mix_avg(Fx, Fy, Fz)
+                    vx = vx + 0.5 * dt * (g * Ex - cfg.gamma * vx - (cfg.omega0**2 / 3.0) * Fvx * px)
+                    vy = vy + 0.5 * dt * (g * Ey - cfg.gamma * vy - (cfg.omega0**2 / 3.0) * Fvy * py)
+                    vz = vz + 0.5 * dt * (g * Ez - cfg.gamma * vz - (cfg.omega0**2 / 3.0) * Fvz * pz)
+
+            # 4. Apply matched absorber in outer buffer (fast exact absorbed energy tracking!)
+            if cfg.absorber_width > 0.0:
+                # Compute energy absorbed directly from (1 - damp^2) without recomputing interior nonlinear V
+                Ex, Ey, Ez = get_E()
+                d_abs = (
+                    0.5 * s * float((om_ex * Ex * Ex + om_ey * Ey * Ey + om_ez * Ez * Ez).sum())
+                    + 0.5 * float((om_bx * Bx * Bx + om_by * By * By + om_bz * Bz * Bz).sum())
+                )
+                if cfg.b17_pivot:
+                    d_abs += 0.5 * float((om_v * Pi * Pi).sum())
+                if has_dipoles:
+                    d_abs += (w / (2.0 * g)) * float(
+                        (om_ex * (vx * vx + cfg.omega0**2 * px * px)).sum()
+                        + (om_ey * (vy * vy + cfg.omega0**2 * py * py)).sum()
+                        + (om_ez * (vz * vz + cfg.omega0**2 * pz * pz)).sum()
+                    )
+                U_absorbed += d_abs * dV
+                Dx = Dx * damp_ex
+                Dy = Dy * damp_ey
+                Dz = Dz * damp_ez
+                Bx = Bx * damp_bx
+                By = By * damp_by
+                Bz = Bz * damp_bz
+                if cfg.b17_pivot:
+                    Pi = Pi * damp_v
+                if has_dipoles:
+                    px = px * damp_ex
+                    py = py * damp_ey
+                    pz = pz * damp_ez
+                    vx = vx * damp_ex
+                    vy = vy * damp_ey
+                    vz = vz * damp_ez
+
+            t += dt
+
+            # 5. Optional Test B local perturbation kick (Section 5: compact curl added to B)
+            if (not kick_done) and (cfg.kick_time is not None) and (t >= cfg.kick_time):
+                kick_done = True
+                eb_pre = energy_breakdown()
+                # Compact smooth bump off-centre on the torus
+                k_pos = np.array([0.16, 0.0, 0.0])
+                k_rad = 0.14
+                Akx, Aky, Akz = _init_edges_from_func(
+                    lambda X, Y, Z: (
+                        np.zeros_like(X),
+                        np.zeros_like(X),
+                        _compact_bump((X - k_pos[0]) ** 2 + (Y - k_pos[1]) ** 2 + (Z - k_pos[2]) ** 2, k_rad),
+                    )
+                )
+                dBx, dBy, dBz = _yee_curl_E(Akx, Aky, Akz, inv_h)
+                e_kick_raw = 0.5 * float((dBx**2 + dBy**2 + dBz**2).sum()) * dV + 1e-30
+                sc_k = math.sqrt(cfg.kick_fraction * eb_pre["U_total"] / e_kick_raw)
+                Bx = Bx + sc_k * dBx
+                By = By + sc_k * dBy
+                Bz = Bz + sc_k * dBz
+                W_kick += energy_breakdown()["U_total"] - eb_pre["U_total"]
+
+            # 6. Process per-cell dipole renewal events in interior (batched across groups & axes, S2, S12)
+            if has_dipoles and cfg.rule != "none":
+                ages = ages + dt
+                ages_z = ages_z + dt
+                if (step % renew_stride == 0) or (step == n_steps):
+                    expired, expired_z = ages >= lifetimes, ages_z >= lifetimes_z
+                else:
+                    expired = expired_z = None
+                if (expired is not None) and (bool(expired.any()) or bool(expired_z.any())):
+                    # Fast total electric + dipole energy before renewal (B and Pi unchanged by renewal!)
+                    def _ed_energy() -> float:
+                        Ex_, Ey_, Ez_ = get_E()
+                        ue = 0.5 * s * float((Ex_ * Ex_ + Ey_ * Ey_ + Ez_ * Ez_).sum())
+                        v2s = float((vx * vx + vy * vy + vz * vz).sum())
+                        if cfg.zeta == 0.0:
+                            p2s = float((px * px + py * py + pz * pz).sum())
+                            ud = (w / (2.0 * g)) * (v2s + cfg.omega0**2 * p2s)
+                        else:
+                            p2x_, p2y_, p2z_ = _edge_p2_components(px, py, pz)
+                            vxp = torch.where(in_ex, _potential_V_1d(p2x_, cfg.omega0, g, cfg.zeta, cfg.Ps), (cfg.omega0**2 / (2.0 * g)) * p2x_)
+                            vyp = torch.where(in_ey, _potential_V_1d(p2y_, cfg.omega0, g, cfg.zeta, cfg.Ps), (cfg.omega0**2 / (2.0 * g)) * p2y_)
+                            vzp = torch.where(in_ez, _potential_V_1d(p2z_, cfg.omega0, g, cfg.zeta, cfg.Ps), (cfg.omega0**2 / (2.0 * g)) * p2z_)
+                            ud = w * v2s / (2.0 * g) + (w / 3.0) * float((vxp + vyp + vzp).sum())
+                        return (ue + ud) * dV
+
+                    U_before = _ed_energy()
+                    ages = torch.where(expired, ages - lifetimes, ages)
+                    ages_z = torch.where(expired_z, ages_z - lifetimes_z, ages_z)
+                    if cfg.rule == "kappa":
+                        mx = expired & in_ex
+                        my = expired & in_ey
+                        mz = expired_z & in_ez
+                        px[mx] *= cfg.kappa
+                        vx[mx] *= cfg.kappa
+                        py[my] *= cfg.kappa
+                        vy[my] *= cfg.kappa
+                        pz[mz] *= cfg.kappa
+                        vz[mz] *= cfg.kappa
+                    else:
+                        if cfg.rule == "em_induced":
+                            Jdx, Jdy, Jdz = _yee_curl_B(Bx, By, Bz, inv_h)
+                            p_sc = chi0 / (1.0 + w * chi0 / s)
+                            v_sc = chi0 / (s + chi0)
+                        else:
+                            Jdx = Jdy = Jdz = None
+                            p_sc = v_sc = 0.0
+
+                        # Process each group j (since multiple groups at the same cell share D_c), batching x,y,z together!
+                        for j in range(m):
+                            m_j = expired[j]
+                            mx = m_j & in_ex
+                            my = m_j & in_ey
+                            mz = expired_z[j] & in_ez
+                            nx_m = int(mx.sum())
+                            ny_m = int(my.sum())
+                            nz_m = int(mz.sum())
+                            if nx_m + ny_m + nz_m == 0:
+                                continue
+                            E0_parts, pt_parts, vt_parts, hu_parts = [], [], [], []
+                            slices = []
+                            for D_c, p_c, v_c, msk, J_c, cnt in (
+                                (Dx, px, vx, mx, Jdx, nx_m),
+                                (Dy, py, vy, my, Jdy, ny_m),
+                                (Dz, pz, vz, mz, Jdz, nz_m),
+                            ):
+                                if cnt == 0:
+                                    slices.append(None)
+                                    continue
+                                P_sum = w * p_c.sum(dim=0)
+                                p_old = p_c[j][msk]
+                                v_old = v_c[j][msk]
+                                E0_c = (D_c[msk] - (P_sum[msk] - w * p_old)) / s
+                                E_old = E0_c - (w / s) * p_old
+                                held_c = 0.5 * s * E_old * E_old + (w / (2.0 * g)) * v_old * v_old + w * _potential_V_1d(p_old * p_old, cfg.omega0, g, cfg.zeta, cfg.Ps)
+                                if cfg.rule == "r2_conserve":
+                                    pt_c = torch.where(E0_c >= 0.0, torch.ones_like(E0_c), -torch.ones_like(E0_c))
+                                    vt_c = torch.zeros_like(pt_c)
+                                else:
+                                    pt_c = p_sc * E0_c
+                                    vt_c = v_sc * J_c[msk]
+                                E0_parts.append(E0_c)
+                                pt_parts.append(pt_c)
+                                vt_parts.append(vt_c)
+                                hu_parts.append(held_c)
+                                slices.append((p_c, v_c, msk, pt_c, vt_c, cnt))
+
+                            E0_cat = torch.cat(E0_parts)
+                            pt_cat = torch.cat(pt_parts)
+                            vt_cat = torch.cat(vt_parts)
+                            hu_cat = torch.cat(hu_parts)
+                            al_cat, bv_cat = _solve_edge_energy_root(
+                                E0_cat, pt_cat, vt_cat, hu_cat, s, w, cfg.omega0, g, cfg.zeta, cfg.Ps
+                            )
+                            off = 0
+                            for item in slices:
+                                if item is None:
+                                    continue
+                                p_c, v_c, msk, pt_c, vt_c, cnt = item
+                                al_s = al_cat[off : off + cnt]
+                                bv_s = bv_cat[off : off + cnt]
+                                p_c[j][msk] = al_s * pt_c
+                                v_c[j][msk] = (al_s * bv_s) * vt_c if cfg.rule == "em_induced" else 0.0
+                                off += cnt
+
+                    dU = _ed_energy() - U_before
+                    if dU >= 0.0:
+                        W_renew_pos += dU
+                    else:
+                        W_renew_neg += dU
+
+            if (step % snap_interval == 0) or (step == n_steps):
+                eb_now = energy_breakdown()
+                snap_now, (mid_xy_now, mid_xz_now), ex_now = capture_snapshot(t)
+                snapshots.append(snap_now)
+                if record_midplane:
+                    midplanes_xy.append(np.round(mid_xy_now, 4).tolist())
+                    midplanes_xz.append(np.round(mid_xz_now, 4).tolist())
+                time_series.append({"t": round(t, 4), **{k: v / max(U0, 1e-30) for k, v in eb_now.items()}, **ex_now})
 
     # Final diagnostics & blind closure detector (Section 6, S10)
     eb_end = energy_breakdown()

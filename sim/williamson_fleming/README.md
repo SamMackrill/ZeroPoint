@@ -1,10 +1,16 @@
 # Williamson–Fleming Simulation (Phases 1, 2 and 2b–2d)
 
-Offline Python (`numpy` + `torch` CPU + stdlib `unittest`) simulation suite investigating whether local dipole interactions in Ray Fleming's zero-point aether model can generate or sustain the toroidal double-loop energy flow of Williamson & van der Mark (1997, `B16`), alongside a linear vacuum comparison against Williamson (2015, `B17`).
+Offline Python (`numpy` + `torch` CPU + zero-dependency OpenCL GPU via `ctypes` + stdlib `unittest`) simulation suite investigating whether local dipole interactions in Ray Fleming's zero-point aether model can generate or sustain the toroidal double-loop energy flow of Williamson & van der Mark (1997, `B16`), alongside a linear vacuum comparison against Williamson (2015, `B17`).
+
+When an OpenCL GPU is available (e.g., AMD Radeon RX 7900 GRE), the 3D Yee–Lorentz solvers (`solver_3d.py`, `trapped_states.py`, `pair_ensemble.py`) automatically run fused OpenCL kernels in FP32/FP64 with zero external dependencies and fall back transparently to CPU if none is present. Override device selection with `WF_DEVICE=auto|gpu|cpu`.
 
 See the full specification, review notes (`R1–R18`, `S1–S12`), and settled decisions in [docs/planned-experiments/williamson-fleming-plan.html](../../docs/planned-experiments/williamson-fleming-plan.html).
 
 ## Modules
+
+### GPU Acceleration
+- `gpu_backend.py` — Zero-dependency `ctypes` OpenCL 2.0 runtime with automatic best-GPU discovery, in-process FP32/FP64 kernel caching, and `WF_DEVICE=auto|gpu|cpu` fallback.
+- `gpu_solver3d.py`, `gpu_trap.py`, `gpu_ensemble.py` — Fused 3D Yee–Lorentz, softening, absorber, energy-reduction, probe-gathering, and renewal kernels for Phases 2, 2b/2c, and 2d.
 
 ### Phase 1 (Calibration, Geometry & 1D/2D Solvers)
 - `geometry.py` — `(2σ, η)` torus reference curve, uniform arc-length sampler, minimal-rotation Bishop frame, exact Călugăreanu–White–Fuller ribbon invariants `(Lk, Tw, Wr)` for `k ∈ {+1, 0, +2, −1}`, and Rañada's `(2, 1)` divergence-free knotted null Maxwell benchmark.
@@ -47,18 +53,18 @@ python -m unittest discover -s sim/williamson_fleming/tests -v
 # Run Phase 1 calibration and generate JSON + HTML reports
 python -m sim.williamson_fleming.calibrate_phase1
 
-# Run Phase 2 3D matrix and generate JSON + interactive HTML report (many single-threaded workers are fastest)
-python -m sim.williamson_fleming.run_phase2 --workers 12 --threads 1
+# Run Phase 2 3D matrix and generate JSON + interactive HTML report (~42s on RX 7900 GRE)
+python -m sim.williamson_fleming.run_phase2
 
-# Run Phase 2b (about 16 minutes on 16 logical cores), or only rebuild its report
+# Run Phase 2b, or only rebuild its report
 python -m sim.williamson_fleming.run_phase2b
 python -m sim.williamson_fleming.run_phase2b --report
 
-# Run Phase 2c (about 30 minutes on 16 logical cores), or only rebuild its report
+# Run Phase 2c, or only rebuild its report
 python -m sim.williamson_fleming.run_phase2c
 python -m sim.williamson_fleming.run_phase2c --report
 
-# Run Phase 2d (about 50 minutes on 16 logical cores), or only rebuild its report
+# Run Phase 2d (~1.5 minutes on RX 7900 GRE), or only rebuild its report
 python -m sim.williamson_fleming.run_phase2d
 python -m sim.williamson_fleming.run_phase2d --report
 ```

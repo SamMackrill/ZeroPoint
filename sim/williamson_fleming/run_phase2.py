@@ -24,11 +24,13 @@ from datetime import datetime, timezone
 import html
 import json
 import math
+import os
 from pathlib import Path
 import time
 import numpy as np
 import torch
 
+from sim.williamson_fleming.gpu_backend import recommended_workers
 from sim.williamson_fleming.solver_3d import PI, Sim3DConfig, run_3d_simulation
 
 OUT_DIR = Path(__file__).resolve().parent / "output"
@@ -1114,8 +1116,10 @@ def run_phase2_suite(workers: int = 2, threads: int = 4) -> dict[str, object]:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Run Phase 2 3D Williamson-Fleming experiments")
-    parser.add_argument("--workers", type=int, default=2, help="Parallel worker processes (default: 2)")
-    parser.add_argument("--threads", type=int, default=4, help="PyTorch CPU threads per worker (default: 4)")
+    default_workers = recommended_workers(cpu_default=max(1, min((os.cpu_count() or 4) - 2, 12)), gpu_workers=3)
+    default_threads = 2 if recommended_workers(0, 1) == 1 else 1
+    parser.add_argument("--workers", type=int, default=default_workers, help=f"Parallel worker processes (default: {default_workers})")
+    parser.add_argument("--threads", type=int, default=default_threads, help=f"PyTorch CPU threads per worker (default: {default_threads})")
     args = parser.parse_args()
 
     print(f"Starting Phase 2 3D experiment matrix (workers={args.workers}, threads={args.threads})...", flush=True)
