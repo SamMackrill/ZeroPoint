@@ -10,6 +10,8 @@ On the [published site](https://saffron-solace-dyj7.here.now/docs/fleming-field-
 
 [Can Fleming’s local dipole interactions in the aether generate Williamson and van der Mark’s double-loop topology?](fleming-field-guide.html#double-loop-investigation) The first test is whether the pattern forms without prescribing a toroidal path. Whether an imposed loop can persist is a separate question.
 
+The [Williamson–Fleming simulation plan](planned-experiments/williamson-fleming-plan.html) illustrates both experiments and sets out the proposed local equations, controls and tests for a first return after two circuits.
+
 - [Follow the argument](fleming-field-guide.html#outline) or [review internal inconsistencies and open questions](fleming-field-guide.html#questions).
 - [Did Fleming treat the aether as an elastic solid?](fleming-field-guide.html#elastic-aether) Follow his references to elasticity, [trace the terminology through crystal optics and Maxwell](fleming-field-guide.html#crystal-optics) and [compare Chantal Roth’s elastic medium](fleming-field-guide.html#roth-elasticity).
 - [Read Gardi’s interpretation of light alongside Planck and Fleming](fleming-field-guide.html#gardi), [compare the two spectral curves](fleming-field-guide.html#gardi-spectrum) or [check the stellar surface flux argument](fleming-field-guide.html#stellar-flux).

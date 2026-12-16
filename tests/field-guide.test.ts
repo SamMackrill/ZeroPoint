@@ -19,6 +19,7 @@ it('copies public sources without publishing the local reading archive', () => {
     ...[
       'Eddington’s Mass-Luminosity Relationship.pdf',
       'Is the electron a photon with toroidal topology (Williamson and van der Mark 1997).pdf',
+      'On the nature of the photon and the electron (Williamson 2015).pdf',
       'Original_Papers_In_Quantum_Physics_-_Max_Planck.pdf',
       'PlanckConstantAndTheNatureOfLight_V3.pdf',
       'ReinterpretingLight.pdf',
