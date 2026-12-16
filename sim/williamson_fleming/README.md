@@ -44,6 +44,51 @@ See the full specification, review notes (`R1–R18`, `S1–S12`), and settled d
 
 **Result:** pairs don't fall into step by themselves. Gated pairs end at almost any point in their swing and the state keeps 0.1–6.5% after 20 periods, against 64% with no renewal. Pairs that end only when their ends meet keep it untouched (63.3–63.7%) for 1–8 pairs and lifetimes of 0.5–2 half-turns. With 4 pairs per cell and a one-half-turn lifetime, of the windows tried (|sin| ≤ 0.01, 0.03, 0.1, 0.3) the widest that kept at least 90% of the no-renewal energy was 0.03, about 1% of a half-turn (58.4% against 63.7%).
 
+### Mesh convergence follow-up
+
+The Phase 2d vortex gives reproducible core energy at fixed time, but continues to decay.
+The original reports above use cell-centred fields. Squaring after averaging can hide
+energy in neighbouring edges with opposite signs. For example, with the original seed
+and no renewal at 20 T₀, the centred estimate rises from 63.72% to 69.41% between
+N = 40 and 72. Summing the solver's energy on those same runs gives 77.31% and 76.79%.
+
+The follow-up uses two opt-in changes. `TrapConfig(continuum_peak=True)` normalizes
+the vortex1 curl by its analytic peak, avoiding a mesh-dependent maximum of staggered
+components. This reduces the 40-to-72 change in release energy from 9% to 0.83%.
+`run_trap(cfg, audit_energy=True)` computes energy on Yee edges and faces before
+sharing it among adjacent cells. The full map must reproduce the solver total within
+0.00001 of release energy. This map currently covers uncharged, uncoupled runs.
+It includes disordered pair motion. The original circulation and detector metrics
+are unchanged, so energy retention alone cannot establish a circulating loop.
+
+| Case | Core at N = 40 | N = 56 | N = 72 | Turns per own period at N = 72 |
+| --- | ---: | ---: | ---: | ---: |
+| No renewal, 20 T₀ | 75.96% | 75.99% | 75.92% | 0.0688 |
+| Closure, 20 T₀ | 75.84% | 75.89% | 75.85% | 0.0687 |
+| No renewal, 80 T₀ | 54.59% | 54.48% | 53.72% | 0.0472 |
+
+The check allows at most one percentage point of change in core energy and 0.005
+turns per own period on each of the last two refinements. These are screening
+tolerances for this seed and RNG, not error bounds. Grid spacing and timestep
+shrink together. Both 20 T₀ cases use four pairs per edge. The long control uses
+one equivalent pair because without renewal the four trajectories are identical.
+
+From the repository root, reproduce [the short comparison](output/convergence.json)
+and [the long control](output/convergence_long.json) with
+
+```powershell
+python -m sim.williamson_fleming.run_convergence --output sim/williamson_fleming/output/convergence.json
+python -m sim.williamson_fleming.run_convergence --control-only --periods 80 --output sim/williamson_fleming/output/convergence_long.json
+```
+
+Use `--legacy-peak` to isolate the effect of the energy diagnostic. A boundary
+check repeated the 80 T₀ control at the N = 56 spacing with `n=72, box=2.4*72/56`
+and the same absorber thickness. Retention rose from 54.48% to 55.80%, while
+circulation changed from 0.04969 to 0.04929. This box effect exceeds the mesh
+tolerance. Next, check `n=88, box=2.4*88/56` at that spacing before interpreting
+small retention differences. To compare closure with the long control, run
+`python -m sim.williamson_fleming.run_convergence --periods 80`.
+
 ## Running
 
 ```powershell

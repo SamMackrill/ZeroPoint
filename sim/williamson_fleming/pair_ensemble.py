@@ -248,6 +248,13 @@ class EnsembleSim(TrapSim):
         u = 0.5 * self.s * sum(float((x * x).sum()) for x in E) + 0.5 * sum(float((x * x).sum()) for x in self._B)
         return u * self.h**3 + self.mechanical()
 
+    def _mechanical_edges(self) -> list[torch.Tensor]:
+        # Average energies over the K independent pairs, never their velocities.
+        return [
+            (u.square() / (2 * self.g) + _potential_V_1d(q2, self.w0, self.g, self.cfg.zeta, 1.0) / 3).mean(0)
+            for u, q2 in zip(self._u, _edge_p2_components(*self._q))
+        ]
+
     def centred(self, region: slice | None = None):
         f = super().centred(region=region)  # fields, and p and v as the cell means
         mech = 0.0

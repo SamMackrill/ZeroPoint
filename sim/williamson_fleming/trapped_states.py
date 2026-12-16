@@ -156,6 +156,7 @@ class TrapConfig:
     lifetime: float = 0.0        # fixed life of each pair in T0; 0 = pairs never end
     death: str = "gate"          # how a pair whose time is up ends: gate | closure | vanish
     death_window: float = 0.0    # gate only: also require |sin(phase)| <= this, i.e. ends nearly met (0 = no limit)
+    continuum_peak: bool = False  # vortex1: normalize by the analytic curl peak on every mesh
 
 
 def _seed_fields(cfg: TrapConfig, xv: np.ndarray, xc: np.ndarray, h: float, dtype) -> tuple[list, list]:
@@ -221,7 +222,14 @@ def _seed_fields(cfg: TrapConfig, xv: np.ndarray, xc: np.ndarray, h: float, dtyp
         p, v = [a + r * c for a, c in zip(p1, p0)], list(v1)
     else:
         p, v = build(cfg.seed[:-1], cfg.seed[-1])
-    peak = max(float(torch.sqrt(sum(x * x for x in p)).max()), 1e-30)
+    if cfg.continuum_peak:
+        if cfg.seed != "vortex1":
+            raise ValueError("continuum peak is defined only for vortex1")
+        # |curl(b e_x)| = hypot(y,z) b / size² peaks at x=0, hypot(y,z)=size.
+        # A pointwise sum of staggered components mixes different locations.
+        peak = math.exp(-0.5) / cfg.size
+    else:
+        peak = max(float(torch.sqrt(sum(x * x for x in p)).max()), 1e-30)
     return [x / peak for x in p], [x / peak for x in v]
 
 
@@ -609,6 +617,25 @@ class TrapSim:
             u -= self.U_eq / self.h**3 + sum(float((e * (d - d0)).sum()) for e, d, d0 in zip(self.E_eq, self._D, self.D_eq))
         return u * self.h**3
 
+    def _mechanical_edges(self) -> list[torch.Tensor]:
+        return [
+            v.square() / (2 * self.g) + _potential_V_1d(p2, self.w0, self.g, self.cfg.zeta, 1.0) / 3
+            for v, p2 in zip(self._v, _edge_p2_components(*self._p))
+        ]
+
+    def yee_energy_density(self) -> np.ndarray:
+        """Share each edge's energy between four cells and each face's between two.
+
+        Integrates to energy() even for unresolved oscillations. Averaging the
+        fields first, as for the coherent flux diagnostic, loses their variance.
+        """
+        if self.E_eq is not None or self.c2:
+            raise ValueError("Yee energy map requires an uncharged, uncoupled medium")
+        E = self.E()  # sync host state before reading the mechanical and magnetic fields
+        edges = [(0.5 * self.s * e.square() + m).numpy() for e, m in zip(E, self._mechanical_edges())]
+        faces = [(0.5 * b.square()).numpy() for b in self._B]
+        return _edges_to_centres_np(*edges).sum(-1) + _faces_to_centres_np(*faces).sum(-1)
+
     def centred(self, region: slice | None = None) -> dict[str, np.ndarray]:
         """Cell-centred departure from the settled state (the whole state when there is no charge)."""
         self._ensure_host()
@@ -706,7 +733,7 @@ def fmt(x: float | None, spec: str) -> str:
     return "n/a" if x is None else format(x, spec)
 
 
-def run_trap(cfg: TrapConfig) -> dict[str, object]:
+def run_trap(cfg: TrapConfig, *, audit_energy: bool = False) -> dict[str, object]:
     """Hold (optional), release, and measure one seed."""
     if cfg.periods < 0.5:
         raise ValueError("run at least half a period, so that the late window can give a frequency")
@@ -805,6 +832,12 @@ def run_trap(cfg: TrapConfig) -> dict[str, object]:
         "settle_residual": (sim.residual[0] - sim.U_eq) / U_start if cfg.charge > 0.0 else 0.0,
         "series": [{"t": row["t"] - t0, "core": row["U_core"] / U0, "em_share": row["em_share"], "turns_per_T0": row["turns_per_T0"]} for row in series],
     }
+    if audit_energy:
+        density = sim.yee_energy_density()
+        out["release_energy"] = U0
+        out["yee_core_end"] = float(density[sim.core].sum() * sim.h**3 / U0)
+        out["yee_total_end"] = float(density.sum() * sim.h**3 / U0)
+        out["solver_total_end"] = sim.energy() / U0
     if hasattr(sim, "stats"):
         out.update(sim.stats())
         out["energy_vanished"] /= U0
