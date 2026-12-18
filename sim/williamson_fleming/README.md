@@ -81,13 +81,111 @@ python -m sim.williamson_fleming.run_convergence --output sim/williamson_fleming
 python -m sim.williamson_fleming.run_convergence --control-only --periods 80 --output sim/williamson_fleming/output/convergence_long.json
 ```
 
-Use `--legacy-peak` to isolate the effect of the energy diagnostic. A boundary
-check repeated the 80 T₀ control at the N = 56 spacing with `n=72, box=2.4*72/56`
-and the same absorber thickness. Retention rose from 54.48% to 55.80%, while
-circulation changed from 0.04969 to 0.04929. This box effect exceeds the mesh
-tolerance. Next, check `n=88, box=2.4*88/56` at that spacing before interpreting
-small retention differences. To compare closure with the long control, run
-`python -m sim.williamson_fleming.run_convergence --periods 80`.
+Use `--legacy-peak` to isolate the effect of the energy diagnostic.
+
+### Longer runs and box size
+
+At 80 T₀, [four-pair closure](output/convergence_closure_long.json) retained
+53.40% on N = 72, against 53.72% with no renewal. The difference was under
+half a percentage point on all three grids. [Expanding the box](output/convergence_box.json)
+at fixed spacing 2.4/56 and absorber thickness 0.45 gave 54.48%, 55.80%,
+55.76% and 57.05% for N = 56, 72, 88 and 104. The apparent plateau at N = 88
+did not persist. The last change exceeds the one-point tolerance. The box test
+keeps the probes aligned, including when the nominal stride is exactly 1.5 cells.
+
+### Equal-energy vortex starts
+
+The [start comparison](output/convergence_starts.json) separates changing the
+Gaussian width from changing the initial fields. Each run scales **all** initial
+fields together to energy 5.3 (near the original release energy), then evolves
+freely with one pair, no renewal, no hold and the same 0.45 core. Narrower
+seeds therefore have higher peak polarization. The widths were selected after
+an exploratory scan. These are screening results for this medium.
+
+The plain start has E = B = 0. With `match_maxwell=True`, the seed supplies
+transverse polarization p and velocity v. For each periodic Yee mode with
+discrete squared wavenumber k², set
+`E = ω² p / (k² − s ω²)` and `B = curl(v / (k² − s ω²))`.
+This solves the Maxwell equations for the prescribed harmonic polarization
+at launch. The nonlinear dipoles can change frequency immediately. The option
+requires vortex1 below the first nonzero box resonance, without charge or the
+older dressed start. No external field sustains the rotation.
+
+| Width and initial fields | Core at 80 T₀, N = 72 | Late rms radius drift | Late turns per own period |
+| --- | ---: | ---: | ---: |
+| 0.16 plain | 53.87% | 9.23% | 0.0398 |
+| 0.16 matched | 56.17% | 14.30% | 0.0490 |
+| 0.12 plain | 68.71% | 4.72% | 0.0497 |
+| 0.12 matched | 69.74% | 4.20% | 0.0545 |
+
+Late metrics use samples in the final ten measured cycles. Radius drift is
+the largest fractional change from the first sample in that window about the
+fixed origin. `yee_turns_window` averages the signed, cell-centred azimuthal
+flux divided by radius and integrated over the core, normalized by the Yee
+core energy and divided by 2π and the measured frequency. The existing
+`turns_per_own_period` mesh check still uses centred energy over the last half
+of the run. Neither flux measure tests individual marker winding or first return.
+
+The narrow matched start passed both mesh checks at 80 T₀. It still lost
+15.0 percentage points in the final ten cycles. [Expanding the box at spacing
+2.4/40](output/convergence_starts_box.json) raised retention from 70.78% to
+73.72% across N = 40, 56, 72 and 88. Both narrow starts failed the box check.
+At [160 T₀ on N = 56](output/convergence_duration.json), the plain and matched
+starts retained 55.17% and 54.59%. Matching still helped late circulation
+(0.0158 vs 0.0386 turns), far below the two-turn target. The most useful gain
+was from concentrating the seed. A stable double loop remains unresolved.
+
+Reproduce these runs from the repository root with
+
+```powershell
+python -m sim.williamson_fleming.run_convergence --periods 80 --output sim/williamson_fleming/output/convergence_closure_long.json
+python -m sim.williamson_fleming.run_convergence --control-only --spacing-n 56 --grids 56 72 88 104 --periods 80 --output sim/williamson_fleming/output/convergence_box.json
+python -m sim.williamson_fleming.run_convergence --compare-starts --output sim/williamson_fleming/output/convergence_starts.json
+python -m sim.williamson_fleming.run_convergence --compare-starts --sizes 0.12 --spacing-n 40 --grids 40 56 72 88 --output sim/williamson_fleming/output/convergence_starts_box.json
+python -m sim.williamson_fleming.run_convergence --compare-starts --sizes 0.12 --periods 160 --grids 56 --output sim/williamson_fleming/output/convergence_duration.json
+```
+
+### Separating absorber effects from box size
+
+Two changes to the boundary give different information.
+
+1. [Extend the original ramp at full damping](output/convergence_padding.json).
+   In the original 0.16 control at spacing 2.4/56, keep the loss profile
+   unchanged everywhere in the original box. Add 0, 0.343 or 0.686 per face
+   beyond the ramp at its maximum damping rate. Retention is 54.482%, 53.943%
+   and 53.942%. Moving the periodic boundary farther out changes the result
+   much less than moving the entire absorber. This test alone cannot identify
+   the direction of energy flow.
+2. [Broaden the cubic ramp](output/convergence_absorber.json) from 0.45 to
+   0.93 at spacing 0.06. Add eight cells on each face to keep the onset fixed
+   relative to each of the first three thin-layer boxes. For width 0.12,
+   the matched start now retains 72.88%, 72.40% and 73.08% as the onset moves
+   outwards. Both starts pass the two successive box checks. This changes the
+   entire damping profile, so the absolute increase need not be physical.
+
+The [independent mesh test](output/convergence_thick_mesh.json) holds the box
+at 3.36 and the ramp at 0.93, with damping starting at 0.75 along each axis.
+The coarsest mesh is also the smallest domain of the preceding box test.
+Both starts passed the original retention and circulation tolerances on both
+axes of refinement at 80 T₀.
+
+| Start | Core N = 56 | N = 72 | N = 88 | Late rms drift, N = 88 | Late turns, N = 88 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Plain | 72.39% | 71.44% | 71.24% | 4.99% | 0.0491 |
+| Matched | 72.88% | 72.49% | 72.26% | 4.67% | 0.0555 |
+
+Use the thicker ramp for further checks on this vortex. The matched start
+still fell from 86.32% to 72.26% over the late window. The 160 T₀ result
+above used the thinner ramp. Before drawing a lifetime conclusion, repeat
+the thick mesh test at 160 T₀ and check signed energy flux through a sphere
+inside the damping onset. The periodic matched field changes with box size,
+so keep the plain start as a control.
+
+```powershell
+python -m sim.williamson_fleming.run_convergence --control-only --periods 80 --spacing-n 56 --grids 56 72 88 --pad-absorber --output sim/williamson_fleming/output/convergence_padding.json
+python -m sim.williamson_fleming.run_convergence --compare-starts --sizes 0.12 --spacing-n 40 --grids 56 72 88 --absorber 0.93 --output sim/williamson_fleming/output/convergence_absorber.json
+python -m sim.williamson_fleming.run_convergence --compare-starts --sizes 0.12 --box 3.36 --grids 56 72 88 --absorber 0.93 --output sim/williamson_fleming/output/convergence_thick_mesh.json
+```
 
 ## Running
 

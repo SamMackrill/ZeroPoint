@@ -1,0 +1,164 @@
+{
+  "absolute_tolerances": {
+    "yee_core_end": 0.01,
+    "turns_per_own_period": 0.005
+  },
+  "cases": {
+    "none": {
+      "config": {
+        "seed": "vortex1",
+        "size": 0.16,
+        "f_seed": 0.27,
+        "share": 0.2,
+        "f0": 0.7,
+        "zeta": 0.85,
+        "amplitude": 20.0,
+        "box": 2.4,
+        "absorber": 0.45,
+        "core": 0.45,
+        "dressed": false,
+        "hold": 0.0,
+        "periods": 80.0,
+        "samples_per_T0": 4.0,
+        "snapshots_per_T0": 0.0,
+        "direction": "none",
+        "timing_error": 0.0,
+        "half_cycle": 2.272727272727273,
+        "rng": 7,
+        "dtype": "float32",
+        "charge": 0.0,
+        "charge_width": 0.09,
+        "relax": 6.0,
+        "coupling": 0.0,
+        "pairs": 4,
+        "lifetime": 0.0,
+        "death": "closure",
+        "death_window": 0.0,
+        "continuum_peak": true
+      },
+      "rows": [
+        {
+          "n": 40,
+          "dt": 0.0046475800154489,
+          "release_energy": 5.278766909042168,
+          "core_energy_end": 0.40464423660097415,
+          "yee_core_end": 0.5459582788136276,
+          "yee_total_end": 0.5575191611218012,
+          "solver_total_end": 0.5575191581616253,
+          "turns_per_own_period": 0.05445338693436925,
+          "f_own": 0.25933370906187525,
+          "purity": 0.990143807875186,
+          "pair_deaths": 0
+        },
+        {
+          "n": 56,
+          "dt": 0.0033197000110349287,
+          "release_energy": 5.309827583482918,
+          "core_energy_end": 0.43140698612354134,
+          "yee_core_end": 0.5448024555839658,
+          "yee_total_end": 0.5558709165959109,
+          "solver_total_end": 0.5558709182180612,
+          "turns_per_own_period": 0.049692302090004546,
+          "f_own": 0.25927346894386405,
+          "purity": 0.9858944654333558,
+          "pair_deaths": 0
+        },
+        {
+          "n": 72,
+          "dt": 0.0025819888974716117,
+          "release_energy": 5.322545959271394,
+          "core_energy_end": 0.43780788075981886,
+          "yee_core_end": 0.537158308966945,
+          "yee_total_end": 0.5478317540256927,
+          "solver_total_end": 0.5478317579284131,
+          "turns_per_own_period": 0.047221769972348906,
+          "f_own": 0.25930693222094037,
+          "purity": 0.9896298372815188,
+          "pair_deaths": 0
+        }
+      ],
+      "within_tolerance": {
+        "yee_core_end": true,
+        "turns_per_own_period": true
+      }
+    },
+    "closure": {
+      "config": {
+        "seed": "vortex1",
+        "size": 0.16,
+        "f_seed": 0.27,
+        "share": 0.2,
+        "f0": 0.7,
+        "zeta": 0.85,
+        "amplitude": 20.0,
+        "box": 2.4,
+        "absorber": 0.45,
+        "core": 0.45,
+        "dressed": false,
+        "hold": 0.0,
+        "periods": 80.0,
+        "samples_per_T0": 4.0,
+        "snapshots_per_T0": 0.0,
+        "direction": "none",
+        "timing_error": 0.0,
+        "half_cycle": 2.272727272727273,
+        "rng": 7,
+        "dtype": "float32",
+        "charge": 0.0,
+        "charge_width": 0.09,
+        "relax": 6.0,
+        "coupling": 0.0,
+        "pairs": 4,
+        "lifetime": 2.272727272727273,
+        "death": "closure",
+        "death_window": 0.0,
+        "continuum_peak": true
+      },
+      "rows": [
+        {
+          "n": 40,
+          "dt": 0.0046475800154489,
+          "release_energy": 5.278766909042168,
+          "core_energy_end": 0.40050162060075056,
+          "yee_core_end": 0.5410259537914727,
+          "yee_total_end": 0.5577724540509442,
+          "solver_total_end": 0.5577724544164497,
+          "turns_per_own_period": 0.05374882530430239,
+          "f_own": 0.25933370906187525,
+          "purity": 0.99277581882239,
+          "pair_deaths": 5056208
+        },
+        {
+          "n": 56,
+          "dt": 0.0033197000110349287,
+          "release_energy": 5.309827583482918,
+          "core_energy_end": 0.4288004374180028,
+          "yee_core_end": 0.5408039907741086,
+          "yee_total_end": 0.556179032857834,
+          "solver_total_end": 0.5561790340455769,
+          "turns_per_own_period": 0.04955105457929002,
+          "f_own": 0.25927346894386405,
+          "purity": 0.9901455045449218,
+          "pair_deaths": 13615492
+        },
+        {
+          "n": 72,
+          "dt": 0.0025819888974716117,
+          "release_energy": 5.322545959271394,
+          "core_energy_end": 0.4352764466891334,
+          "yee_core_end": 0.5340402240382768,
+          "yee_total_end": 0.5486273530001375,
+          "solver_total_end": 0.5486273567937425,
+          "turns_per_own_period": 0.04687599465538836,
+          "f_own": 0.25930693222094037,
+          "purity": 0.9914551396456196,
+          "pair_deaths": 28651730
+        }
+      ],
+      "within_tolerance": {
+        "yee_core_end": true,
+        "turns_per_own_period": true
+      }
+    }
+  }
+}

@@ -4,11 +4,73 @@ import numpy as np
 import torch
 
 from sim.williamson_fleming.pair_ensemble import EnsembleSim
-from sim.williamson_fleming.run_convergence import check_mesh
-from sim.williamson_fleming.trapped_states import TrapConfig, TrapSim
+from sim.williamson_fleming.run_convergence import check_mesh, grid_config, late_window
+from sim.williamson_fleming.solver_3d import _yee_curl_B, _yee_curl_E, _yee_div_B, _yee_div_E
+from sim.williamson_fleming.trapped_states import TAU, TrapConfig, TrapSim, _maxwell_start, run_trap
 
 
 class TestConvergence(unittest.TestCase):
+    def test_box_scan_keeps_probes_registered(self):
+        base = TrapConfig(n=40)
+        a = TrapSim(base)
+        b = TrapSim(grid_config(base, 56, 40))
+        self.assertAlmostEqual(a.h, b.h)
+        self.assertAlmostEqual(a.dt, b.dt)
+        np.testing.assert_allclose(a.R[a.probe.numpy()], b.R[b.probe.numpy()], atol=1e-14)
+        with self.assertRaises(ValueError):
+            grid_config(base, 58, 56)
+
+    def test_padding_keeps_original_ramp_and_extends_peak_damping(self):
+        base = TrapConfig(n=24, dtype="float64")
+        a = TrapSim(base)
+        b = TrapSim(grid_config(base, 32, 24, pad_absorber=True))
+        for old, new in zip(a.damp_e + a.damp_b, b.damp_e + b.damp_b):
+            torch.testing.assert_close(old, new[4:-4, 4:-4, 4:-4], atol=1e-14, rtol=0)
+            self.assertAlmostEqual(float(new[0, 16, 16]), np.exp(-20 * a.dt))
+        with self.assertRaises(ValueError):
+            grid_config(base, 32, None, pad_absorber=True)
+        with self.assertRaises(ValueError):
+            grid_config(TrapConfig(absorber=0), 32, 24, pad_absorber=True)
+
+    def test_maxwell_start_satisfies_discrete_curls_and_divergences(self):
+        for n in (15, 16):
+            sim = TrapSim(TrapConfig(n=n, f_seed=0.27, match_maxwell=True, dtype="float64"))
+            # Advance the prescribed harmonic source analytically by a quarter cycle.
+            w = TAU * sim.cfg.f_seed
+            d90, b90 = _maxwell_start([v / w for v in sim.v], [-w * p for p in sim.p], sim.h, sim.s, w)
+            for curl, d in zip(_yee_curl_B(*sim.B, sim.ih), d90):
+                torch.testing.assert_close(curl, w * d, atol=1e-11, rtol=1e-11)
+            for curl, b in zip(_yee_curl_E(*sim.E(), sim.ih), b90):
+                torch.testing.assert_close(curl, -w * b, atol=1e-11, rtol=1e-11)
+            self.assertLess(float(_yee_div_B(*sim.B, sim.ih).abs().max()), 1e-11)
+            self.assertLess(float(_yee_div_E(*sim.D, sim.ih).abs().max()), 1e-11)
+
+    def test_maxwell_start_rejects_resonant_box_and_charged_seed(self):
+        for kw in (dict(f_seed=1.1), dict(charge=0.1)):
+            with self.assertRaises(ValueError):
+                TrapSim(TrapConfig(n=16, match_maxwell=True, **kw))
+
+    def test_tracking_and_matching_do_not_inject_energy_after_release(self):
+        cfg = TrapConfig(n=16, periods=1, f_seed=0.27, zeta=0.85, absorber=0,
+                         match_maxwell=True, dtype="float64")
+        result = run_trap(cfg, audit_energy=True, track_energy=True, initial_energy=5.3)
+        self.assertAlmostEqual(result["release_energy"], 5.3, delta=5.3e-6)
+        self.assertEqual(result["energy_added_while_held"], 0)
+        self.assertAlmostEqual(result["solver_total_end"], 1, delta=0.002)
+        self.assertAlmostEqual(result["yee_core_end"], result["yee_series"][-1]["core"])
+        with self.assertRaises(ValueError):
+            late_window(result)
+
+    def test_late_screen_excludes_launch_transient(self):
+        series = [dict(t=i, core=0.7, rms=1, turns_per_T0=0.1) for i in range(26)]
+        series[4]["core"] = 0
+        series[8]["rms"] = 1.08
+        stats = late_window(dict(yee_series=series, f_own=0.5))
+        self.assertEqual(stats["window_start"], 5)
+        self.assertEqual(stats["yee_core_min_window"], 0.7)
+        self.assertAlmostEqual(stats["rms_drift_window"], 0.08)
+        self.assertAlmostEqual(stats["yee_turns_window"], 0.2)
+
     def test_density_integrates_to_solver_energy(self):
         for cls, pairs in ((TrapSim, 1), (EnsembleSim, 3)):
             with self.subTest(pairs=pairs):
