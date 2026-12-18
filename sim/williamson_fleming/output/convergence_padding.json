@@ -1,0 +1,90 @@
+{
+  "absolute_tolerances": {
+    "yee_core_end": 0.01,
+    "turns_per_own_period": 0.005
+  },
+  "cases": {
+    "none": {
+      "config": {
+        "seed": "vortex1",
+        "size": 0.16,
+        "f_seed": 0.27,
+        "share": 0.2,
+        "f0": 0.7,
+        "zeta": 0.85,
+        "amplitude": 20.0,
+        "absorber": 0.45,
+        "core": 0.45,
+        "dressed": false,
+        "hold": 0.0,
+        "periods": 80.0,
+        "samples_per_T0": 4.0,
+        "snapshots_per_T0": 0.0,
+        "direction": "none",
+        "timing_error": 0.0,
+        "half_cycle": 2.272727272727273,
+        "rng": 7,
+        "dtype": "float32",
+        "charge": 0.0,
+        "charge_width": 0.09,
+        "relax": 6.0,
+        "coupling": 0.0,
+        "pairs": 1,
+        "lifetime": 0.0,
+        "death": "closure",
+        "death_window": 0.0,
+        "continuum_peak": true,
+        "match_maxwell": false
+      },
+      "rows": [
+        {
+          "n": 56,
+          "dt": 0.0033197000110349287,
+          "release_energy": 5.309827583482924,
+          "core_energy_end": 0.4314062897955191,
+          "yee_core_end": 0.5448207352100297,
+          "yee_total_end": 0.5558767968705576,
+          "solver_total_end": 0.5558767983306333,
+          "turns_per_own_period": 0.04969130097805549,
+          "f_own": 0.25927346894386405,
+          "purity": 0.9858943817357961,
+          "box": 2.4,
+          "absorber_padding": 0.0
+        },
+        {
+          "n": 72,
+          "dt": 0.0033197000110349283,
+          "release_energy": 5.309827583482921,
+          "core_energy_end": 0.4260093344312202,
+          "yee_core_end": 0.5394299159803634,
+          "yee_total_end": 0.5503811669085421,
+          "solver_total_end": 0.550381166842537,
+          "turns_per_own_period": 0.049463659383674745,
+          "f_own": 0.25927346894386405,
+          "purity": 0.9854039578551115,
+          "box": 3.0857142857142854,
+          "absorber_padding": 0.34285714285714275
+        },
+        {
+          "n": 88,
+          "dt": 0.0033197000110349287,
+          "release_energy": 5.309827583482923,
+          "core_energy_end": 0.4259858027041512,
+          "yee_core_end": 0.539415716553034,
+          "yee_total_end": 0.5503699188656622,
+          "solver_total_end": 0.5503699200758745,
+          "turns_per_own_period": 0.04946200846378089,
+          "f_own": 0.25927346894386405,
+          "purity": 0.9854029209657102,
+          "box": 3.7714285714285714,
+          "absorber_padding": 0.6857142857142857
+        }
+      ],
+      "within_tolerance": {
+        "yee_core_end": true,
+        "turns_per_own_period": true
+      }
+    }
+  },
+  "spacing_n": 56
+}

@@ -1,10 +1,102 @@
-# Williamson–Fleming Simulation (Phases 1, 2 and 2b–2d)
+# Williamson–Fleming Simulation (Phases 1, 2 and 2b–2e)
 
 Offline Python (`numpy` + `torch` CPU + zero-dependency OpenCL GPU via `ctypes` + stdlib `unittest`) simulation suite investigating whether local dipole interactions in Ray Fleming's zero-point aether model can generate or sustain the toroidal double-loop energy flow of Williamson & van der Mark (1997, `B16`), alongside a linear vacuum comparison against Williamson (2015, `B17`).
 
 When an OpenCL GPU is available (e.g., AMD Radeon RX 7900 GRE), the 3D Yee–Lorentz solvers (`solver_3d.py`, `trapped_states.py`, `pair_ensemble.py`) automatically run fused OpenCL kernels in FP32/FP64 with zero external dependencies and fall back transparently to CPU if none is present. Override device selection with `WF_DEVICE=auto|gpu|cpu`.
 
 See the full specification, review notes (`R1–R18`, `S1–S12`), and settled decisions in [docs/planned-experiments/williamson-fleming-plan.html](../../docs/planned-experiments/williamson-fleming-plan.html).
+
+## Interactive vortex lab
+
+Open [Vortex lab](output/vortex_lab.html) directly in a modern browser.
+It needs no server, network or Python installation for playback.
+**3D tracers** follows energy markers during launch or from 560 to 640 T₀.
+**Long runs** compares five 640 T₀ histories. Select a run and scrub any chart
+to see its energy split, inward and outward flux and opposing circulation.
+**Field lab** contains eight recorded 80 T₀ runs at the same release energy
+(5.3) and spacing (0.06 λ₀). To compare the fields, open that tab and try the following.
+
+1. Select **Pin current**, change one setting and scrub the chart to compare retention
+   at the same instant. The initial pinned run uses width 0.16, plain fields and a 0.45 ramp.
+2. Switch between **Flow**, **Dipoles** and **Energy 3D**. Drag the volume to rotate it.
+   Streamlines follow instantaneous projected flux. They cannot establish particle winding.
+3. Move **Core radius** to change the measurement for both recordings. Energy outside
+   the core can still be inside the box. Net loss includes numerical drift. **Export CSV**
+   saves the current run with the selected radius.
+
+The chart uses energy sums from the solver before display quantization. Radius
+measurements integrate the central 24³ cells, which contain every selectable sphere.
+The study table uses the original 0.45 radius and includes the finer-grid endpoints.
+The lab adds two wide-seed, thick-ramp controls to the recorded comparisons.
+
+Rebuild with `python -m sim.williamson_fleming.vortex_lab` from the repository root.
+Use `--reuse` after a capture to rebuild from the local cache when editing the HTML template.
+
+## Phase 2e · Transport and stability
+
+The improved vortex continues to leak. Loss slows, but none of the five runs
+establishes a nonzero plateau. The 80 T₀ mesh agreement does not hold at 640 T₀.
+The fixed-box matched runs differ by 3.57 percentage points at the end.
+
+| Core energy / release energy | 80 T₀ | 160 T₀ | 320 T₀ | 640 T₀ |
+| --- | ---: | ---: | ---: | ---: |
+| Matched, 56³ | 72.88% | 58.44% | 41.88% | 28.16% |
+| Matched, 72³ | 72.49% | 57.94% | 40.24% | 26.21% |
+| Matched, 88³ | 72.26% | 56.60% | 37.83% | 24.59% |
+| Plain, 56³ | 72.39% | 58.83% | 41.40% | 27.45% |
+| Matched, wide 72³ | 72.40% | 57.68% | 40.48% | 26.62% |
+
+All use width 0.12, release energy 5.3, core radius 0.45, ramp 0.93 and no
+hold, drive or renewal. The 3.36 box expands to 4.32 for the wide case at
+the 56³ spacing. That change alone shifts retention by 1.55 points at 640 T₀.
+Refining at fixed box size also reduces the time step. These are continuous
+runs from release with each checkpoint rounded to the nearest step.
+
+**Where the energy goes.** Over 608–640 T₀ on the 88³ grid, the mean of the
+instantaneous mechanical share was 95.87% of core energy. Core retention fell
+another 0.73 percentage points. Gross angular transport is the sum of the
+magnitudes of both senses of rotation, computed from centred Poynting flux
+about z divided by cylindrical radius, integrated and normalized by 2π times
+the Yee core energy. For positive magnitudes A and B, cancellation is
+`1 − Σ|A − B| / Σ(A + B)`. Splitting signs before summing over space and
+taking the absolute difference before averaging over time distinguishes
+opposing flows from a whole vortex that reverses. The final 32 T₀ give
+96.38% cancellation on 88³, versus 95.51% on 56³. Opposing motion matters
+late, but only about 2% cancels over the first 80 T₀ of the matched 56³ run.
+The initially low net circulation therefore has another cause.
+
+**Trajectories.** On 56³, seed 256 equal-weight markers from the core energy
+distribution at 0 or 560 T₀. Integrate dx/dt = S/u in 3D by midpoint steps
+at 32 samples/T₀ using trilinear interpolation of S and u before division.
+Retire markers on first exit or at density below 10⁻⁶ of the window's peak
+launch density. Exclude paths passing within h/2 of the axis from winding
+statistics. Among surviving, resolved paths in the matched run, the median
+absolute net turns over 80 T₀ fell from 0.808 (193 paths) to 0.021 (219 paths)
+between windows. A 16-sample/T₀ check gave 0.809 and 0.022. Individual extrema
+are more sensitive. These markers approximate transport and do not represent
+physical particles. The marker counts cannot replace the energy sums.
+
+**Flux audit.** Integrate the two signs of E × B dotted with the outward
+normal over 2,048 sphere samples at radius 0.45. The initial radiation pulse
+in the plain control is faster than the 0.5 T₀ output clock. For 0–1 T₀,
+the lab and CSV replace the raw output samples in columns 5 and 6 (zero-based)
+with centred bin averages from `launch_flux.json`, captured every solver step.
+In that first period the plain control loses 6.65 points from the core and
+the dense flux integral gives 6.54 points. Across each complete record the
+integrated net flux agrees with core depletion within 0.3 percentage points.
+
+To regenerate the recordings and offline lab from the repository root, run
+
+```powershell
+python -m sim.williamson_fleming.transport
+python -m sim.williamson_fleming.launch_flux
+python -m sim.williamson_fleming.trace_energy
+python -m sim.williamson_fleming.vortex_lab
+```
+
+The first three commands write the long histories, launch samples and tracer
+windows under `output/`. The fourth embeds those records with the Phase 2d
+fields. `transport` also accepts a subset of case names such as `matched88`.
 
 ## Modules
 
@@ -43,6 +135,148 @@ See the full specification, review notes (`R1–R18`, `S1–S12`), and settled d
 - `run_phase2d.py`, `report_phase2d.py` — 35 runs on Phase 2b's best trapped state. Report: `output/phase2d_report.html`.
 
 **Result:** pairs don't fall into step by themselves. Gated pairs end at almost any point in their swing and the state keeps 0.1–6.5% after 20 periods, against 64% with no renewal. Pairs that end only when their ends meet keep it untouched (63.3–63.7%) for 1–8 pairs and lifetimes of 0.5–2 half-turns. With 4 pairs per cell and a one-half-turn lifetime, of the windows tried (|sin| ≤ 0.01, 0.03, 0.1, 0.3) the widest that kept at least 90% of the no-renewal energy was 0.03, about 1% of a half-turn (58.4% against 63.7%).
+
+### Mesh convergence follow-up
+
+The Phase 2d vortex gives reproducible core energy at fixed time, but continues to decay.
+The original reports above use cell-centred fields. Squaring after averaging can hide
+energy in neighbouring edges with opposite signs. For example, with the original seed
+and no renewal at 20 T₀, the centred estimate rises from 63.72% to 69.41% between
+N = 40 and 72. Summing the solver's energy on those same runs gives 77.31% and 76.79%.
+
+The follow-up uses two opt-in changes. `TrapConfig(continuum_peak=True)` normalizes
+the vortex1 curl by its analytic peak, avoiding a mesh-dependent maximum of staggered
+components. This reduces the 40-to-72 change in release energy from 9% to 0.83%.
+`run_trap(cfg, audit_energy=True)` computes energy on Yee edges and faces before
+sharing it among adjacent cells. The full map must reproduce the solver total within
+0.00001 of release energy. This map currently covers uncharged, uncoupled runs.
+It includes disordered pair motion. The original circulation and detector metrics
+are unchanged, so energy retention alone cannot establish a circulating loop.
+
+| Case | Core at N = 40 | N = 56 | N = 72 | Turns per own period at N = 72 |
+| --- | ---: | ---: | ---: | ---: |
+| No renewal, 20 T₀ | 75.96% | 75.99% | 75.92% | 0.0688 |
+| Closure, 20 T₀ | 75.84% | 75.89% | 75.85% | 0.0687 |
+| No renewal, 80 T₀ | 54.59% | 54.48% | 53.72% | 0.0472 |
+
+The check allows at most one percentage point of change in core energy and 0.005
+turns per own period on each of the last two refinements. These are screening
+tolerances for this seed and RNG, not error bounds. Grid spacing and timestep
+shrink together. Both 20 T₀ cases use four pairs per edge. The long control uses
+one equivalent pair because without renewal the four trajectories are identical.
+
+From the repository root, reproduce [the short comparison](output/convergence.json)
+and [the long control](output/convergence_long.json) with
+
+```powershell
+python -m sim.williamson_fleming.run_convergence --output sim/williamson_fleming/output/convergence.json
+python -m sim.williamson_fleming.run_convergence --control-only --periods 80 --output sim/williamson_fleming/output/convergence_long.json
+```
+
+Use `--legacy-peak` to isolate the effect of the energy diagnostic.
+
+### Longer runs and box size
+
+At 80 T₀, [four-pair closure](output/convergence_closure_long.json) retained
+53.40% on N = 72, against 53.72% with no renewal. The difference was under
+half a percentage point on all three grids. [Expanding the box](output/convergence_box.json)
+at fixed spacing 2.4/56 and absorber thickness 0.45 gave 54.48%, 55.80%,
+55.76% and 57.05% for N = 56, 72, 88 and 104. The apparent plateau at N = 88
+did not persist. The last change exceeds the one-point tolerance. The box test
+keeps the probes aligned, including when the nominal stride is exactly 1.5 cells.
+
+### Equal-energy vortex starts
+
+The [start comparison](output/convergence_starts.json) separates changing the
+Gaussian width from changing the initial fields. Each run scales **all** initial
+fields together to energy 5.3 (near the original release energy), then evolves
+freely with one pair, no renewal, no hold and the same 0.45 core. Narrower
+seeds therefore have higher peak polarization. The widths were selected after
+an exploratory scan. These are screening results for this medium.
+
+The plain start has E = B = 0. With `match_maxwell=True`, the seed supplies
+transverse polarization p and velocity v. For each periodic Yee mode with
+discrete squared wavenumber k², set
+`E = ω² p / (k² − s ω²)` and `B = curl(v / (k² − s ω²))`.
+This solves the Maxwell equations for the prescribed harmonic polarization
+at launch. The nonlinear dipoles can change frequency immediately. The option
+requires vortex1 below the first nonzero box resonance, without charge or the
+older dressed start. No external field sustains the rotation.
+
+| Width and initial fields | Core at 80 T₀, N = 72 | Late rms radius drift | Late turns per own period |
+| --- | ---: | ---: | ---: |
+| 0.16 plain | 53.87% | 9.23% | 0.0398 |
+| 0.16 matched | 56.17% | 14.30% | 0.0490 |
+| 0.12 plain | 68.71% | 4.72% | 0.0497 |
+| 0.12 matched | 69.74% | 4.20% | 0.0545 |
+
+Late metrics use samples in the final ten measured cycles. Radius drift is
+the largest fractional change from the first sample in that window about the
+fixed origin. `yee_turns_window` averages the signed, cell-centred azimuthal
+flux divided by radius and integrated over the core, normalized by the Yee
+core energy and divided by 2π and the measured frequency. The existing
+`turns_per_own_period` mesh check still uses centred energy over the last half
+of the run. Neither flux measure tests individual marker winding or first return.
+
+The narrow matched start passed both mesh checks at 80 T₀. It still lost
+15.0 percentage points in the final ten cycles. [Expanding the box at spacing
+2.4/40](output/convergence_starts_box.json) raised retention from 70.78% to
+73.72% across N = 40, 56, 72 and 88. Both narrow starts failed the box check.
+At [160 T₀ on N = 56](output/convergence_duration.json), the plain and matched
+starts retained 55.17% and 54.59%. Matching still helped late circulation
+(0.0158 vs 0.0386 turns), far below the two-turn target. The most useful gain
+was from concentrating the seed. A stable double loop remains unresolved.
+
+Reproduce these runs from the repository root with
+
+```powershell
+python -m sim.williamson_fleming.run_convergence --periods 80 --output sim/williamson_fleming/output/convergence_closure_long.json
+python -m sim.williamson_fleming.run_convergence --control-only --spacing-n 56 --grids 56 72 88 104 --periods 80 --output sim/williamson_fleming/output/convergence_box.json
+python -m sim.williamson_fleming.run_convergence --compare-starts --output sim/williamson_fleming/output/convergence_starts.json
+python -m sim.williamson_fleming.run_convergence --compare-starts --sizes 0.12 --spacing-n 40 --grids 40 56 72 88 --output sim/williamson_fleming/output/convergence_starts_box.json
+python -m sim.williamson_fleming.run_convergence --compare-starts --sizes 0.12 --periods 160 --grids 56 --output sim/williamson_fleming/output/convergence_duration.json
+```
+
+### Separating absorber effects from box size
+
+Two changes to the boundary give different information.
+
+1. [Extend the original ramp at full damping](output/convergence_padding.json).
+   In the original 0.16 control at spacing 2.4/56, keep the loss profile
+   unchanged everywhere in the original box. Add 0, 0.343 or 0.686 per face
+   beyond the ramp at its maximum damping rate. Retention is 54.482%, 53.943%
+   and 53.942%. Moving the periodic boundary farther out changes the result
+   much less than moving the entire absorber. This test alone cannot identify
+   the direction of energy flow.
+2. [Broaden the cubic ramp](output/convergence_absorber.json) from 0.45 to
+   0.93 at spacing 0.06. Add eight cells on each face to keep the onset fixed
+   relative to each of the first three thin-layer boxes. For width 0.12,
+   the matched start now retains 72.88%, 72.40% and 73.08% as the onset moves
+   outwards. Both starts pass the two successive box checks. This changes the
+   entire damping profile, so the absolute increase need not be physical.
+
+The [independent mesh test](output/convergence_thick_mesh.json) holds the box
+at 3.36 and the ramp at 0.93, with damping starting at 0.75 along each axis.
+The coarsest mesh is also the smallest domain of the preceding box test.
+Both starts passed the original retention and circulation tolerances on both
+axes of refinement at 80 T₀.
+
+| Start | Core N = 56 | N = 72 | N = 88 | Late rms drift, N = 88 | Late turns, N = 88 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Plain | 72.39% | 71.44% | 71.24% | 4.99% | 0.0491 |
+| Matched | 72.88% | 72.49% | 72.26% | 4.67% | 0.0555 |
+
+Use the thicker ramp for further checks on this vortex. The matched start
+still fell from 86.32% to 72.26% over the late window. The 160 T₀ result
+above used the thinner ramp. Phase 2e extends the thick mesh test to 640 T₀
+and measures signed flux. The periodic matched field changes with box size,
+so retain the plain start as a control.
+
+```powershell
+python -m sim.williamson_fleming.run_convergence --control-only --periods 80 --spacing-n 56 --grids 56 72 88 --pad-absorber --output sim/williamson_fleming/output/convergence_padding.json
+python -m sim.williamson_fleming.run_convergence --compare-starts --sizes 0.12 --spacing-n 40 --grids 56 72 88 --absorber 0.93 --output sim/williamson_fleming/output/convergence_absorber.json
+python -m sim.williamson_fleming.run_convergence --compare-starts --sizes 0.12 --box 3.36 --grids 56 72 88 --absorber 0.93 --output sim/williamson_fleming/output/convergence_thick_mesh.json
+```
 
 ## Running
 

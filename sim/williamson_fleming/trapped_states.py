@@ -34,6 +34,7 @@ turn spreads from pair to pair when the dipoles have no stiffness of their own.
 from __future__ import annotations
 
 from dataclasses import asdict, dataclass
+from collections.abc import Callable
 import math
 import time
 
@@ -156,6 +157,35 @@ class TrapConfig:
     lifetime: float = 0.0        # fixed life of each pair in T0; 0 = pairs never end
     death: str = "gate"          # how a pair whose time is up ends: gate | closure | vanish
     death_window: float = 0.0    # gate only: also require |sin(phase)| <= this, i.e. ends nearly met (0 = no limit)
+    continuum_peak: bool = False  # vortex1: normalize by the analytic curl peak on every mesh
+    match_maxwell: bool = False  # initialize E and B for a rotating transverse polarization
+    absorber_padding: float = 0.0  # extra layer beyond the cubic ramp, at its maximum loss rate
+
+
+def probe_stride(h: float) -> int:
+    """Keep the same stride when box arithmetic puts 1.5 cells a few ulps below the tie."""
+    return max(1, round(round(0.09 / h, 12)))
+
+
+def _maxwell_start(p, v, h: float, s: float, omega: float):
+    """Periodic particular solution for p cos(omega t) + v sin(omega t)/omega.
+
+    On transverse edges, curl curl has the Yee Laplacian symbol. Faraday
+    and Ampere then give (k² - s omega²) E = omega² p and curl B = dD/dt.
+    The dipoles evolve freely after initialization.
+    """
+    n = p[0].shape[0]
+    k2 = (2 * torch.sin(math.pi * torch.fft.fftfreq(n, dtype=torch.float64)) / h).square()
+    if not 0 < s * omega**2 < float(k2[1]):
+        raise ValueError("match_maxwell requires a positive frequency below the first box resonance")
+    denom = k2[:, None, None] + k2[None, :, None] + k2[None, None, :n // 2 + 1] - s * omega**2
+
+    def solve(x):
+        return torch.fft.irfftn(torch.fft.rfftn(x.double()) / denom, s=x.shape).to(x.dtype)
+
+    D = [x + s * omega**2 * solve(x) for x in p]
+    B = list(_yee_curl_E(*[solve(x) for x in v], 1 / h))
+    return D, B
 
 
 def _seed_fields(cfg: TrapConfig, xv: np.ndarray, xc: np.ndarray, h: float, dtype) -> tuple[list, list]:
@@ -221,7 +251,14 @@ def _seed_fields(cfg: TrapConfig, xv: np.ndarray, xc: np.ndarray, h: float, dtyp
         p, v = [a + r * c for a, c in zip(p1, p0)], list(v1)
     else:
         p, v = build(cfg.seed[:-1], cfg.seed[-1])
-    peak = max(float(torch.sqrt(sum(x * x for x in p)).max()), 1e-30)
+    if cfg.continuum_peak:
+        if cfg.seed != "vortex1":
+            raise ValueError("continuum peak is defined only for vortex1")
+        # |curl(b e_x)| = hypot(y,z) b / size² peaks at x=0, hypot(y,z)=size.
+        # A pointwise sum of staggered components mixes different locations.
+        peak = math.exp(-0.5) / cfg.size
+    else:
+        peak = max(float(torch.sqrt(sum(x * x for x in p)).max()), 1e-30)
     return [x / peak for x in p], [x / peak for x in v]
 
 
@@ -237,6 +274,8 @@ class TrapSim:
     def __init__(self, cfg: TrapConfig):
         if cfg.direction not in DIRECTIONS:
             raise ValueError(cfg.direction)
+        if cfg.match_maxwell and (cfg.dressed or cfg.charge or cfg.seed != "vortex1" or cfg.f_seed <= 0):
+            raise ValueError("match_maxwell requires an uncharged, undressed vortex1 with positive f_seed")
         self.cfg = cfg
         self.dt_type = torch.float64 if cfg.dtype == "float64" else torch.float32
         self.h = h = cfg.box / cfg.n
@@ -270,6 +309,8 @@ class TrapSim:
         self._v = [cfg.amplitude * TAU * cfg.f_seed * x for x in v]
         self._D = [x.clone() for x in self._p]  # so that E = 0 at release
         self._B = [torch.zeros_like(x) for x in self._p]
+        if cfg.match_maxwell:
+            self._D, self._B = _maxwell_start(self._p, self._v, h, self.s, TAU * cfg.f_seed)
         if self.p_eq is not None:
             self._p = [a + b for a, b in zip(self.p_eq, self._p)]
             self._D = [a + b for a, b in zip(self.D_eq, self._D)]
@@ -287,7 +328,7 @@ class TrapSim:
         self.R = np.stack([X, Y, Z], axis=-1)
         self.rho = np.hypot(X, Y)
         self.core = X * X + Y * Y + Z * Z < cfg.core**2
-        stride = max(1, int(round(0.09 / h)))
+        stride = probe_stride(h)
         probe = np.zeros_like(self.core)
         probe[::stride, ::stride, ::stride] = True
         self.probe = torch.from_numpy(probe & (X * X + Y * Y + Z * Z < 0.3**2))
@@ -388,11 +429,15 @@ class TrapSim:
 
     def _make_absorber(self, xv: np.ndarray, xc: np.ndarray) -> None:
         cfg = self.cfg
+        if cfg.absorber_padding < 0 or (cfg.absorber_padding and
+                (cfg.absorber <= 0 or cfg.absorber + cfg.absorber_padding >= cfg.box / 2)):
+            raise ValueError("absorber padding requires a positive ramp and an undamped interior")
+        onset = 0.5 * cfg.box - cfg.absorber - cfg.absorber_padding
 
         def damp(a, b, c):
             if cfg.absorber <= 0.0:  # closed, periodic box
                 return torch.ones((cfg.n,) * 3, dtype=self.dt_type)
-            q = [np.maximum(np.abs(x) - (0.5 * cfg.box - cfg.absorber), 0.0) / cfg.absorber for x in (a, b, c)]
+            q = [np.clip((np.abs(x) - onset) / cfg.absorber, 0.0, 1.0) for x in (a, b, c)]
             sig = 20.0 * (q[0][:, None, None] ** 3 + q[1][None, :, None] ** 3 + q[2][None, None, :] ** 3)
             return torch.from_numpy(np.exp(-self.dt * sig)).to(self.dt_type)
 
@@ -609,6 +654,31 @@ class TrapSim:
             u -= self.U_eq / self.h**3 + sum(float((e * (d - d0)).sum()) for e, d, d0 in zip(self.E_eq, self._D, self.D_eq))
         return u * self.h**3
 
+    def _mechanical_edges(self) -> list[torch.Tensor]:
+        return [
+            v.square() / (2 * self.g) + _potential_V_1d(p2, self.w0, self.g, self.cfg.zeta, 1.0) / 3
+            for v, p2 in zip(self._v, _edge_p2_components(*self._p))
+        ]
+
+    def yee_energy_parts(self) -> tuple[np.ndarray, np.ndarray]:
+        """Electromagnetic and mechanical energies, shared over adjacent cells."""
+        if self.E_eq is not None or self.c2:
+            raise ValueError("Yee energy map requires an uncharged, uncoupled medium")
+        edges = [(0.5 * self.s * e.square()).numpy() for e in self.E()]
+        faces = [(0.5 * b.square()).numpy() for b in self._B]
+        em = _edges_to_centres_np(*edges).sum(-1) + _faces_to_centres_np(*faces).sum(-1)
+        mech = _edges_to_centres_np(*(m.numpy() for m in self._mechanical_edges())).sum(-1)
+        return em, mech
+
+    def yee_energy_density(self) -> np.ndarray:
+        """Share each edge's energy between four cells and each face's between two.
+
+        Integrates to energy() even for unresolved oscillations. Averaging the
+        fields first, as for the coherent flux diagnostic, loses their variance.
+        """
+        em, mech = self.yee_energy_parts()
+        return em + mech
+
     def centred(self, region: slice | None = None) -> dict[str, np.ndarray]:
         """Cell-centred departure from the settled state (the whole state when there is no charge)."""
         self._ensure_host()
@@ -706,8 +776,31 @@ def fmt(x: float | None, spec: str) -> str:
     return "n/a" if x is None else format(x, spec)
 
 
-def run_trap(cfg: TrapConfig) -> dict[str, object]:
-    """Hold (optional), release, and measure one seed."""
+def match_initial_energy(sim: TrapSim, initial_energy: float | None) -> float:
+    """Scale all launch fields together, allowing for the nonlinear potential."""
+    U_start = sim.energy()
+    if initial_energy is not None:
+        if not math.isfinite(initial_energy) or initial_energy <= 0 or not math.isfinite(U_start) or U_start <= 0:
+            raise ValueError("energy matching requires positive finite energies")
+        for _ in range(24):
+            if abs(U_start / initial_energy - 1) < 1e-6:
+                break
+            sim.scale(math.sqrt(initial_energy / U_start))
+            U_start = sim.energy()
+        else:
+            raise RuntimeError("seed energy matching failed")
+    return U_start
+
+
+def run_trap(cfg: TrapConfig, *, audit_energy: bool = False, initial_energy: float | None = None,
+             track_energy: bool = False,
+             on_sample: Callable[[TrapSim, float], None] | None = None) -> dict[str, object]:
+    """Hold (optional), release, and measure one seed.
+
+    initial_energy scales all initial fields together before any hold. track_energy
+    records the Yee core energy and its rms radius about the fixed origin at each sample.
+    on_sample receives the live simulation (read only) and release energy at each sample.
+    """
     if cfg.periods < 0.5:
         raise ValueError("run at least half a period, so that the late window can give a frequency")
     wall = time.perf_counter()
@@ -717,7 +810,7 @@ def run_trap(cfg: TrapConfig) -> dict[str, object]:
         sim = EnsembleSim(cfg)
     else:
         sim = TrapSim(cfg)
-    U_start = sim.energy()
+    U_start = match_initial_energy(sim, initial_energy)
     held = 0.0
     n_hold = int(round(cfg.hold / sim.dt))
     every_hold = max(1, int(round(0.25 / sim.dt)))
@@ -735,6 +828,8 @@ def run_trap(cfg: TrapConfig) -> dict[str, object]:
     every_snap = max(1, int(round(1.0 / cfg.snapshots_per_T0 / sim.dt))) if cfg.snapshots_per_T0 > 0 else 0
     every_probe = max(1, int(round(0.02 / sim.dt)))
     series, probes, probe_t, snaps = [], [], [], []
+    if track_energy:
+        core_r2 = (sim.R[sim.core] ** 2).sum(-1)
     near = slice(*np.searchsorted(sim.xc, (-1.5 * cfg.core, 1.5 * cfg.core)))  # all the detector needs
     # 1-cell halo around `near` so np.gradient at every core cell matches the full-grid gradient identically.
     pad_lo = max(0, near.start - 1)
@@ -759,6 +854,13 @@ def run_trap(cfg: TrapConfig) -> dict[str, object]:
             f = sim.centred(region=region)
             if sample:
                 series.append(sim.measure(f, region=region))
+                if on_sample is not None:
+                    on_sample(sim, U0)
+                if track_energy:
+                    core_u = sim.yee_energy_density()[sim.core]
+                    mass = float(core_u.sum())
+                    series[-1]["yee_core"] = mass * sim.h**3 / U0
+                    series[-1]["yee_rms"] = math.sqrt(float((core_r2 * core_u).sum()) / max(mass, 1e-30))
             if snap_now:
                 u = cut(f["u"])
                 snaps.append(FieldSnapshot(
@@ -805,6 +907,18 @@ def run_trap(cfg: TrapConfig) -> dict[str, object]:
         "settle_residual": (sim.residual[0] - sim.U_eq) / U_start if cfg.charge > 0.0 else 0.0,
         "series": [{"t": row["t"] - t0, "core": row["U_core"] / U0, "em_share": row["em_share"], "turns_per_T0": row["turns_per_T0"]} for row in series],
     }
+    if track_energy:
+        out["yee_series"] = [
+            {"t": row["t"] - t0, "core": row["yee_core"], "rms": row["yee_rms"],
+             "turns_per_T0": row["turns_per_T0"] * row["U_core"] / max(row["yee_core"] * U0, 1e-30)}
+            for row in series
+        ]
+    if audit_energy:
+        density = sim.yee_energy_density()
+        out["release_energy"] = U0
+        out["yee_core_end"] = float(density[sim.core].sum() * sim.h**3 / U0)
+        out["yee_total_end"] = float(density.sum() * sim.h**3 / U0)
+        out["solver_total_end"] = sim.energy() / U0
     if hasattr(sim, "stats"):
         out.update(sim.stats())
         out["energy_vanished"] /= U0
