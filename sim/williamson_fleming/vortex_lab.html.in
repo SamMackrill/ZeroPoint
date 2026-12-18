@@ -1,0 +1,443 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Vortex lab · Williamson–Fleming</title>
+<style>
+:root{color-scheme:light dark;--ink:var(--foreground,light-dark(#122d39,#edf6fa));--sub:var(--muted-foreground,light-dark(#4c646e,#a8bcc6));--line:var(--border,light-dark(#d2dfe2,#344e5a));--soft:var(--secondary,light-dark(#eef4f6,#203745));--sea:light-dark(#007c76,#4ddac8);--amber:light-dark(#ac510d,#ffae77);--blue:light-dark(#326dad,#8fbfff);--lilac:light-dark(#7652bc,#c5abff);--mono:var(--font-mono,"Cascadia Mono","SFMono-Regular",Consolas,monospace);--r:var(--radius,12px)}
+*{box-sizing:border-box}
+body{margin:0;color:var(--ink);font:14px/1.45 var(--font-sans,"Segoe UI",system-ui,sans-serif);font-variant-numeric:tabular-nums}
+main{max-width:1120px;margin:auto;padding-block:10px 30px}
+h1,h2,p{margin:0}
+h1{font-size:clamp(25px,3.2vw,36px);line-height:1.14;font-weight:650;letter-spacing:-.045em}
+h2{font-size:17px;line-height:1.25;font-weight:650;letter-spacing:-.02em}
+small,.note{color:var(--sub);font-size:12px}
+.eyebrow,dt{font:600 11px/1.4 var(--mono);letter-spacing:.095em;text-transform:uppercase;color:var(--sub)}
+.eyebrow{color:var(--sea);margin-bottom:5px}
+button,select{font:inherit;font-weight:550;font-size:13px;color:inherit;cursor:pointer;background:none;border:1px solid var(--line);border-radius:7px;min-height:35px;padding:6px 12px}
+button:hover,select:hover{background:var(--soft)}
+button:focus-visible,select:focus-visible,canvas:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--blue);outline-offset:3px}
+button[disabled]{opacity:.5;cursor:wait}
+.row,header,.seg,.transport,.legend,.tools,.key{display:flex;align-items:center;gap:9px}
+header,.row{justify-content:space-between}
+header{padding-bottom:16px;align-items:flex-end}
+.tools{flex-wrap:wrap;justify-content:flex-end}
+button svg{width:16px;height:16px;vertical-align:-3px}
+.settings{display:grid;grid-template-columns:repeat(3,1fr);gap:clamp(10px,2vw,25px);margin:0 0 14px}
+fieldset{padding:0;margin:0;border:0;min-width:0}
+legend{padding:0;font-size:12px;font-weight:600;margin-bottom:5px;color:var(--sub)}
+.seg{gap:0;background:var(--soft);border-radius:8px;padding:3px}
+.seg button{border:0;flex:1;padding:5px 6px;white-space:nowrap;min-height:31px;border-radius:6px}
+.seg button[aria-pressed=true]{color:white;background:#146963}
+.seg button:not([aria-pressed=true]):hover{color:var(--sea)}
+.stage{display:grid;grid-template-columns:minmax(0,1.63fr) minmax(238px,1fr);gap:clamp(16px,2.3vw,30px)}
+.scope{position:relative;overflow:hidden;border-radius:var(--r);background:#071527;color:#eaffff;isolation:isolate;min-height:338px}
+.scope canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
+.scope canvas:active{cursor:grabbing}
+.scope .seg{position:absolute;top:12px;left:50%;transform:translateX(-50%);background:#102438f5;border:1px solid #324958}
+.scope .seg button{font-size:12px;padding-inline:12px;color:#bcd1df}
+.scope .seg button[aria-pressed=true]{background:#345366;color:#fff}
+.scope .seg button:hover{background:#243e51;color:white}
+.scopefoot{position:absolute;bottom:11px;left:14px;right:14px;font:11px var(--mono);display:flex;gap:8px;justify-content:space-between;align-items:center;pointer-events:none;color:#bdced8}
+#scale{display:inline-block;width:62px;height:6px;border-radius:2px;background:linear-gradient(90deg,#23295f,#236cb2,#1ed2ca,#ffda7c,#fff5e0)}
+#angle{position:absolute;bottom:40px;right:12px;color:#c4d9e7;background:#11283bcc;border-color:#345366;min-height:28px;padding:4px 7px;font-size:11px}
+#status{position:absolute;left:5%;top:45%;width:90%;text-align:center;font-weight:600}
+#readout{display:flex;flex-direction:column;justify-content:space-between;gap:12px;padding:6px 0 2px}
+#kept{font-size:clamp(44px,6vw,68px);letter-spacing:-.065em;font-weight:550;line-height:1.06;color:var(--sea)}
+.unit{font-size:.53em;letter-spacing:-.02em}
+#split{display:flex;overflow:hidden;height:10px;border-radius:3px;margin:10px 0 7px}
+#split i{transition:none}
+.core{color:var(--sea)}.outside{color:var(--blue)}.loss{color:var(--amber)}.ref{color:var(--lilac)}
+.key{gap:7px;font-size:13px;white-space:nowrap}
+.key:before{content:"";display:inline-block;border-radius:2px;width:9px;height:9px;background:currentColor;flex:none}
+.key span{color:var(--ink)}
+#readout b{font-family:var(--mono);font-weight:500}
+.ruler{font-size:12px}.ruler output{font:13px var(--mono);color:var(--sea)}#measure{width:100%;margin:4px 0 0;display:block}.budget{display:grid;gap:5px}
+#take{font-size:13px;line-height:1.48;border-top:1px solid var(--line);padding-top:11px}
+#caption{font-size:12px;color:var(--sub);min-height:35px}
+.transport{padding:13px 0;gap:8px}
+#play{min-width:76px;color:white;background:#146963;border:0}
+#play:hover{background:#115852}
+#time{font:600 13px var(--mono);white-space:nowrap}
+input[type=range]{min-width:45px;flex:1;accent-color:var(--sea);cursor:pointer;margin:0}
+.speed{padding-inline:6px}
+.section{border-top:1px solid var(--line);padding:15px 0 0}
+.legend{gap:15px;font-size:12px;flex-wrap:wrap;row-gap:4px}
+.legend label{cursor:pointer;display:flex;align-items:center;gap:4px}
+input[type=checkbox]{accent-color:currentColor;margin:0;cursor:pointer}
+#plot{width:100%;height:174px;display:block;cursor:crosshair;touch-action:pan-y}
+#refbox{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center;font-size:12px}
+#refbox button{font-size:12px;padding:4px 9px;min-height:30px}
+summary{cursor:pointer;font-size:14px;font-weight:600}
+details{border-top:1px solid var(--line);padding:12px 0}
+details:first-of-type{margin-top:16px}
+details p{margin:9px 0;font-size:13px;max-width:90ch}
+#study{max-width:100%;margin:12px 0 0}
+.scroll{overflow:auto}
+table{width:100%;border-collapse:collapse;font:12px var(--mono);text-align:right;white-space:nowrap}
+th,td{border-bottom:1px solid var(--line);padding:7px 6px}
+th{font:600 12px var(--font-sans,"Segoe UI",sans-serif);color:var(--sub)}
+th:first-child,td:first-child{text-align:left}
+td.meter{background:linear-gradient(to right,color-mix(in srgb,var(--sea) 17%,transparent) var(--w),transparent var(--w))}
+footer{font:11px var(--mono);color:var(--sub)}
+[hidden]{display:none!important}
+@media(min-width:900px){.scope{min-height:410px}#caption,#take,.key{font-size:14px}#plot{height:202px}.settings{margin-bottom:18px}}
+@media(max-width:660px){.stage{display:block}.scope{min-height:315px}#readout{display:grid;grid-template-columns:1fr 1.26fr;gap:8px 14px;align-items:center;padding-top:12px}.ruler{grid-column:1/-1;display:flex;gap:12px;align-items:center}.ruler label{gap:7px;white-space:nowrap}#measure{flex:1;margin:0}#caption,#take{grid-column:1/-1;min-height:0}#take{padding-top:7px}.settings{gap:8px;grid-template-columns:1fr 1fr}fieldset:last-child{grid-column:1/-1;display:flex;align-items:center;gap:10px}fieldset:last-child legend{float:left;margin:0}fieldset:last-child .seg{flex:1}.tools button{padding:5px 8px;font-size:12px}.tools{gap:4px}.key{font-size:12px}#kept{font-size:38px}.budget .row{gap:4px}.transport{gap:6px;flex-wrap:wrap}#play{min-width:60px;padding:6px 8px}#time{font-size:12px}.section>.row{flex-wrap:wrap}.legend{gap:10px}.eyebrow{font-size:10px}#plot{height:160px}#readout b{font-size:12px}header{align-items:center}.scope .seg button{padding-inline:9px}.budget{gap:3px}}
+@media(max-width:395px){.tools{flex-direction:column;align-items:stretch}.scopefoot{font-size:10px}.transport input{order:4;flex-basis:100%}.transport{justify-content:space-between}.budget .key{font-size:11px}#readout{gap:6px}.legend{font-size:11px}.seg button{font-size:12px}.key{gap:4px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<header><div><div class="eyebrow">Williamson–Fleming · Phase 2d</div><h1>Vortex lab</h1></div>
+<div class="tools"><button id="reset">Reset</button><button id="export">Export CSV ↓</button></div></header>
+<div class="settings">
+<fieldset><legend>Vortex width · λ₀</legend><div class="seg" id="width"><button>0.12</button><button>0.16</button></div></fieldset>
+<fieldset><legend>Initial fields</legend><div class="seg" id="fields"><button>Matched</button><button>Plain</button></div></fieldset>
+<fieldset><legend>Absorber · λ₀</legend><div class="seg" id="ramp"><button>0.93</button><button>0.45</button></div></fieldset>
+</div>
+<div class="stage">
+<div class="scope">
+<canvas id="scene" tabindex="0" aria-label="Three-dimensional energy density. Drag or use arrow keys to rotate."></canvas>
+<div class="seg" id="view" role="group" aria-label="Field view"><button>Energy 3D</button><button>Flow</button><button>Dipoles</button></div>
+<button id="angle" title="Return to the original viewing angle">↺ View</button>
+<div class="scopefoot"><span id="axis"></span><span id="key"></span></div>
+<div role="status" id="status">Loading field samples…</div></div>
+<section id="readout" aria-label="Energy balance">
+<div><div class="eyebrow">In the core</div><div id="kept"></div><div id="split"><i class="core"></i><i class="outside"></i><i class="loss"></i></div></div>
+<div class="budget">
+<div class="row"><span>RMS radius</span><b id="radius"></b></div>
+<div class="row"><div class="key outside"><span>Outside core</span></div><b id="ko"></b></div>
+<div class="row"><div class="key loss"><span>Net loss</span></div><b id="kl"></b></div>
+</div>
+<div class="ruler"><label class="row" for="measure"><span>Core radius</span><output for="measure" id="measureOut">0.45 λ₀</output></label>
+<input type="range" id="measure" aria-label="Measurement radius" min="0" max="16" step="1" value="8"></div>
+<p id="take"></p><p id="caption"></p>
+</section></div>
+<div class="transport">
+<button id="play" disabled>▶ Play</button>
+<output id="time" for="scrub"></output>
+<input id="scrub" aria-label="Simulation time" type="range" min="0" value="80" step="1">
+<select class="speed" id="speed" aria-label="Playback speed"><option value="0.5">0.25×</option><option value="1">0.5×</option><option value="2" selected>1×</option><option value="4">2×</option><option value="8">4×</option></select>
+</div>
+<section class="section">
+<div class="row"><h2>Share of release energy</h2>
+<div class="legend"><label class="core"><input type="checkbox" checked id="showCore">Core</label><label class="loss"><input type="checkbox" checked id="showLoss">Net loss</label><label class="outside"><input type="checkbox" id="showOutside">Outside</label><label class="ref"><input type="checkbox" checked id="showRef">Pinned core</label></div></div>
+<canvas id="plot" aria-label="Percentage of release energy against simulation time. Use the time slider to explore the curves."></canvas>
+<div id="refbox"><div id="reftext"></div><div class="tools"><button id="swap">Swap</button><button id="pin">Pin current</button></div></div>
+</section>
+<details><summary>Mesh, boundary and renewal tests</summary>
+<select id="study" aria-label="Choose a convergence study"></select>
+<p id="studyNote"></p>
+<div class="scroll"><table><thead><tr><th>Start / rule</th><th>Grid N</th><th>Box</th><th>Ramp</th><th>Padding</th><th>Time · T₀</th><th>Core at end</th><th>Turns / cycle</th></tr></thead><tbody id="rows"></tbody></table></div>
+<p class="note">Each row is a measured endpoint at the original core radius of 0.45 λ₀. Turns use the original centred-energy diagnostic over the last half of each run. The two-turn goal concerns individual energy paths. A mean flux alone cannot establish that winding.</p></details>
+<details><summary>Reading the physics and the data</summary>
+<p>These are eight recorded runs of the 3D Yee–Lorentz solver. Changing a setting switches recordings at the same time. The initial energy is 5.3 in solver units, with no hold or renewal. A narrower vortex concentrates that energy. The matched start includes the Maxwell fields of the initially rotating polarisation. The plain start sets E and B to zero. Both evolve freely.</p>
+<p>The core is a sphere centred on the origin. Its radius starts at 0.45 λ₀. The radius slider changes the measurement for both runs at all times. It leaves the fields and net energy loss unchanged. Core and outside energy together give the total left in the box. Net loss is the difference from release energy and includes numerical drift. The absorber damps waves from 0.75 λ₀ along each axis. The 0.45 and 0.93 ramps use 40³ and 56³ grids at the same spacing of 0.06 λ₀. The periodic matched field can also vary with box size.</p>
+<p>RMS radius measures how far core energy lies from the origin, weighted by energy. The 3D view adds the brightness of grid cells along your line of sight. The dots mark grid samples. The dotted sphere marks the core. Flow shows E × B in the horizontal plane summed through the central volume. Arrows indicate direction and compressed magnitude. Curves follow this instantaneous flux, so they cannot establish how far a particle travels. Dipoles show the signed vertical polarisation at the midplane. Colours are nonlinear and fixed across runs. Faint voxels are suppressed. The pictures use quantised samples from the central 1.44 λ₀ cube. Energy curves use sums before colour quantisation. Total energy covers the full box.</p>
+<p>All times are in reference periods T₀. The vortex takes about 3.86 T₀ per measured cycle. Playback at 1× shows two reference periods per second. Drag the time cursor, use the slider’s arrow keys or press Play. Pin a run before changing settings to keep its core curve for comparison.</p>
+</details>
+<footer id="source"></footer>
+</main>
+<script>
+"use strict";
+const {runs,studies,side:N,radii}=/*DATA*/;
+
+const $=id=>document.getElementById(id), scene=$("scene"), plot=$("plot");
+const stride=N**3+3*N*N, last=runs[0].metrics.length-1, frames=new Map();
+let active=0, pinned=7, index=80, mode=0, yaw=-0.63, pitch=0.94, playing=false, stamp=0, elapsed=0;
+let radius=.45;
+function measure(){
+ const q=Number($("measure").value);radius=radii[q];
+ for(const r of runs)r.metrics.forEach((m,k)=>{[m[1],m[3]]=r.radial[q][k]});
+ $("measureOut").textContent=radius.toFixed(2)+" λ₀";$("measure").setAttribute("aria-valuetext",$("measureOut").textContent);
+ read()
+}
+$("measure").oninput=measure;
+const pct=x=>(100*x).toFixed(2)+"%", label=r=>r.size+" · "+(r.match?"matched":"plain")+" · "+r.ramp;
+const clock=t=>t.toFixed(1)+" T₀";
+const segment=(id,v)=>[...$(id).children].forEach((b,i)=>b.setAttribute("aria-pressed",String(i===v)));
+function canvas(c){
+ const w=c.clientWidth,h=c.clientHeight,d=Math.min(2,devicePixelRatio||1);
+ if(c.width!==Math.round(w*d)||c.height!==Math.round(h*d)){c.width=Math.round(w*d);c.height=Math.round(h*d)}
+ const g=c.getContext("2d");g.setTransform(d,0,0,d,0,0);g.clearRect(0,0,w,h);return [g,w,h];
+}
+function line(g,x1,y1,x2,y2){g.beginPath();g.moveTo(x1,y1);g.lineTo(x2,y2);g.stroke()}
+function circle(g,x,y,r,fill=false){g.beginPath();g.arc(x,y,r,0,Math.PI*2);fill?g.fill():g.stroke()}
+function palette(stops){
+ return Array.from({length:256},(_,i)=>{
+  const t=i/255*(stops.length-1), a=Math.min(stops.length-2,Math.floor(t));
+  return stops[a].map((v,j)=>Math.round(v+(stops[a+1][j]-v)*(t-a)));
+ });
+}
+const heat=palette([[7,21,39],[22,40,85],[36,88,160],[22,167,191],[53,225,204],[255,210,107],[255,253,230]]);
+const diverge=palette([[255,239,180],[255,135,65],[139,60,74],[7,21,39],[25,76,136],[52,209,222],[225,255,244]]);
+const map=document.createElement("canvas"), mg=map.getContext("2d");
+function paint(g,values,n,colors,x,y,size){
+ if(map.width!==n)map.width=map.height=n;
+ const img=mg.createImageData(n,n), b=img.data;
+ for(let i=0;i<values.length;i++){
+  const c=colors[Math.max(0,Math.min(255,Math.round(values[i])))];
+  b[i*4]=c[0];b[i*4+1]=c[1];b[i*4+2]=c[2];b[i*4+3]=255;
+ }
+ mg.putImageData(img,0,0);g.imageSmoothingEnabled=true;g.drawImage(map,x-size/2,y-size/2,size,size);
+}
+const M=252, ray=new Float32Array(M*M);
+const kernel=[];
+for(let i=-10;i<=10;i++)for(let j=-10;j<=10;j++)kernel.push([i*M+j,Math.exp(-(i*i+j*j)/21)]);
+function volume(g,data,o,x,y,size){
+ const a=Math.cos(yaw),b=Math.sin(yaw),c=Math.cos(pitch),d=Math.sin(pitch);
+ const project=(u,v,w)=>[a*u-b*v,d*(b*u+a*v)-c*w];
+ ray.fill(0);
+ for(let i=0;i<N;i++)for(let j=0;j<N;j++){
+  const [u,v]=project(i-11.5,j-11.5,0);
+  for(let k=0;k<N;k++){
+   const p=data[o++];if(!p)continue;
+   const pos=Math.round(M/2+(v-c*(k-11.5))*6.5)*M+Math.round(M/2+u*6.5);
+   if(pos<11*M||pos>=M*(M-11))continue;
+   for(const [di,weight] of kernel)ray[pos+di]+=weight*p*p;
+  }
+ }
+ for(let j=0;j<ray.length;j++)ray[j]=255*(1-Math.exp(-Math.sqrt(ray[j])/129));
+ const unit=size*6.5/M,r=radius/.06*unit;
+ paint(g,ray,M,heat,x,y,size);
+ // Voxel centres provide depth cues without inferring particle tracks.
+ o-=N**3;
+ for(let i=0;i<N;i++)for(let j=0;j<N;j++)for(let k=0;k<N;k++){
+  const v=data[o++];if(v<3)continue;
+  const [u,w]=project(i-11.5,j-11.5,k-11.5);
+  const depth=((i-11.5)*b+(j-11.5)*a)*c+(k-11.5)*d;
+  g.globalAlpha=Math.min(.85,(.45+depth*.036)*Math.sqrt(v/20));
+  g.fillStyle=v>35?"#fffde1":v>12?"#a6f8f0":"#8bb6ee";
+  circle(g,x+u*unit,y+w*unit,.56+Math.sqrt(v)*.118,true)
+ }
+ g.globalAlpha=1;
+ g.lineWidth=1;g.setLineDash([2,4]);g.strokeStyle="#d7e9ff80";circle(g,x,y,r);g.setLineDash([]);
+ for(let side=0;side<2;side++){
+  g.strokeStyle=side?"#b9ecff55":"#b9ecff2b";g.beginPath();
+  for(let i=0;i<=90;i++){
+   const t=(i/90+side)*Math.PI;
+   g.lineTo(x+r*Math.cos(t),y+r*d*Math.sin(t));
+  }g.stroke();
+ }
+ const ax=34,ay=g.canvas.clientHeight-62;
+ g.font="10px monospace";g.textAlign="center";
+ for(const [i,name] of ["x","y","z"].entries()){
+  const [u,v]=project(i===0,i===1,i===2);
+  g.strokeStyle=g.fillStyle=["#f4ac83","#58dfcd","#9db4ff"][i];
+  line(g,ax,ay,ax+u*20,ay+v*20);g.fillText(name,ax+u*29,ay+v*29+3);
+ }
+}
+// Instantaneous streamlines of the displayed flux. Stop at weak signal,
+// an occupied cell or the edge of the sampled region.
+function streams(g,field,off,x,y,size){
+ const used=new Set(),step=size/N;
+ function at(u,v){
+  const i=Math.floor(u),j=Math.floor(v);if(i<0||j<0||i>=N-1||j>=N-1)return null;
+  const a=u-i,b=v-j,t=off+2*(N*i+j);
+  function sample(k){return (1-a)*((1-b)*field[k]+b*field[k+2])+a*((1-b)*field[k+2*N]+b*field[k+2*N+2])}
+  const dx=sample(t),dy=sample(t+1),len=Math.hypot(dx,dy);
+  return len<1.3?null:[dx/len,dy/len];
+ }
+ g.save();g.lineWidth=1;g.strokeStyle="#ace1ff55";
+ for(let i=1;i<N;i+=2)for(let j=1;j<N;j+=2){
+  const fresh=new Set();
+  for(const dir of [-1,1]){
+   let u=i,v=j;g.beginPath();
+   for(let n=0;n<135;n++){
+    const tag=Math.round(u)*32+Math.round(v);
+    if(used.has(tag))break;
+    const d=at(u,v);if(!d)break;
+    fresh.add(tag);g.lineTo(x+(u-11.5)*step,y-(v-11.5)*step);
+    const m=at(u+dir*d[0]*.09,v+dir*d[1]*.09);if(!m)break;
+    u+=dir*m[0]*.18;v+=dir*m[1]*.18;
+   }
+   g.stroke()
+  }
+  for(const tag of fresh)used.add(tag)
+ }
+ g.restore()
+}
+function plane(g,data,o,x,y,size){
+ const values=new Float32Array(N*N),signed=new Int8Array(data.buffer,data.byteOffset,data.length);
+ const p=o+N**3;
+ for(let i=0;i<N;i++)for(let j=0;j<N;j++){
+  const id=i*N+j,dst=(N-1-j)*N+i;
+  if(mode===2){
+   const q=signed[p+id]/127;
+   values[dst]=127.5*(1+Math.sign(q)*Math.sqrt(Math.abs(q)));
+  }else{
+   let sum=0;for(let k=0;k<N;k++)sum+=data[o+id*N+k]**2;
+   values[dst]=Math.min(255,Math.sqrt(sum)*1.5);
+  }
+ }
+ paint(g,values,N,mode===2?diverge:heat,x,y,size);
+ g.strokeStyle="#e3f7ffaa";g.setLineDash([2,4]);circle(g,x,y,size*radius/1.44);g.setLineDash([]);
+ if(mode===1){
+  streams(g,signed,p+N*N,x,y,size);
+  const cell=size/N;
+  for(let i=0;i<N;i+=2)for(let j=0;j<N;j+=2){
+   let dx=0,dy=0;
+   for(const h of [0,1,N,N+1]){
+    const k=p+N*N+2*(i*N+j+h);dx+=signed[k];dy-=signed[k+1];
+   }
+   const mag=Math.hypot(dx,dy);if(mag<4)continue;
+   const l=Math.min(1.85,Math.log1p(mag)/2.8)*cell;
+   g.save();g.translate(x+(i-11)*cell,y-(j-11)*cell);g.rotate(Math.atan2(dy,dx));
+   g.strokeStyle=values[(N-2-j)*N+i]>157?"#09243e":"#ffffff";g.lineWidth=1.45;g.shadowColor="#061732";g.shadowBlur=1;
+   line(g,-l/2,0,l/2,0);g.beginPath();g.moveTo(l/2-3,-2.4);g.lineTo(l/2,0);g.lineTo(l/2-3,2.4);g.stroke();g.restore();
+  }
+ }
+}
+function drawScene(){
+ const [g,w,h]=canvas(scene),data=frames.get(active);
+ if(!data)return;
+ const x=w/2,y=h/2+8,s=Math.min(w,h-75);
+ g.fillStyle="#071527";g.fillRect(0,0,w,h);
+ for(let i=12;i<w;i+=18)for(let j=12;j<h;j+=18){g.fillStyle="#b1e3ff23";g.fillRect(i,j,1,1)}
+ if(!mode)volume(g,data,index*stride,x,y,s*1.91);
+ else plane(g,data,index*stride,x,y,s);
+ g.strokeStyle="#7797af80";g.lineWidth=1;
+ for(let i=0;i<13;i++)for(const dir of [-1,1]){
+  const u=x+dir*(w/2-13),v=y+s*(i/12-.5);
+  line(g,u,v,u-dir*(i%3?3:7),v);
+ }
+}
+function setMode(n){
+ mode=n;segment("view",mode);$("angle").hidden=mode!==0;
+ scene.style.cursor=mode===0?"grab":"default";scene.tabIndex=mode===0?0:-1;
+ $("axis").textContent=["Drag to rotate","XY · along z","XY · z = 0"][mode];
+ $("key").innerHTML=mode===2?'<span style="color:#ffb17a">−Pz</span> / <span style="color:#55dcd9">+Pz</span>':'Low <i id="scale"></i> High';
+ $("caption").textContent=[
+  "Brightness traces energy density through the volume. The dotted sphere marks the core.",
+  "Arrows show energy flow from above. Curves trace the flow at this instant.",
+  "Teal and orange show opposite vertical dipole orientations. Watch the pattern rotate as time advances."
+ ][mode];
+ scene.setAttribute("aria-label",$("caption").textContent+(mode===0?" Drag or use arrow keys to rotate.":""));
+ drawScene();
+}
+let drag=null;
+scene.onpointerdown=e=>{if(mode)return;scene.setPointerCapture(e.pointerId);drag=[e.clientX,e.clientY,yaw,pitch]};
+scene.onpointermove=e=>{if(!drag||mode)return;yaw=drag[2]+(e.clientX-drag[0])*.012;pitch=Math.max(-1.56,Math.min(1.56,drag[3]+(e.clientY-drag[1])*.012));drawScene()};
+scene.onlostpointercapture=()=>drag=null;
+scene.onkeydown=e=>{if(!mode&&e.key.startsWith("Arrow")){e.preventDefault();yaw+=.12*((e.key==="ArrowRight")-(e.key==="ArrowLeft"));pitch=Math.min(1.56,Math.max(-1.56,pitch+.12*((e.key==="ArrowDown")-(e.key==="ArrowUp"))));drawScene()}};
+$("angle").onclick=()=>{yaw=-.63;pitch=.94;drawScene()};
+
+
+function ink(name){
+ // Resolve light-dark() and host theme variables before painting on canvas.
+ const probe=$("source");probe.style.color="var("+name+")";const value=getComputedStyle(probe).color;probe.style.color="";return value;
+}
+function chart(){
+ const [g,w,h]=canvas(plot),l=43,r=w-16,b=h-27,t=17;
+ const end=runs[active].metrics[last][0],X=z=>l+(r-l)*z/end,Y=z=>b-(b-t)*z;
+ g.font="11px "+getComputedStyle($("time")).fontFamily;g.textAlign="right";
+ for(const q of [0,.25,.5,.75,1]){
+  g.strokeStyle=ink("--line");g.lineWidth=1;line(g,l,Y(q),r,Y(q));g.fillStyle=ink("--sub");g.fillText(q*100+"%",l-8,Y(q)+4)
+ }
+ g.textAlign="center";for(let i=0;i<=8;i+=(w>490?1:2))g.fillText(i===8?"80 T₀":i*10,l+(r-l)*i/8,b+18);
+ const x=X(runs[active].metrics[index][0]);
+ g.strokeStyle=ink("--sub");g.lineWidth=1;line(g,x,t-3,x,b);
+ const traces=[
+  ["showCore",active,"--sea",a=>a[1]],["showOutside",active,"--blue",a=>a[2]-a[1]],
+  ["showLoss",active,"--amber",a=>1-a[2]],["showRef",pinned,"--lilac",a=>a[1]]
+ ];
+ for(const [id,num,token,f] of traces){
+  if(!$(id).checked)continue;
+  const rows=runs[num].metrics,colour=ink(token);
+  g.beginPath();rows.forEach(a=>g.lineTo(X(a[0]),Y(f(a))));
+  g.lineWidth=id==="showCore"?2.6:2;g.strokeStyle=colour;g.setLineDash(id==="showRef"?[5,4]:[]);g.stroke();g.setLineDash([]);
+  if(id==="showCore"){g.lineTo(r,b);g.lineTo(l,b);g.closePath();g.globalAlpha=.07;g.fillStyle=colour;g.fill();g.globalAlpha=1}
+  g.fillStyle=colour;circle(g,x,Y(f(rows[index])),4,true)
+ }
+}
+function read(){
+ const trial=runs[active], [t,core,total]=trial.metrics[index], vals=[core,total-core,Math.max(0,1-total)];
+ $("kept").innerHTML=(core*100).toFixed(2)+'<span class="unit">%</span>';
+ $("radius").textContent=trial.metrics[index][3].toFixed(3)+" λ₀";
+ [null,"ko","kl"].forEach((id,i)=>{if(id)$(id).textContent=pct(vals[i]);const part=$("split").children[i];part.style.width=pct(vals[i]);part.style.background="currentColor"});
+ const diff=(core-runs[pinned].metrics[index][1])*100;
+ $("time").textContent=clock(t);$("scrub").value=index;$("scrub").setAttribute("aria-valuetext",clock(t));
+ $("reftext").innerHTML='<strong class="ref">Pinned</strong> '+label(runs[pinned])+' · '+pct(runs[pinned].metrics[index][1])+' in core';
+ $("take").innerHTML=(active===pinned?"Change a setting to compare it with this run.":'<strong>'+(diff>=0?"+":"−")+Math.abs(diff).toFixed(2)+'</strong> percentage points vs pinned at '+clock(t)+'.')+' At 80 T₀ this run retains <strong>'+pct(trial.metrics[last][1])+'.</strong>';
+ $("source").textContent="Recorded run · "+trial.n+"³ Yee grid · "+trial.box+" λ₀ box · "+trial.turns.toFixed(3)+" mean turns per cycle at r = 0.45 · target 2";
+ $("swap").disabled=$("pin").disabled=active===pinned;
+ drawScene();chart();
+}
+function stop(){playing=false;cancelAnimationFrame(stamp);$("play").textContent="▶ Play"}
+function tick(now){
+ if(!playing)return;
+ if(elapsed===0)elapsed=now;
+ const gap=1000*runs[active].metrics[1][0]/Number($("speed").value);
+ if(now-elapsed>=gap){index=Math.min(last,index+1);elapsed+=gap;if(now-elapsed>gap*4)elapsed=now;read()}
+ if(index===last)stop();else stamp=requestAnimationFrame(tick);
+}
+$("play").onclick=()=>{if(playing){stop();return}if(index===last){index=0;read()}playing=true;elapsed=0;$("play").textContent="Ⅱ Pause";stamp=requestAnimationFrame(tick)};
+$("scrub").max=last;$("scrub").oninput=e=>{stop();index=Number(e.target.value);read()};
+function seek(e){
+ const rect=plot.getBoundingClientRect(),target=Math.max(0,Math.min(1,(e.clientX-rect.left-43)/(rect.width-59)));
+ stop();index=Math.min(last,Math.round(target*runs[0].metrics[last][0]/runs[0].metrics[1][0]));read();
+}
+plot.onpointerdown=e=>{plot.setPointerCapture(e.pointerId);seek(e)};
+plot.onpointermove=e=>{if(plot.hasPointerCapture(e.pointerId))seek(e)};
+document.querySelectorAll(".legend input").forEach(el=>el.onchange=()=>{
+ if(!document.querySelector(".legend input:checked"))$("showCore").checked=true;chart()
+});
+let revision=0;
+async function choose(i){
+ const version=++revision;
+ stop();active=i;
+ ["width","fields","ramp"].forEach((name,k)=>segment(name,i>>(2-k)&1));
+ $("status").hidden=frames.has(i);$("play").disabled=!frames.has(i);read();
+ if(frames.has(i))return;
+ try{
+  const binary=Uint8Array.from(atob(runs[i].blob),s=>s.charCodeAt(0));
+  const stream=new Blob([binary]).stream().pipeThrough(new DecompressionStream("gzip"));
+  const data=new Uint8Array(await new Response(stream).arrayBuffer());
+  if(data.length!==stride*(last+1))throw Error("Unexpected frame size");
+  frames.set(i,data);
+  if(version!==revision)return;
+  $("status").hidden=true;$("play").disabled=false;drawScene()
+ }catch(error){if(version===revision)$("status").textContent="Unable to unpack fields. Open the lab in a current browser.";console.error(error)}
+}
+["width","fields","ramp"].forEach((name,k)=>[...$(name).children].forEach((b,i)=>b.onclick=()=>choose((active&~(4>>k))|(i<<(2-k)))));
+[...$("view").children].forEach((b,i)=>b.onclick=()=>setMode(i));
+$("swap").onclick=()=>{const old=pinned;pinned=active;choose(old)};
+$("pin").onclick=()=>{pinned=active;$("showRef").checked=true;read()};
+$("reset").onclick=()=>{
+ pinned=7;index=80;$("measure").value=8;measure();$("speed").value="2";
+ for(const box of document.querySelectorAll(".legend input"))box.checked=box.id!=="showOutside";
+ $("angle").click();setMode(1);choose(0);
+};
+$("export").onclick=()=>{
+ const r=runs[active];
+ const rows=["time_T0,core_fraction,outside_fraction,net_loss_fraction,core_rms_lambda0,width,matched,absorber,N,release_energy,core_radius_lambda0",
+ ...r.metrics.map(([t,c,u,rms])=>[t,c,(u-c).toFixed(7),(1-u).toFixed(7),rms,r.size,r.match,r.ramp,r.n,r.release,radius].join(","))];
+ const url=URL.createObjectURL(new Blob([rows.join("\r\n")],{type:"text/csv"})),a=document.createElement("a");a.href=url;a.download="vortex-"+r.size+"-"+(r.match?"matched":"plain")+"-"+r.ramp+".csv";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)
+};
+const names={
+ convergence_thick_mesh:["Thick absorber · mesh refinement","The box stays at 3.36 λ₀. Both narrow starts pass the mesh checks at 80 T₀."],
+ convergence_absorber:["Thick absorber · box expansion","Grid spacing stays at 0.06 λ₀. The loss ramp is 0.93 λ₀ thick."],
+ convergence_starts:["Equal energy · vortex width and initial fields","Each run starts at 5.3 energy units. Narrowing the vortex raised retention more than matching the initial fields."],
+ convergence_starts_box:["Thin absorber · box expansion","The two narrow starts miss the retention tolerance when the box expands."],
+ convergence_duration:["Extended run · 160 T₀","The matched start lost its retention advantage on this one grid. This is the thin absorber."],
+ convergence_closure_long:["Pair renewal · 80 T₀","Four pairs per edge. Closure replaces pairs when their ends meet. The control has no renewal."],
+ convergence:["Pair renewal · 20 T₀","The original short comparison used four pairs per edge."],
+ convergence_long:["No renewal · 80 T₀","One pair per edge gives the same physics as four identical pairs without renewal."],
+ convergence_box:["Original vortex · box expansion","The apparently stable retention at N = 72 and 88 shifted again at N = 104."],
+ convergence_padding:["Original vortex · boundary padding","Extra cells continue the maximum damping beyond the original ramp."]
+};
+for(const [id,v] of Object.entries(names))$("study").add(new Option(v[0],id));
+function study(){
+ const id=$("study").value;$("studyNote").textContent=names[id][1];
+ $("rows").innerHTML=studies[id].map(([rule,n,box,ramp,pad,duration,k,turns])=>
+ '<tr><td>'+rule.replace("_"," ").replace("none","no renewal")+'</td><td>'+n+'</td><td>'+box.toFixed(2)+'</td><td>'+ramp.toFixed(2)+'</td><td>'+pad.toFixed(3)+'</td><td>'+duration+'</td><td class="meter" style="--w:'+pct(k)+'">'+pct(k)+'</td><td>'+turns.toFixed(4)+'</td></tr>').join("");
+}
+$("study").onchange=study;study();setMode(1);choose(0);
+new ResizeObserver(()=>{drawScene();chart()}).observe(scene);
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change",chart);
+document.addEventListener("visibilitychange",()=>{if(document.hidden)stop()});
+</script>
+</body>
+</html>

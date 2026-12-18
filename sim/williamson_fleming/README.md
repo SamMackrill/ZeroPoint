@@ -6,6 +6,28 @@ When an OpenCL GPU is available (e.g., AMD Radeon RX 7900 GRE), the 3D Yee–Lor
 
 See the full specification, review notes (`R1–R18`, `S1–S12`), and settled decisions in [docs/planned-experiments/williamson-fleming-plan.html](../../docs/planned-experiments/williamson-fleming-plan.html).
 
+## Interactive vortex lab
+
+Open [Vortex lab](output/vortex_lab.html) directly in a modern browser. The file contains
+eight recorded 80 T₀ runs, each at the same release energy (5.3) and grid spacing (0.06 λ₀).
+It needs no server, network or Python installation for playback.
+
+1. Select **Pin current**, change one setting and scrub the chart to compare retention
+   at the same instant. The initial pinned run uses width 0.16, plain fields and a 0.45 ramp.
+2. Switch between **Flow**, **Dipoles** and **Energy 3D**. Drag the volume to rotate it.
+   Streamlines follow instantaneous projected flux. They cannot establish particle winding.
+3. Move **Core radius** to change the measurement for both recordings. Energy outside
+   the core can still be inside the box. Net loss includes numerical drift. **Export CSV**
+   saves the current run with the selected radius.
+
+The chart uses energy sums from the solver before display quantization. Radius
+measurements integrate the central 24³ cells, which contain every selectable sphere.
+The study table uses the original 0.45 radius and includes the finer-grid endpoints.
+The lab adds two wide-seed, thick-ramp controls to the recorded comparisons.
+
+Rebuild with `python -m sim.williamson_fleming.vortex_lab` from the repository root.
+Use `--reuse` after a capture to rebuild from the local cache when editing the HTML template.
+
 ## Modules
 
 ### GPU Acceleration

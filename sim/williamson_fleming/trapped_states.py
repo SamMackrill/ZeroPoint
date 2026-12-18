@@ -34,6 +34,7 @@ turn spreads from pair to pair when the dipoles have no stiffness of their own.
 from __future__ import annotations
 
 from dataclasses import asdict, dataclass
+from collections.abc import Callable
 import math
 import time
 
@@ -770,11 +771,13 @@ def fmt(x: float | None, spec: str) -> str:
 
 
 def run_trap(cfg: TrapConfig, *, audit_energy: bool = False, initial_energy: float | None = None,
-             track_energy: bool = False) -> dict[str, object]:
+             track_energy: bool = False,
+             on_sample: Callable[[TrapSim, float], None] | None = None) -> dict[str, object]:
     """Hold (optional), release, and measure one seed.
 
     initial_energy scales all initial fields together before any hold. track_energy
     records the Yee core energy and its rms radius about the fixed origin at each sample.
+    on_sample receives the live simulation (read only) and release energy at each sample.
     """
     if cfg.periods < 0.5:
         raise ValueError("run at least half a period, so that the late window can give a frequency")
@@ -839,6 +842,8 @@ def run_trap(cfg: TrapConfig, *, audit_energy: bool = False, initial_energy: flo
             f = sim.centred(region=region)
             if sample:
                 series.append(sim.measure(f, region=region))
+                if on_sample is not None:
+                    on_sample(sim, U0)
                 if track_energy:
                     core_u = sim.yee_energy_density()[sim.core]
                     mass = float(core_u.sum())

@@ -1,0 +1,142 @@
+"""Capture live Yee states and build a portable, offline Williamson–Fleming lab."""
+from __future__ import annotations
+
+import argparse
+import base64
+from dataclasses import replace
+import gzip
+import json
+from pathlib import Path
+
+import numpy as np
+import torch
+
+from sim.williamson_fleming.run_phase2d import STATE
+from sim.williamson_fleming.trapped_states import TrapConfig, run_trap
+
+ROOT = Path(__file__).resolve().parent
+OUT = ROOT / "output"
+SIDE = 24
+TARGET = 5.3
+RADII = np.arange(21, 70, 3) / 100
+
+
+def runs():
+    base = replace(TrapConfig(**STATE), periods=80., continuum_peak=True)
+    for size in (0.12, 0.16):
+        for matched in (True, False):
+            for thick in (True, False):
+                # Widen the cubic loss ramp without moving its onset or the probes.
+                yield replace(base, size=size, match_maxwell=matched, n=56 if thick else 40,
+                              box=3.36 if thick else 2.4, absorber=0.93 if thick else 0.45)
+
+
+def capture(cfg):
+    frames, metrics = [], []
+    mid = cfg.n // 2
+    sl = slice(mid - SIDE // 2, mid + SIDE // 2)
+
+    def sample(sim, u0):
+        density = sim.yee_energy_density()
+        f = sim.centred(region=sl)
+        h = sim.h
+        core = density[sim.core]
+        total = float(density.sum() * h**3 / u0)
+        kept = float(core.sum() * h**3 / u0)
+        rms = float(np.sqrt((core * (sim.R[sim.core]**2).sum(-1)).sum() / core.sum()))
+        metrics.append((sim.t, kept, total, rms))
+        # Store the actual central volume, a midplane polarization slice and
+        # the in-plane Poynting flux integrated through that same volume.
+        vol = density[sl, sl, sl]
+        pz = f["p"][:, :, SIDE//2-1:SIDE//2+1, 2].mean(2)
+        flow = f["S"][..., :2].sum(2) * h
+        frames.append(np.concatenate([vol.ravel(), pz.ravel(), flow.ravel()]).astype(np.float32))
+
+    result = run_trap(cfg, initial_energy=TARGET, audit_energy=True, on_sample=sample)
+    if abs(result["release_energy"]/TARGET-1) > 1e-6 or abs(metrics[-1][2]-result["solver_total_end"]) > 1e-5:
+        raise RuntimeError("Energy audit failed")
+    return dict(metrics=np.array(metrics), frames=np.array(frames), freq=result["f_own"],
+                turns=result["turns_per_own_period"], release=result["release_energy"])
+
+
+def record(directory):
+    torch.set_num_threads(1)
+    directory.mkdir(parents=True, exist_ok=True)
+    for i, cfg in enumerate(runs()):
+        data = capture(cfg)
+        np.savez(directory / f"run{i}.npz", **data)
+        print(i, cfg.size, cfg.match_maxwell, cfg.absorber, data["frames"].shape,
+              data["metrics"][-1], flush=True)
+
+
+
+def pack_frames(frames):
+    """Display bytes only. Keep measurements independent of colour quantization."""
+    n3 = SIDE**3
+    vol, pol, flux = np.split(frames, [n3, n3+SIDE**2], axis=1)
+    # sqrt encoding retains the low-intensity halo. Signed channels use int8.
+    density = np.rint(np.sqrt(np.clip(vol / 160, 0, 1)) * 80).astype(np.uint8)
+    density[density < 2] = 0
+    signed = [np.rint(np.clip(a / scale, -1, 1) * 127).astype(np.int8).view(np.uint8)
+              for a, scale in ((pol, 32), (flux, 1.5))]
+    raw = np.concatenate([density, *signed], axis=1).tobytes()
+    return base64.b64encode(gzip.compress(raw, compresslevel=6, mtime=0)).decode("ascii")
+
+
+def radial_measurements(frames, h, release):
+    """Integrate before colour quantization. Every sphere fits inside the captured cube."""
+    if RADII[-1] > SIDE * h / 2:
+        raise ValueError("Measurement radius exceeds captured volume")
+    xyz = (np.arange(SIDE) + 0.5 - SIDE / 2) * h
+    r2 = sum(axis**2 for axis in np.meshgrid(xyz, xyz, xyz, indexing="ij")).ravel()
+    density = frames[:, :SIDE**3].astype(np.float64)
+    masks = (r2[:, None] < RADII**2).astype(np.float64)
+    mass = density @ masks
+    rms = np.sqrt((density @ (r2[:, None] * masks)) / mass)
+    return np.stack([mass * h**3 / release, rms], axis=-1).transpose(1, 0, 2)
+
+
+def studies():
+    result = {}
+    for path in sorted(OUT.glob("convergence*.json")):
+        study = json.loads(path.read_text(encoding="utf-8"))
+        rows = []
+        for name, case in study["cases"].items():
+            for r in case["rows"]:
+                c = {**case["config"], **r}
+                rows.append([name, c["n"], c["box"], c["absorber"], c.get("absorber_padding", 0),
+                             c["periods"], c["yee_core_end"], c["turns_per_own_period"]])
+        result[path.stem] = rows
+    return result
+
+
+def build(directory):
+    lab = []
+    for i, cfg in enumerate(runs()):
+        with np.load(directory / f"run{i}.npz") as data:
+            radial = radial_measurements(data["frames"], cfg.box / cfg.n, float(data["release"]))
+            np.testing.assert_allclose(radial[8], data["metrics"][:, [1, 3]], atol=1e-6)
+            lab.append(dict(size=cfg.size, match=cfg.match_maxwell, ramp=cfg.absorber, n=cfg.n, box=cfg.box,
+                            freq=float(data["freq"]), turns=float(data["turns"]), release=float(data["release"]),
+                            radial=radial.round(7).tolist(), metrics=data["metrics"].round(7).tolist(),
+                            blob=pack_frames(data["frames"])))
+    if not all(np.allclose([r[0] for r in trial["metrics"]], [r[0] for r in lab[0]["metrics"]]) for trial in lab):
+        raise RuntimeError("Comparisons require a shared clock")
+    payload = json.dumps(dict(runs=lab, studies=studies(), side=SIDE, radii=RADII.tolist()),
+                         separators=(",", ":"), allow_nan=False)
+    template = (ROOT / "vortex_lab.html.in").read_text(encoding="utf-8")
+    (OUT / "vortex_lab.html").write_text(template.replace("/*DATA*/", payload.replace("<", r"\u003c")), encoding="utf-8")
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--reuse", action="store_true", help="Rebuild from the previous local capture")
+    args = parser.parse_args()
+    directory = ROOT / "__pycache__" / "lab"
+    if not args.reuse:
+        record(directory)
+    build(directory)
+
+
+if __name__ == "__main__":
+    main()
