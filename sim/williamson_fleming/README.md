@@ -1,4 +1,4 @@
-# Williamson–Fleming Simulation (Phases 1, 2 and 2b–2d)
+# Williamson–Fleming Simulation (Phases 1, 2 and 2b–2e)
 
 Offline Python (`numpy` + `torch` CPU + zero-dependency OpenCL GPU via `ctypes` + stdlib `unittest`) simulation suite investigating whether local dipole interactions in Ray Fleming's zero-point aether model can generate or sustain the toroidal double-loop energy flow of Williamson & van der Mark (1997, `B16`), alongside a linear vacuum comparison against Williamson (2015, `B17`).
 
@@ -8,9 +8,13 @@ See the full specification, review notes (`R1–R18`, `S1–S12`), and settled d
 
 ## Interactive vortex lab
 
-Open [Vortex lab](output/vortex_lab.html) directly in a modern browser. The file contains
-eight recorded 80 T₀ runs, each at the same release energy (5.3) and grid spacing (0.06 λ₀).
+Open [Vortex lab](output/vortex_lab.html) directly in a modern browser.
 It needs no server, network or Python installation for playback.
+**3D tracers** follows energy markers during launch or from 560 to 640 T₀.
+**Long runs** compares five 640 T₀ histories. Select a run and scrub any chart
+to see its energy split, inward and outward flux and opposing circulation.
+**Field lab** contains eight recorded 80 T₀ runs at the same release energy
+(5.3) and spacing (0.06 λ₀). To compare the fields, open that tab and try the following.
 
 1. Select **Pin current**, change one setting and scrub the chart to compare retention
    at the same instant. The initial pinned run uses width 0.16, plain fields and a 0.45 ramp.
@@ -27,6 +31,72 @@ The lab adds two wide-seed, thick-ramp controls to the recorded comparisons.
 
 Rebuild with `python -m sim.williamson_fleming.vortex_lab` from the repository root.
 Use `--reuse` after a capture to rebuild from the local cache when editing the HTML template.
+
+## Phase 2e · Transport and stability
+
+The improved vortex continues to leak. Loss slows, but none of the five runs
+establishes a nonzero plateau. The 80 T₀ mesh agreement does not hold at 640 T₀.
+The fixed-box matched runs differ by 3.57 percentage points at the end.
+
+| Core energy / release energy | 80 T₀ | 160 T₀ | 320 T₀ | 640 T₀ |
+| --- | ---: | ---: | ---: | ---: |
+| Matched, 56³ | 72.88% | 58.44% | 41.88% | 28.16% |
+| Matched, 72³ | 72.49% | 57.94% | 40.24% | 26.21% |
+| Matched, 88³ | 72.26% | 56.60% | 37.83% | 24.59% |
+| Plain, 56³ | 72.39% | 58.83% | 41.40% | 27.45% |
+| Matched, wide 72³ | 72.40% | 57.68% | 40.48% | 26.62% |
+
+All use width 0.12, release energy 5.3, core radius 0.45, ramp 0.93 and no
+hold, drive or renewal. The 3.36 box expands to 4.32 for the wide case at
+the 56³ spacing. That change alone shifts retention by 1.55 points at 640 T₀.
+Refining at fixed box size also reduces the time step. These are continuous
+runs from release with each checkpoint rounded to the nearest step.
+
+**Where the energy goes.** Over 608–640 T₀ on the 88³ grid, the mean of the
+instantaneous mechanical share was 95.87% of core energy. Core retention fell
+another 0.73 percentage points. Gross angular transport is the sum of the
+magnitudes of both senses of rotation, computed from centred Poynting flux
+about z divided by cylindrical radius, integrated and normalized by 2π times
+the Yee core energy. For positive magnitudes A and B, cancellation is
+`1 − Σ|A − B| / Σ(A + B)`. Splitting signs before summing over space and
+taking the absolute difference before averaging over time distinguishes
+opposing flows from a whole vortex that reverses. The final 32 T₀ give
+96.38% cancellation on 88³, versus 95.51% on 56³. Opposing motion matters
+late, but only about 2% cancels over the first 80 T₀ of the matched 56³ run.
+The initially low net circulation therefore has another cause.
+
+**Trajectories.** On 56³, seed 256 equal-weight markers from the core energy
+distribution at 0 or 560 T₀. Integrate dx/dt = S/u in 3D by midpoint steps
+at 32 samples/T₀ using trilinear interpolation of S and u before division.
+Retire markers on first exit or at density below 10⁻⁶ of the window's peak
+launch density. Exclude paths passing within h/2 of the axis from winding
+statistics. Among surviving, resolved paths in the matched run, the median
+absolute net turns over 80 T₀ fell from 0.808 (193 paths) to 0.021 (219 paths)
+between windows. A 16-sample/T₀ check gave 0.809 and 0.022. Individual extrema
+are more sensitive. These markers approximate transport and do not represent
+physical particles. The marker counts cannot replace the energy sums.
+
+**Flux audit.** Integrate the two signs of E × B dotted with the outward
+normal over 2,048 sphere samples at radius 0.45. The initial radiation pulse
+in the plain control is faster than the 0.5 T₀ output clock. For 0–1 T₀,
+the lab and CSV replace the raw output samples in columns 5 and 6 (zero-based)
+with centred bin averages from `launch_flux.json`, captured every solver step.
+In that first period the plain control loses 6.65 points from the core and
+the dense flux integral gives 6.54 points. Across each complete record the
+integrated net flux agrees with core depletion within 0.3 percentage points.
+
+To regenerate the recordings and offline lab from the repository root, run
+
+```powershell
+python -m sim.williamson_fleming.transport
+python -m sim.williamson_fleming.launch_flux
+python -m sim.williamson_fleming.trace_energy
+python -m sim.williamson_fleming.vortex_lab
+```
+
+The first three commands write the long histories, launch samples and tracer
+windows under `output/`. The fourth embeds those records with the Phase 2d
+fields. `transport` also accepts a subset of case names such as `matched88`.
 
 ## Modules
 
@@ -198,10 +268,9 @@ axes of refinement at 80 T₀.
 
 Use the thicker ramp for further checks on this vortex. The matched start
 still fell from 86.32% to 72.26% over the late window. The 160 T₀ result
-above used the thinner ramp. Before drawing a lifetime conclusion, repeat
-the thick mesh test at 160 T₀ and check signed energy flux through a sphere
-inside the damping onset. The periodic matched field changes with box size,
-so keep the plain start as a control.
+above used the thinner ramp. Phase 2e extends the thick mesh test to 640 T₀
+and measures signed flux. The periodic matched field changes with box size,
+so retain the plain start as a control.
 
 ```powershell
 python -m sim.williamson_fleming.run_convergence --control-only --periods 80 --spacing-n 56 --grids 56 72 88 --pad-absorber --output sim/williamson_fleming/output/convergence_padding.json

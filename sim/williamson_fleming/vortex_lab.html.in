@@ -90,6 +90,8 @@ footer{font:11px var(--mono);color:var(--sub)}
 </head>
 <body>
 <main>
+<nav id="pages" class="seg" aria-label="Lab view"><button>3D tracers</button><button>Long runs</button><button>Field lab</button></nav>
+<div id="fieldLab" hidden>
 <header><div><div class="eyebrow">Williamson–Fleming · Phase 2d</div><h1>Vortex lab</h1></div>
 <div class="tools"><button id="reset">Reset</button><button id="export">Export CSV ↓</button></div></header>
 <div class="settings">
@@ -139,6 +141,8 @@ footer{font:11px var(--mono);color:var(--sub)}
 <p>All times are in reference periods T₀. The vortex takes about 3.86 T₀ per measured cycle. Playback at 1× shows two reference periods per second. Drag the time cursor, use the slider’s arrow keys or press Play. Pin a run before changing settings to keep its core curve for comparison.</p>
 </details>
 <footer id="source"></footer>
+</div>
+<!--TRANSPORT-->
 </main>
 <script>
 "use strict";
@@ -291,6 +295,7 @@ function plane(g,data,o,x,y,size){
  }
 }
 function drawScene(){
+ if($("fieldLab").hidden)return;
  const [g,w,h]=canvas(scene),data=frames.get(active);
  if(!data)return;
  const x=w/2,y=h/2+8,s=Math.min(w,h-75);
@@ -330,6 +335,7 @@ function ink(name){
  const probe=$("source");probe.style.color="var("+name+")";const value=getComputedStyle(probe).color;probe.style.color="";return value;
 }
 function chart(){
+ if($("fieldLab").hidden)return;
  const [g,w,h]=canvas(plot),l=43,r=w-16,b=h-27,t=17;
  const end=runs[active].metrics[last][0],X=z=>l+(r-l)*z/end,Y=z=>b-(b-t)*z;
  g.font="11px "+getComputedStyle($("time")).fontFamily;g.textAlign="right";
@@ -438,6 +444,7 @@ $("study").onchange=study;study();setMode(1);choose(0);
 new ResizeObserver(()=>{drawScene();chart()}).observe(scene);
 matchMedia("(prefers-color-scheme: dark)").addEventListener("change",chart);
 document.addEventListener("visibilitychange",()=>{if(document.hidden)stop()});
+/*TRANSPORT_SCRIPT*/
 </script>
 </body>
 </html>

@@ -660,18 +660,24 @@ class TrapSim:
             for v, p2 in zip(self._v, _edge_p2_components(*self._p))
         ]
 
+    def yee_energy_parts(self) -> tuple[np.ndarray, np.ndarray]:
+        """Electromagnetic and mechanical energies, shared over adjacent cells."""
+        if self.E_eq is not None or self.c2:
+            raise ValueError("Yee energy map requires an uncharged, uncoupled medium")
+        edges = [(0.5 * self.s * e.square()).numpy() for e in self.E()]
+        faces = [(0.5 * b.square()).numpy() for b in self._B]
+        em = _edges_to_centres_np(*edges).sum(-1) + _faces_to_centres_np(*faces).sum(-1)
+        mech = _edges_to_centres_np(*(m.numpy() for m in self._mechanical_edges())).sum(-1)
+        return em, mech
+
     def yee_energy_density(self) -> np.ndarray:
         """Share each edge's energy between four cells and each face's between two.
 
         Integrates to energy() even for unresolved oscillations. Averaging the
         fields first, as for the coherent flux diagnostic, loses their variance.
         """
-        if self.E_eq is not None or self.c2:
-            raise ValueError("Yee energy map requires an uncharged, uncoupled medium")
-        E = self.E()  # sync host state before reading the mechanical and magnetic fields
-        edges = [(0.5 * self.s * e.square() + m).numpy() for e, m in zip(E, self._mechanical_edges())]
-        faces = [(0.5 * b.square()).numpy() for b in self._B]
-        return _edges_to_centres_np(*edges).sum(-1) + _faces_to_centres_np(*faces).sum(-1)
+        em, mech = self.yee_energy_parts()
+        return em + mech
 
     def centred(self, region: slice | None = None) -> dict[str, np.ndarray]:
         """Cell-centred departure from the settled state (the whole state when there is no charge)."""
@@ -770,6 +776,22 @@ def fmt(x: float | None, spec: str) -> str:
     return "n/a" if x is None else format(x, spec)
 
 
+def match_initial_energy(sim: TrapSim, initial_energy: float | None) -> float:
+    """Scale all launch fields together, allowing for the nonlinear potential."""
+    U_start = sim.energy()
+    if initial_energy is not None:
+        if not math.isfinite(initial_energy) or initial_energy <= 0 or not math.isfinite(U_start) or U_start <= 0:
+            raise ValueError("energy matching requires positive finite energies")
+        for _ in range(24):
+            if abs(U_start / initial_energy - 1) < 1e-6:
+                break
+            sim.scale(math.sqrt(initial_energy / U_start))
+            U_start = sim.energy()
+        else:
+            raise RuntimeError("seed energy matching failed")
+    return U_start
+
+
 def run_trap(cfg: TrapConfig, *, audit_energy: bool = False, initial_energy: float | None = None,
              track_energy: bool = False,
              on_sample: Callable[[TrapSim, float], None] | None = None) -> dict[str, object]:
@@ -788,17 +810,7 @@ def run_trap(cfg: TrapConfig, *, audit_energy: bool = False, initial_energy: flo
         sim = EnsembleSim(cfg)
     else:
         sim = TrapSim(cfg)
-    U_start = sim.energy()
-    if initial_energy is not None:
-        if not math.isfinite(initial_energy) or initial_energy <= 0 or not math.isfinite(U_start) or U_start <= 0:
-            raise ValueError("energy matching requires positive finite energies")
-        for _ in range(24):
-            if abs(U_start / initial_energy - 1) < 1e-6:
-                break
-            sim.scale(math.sqrt(initial_energy / U_start))
-            U_start = sim.energy()
-        else:
-            raise RuntimeError("seed energy matching failed")
+    U_start = match_initial_energy(sim, initial_energy)
     held = 0.0
     n_hold = int(round(cfg.hold / sim.dt))
     every_hold = max(1, int(round(0.25 / sim.dt)))

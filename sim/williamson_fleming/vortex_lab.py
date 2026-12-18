@@ -110,6 +110,24 @@ def studies():
     return result
 
 
+def transport_data():
+    from sim.williamson_fleming.launch_flux import resolve_launch
+    from sim.williamson_fleming.transport import cases
+
+    pulse = json.loads((OUT / "launch_flux.json").read_text(encoding="utf-8"))
+    keys = {f"transport_{key}": key for key in cases()}
+    for name in ("matched", "plain"):
+        keys[f"tracers_{name}"] = name + "56"
+        keys[f"tracers_{name}_late"] = None
+    paths = {}
+    for key, launch in keys.items():
+        data = json.loads((OUT / f"{key}.json").read_text(encoding="utf-8"))
+        if launch:
+            resolve_launch(data["rows"], pulse[launch])
+        paths[key] = data
+    return paths
+
+
 def build(directory):
     lab = []
     for i, cfg in enumerate(runs()):
@@ -125,6 +143,10 @@ def build(directory):
     payload = json.dumps(dict(runs=lab, studies=studies(), side=SIDE, radii=RADII.tolist()),
                          separators=(",", ":"), allow_nan=False)
     template = (ROOT / "vortex_lab.html.in").read_text(encoding="utf-8")
+    recordings = json.dumps(transport_data(), separators=(",", ":"), allow_nan=False).replace("<", r"\u003c")
+    transport = (ROOT / "transport_lab.js").read_text(encoding="utf-8").replace("/*RECORDINGS*/", recordings)
+    template = template.replace("<!--TRANSPORT-->", (ROOT / "transport_lab.html.in").read_text(encoding="utf-8"))
+    template = template.replace("/*TRANSPORT_SCRIPT*/", transport)
     (OUT / "vortex_lab.html").write_text(template.replace("/*DATA*/", payload.replace("<", r"\u003c")), encoding="utf-8")
 
 
