@@ -4,6 +4,9 @@
 #experiment .scope{min-height:320px}
 #experiment select{max-width:100%}
 #orbit{touch-action:none}
+#replayView{flex:1;max-width:255px}
+#replayView button{font-size:12px}
+#replayOptions{display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:flex-end;flex:1}
 #orbitAngles{display:flex;gap:5px;position:absolute;left:12px;top:12px}
 #orbitAngles button,#traceLength{font:12px var(--font-sans,system-ui);min-height:30px;background:#102638;color:#c9dfed;border-color:#395368;padding:4px 7px}
 #orbitAngles button[aria-pressed=true]{background:#395368;color:white}
@@ -19,6 +22,7 @@
 #transportNote{border-top:1px solid var(--line);padding-top:10px;font-size:13px}
 #experiment .buttons{flex-wrap:wrap;gap:5px}
 #experiment #jump{flex-direction:row;justify-content:start}
+#fluxMethod{font-size:12px;min-height:30px;padding:2px 6px}
 #experiment .buttons button{min-height:30px;font-size:12px;padding:5px 8px}
 #experiment .buttons [aria-pressed=true]{background:var(--soft);border-color:var(--sea);color:var(--sea)}
 #expPlay{background:#146963;color:white;min-width:74px;border:0}
@@ -65,11 +69,12 @@
 @media(max-width:440px){#expModeRow>*{width:100%}#experiment .measurements{gap:10px}#experiment .pair{gap:3px}#expBottom{align-items:flex-start}.scopefoot{font-size:10px}}
 </style>
 <section id="experiment">
-<header id="expModeRow"><div><div class="eyebrow">Williamson–Fleming · Phase 2e</div><h1 id="expTitle">Energy in motion</h1></div>
-<div class="seg" role="group" aria-label="Initial fields" id="startChoice"><button>Matched</button><button>Plain</button></div>
+<header id="expModeRow"><div><div class="eyebrow" id="expPhase">Williamson–Fleming · Phase 2e</div><h1 id="expTitle">Energy in motion</h1></div>
+<select id="startChoice" aria-label="Tracer experiment"><option value="matched">Matched · no bonds</option><option value="plain">Plain · no bonds</option><option value="active">Open pairs · 0.02</option><option value="retained">Open pairs · 0.08</option><option value="native">Open edges · 0.08</option><option value="equal">Open edges · matched energy</option><option value="angle">Orientation · 0.045</option><option value="strong">Orientation · 0.20</option></select>
 <select id="caseChoice" aria-label="Long run" hidden></select></header>
 <div class="row" id="expModeRow2" style="flex-wrap:wrap;margin-bottom:12px"><div id="expSubject" style="margin:0"></div>
-<select id="traceWindow" aria-label="Tracer release window"><option value="">Launch · 0–80 T₀</option><option value="_late">Late · 560–640 T₀</option></select></div>
+<div id="replayOptions"><div id="replayView" class="seg" role="group" aria-label="Replay view"><button>Energy paths</button><button>Dipoles</button></div>
+<select id="traceWindow" aria-label="Tracer release window"><option value="">Launch · 0–80 T₀</option><option value="_late">Late · 560–640 T₀</option></select></div></div>
 <div class="stage" id="markerStage">
 <div class="scope">
 <canvas tabindex="0" id="orbit" aria-label="Three-dimensional energy tracer paths. Drag or use arrow keys to rotate."></canvas>
@@ -99,7 +104,8 @@
 <select id="expSpeed" aria-label="Playback speed" class="speed"><option value="0.25">¼×</option><option value="1" selected>1×</option><option value="4">4×</option></select></div>
 <div class="row buttons"><div id="jump" class="tools buttons"></div><label class="note">Average <select class="speed" id="smoothing" aria-label="Trailing mean"><option value="0">Off</option><option value="4">4 T₀</option><option value="16">16 T₀</option><option value="32">32 T₀</option></select></label></div>
 <div id="expPlots">
-<figure><h2>Flux across the core boundary</h2><p class="note" id="crossingUnits">% of release energy per T₀</p><figcaption id="crossingKey"></figcaption>
+<figure><div class="row" style="flex-wrap:wrap"><h2>Flux across the core boundary</h2><select id="fluxMethod" aria-label="Boundary flux method" hidden><option value="faces">Grid faces</option><option value="sphere">Sphere</option></select></div>
+<p class="note" id="crossingUnits">% of release energy per T₀</p><figcaption id="crossingKey"></figcaption>
 <canvas id="crossing" aria-label="Outward and inward energy flux"></canvas></figure>
 <figure><h2>Opposing circulation</h2><p class="note">Turns per T₀ around z, viewed from above</p><figcaption id="circulationKey"></figcaption>
 <canvas id="circulation" aria-label="Anticlockwise and clockwise circulation magnitudes"></canvas></figure>
@@ -110,12 +116,15 @@
 <div class="row" id="expBottom"><p class="note" id="expExplain"></p><button id="expDownload">Export CSV ↓</button></div>
 <details id="tracerDetails"><summary>How far did the markers turn?</summary>
 <div class="scroll"><table><thead><tr><th>Elapsed T₀</th><th>Still inside</th><th>Resolved</th><th>Median turns</th><th>Max turns</th></tr></thead><tbody id="windRows"></tbody></table></div>
-<p>These are absolute net turns since seeding, accumulated around z. Opposite motion by a single marker cancels. Statistics exclude stopped paths and any that passed within half a cell of the axis, where the angle is poorly resolved. The median describes survivors, not the whole initial energy. The most extreme paths are sensitive to sampling.</p></details>
+<p>These are absolute net turns since seeding, accumulated around z. Opposite motion by a single marker cancels. Statistics exclude stopped paths and any that sampled within half a cell of the axis, where the angle is poorly resolved. The median describes surviving, resolved paths. The most extreme paths are sensitive to sampling. See Neighbours for independent one-cycle winding checks.</p></details>
 <details><summary>How to read the measurements</summary>
 <p>All runs start with energy 5.3, vortex width 0.12 λ₀, a 0.93 λ₀ damping ramp and a fixed spherical core of radius 0.45 λ₀. Matched starts include the Maxwell fields of the rotating polarisation. Plain starts set E and B to zero. No hold, renewal or external drive is active.</p>
-<p>The dots are 256 equal-weight markers seeded according to energy at the start of each window. Each moves with the interpolated Poynting vector divided by local total energy density. Tracing stops on first exit or weak signal. The fraction of markers still inside is a transport diagnostic. Use the grid sums for energy retention. Each trail takes its colour from the marker’s most recent half T₀ of motion about z. An energy pattern can rotate while most energy stays in the dipoles.</p>
-<p>Flux samples E × B on the sphere at 2,048 directions. Outward and inward values are positive magnitudes. The circulation chart sums the two signs of local azimuthal flux divided by cylindrical radius separately, then divides by 2π and core energy. The difference gives net circulation. These estimates use centred fields and can differ from the change in grid energy. Neither measure counts complete marker loops.</p>
-<p>The vertical cursor marks the selected time. Averaging applies to the directional charts only, over the preceding interval or the available history. To resolve the launch pulse, radial flux through 1 T₀ uses centred time bins of solver-step data, including in the CSV. Phase 2e uses no drive. T₀ is a reference period. The early vortex takes about 3.86 T₀ per measured cycle. The proposed double loop requires two turns in one measured cycle.</p>
+<p>The dots are 256 equal-weight markers seeded according to energy at the start of each window. Each moves with the interpolated sum of the Poynting vector and the bond current, divided by local total energy density. Tracing stops on first exit or weak signal. The fraction of markers still inside is a transport diagnostic. Use the grid sums for energy retention. Each trail takes its colour from the marker’s most recent half T₀ of motion about z. An energy pattern can rotate while most energy stays in the dipoles.</p>
+<p>Flux samples E × B plus any power carried by bonds on the sphere at 2,048 directions. Dipole energy includes bonds. Outward and inward values are positive magnitudes. The circulation chart sums the two signs of local azimuthal flux divided by cylindrical radius separately, then divides by 2π and core energy. The difference gives net circulation. These estimates use centred fields and can differ from the change in grid energy. Neither measure counts complete marker loops.</p>
+<p id="auditNote"></p>
+<p>Coupled runs offer two boundary measurements. <b>Grid faces</b> integrates power through the exposed faces of cells counted in the core. Inward and outward rates are averaged into display bins. <b>Sphere</b> interpolates the centred current on an ideal sphere. This switch affects only the boundary chart. The full-window error compares integrated net flux with the measured decrease in core energy, before display smoothing. CSV files include both measurements for coupled runs, with grid-face rates in the last two columns.</p>
+<p>The dipole view samples an 8 × 8 plane of cells at z = 0.15 λ₀. Each line follows the measured cell polarisation p. The large dot marks its positive end. The displayed length scales as |p| / √(1 + |p|²) to fit the grid. Colour shows the sign of (p × v) about z, with grey for values below 5% of |p| |v| or very weak signals. The centre of each dipole stays fixed. The surrounding plots measure the whole core.</p>
+<p>The vertical cursor marks the selected time. Averaging applies to the directional charts only, over the preceding interval or the available history. To resolve the launch pulse, the spherical flux through 1 T₀ uses centred time bins of solver-step data, including in the CSV. T₀ is a reference period. The early uncoupled vortex takes about 3.86 T₀ per measured cycle. The proposed double loop requires two turns in one measured cycle.</p>
 <p>Long runs record one sample per 0.5 T₀. Tracers use 32 solver snapshots per T₀ and show every fourth sample. New markers start at 560 T₀ in the late window. Trail colours use a short time difference, so slow markers can look stationary at display precision. CSV contains unsmoothed values, with energy fractions relative to release. Each clock is rounded to the nearest solver step. The wide box holds spacing fixed at 0.06 λ₀. Refining the grid in the original box also reduces the time step.</p>
 </details>
 </section>

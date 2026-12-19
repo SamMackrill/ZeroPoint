@@ -90,7 +90,7 @@ footer{font:11px var(--mono);color:var(--sub)}
 </head>
 <body>
 <main>
-<nav id="pages" class="seg" aria-label="Lab view"><button>3D tracers</button><button>Long runs</button><button>Field lab</button></nav>
+<nav id="pages" class="seg" aria-label="Lab view"><button>3D tracers</button><button>Long runs</button><button>Field lab</button><button>Neighbours</button></nav>
 <div id="fieldLab" hidden>
 <header><div><div class="eyebrow">Williamson–Fleming · Phase 2d</div><h1>Vortex lab</h1></div>
 <div class="tools"><button id="reset">Reset</button><button id="export">Export CSV ↓</button></div></header>
@@ -143,6 +143,7 @@ footer{font:11px var(--mono);color:var(--sub)}
 <footer id="source"></footer>
 </div>
 <!--TRANSPORT-->
+<!--NEIGHBOURS-->
 </main>
 <script>
 "use strict";
@@ -444,6 +445,7 @@ $("study").onchange=study;study();setMode(1);choose(0);
 new ResizeObserver(()=>{drawScene();chart()}).observe(scene);
 matchMedia("(prefers-color-scheme: dark)").addEventListener("change",chart);
 document.addEventListener("visibilitychange",()=>{if(document.hidden)stop()});
+/*NEIGHBOUR_SCRIPT*/
 /*TRANSPORT_SCRIPT*/
 </script>
 </body>

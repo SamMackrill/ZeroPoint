@@ -1,4 +1,4 @@
-# Williamson–Fleming Simulation (Phases 1, 2 and 2b–2e)
+# Williamson–Fleming Simulation (Phases 1, 2 and 2b–2f)
 
 Offline Python (`numpy` + `torch` CPU + zero-dependency OpenCL GPU via `ctypes` + stdlib `unittest`) simulation suite investigating whether local dipole interactions in Ray Fleming's zero-point aether model can generate or sustain the toroidal double-loop energy flow of Williamson & van der Mark (1997, `B16`), alongside a linear vacuum comparison against Williamson (2015, `B17`).
 
@@ -10,7 +10,16 @@ See the full specification, review notes (`R1–R18`, `S1–S12`), and settled d
 
 Open [Vortex lab](output/vortex_lab.html) directly in a modern browser.
 It needs no server, network or Python installation for playback.
+**Neighbours** opens on the interaction that held the most core energy in
+the 320 T₀ sweep. Scrub the time window, change grid size, or choose
+**Open edges · matched energy** to test the effect of averaging. The
+**Sweep** view compares five interactions and a common uncoupled control.
+The lab selects recorded simulations. Changing a measurement or a view
+never reruns the solver.
+
 **3D tracers** follows energy markers during launch or from 560 to 640 T₀.
+Switch to **Dipoles** for a rotating view of 64 measured polarisation
+vectors and their local spin. The plots still measure the full 3D core.
 **Long runs** compares five 640 T₀ histories. Select a run and scrub any chart
 to see its energy split, inward and outward flux and opposing circulation.
 **Field lab** contains eight recorded 80 T₀ runs at the same release energy
@@ -31,6 +40,46 @@ The lab adds two wide-seed, thick-ramp controls to the recorded comparisons.
 
 Rebuild with `python -m sim.williamson_fleming.vortex_lab` from the repository root.
 Use `--reuse` after a capture to rebuild from the local cache when editing the HTML template.
+
+## Phase 2f · Can neighbouring dipoles sustain circulation?
+
+The best storage result from the sweep depends strongly on where the
+interaction is evaluated on the grid. With **Open pairs** at strength 0.08,
+53.24% of release energy remains inside the core at 640 T₀ on 56³.
+Evaluating the spring on the original edges gives 5.79%. Matching the
+initial energy in the bonds as well as the total launch energy gives 6.95%.
+Across 56³, 72³ and 88³, this matched comparison still differs by at least
+37 percentage points. All three setups evolve without external drive.
+
+On a smooth travelling wave, both versions approach the predicted phase
+and energy speeds with roughly second-order convergence. For the vortex
+on 120³, Open edges retains 12.53%, the uncoupled control retains 23.75%
+and Open pairs retains 44.24%. Open pairs loses 0.43 points over the final
+80 T₀ and the flow averages +0.00021 turns per measured cycle.
+Pointing all local currents forward at their measured magnitudes
+would yield only 0.01370 turns per cycle. The proposed loop needs two.
+
+In 15 cases with eight late starting phases each, no resolved energy
+marker reached 1.9 turns during one measured period. The largest excursion
+was 0.284 turns. Even counting all excluded paths as successes gives at
+most 17 of 256 markers at a single start, well short of the required 205.
+The [experiment report](neighbours.md) explains the grid dependence,
+the independent one-cycle tracer test, and the difference between local
+dipole rotation and energy travelling around the axis.
+
+To reproduce the complete [comparison](output/neighbours.json) and lab
+from the repository root, run
+
+```powershell
+python -m sim.williamson_fleming.run_neighbours
+python -m sim.williamson_fleming.vortex_lab
+```
+
+The first command includes long 3D simulations through 120³ and can take
+hours. Add `--reuse` to resume a run of the same solver version. For a
+single example, use `python -m sim.williamson_fleming.run_neighbours --stage check --only retained56`.
+For a short convergence check, run `python -m sim.williamson_fleming.run_neighbours --stage wave`.
+The lab rebuild uses the committed recordings for the other phases.
 
 ## Phase 2e · Transport and stability
 
@@ -96,7 +145,9 @@ python -m sim.williamson_fleming.vortex_lab
 
 The first three commands write the long histories, launch samples and tracer
 windows under `output/`. The fourth embeds those records with the Phase 2d
-fields. `transport` also accepts a subset of case names such as `matched88`.
+fields and the committed Phase 2f data. If you change a launch, regenerate
+its dipole planes too with `python -m sim.williamson_fleming.run_neighbours --stage planes`.
+`transport` also accepts a subset of case names such as `matched88`.
 
 ## Modules
 
@@ -149,7 +200,8 @@ the vortex1 curl by its analytic peak, avoiding a mesh-dependent maximum of stag
 components. This reduces the 40-to-72 change in release energy from 9% to 0.83%.
 `run_trap(cfg, audit_energy=True)` computes energy on Yee edges and faces before
 sharing it among adjacent cells. The full map must reproduce the solver total within
-0.00001 of release energy. This map currently covers uncharged, uncoupled runs.
+0.00001 of release energy. This map covers uncharged runs, including the
+single-pair bonds added in Phase 2f.
 It includes disordered pair motion. The original circulation and detector metrics
 are unchanged, so energy retention alone cannot establish a circulating loop.
 

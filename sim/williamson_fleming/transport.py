@@ -1,4 +1,4 @@
-"""Transport diagnostics for uncharged, uncoupled Williamson–Fleming vortices."""
+"""Transport diagnostics for uncharged Williamson–Fleming vortices."""
 from dataclasses import asdict, replace
 import json
 import math
@@ -51,20 +51,29 @@ def flux_parts(S, h, radius, coords, mask, energy, release):
 
 
 def diagnostics(sim, release, region):
-    em, mech = sim.yee_energy_parts()
-    total = em + mech
     xyz = sim.R[region, region, region]
     mask = sim.core[region, region, region]
-    u = total[sim.core]
+    if sim.c2:
+        f = sim.transport_fields(region)
+        em = f["em"]
+        volume = em + f["osc"] + f["spring"]
+        S = f["S_em"] + f["S_pair"]
+        box = sim.energy()
+    else:
+        em, mech = sim.yee_energy_parts()
+        total = em + mech
+        box = total.sum()*sim.h**3
+        volume = total[region, region, region]
+        em = em[region, region, region]
+        S = sim.centred(region)["S"]
+    u = volume[mask]
     energy = u.sum() * sim.h**3
     rms = np.sqrt(np.sum((xyz[mask]**2).sum(1)*u)/u.sum())
-    S = sim.centred(region)["S"]
     parts = flux_parts(S, sim.h, sim.cfg.core, xyz, mask, energy, release)
-    row = (sim.t, energy/release, total.sum()*sim.h**3/release,
-           em[sim.core].sum()*sim.h**3/release, rms, *parts)
+    row = (sim.t, energy/release, box/release, em[mask].sum()*sim.h**3/release, rms, *parts)
     if not np.isfinite(row).all():
         raise RuntimeError("Non-finite measurement")
-    return row, total[region, region, region], S
+    return row, volume, S
 
 
 def long_run(cfg, interval=0.5):

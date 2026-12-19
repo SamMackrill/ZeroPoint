@@ -1,15 +1,17 @@
 """Analytic controls and consistency checks for the published transport runs."""
 import base64
 import gzip
+import json
 import math
 import unittest
 
 import numpy as np
 
+from sim.williamson_fleming.dipole_view import pack_plane
 from sim.williamson_fleming.launch_flux import resolve_launch
 from sim.williamson_fleming.trace_energy import Tracers, seed_positions
 from sim.williamson_fleming.transport import flux_parts, interpolate
-from sim.williamson_fleming.vortex_lab import transport_data
+from sim.williamson_fleming.vortex_lab import OUT, transport_data
 
 
 class TransportTests(unittest.TestCase):
@@ -65,8 +67,19 @@ class TransportTests(unittest.TestCase):
         resolve_launch(rows, np.column_stack([ts, ts, ts*2]))
         np.testing.assert_allclose(np.array(rows)[:, 5:7], [[.125, .25], [.5, 1.], [1., 2.], [0., 0.]])
 
+    def test_dipole_plane_records_orientation_and_spin_before_quantization(self):
+        p = np.array([[3., 0., 0.], [3., 0., 0.], [0., 0., 0.]])
+        v = np.array([[0., 1., 0.], [0., -1., 0.], [0., 1., 0.]])
+        decoded = np.frombuffer(pack_plane(p, v), np.int8).reshape(-1, 4)
+        np.testing.assert_array_equal(decoded, [[120, 0, 0, 127], [120, 0, 0, -127], [0, 0, 0, 0]])
+
     def test_published_histories_and_markers(self):
         data = transport_data()
+        studies = json.loads((OUT/"neighbours.json").read_text(encoding="utf-8"))
+        checks = studies["check"]
+        for name in studies["traces"]:
+            for suffix in ("", "_late"):
+                self.assertIn(f"tracers_{name}{suffix}", data)
         for key, record in data.items():
             with self.subTest(run=key):
                 rows = np.asarray(record["rows"])
@@ -77,15 +90,42 @@ class TransportTests(unittest.TestCase):
                 self.assertGreaterEqual(min(out.min(), inward.min(), ccw.min(), cw.min()), 0.)
                 net = out-inward
                 integrated = np.sum((net[1:]+net[:-1]) * np.diff(t) / 2)
-                self.assertAlmostEqual(core[0]-core[-1], integrated, delta=.003)
+                if "audit" in record:
+                    # Test the actual cell boundary when the field varies below
+                    # the interpolation scale of the spherical quadrature.
+                    audit = record["audit"]
+                    self.assertAlmostEqual(core[0]-core[-1], audit["loss"], delta=1e-7)
+                    self.assertAlmostEqual(audit["loss"], audit["outward"], delta=.001)
+                    a, b = np.array(audit["face_rates"]).T
+                    self.assertTrue(np.all(a>=0) and np.all(b>=0))
+                    flow = a-b
+                    net = np.sum((flow[:-1]+flow[1:])*.5*np.diff(t))
+                    self.assertAlmostEqual(net, audit["outward"], delta=1.e-7)
+                else:
+                    self.assertAlmostEqual(core[0]-core[-1], integrated, delta=.003)
                 if "paths" not in record:
                     self.assertAlmostEqual(t[-1], 640, delta=.003)
                     continue
                 raw = gzip.decompress(base64.b64decode(record["paths"]))
+                plane = record["plane"]
+                fields = np.frombuffer(gzip.decompress(base64.b64decode(plane["blob"])), np.int8)
+                fields = fields.reshape(len(rows), plane["side"], plane["side"], 4)
+                self.assertTrue(np.any(fields[..., 3] != 0))
+                self.assertTrue(np.any(fields[0, ..., :3] != fields[1, ..., :3]))
                 markers = np.frombuffer(raw, np.uint8).reshape(len(rows), record["n"], 3)
                 counts = (markers[..., 0]<255).sum(axis=1)
                 self.assertTrue(np.all(np.diff(counts) <= 0))
                 self.assertEqual(counts[-1], record["checks"]["80"][0]["alive"])
+                if "bond" in record:
+                    case = checks[key.split("_")[1]+"56"]
+                    self.assertEqual(case["changes"]["bond"], record["bond"])
+                    self.assertEqual(case["changes"]["coupling"], record["coupling"])
+                    start = record["start"]//10
+                    history = np.asarray(case["history"][start:start+9], dtype=float)
+                    np.testing.assert_allclose(rows[::80, 1:3], history[:, 1:3], atol=3e-7)
+                    self.assertAlmostEqual(record["audit"]["half_T0_transport"],
+                                           case["windows"][start//8]["transport"], delta=1e-7)
+                    continue
                 name = "plain56" if "plain" in key else "matched56"
                 control = np.asarray(data["transport_"+name]["rows"])
                 start = record["start"]*2

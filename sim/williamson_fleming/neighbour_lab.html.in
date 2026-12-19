@@ -1,0 +1,201 @@
+<style>
+#neighbours header{flex-wrap:wrap;gap:12px}
+#neighbours header h1{font-size:clamp(25px,3vw,32px)}
+#bondStage{min-width:242px}
+#neighbours select{max-width:100%;width:100%;min-width:0}
+#bondSettings{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:12px;align-items:end}
+#bondSettings label{display:grid;gap:4px;min-width:0;font-size:12px;color:var(--sub);font-weight:600}
+#bondSettings select{color:var(--ink)}
+#bondContext{margin:8px 0 14px}
+#neighbours .bondColumns{display:grid;grid-template-columns:1.1fr 1fr;gap:clamp(16px,3vw,32px)}
+#neighbours figure{margin:0;min-width:0}
+#neighbours canvas{width:100%;height:169px;display:block;touch-action:pan-y;cursor:crosshair}
+#neighbours figcaption{padding-block:4px;line-height:1.5;font-size:12px}
+#neighbours h2{font-size:16px}
+#neighbours .bondBig{font:550 clamp(29px,3.6vw,42px)/1.2 var(--font-sans,"Segoe UI",sans-serif);letter-spacing:-.055em;color:var(--sea)}
+#neighbours .bondStat{display:flex;gap:10px;flex-wrap:wrap;align-items:baseline;padding-block:5px 3px}
+#neighbours .bondStat span{font:12px var(--mono);color:var(--sub)}
+#bondClock{font:600 13px var(--mono);color:var(--ink);white-space:nowrap}
+#bondTimeline{display:flex;align-items:center;gap:14px;border-block:1px solid var(--line);padding:11px 0;margin:7px 0 15px;flex-wrap:wrap}
+#bondTimeline label{font-size:13px}
+#bondTrace{background:#146963;border-color:transparent;color:white;min-height:32px}
+#bondTrace:hover{background:#115852}
+#bondDirection .row{font-size:13px;margin-top:10px;gap:4px;flex-wrap:wrap}
+#bondDirection b{font:600 13px var(--mono)}
+#neighbours .bondSplit{display:flex;height:10px;background:var(--soft);border-radius:3px;margin-top:5px;position:relative;overflow:hidden}
+#neighbours .bondSplit span{background:var(--sea)}
+#neighbours .bondSplit i{background:var(--amber);flex:1}
+#neighbours .bondSplit:after{content:"";position:absolute;width:2px;background:var(--soft);left:calc(50% - 1px);inset-block:0}
+#bondDirection .legend{justify-content:space-between;margin-block:7px}
+#neighbours .note{max-width:82ch}
+#bondRead{margin-top:11px}
+#bondTableWrap{padding-top:13px;margin-top:16px;border-top:1px solid var(--line)}
+#bondTableWrap>.row{flex-wrap:wrap;margin-bottom:8px}
+#bondTableWrap select{width:auto;max-width:100%;font-size:12px}
+#bondTable{margin-bottom:6px;line-height:1.4}
+#bondTable button{border:1px solid transparent;border-radius:4px;min-height:28px;width:100%;font:12px var(--mono);text-align:right;padding:3px 6px}
+#bondTable td{padding:2px}
+#bondTable th:first-child,#bondTable td:first-child{padding-left:6px;position:sticky;left:0;z-index:1;background:var(--soft);max-width:151px;white-space:normal}
+#bondTable button{scroll-margin-inline-start:160px}
+#bondTable button[aria-pressed=true]{border-color:var(--sea);font-weight:bold}
+#bondTable button:hover{border-color:var(--blue)}
+#bondSummary{font-size:14px;margin-top:14px;padding:12px 14px;background:var(--soft);border-radius:8px}
+#bondCycle{padding-top:13px}
+#bondCycle .row{flex-wrap:wrap}
+#bondCycle .cycleSteps{display:grid;grid-template-columns:1fr 1.25fr 1.2fr 1fr;gap:12px;align-items:end;margin:10px 0;max-width:none}
+#bondCycle .cycleSteps b{display:block;font:600 16px var(--mono);color:var(--ink)}
+#bondTrack{height:9px;display:flex;margin:9px 0;background:var(--soft);border-radius:2px;overflow:hidden}
+#bondTrack i{background:var(--blue)}
+#bondTrack span{background:var(--sea)}
+#bondWinding{margin-top:14px;border-top:1px solid var(--line);padding-top:13px}
+#bondWinding select{width:auto;font-size:12px}
+#bondWinding p{margin:6px 0}
+#bondWinding summary{font-size:13px}
+#bondWinding table{width:100%}
+#bondWinding button{white-space:nowrap;font-size:12px}
+#bondProfile canvas{height:146px;cursor:default}
+#bondProfile>.row{flex-wrap:wrap;gap:5px}
+#bondProfile .seg button{font-size:12px;min-height:25px;padding:3px 9px}
+#bondProfile #bondGrid{cursor:crosshair}
+#gridCaption{gap:5px 12px;flex-wrap:wrap}
+#gridCaption .key{font-size:11px}
+#bondExport{white-space:nowrap}
+#bondMore p{max-width:78ch}
+#bondWave p{max-width:78ch}
+#bondWave table{margin:9px 0}
+#bondWave th:not(:first-child){white-space:normal;min-width:92px}
+@media(max-width:680px){
+ #bondCycle .cycleSteps{grid-template-columns:1fr 1fr}
+ #neighbours .bondColumns{grid-template-columns:minmax(0,1fr);gap:14px}
+ #neighbours header{align-items:stretch;gap:9px;padding-bottom:10px}
+ #bondStage{flex:1}
+ #bondSettings{gap:8px;grid-template-columns:1fr 1fr}
+ #bondExport{grid-column:1/-1;justify-self:end;min-height:28px;padding:4px 9px;font-size:12px}
+ #bondContext{margin:-29px 94px 12px 0;min-height:26px;font-size:11px}
+ #bondTimeline{gap:9px}
+ #bondTimeline input{flex-basis:100%;order:4}
+ #bondTimeline output{margin-right:auto}
+ #neighbours canvas{height:145px}
+ #bondProfile canvas{height:135px}
+ #neighbours .bondStat{padding-block:3px 1px}
+ #neighbours .bondStat span{font-size:11px}
+}
+@media(max-width:420px){
+ #pages{display:grid;grid-template-columns:1fr 1fr}
+ #bondSettings{grid-template-columns:1fr}
+ #bondStage button{font-size:12px}
+ #bondSettings select{padding-inline:7px}
+ #neighbours .bondBig{font-size:29px}
+ #bondTimeline label{font-size:12px}
+ #bondTrace{font-size:12px;padding-inline:7px}
+}
+</style>
+<section id="neighbours" hidden>
+<header><div><div class="eyebrow">Williamson–Fleming · Phase 2f</div><h1>Can dipoles keep energy circulating?</h1></div>
+<div class="seg" id="bondStage" role="group" aria-label="Neighbour experiment"><button>Sweep · 320 T₀</button><button>Checks · 640 T₀</button></div></header>
+<div id="bondSettings">
+<label><span id="bondLawLabel">Interaction</span><select id="bondLaw"></select></label>
+<label><span id="bondTestLabel">Test</span><select id="bondTest"></select></label>
+<button id="bondExport">Export CSV ↓</button>
+</div>
+<p id="bondContext" class="note"></p>
+<div class="bondColumns section">
+<figure>
+<h2>Energy left in the core</h2>
+<div class="bondStat"><strong class="bondBig" id="bondKept"></strong><span id="bondChange"></span></div>
+<figcaption class="legend"><span class="key" style="color:var(--sea)"><span>Core</span></span><span class="key" style="color:var(--blue)"><span>Whole box</span></span><span class="key" style="color:var(--lilac)"><span id="bondRef"></span></span></figcaption>
+<canvas id="bondEnergy" tabindex="0" aria-label="Energy relative to release. Select an 80 T₀ interval by clicking or using the arrow keys."></canvas>
+</figure>
+<figure>
+<h2>Net flow around the axis</h2>
+<div class="bondStat"><strong class="bondBig" id="bondQ"></strong><span>× 10⁻³ turns / T₀</span></div>
+<figcaption class="note">Weighted by core fraction · 80 T₀ means · asinh scale</figcaption>
+<canvas id="bondFlow" tabindex="0" aria-label="Signed energy transport. Positive means with the launch. Use arrow keys to select an interval."></canvas>
+</figure>
+</div>
+<div id="bondTimeline">
+<label for="bondSeek">Time window</label><output id="bondClock" for="bondSeek"></output>
+<input type="range" id="bondSeek" min="1" step="1" aria-label="80 T₀ window ending at selected time">
+<button id="bondTrace">View 3D tracers ↗</button></div>
+<div class="bondColumns">
+<section id="bondDirection">
+<h2>Which way is it turning?</h2>
+<div class="row">Energy flow <b id="bondForward"></b></div><div class="bondSplit" id="bondFlowBar"><span></span><i></i></div>
+<div class="row">Dipole spin <b id="bondSpin"></b></div><div class="bondSplit" id="bondSpinBar"><span></span><i></i></div>
+<div class="legend"><span class="key" style="color:var(--sea)"><span>With launch</span></span><span class="key" style="color:var(--amber)"><span>Against launch</span></span></div>
+<p class="note" id="bondRead"></p>
+</section>
+<figure id="bondProfile">
+<div class="row"><h2 id="profileTitle">Core retention</h2>
+<div class="seg" id="bondMode" role="group" aria-label="Energy comparison"><button>Grids</button><button>Shells</button></div></div>
+<div id="gridView">
+<div class="legend" id="gridCaption">
+<span class="key" style="color:var(--sea)"><span>Open pairs</span></span>
+<span class="key" style="color:var(--blue)"><span>No bonds</span></span>
+<span class="key" style="color:var(--amber)"><span id="gridEdgeLabel">Open edges</span></span></div>
+<canvas id="bondGrid" tabindex="0" aria-label="Core retention on fixed-box grids. Click a grid size or use the left and right arrow keys to change it."></canvas>
+<p class="note" id="gridNote"></p></div>
+<div id="shellView">
+<figcaption class="note" id="shellCaption"></figcaption>
+<canvas id="bondShells" role="img" aria-label="Energy in radial shells"></canvas>
+<p class="note" id="shellNote"></p>
+</div>
+</figure>
+<figure id="bondCompare"><h2>How strength affects retention</h2><figcaption class="note">Tested strengths in order · select a bar to change the run</figcaption><canvas id="bondStrength" tabindex="0" aria-label="Core energy against coupling strength. Use arrow keys to change strength."></canvas></figure>
+</div>
+<p id="bondSummary" aria-live="polite"></p>
+<section id="bondCycle" hidden>
+<div class="row"><h2>How far could alignment alone take this run?</h2><span id="bondPeriod" class="note"></span></div>
+<div class="cycleSteps note">
+<span>All local flow, both ways<b id="cycleGross"></b></span>
+<span>After opposing flows cancel<b id="cycleAbs"></b></span>
+<span>After reversals over time<b id="cycleNet"></b></span>
+<span>Double-loop target<b>2 turns</b></span></div>
+<div id="bondTrack" aria-hidden="true"><span></span><i></i></div>
+<p class="note" id="cycleNote"></p>
+<section id="bondWinding" hidden>
+<div class="row"><h2>Did any markers make two turns?</h2>
+<select id="turnFlow" aria-label="Marker current and steps per cycle">
+<option value="centred0">Centred · 128 steps</option><option value="centred1">Centred · 64 steps</option>
+<option value="faces0">Grid faces · 128 steps</option><option value="faces1">Grid faces · 64 steps</option></select></div>
+<p id="turnCount" aria-live="polite"></p><p class="note" id="turnLimit"></p>
+<details><summary>Inspect eight starting phases</summary>
+<p class="note">Each row starts fresh markers from the core energy and follows them for one measured cycle. Paths that exit, pass too close to the axis or enter very weak fields are excluded from the turn counts. The peak gives the largest absolute winding at any point on a resolved path. The final counts use the signed winding at the end.</p>
+<div class="scroll"><table><thead><tr><th>Start (T₀)</th><th>Resolved</th><th>+2 turns</th><th>−2 turns</th><th>Peak turns</th></tr></thead>
+<tbody id="turnRows"></tbody></table></div>
+<button id="turnExport">Export all marker checks ↓</button>
+</details>
+</section>
+</section>
+<section id="bondTableWrap"><div class="row"><h2 id="bondTableTitle"></h2>
+<select id="bondMetric" aria-label="Comparison table measurement">
+<option value="core_end">Core retained</option><option value="total_end">Box retained</option>
+<option value="transport">Net flow × 1,000</option><option value="forward">Flow with launch</option><option value="spin_forward">Spin with launch</option><option value="alignment">Spin alignment</option>
+<option value="core_kinetic_variance">Kinetic energy hidden by averaging</option>
+<option value="turns_per_period">Net turns per cycle</option><option value="gross_per_period">Gross turns per cycle</option>
+</select></div>
+<div class="scroll"><table id="bondTable"></table></div>
+<p id="bondTableHint" class="note"></p>
+</section>
+<details id="bondWave"><summary>Do the grids agree for a smooth travelling wave?</summary>
+<p>Both implementations approach the same answer for a circularly polarised wave. This separate test uses one wavelength in a periodic 3D box, with no absorber. The dipoles have constant opening and strength 0.08. The exact wave speed follows from the equations of motion.</p>
+<p id="waveRef"></p>
+<div class="scroll"><table aria-label="Relative errors for one period of a travelling wave">
+<thead><tr><th>Grid</th><th colspan="2" scope="colgroup">Open pairs</th><th colspan="2" scope="colgroup">Open edges</th></tr>
+<tr><th></th><th>Phase speed error</th><th>Energy speed error</th><th>Phase speed error</th><th>Energy speed error</th></tr></thead>
+<tbody id="waveErrors"></tbody></table></div>
+<p>Phase speed measures how fast the pattern travels. Energy speed is the forward power per unit area divided by the stored energy density. The table gives the relative errors after one cycle. Doubling the resolution cuts both errors by roughly four on the finer grids. The vortex develops much sharper variations, so this agreement cannot establish vortex convergence.</p>
+</details>
+<details id="bondMore"><summary>Interactions, measurements and controls</summary>
+<p>The 56³ sweep changes one interaction and its strength at a time. Each run starts with a matched vortex of width 0.12 λ₀ and total energy 5.3. The core radius is 0.45 λ₀. A surrounding layer absorbs outgoing energy. There is no drive, reset or spin preference.</p>
+<p><b>Edge spring</b> resists differences between parallel grid edges. <b>Cell spring</b> first averages each component onto a cell. <b>Open pairs</b> weakens this spring when either neighbour closes. <b>Orientation</b> keeps that weighting and removes the cost of unequal openings for aligned dipoles. The strength sets the square root of the energy coefficient in units of c. These are exploratory models.</p>
+<p><b>Open edges</b> uses the same opening-dependent spring on the grid edges. Squaring before averaging keeps opposite dipoles from cancelling out of the activation. In Checks, the dashed line for Open edges is Open pairs at 0.08 on the same grid. Choose matched energy to adjust the edge strength so both versions start with the same energy in the bonds and the same total energy.</p>
+<p><b>Grids</b> compares retention at fixed box size. Select a point along the horizontal axis to switch resolution. The two spring models use strength 0.08 unless Open edges is set to matched energy. <b>Shells</b> shows the energy by radius and the share of kinetic energy missed when the four edge velocities are averaged before squaring. The energy totals include that share.</p>
+<p><b>Energy</b> includes electric and magnetic fields, dipole motion, the dipole potential and the bonds. Lines show snapshots every 10 T₀. The vertical band marks the selected 80 T₀. The dashed line usually compares the same grid without bonds. For a reversal, time step, launch speed or variance check it shows the corresponding original run.</p>
+<p><b>Net flow</b> sums signed azimuthal power from fields and bonds, divided by 2π, distance from the axis and release energy. The bars use an inverse hyperbolic sine scale to show weak late reversals alongside much larger early values. Positive follows the launch. The midpoint on the direction bars marks 50%. Dipole spin uses the axial component of polarisation crossed with its velocity. Alignment averages the cosine between adjacent spin vectors, weighted by the product of their lengths. A common spin direction alone cannot demonstrate a double loop.</p>
+<p><b>Balanced launch</b> adjusts the initial rotation speed so the squared dipole openings, summed across the box, initially have zero acceleration. The same-speed control keeps that speed and removes the bonds. All other starts use 0.27 cycles per T₀.</p>
+<p><b>Turns per cycle</b> use the energy currently in the core as the denominator. Sum the magnitudes of both directions for the gross rate. Subtract opposing flows within each snapshot before taking the absolute value for the middle rate. Average the signed difference over time for net flow. Pointing every local current forward at its measured speed would recover the gross rate. A different physical state could also change those speeds.</p>
+<p><b>Checks</b> extend selected cases to 640 T₀. Finer grids use the same 3.36 λ₀ box. The wide 72³ box holds spacing at 0.06 λ₀. Halving the time step tests the integration. Double precision repeats a run with 64-bit arithmetic. Reversed starts flip the initial rotation. These three options compare to the original run on the same grid. The variance check adds a conservative energy for edge differences lost to cell averaging. It becomes small as a smooth field is resolved more finely.</p>
+<p>Late turns per cycle use the dominant dipole frequency measured during 560–640 T₀. The target is two turns per cycle. The models still lose energy. A value near zero can change sign across runs. Blank ratios mark cores too depleted for a useful comparison.</p>
+</details>
+</section>

@@ -112,18 +112,29 @@ def studies():
 
 def transport_data():
     from sim.williamson_fleming.launch_flux import resolve_launch
+    from sim.williamson_fleming.run_neighbours import TRACE_CASES
     from sim.williamson_fleming.transport import cases
 
     pulse = json.loads((OUT / "launch_flux.json").read_text(encoding="utf-8"))
+    planes = json.loads((OUT / "dipole_planes.json").read_text(encoding="utf-8"))
     keys = {f"transport_{key}": key for key in cases()}
     for name in ("matched", "plain"):
         keys[f"tracers_{name}"] = name + "56"
         keys[f"tracers_{name}_late"] = None
+    for name in TRACE_CASES:
+        # Coupled paths include their own launch-bin correction.
+        keys[f"tracers_{name}"] = keys[f"tracers_{name}_late"] = None
     paths = {}
     for key, launch in keys.items():
         data = json.loads((OUT / f"{key}.json").read_text(encoding="utf-8"))
         if launch:
             resolve_launch(data["rows"], pulse[launch])
+        if "paths" in data:
+            plane = planes[key]
+            if plane["display"] != data["display"] or plane["start"] != data["start"]:
+                raise ValueError(f"Plane and tracer clocks differ for {key}")
+            np.testing.assert_allclose(plane["core"], np.array(data["rows"])[::10*data["display"], 1], atol=3e-7)
+            data["plane"] = plane
         paths[key] = data
     return paths
 
@@ -147,7 +158,12 @@ def build(directory):
     transport = (ROOT / "transport_lab.js").read_text(encoding="utf-8").replace("/*RECORDINGS*/", recordings)
     template = template.replace("<!--TRANSPORT-->", (ROOT / "transport_lab.html.in").read_text(encoding="utf-8"))
     template = template.replace("/*TRANSPORT_SCRIPT*/", transport)
-    (OUT / "vortex_lab.html").write_text(template.replace("/*DATA*/", payload.replace("<", r"\u003c")), encoding="utf-8")
+    bonds = (OUT/"neighbours.json").read_text(encoding="utf-8").strip().replace("<", r"\u003c")
+    script = (ROOT/"neighbour_lab.js").read_text(encoding="utf-8").replace("/*NEIGHBOURS*/", bonds)
+    template = template.replace("<!--NEIGHBOURS-->", (ROOT/"neighbour_lab.html.in").read_text(encoding="utf-8"))
+    template = template.replace("/*NEIGHBOUR_SCRIPT*/", script)
+    page = template.replace("/*DATA*/", payload.replace("<", r"\u003c"))
+    (OUT / "vortex_lab.html").write_text(page, encoding="utf-8", newline="\n")
 
 
 def main():

@@ -5,6 +5,8 @@ import math
 import numpy as np
 import torch
 
+from sim.williamson_fleming.gpu_bonds import BOND_CL
+from sim.williamson_fleming.neighbour_bonds import CELL_LAWS, NATIVE
 from sim.williamson_fleming.gpu_backend import (
     COMMON_CL_HEADER,
     CLBuffer,
@@ -12,12 +14,12 @@ from sim.williamson_fleming.gpu_backend import (
     get_gpu_context,
 )
 
-TRAP_CL_SOURCE = COMMON_CL_HEADER + r"""
+TRAP_CL_SOURCE = COMMON_CL_HEADER + BOND_CL + r"""
 // Compute softening factors Fx, Fy, Fz from px, py, pz via isotropic _edge_p2_components.
 __kernel void trap_softening_F(
     __global const real* px, __global const real* py, __global const real* pz,
     __global real* Fx, __global real* Fy, __global real* Fz,
-    const int n, const real zeta
+    const int n, const real zeta, const int native, __global bond_site *weights
 ) {
     const int n2 = n * n;
     const int n3 = n2 * n;
@@ -70,6 +72,10 @@ __kernel void trap_softening_F(
     Fx[gid] = softening_F(px2 + py2_on_x + pz2_on_x, zeta, REAL_C(1.0));
     Fy[gid] = softening_F(px2_on_y + py2 + pz2_on_y, zeta, REAL_C(1.0));
     Fz[gid] = softening_F(px2_on_z + py2_on_z + pz2, zeta, REAL_C(1.0));
+    if (native) {
+        bond_vec m = (bond_vec)(px2 + py2_on_x + pz2_on_x, px2_on_y + py2 + pz2_on_y, px2_on_z + py2_on_z + pz2);
+        weights[gid] = (bond_site)(m / (REAL_C(1.0)+m), REAL_C(0.0));
+    }
 }
 
 // Half-step B and v: B -= hdt * curl_E(E), v += hdt * (g*E - w0^2 * F_eff * p + c2 * lap(p)), optional friction.
@@ -300,7 +306,7 @@ __kernel void trap_energy(
     __global acc_t* partial,
     const int n, const real s, const real inv_s, const real inv_2g,
     const real w02_over_2g, const real zeta, const real c2_over_2g_h2,
-    const int use_grad2, const int sub_eq
+    const int use_grad2, const int sub_eq, const int law, __global const bond_site *sites, const real penalty
 ) {
     __local acc_t sdata[256];
     const int lid = get_local_id(0);
@@ -349,6 +355,20 @@ __kernel void trap_energy(
             val += ((acc_t)vx_p + (acc_t)vy_p + (acc_t)vz_p) * ((acc_t)1.0 / (acc_t)3.0);
         }
 
+        if (law == 4) {
+            bond_vec a = (bond_vec)(px0,py0,pz0), w = sites[gid].xyz;
+            int x = idx3(ip,j,k,n), y = idx3(i,jp,k,n), z = idx3(i,j,kp,n);
+            val += (acc_t)c2_over_2g_h2 * (
+                native_link(a,(bond_vec)(px[x],py[x],pz[x]),w,sites[x].xyz) +
+                native_link(a,(bond_vec)(px[y],py[y],pz[y]),w,sites[y].xyz) +
+                native_link(a,(bond_vec)(px[z],py[z],pz[z]),w,sites[z].xyz));
+        } else if (law) {
+            bond_site a = sites[gid];
+            val += (acc_t)c2_over_2g_h2 * (
+                bond_cost(a, sites[idx3(ip,j,k,n)], law, penalty) +
+                bond_cost(a, sites[idx3(i,jp,k,n)], law, penalty) +
+                bond_cost(a, sites[idx3(i,j,kp,n)], law, penalty));
+        }
         if (use_grad2) {
             const int id_ip = idx3(ip, j, k, n);
             const int id_jp = idx3(i, jp, k, n);
@@ -356,7 +376,7 @@ __kernel void trap_energy(
             real d1 = px[id_ip] - px0, d2 = px[id_jp] - px0, d3 = px[id_kp] - px0;
             real d4 = py[id_ip] - py0, d5 = py[id_jp] - py0, d6 = py[id_kp] - py0;
             real d7 = pz[id_ip] - pz0, d8 = pz[id_jp] - pz0, d9 = pz[id_kp] - pz0;
-            val += (acc_t)c2_over_2g_h2 * (
+            val += (acc_t)c2_over_2g_h2 * (law ? penalty : REAL_C(1.0)) * (
                 (acc_t)d1*d1 + (acc_t)d2*d2 + (acc_t)d3*d3 +
                 (acc_t)d4*d4 + (acc_t)d5*d5 + (acc_t)d6*d6 +
                 (acc_t)d7*d7 + (acc_t)d8*d8 + (acc_t)d9*d9
@@ -664,6 +684,33 @@ class TrapGPU:
         self.p = make3(sim._p)
         self.v = make3(sim._v)
         self.F = [ctx.empty(arr_bytes) for _ in range(3)]
+        self.law = {**CELL_LAWS, "native": NATIVE}.get(sim.cfg.bond, 0) if sim.c2 else 0
+        if self.law:
+            self.sites = ctx.empty(4 * arr_bytes)
+        if self.law == NATIVE:
+            self.k_native = ctx.kernel(prog, "native_bond_kick")
+            for i, buf in enumerate(self.p+self.v+self.F):
+                self.k_native.set_buf(i, buf)
+            self.k_native.set_buf(9, self.sites)
+            self.k_native.set_i32(10, self.n)
+            self.k_native.set_real(11, 3*sim.c2*sim.ih**2/sim.w0**2, self.is_f64)
+        elif self.law:
+            self.gradient = ctx.empty(4 * arr_bytes)
+            self.k_centres = ctx.kernel(prog, "bond_centres")
+            self.k_gradient = ctx.kernel(prog, "bond_gradient")
+            self.k_kick = ctx.kernel(prog, "bond_kick")
+            for i in range(3):
+                self.k_centres.set_buf(i, self.p[i])
+                self.k_kick.set_buf(i, self.v[i])
+            self.k_centres.set_buf(3, self.sites)
+            self.k_centres.set_i32(4, self.n)
+            self.k_gradient.set_buf(0, self.sites)
+            self.k_gradient.set_buf(1, self.gradient)
+            self.k_gradient.set_i32(2, self.n)
+            self.k_gradient.set_i32(3, self.law)
+            self.k_gradient.set_real(4, sim.cfg.variance_penalty, self.is_f64)
+            self.k_kick.set_buf(3, self.gradient)
+            self.k_kick.set_i32(4, self.n)
         self.damp_e = make3(sim.damp_e)
         self.damp_b = make3(sim.damp_b)
         self.has_absorber = sim.cfg.absorber > 0.0
@@ -712,6 +759,8 @@ class TrapGPU:
         self.k_soft.set_buf(3, self.F[0]); self.k_soft.set_buf(4, self.F[1]); self.k_soft.set_buf(5, self.F[2])
         self.k_soft.set_i32(6, self.n)
         self.k_soft.set_real(7, sim.cfg.zeta, self.is_f64)
+        self.k_soft.set_i32(8, int(self.law == NATIVE))
+        self.k_soft.set_buf(9, self.sites if self.law else self.F[0])
 
         self.k_bv.set_buf(0, self.D[0]); self.k_bv.set_buf(1, self.D[1]); self.k_bv.set_buf(2, self.D[2])
         self.k_bv.set_buf(6, self.F[0]); self.k_bv.set_buf(7, self.F[1]); self.k_bv.set_buf(8, self.F[2])
@@ -721,9 +770,9 @@ class TrapGPU:
         self.k_bv.set_real(18, 1.0 / sim.s, self.is_f64)
         self.k_bv.set_real(19, sim.g, self.is_f64)
         self.k_bv.set_real(20, sim.w0 * sim.w0, self.is_f64)
-        self.k_bv.set_real(21, sim.c2 * sim.ih * sim.ih, self.is_f64)
-        self.k_bv.set_i32(23, 1 if sim.cfg.zeta != 0.0 else 0)
-        self.k_bv.set_i32(24, 1 if sim.c2 > 0.0 else 0)
+        self.k_bv.set_real(21, sim.edge_c2 * sim.ih * sim.ih, self.is_f64)
+        self.k_bv.set_i32(23, int(sim.cfg.zeta != 0.0 or self.law == NATIVE))
+        self.k_bv.set_i32(24, int(sim.edge_c2 > 0.0))
 
         self.k_dp.set_buf(0, self.D[0]); self.k_dp.set_buf(1, self.D[1]); self.k_dp.set_buf(2, self.D[2])
         self.k_dp.set_buf(6, self.B[0]); self.k_dp.set_buf(7, self.B[1]); self.k_dp.set_buf(8, self.B[2])
@@ -787,14 +836,22 @@ class TrapGPU:
                 sim._due[i] = torch.from_numpy(arr)
 
     def _enqueue_half_bv(self, sim, hdt: float) -> None:
-        if sim.cfg.zeta != 0.0:
+        if sim.cfg.zeta != 0.0 or self.law == NATIVE:
             self.k_soft.launch_1d(self.q, self.n3)
+        if self.law == NATIVE:
+            self.k_native.set_real(12, hdt*sim.c2*sim.ih**2, self.is_f64)
+            self.k_native.launch_1d(self.q, self.n3)
         use_fric = 1 if sim.friction > 0.0 else 0
         fric_k = math.exp(-sim.friction * hdt) if use_fric else 1.0
         self.k_bv.set_real(16, hdt, self.is_f64)
         self.k_bv.set_real(22, fric_k, self.is_f64)
         self.k_bv.set_i32(25, use_fric)
         self.k_bv.launch_1d(self.q, self.n3)
+        if self.law and self.law != NATIVE:
+            self.k_centres.launch_1d(self.q, self.n3)
+            self.k_gradient.launch_1d(self.q, self.n3)
+            self.k_kick.set_real(5, -0.25 * hdt * sim.c2 * sim.ih**2 * fric_k, self.is_f64)
+            self.k_kick.launch_1d(self.q, self.n3)
 
     def step_physics(self, sim) -> None:
         """Enqueue one Velocity-Verlet + absorber step on GPU (no sync)."""
@@ -852,8 +909,15 @@ class TrapGPU:
         k.set_real(23, (sim.w0 * sim.w0) / (2.0 * sim.g), self.is_f64)
         k.set_real(24, sim.cfg.zeta, self.is_f64)
         k.set_real(25, (sim.c2 / (2.0 * sim.g)) * (sim.ih * sim.ih), self.is_f64)
-        k.set_i32(26, 1 if sim.c2 > 0.0 else 0)
+        k.set_i32(26, int(sim.edge_c2 > 0.0))
         k.set_i32(27, 1 if sub_eq else 0)
+        k.set_i32(28, self.law)
+        k.set_buf(29, self.sites if self.law else self.p[0])
+        k.set_real(30, sim.cfg.variance_penalty, self.is_f64)
+        if self.law == NATIVE:
+            self.k_soft.launch_1d(self.q, self.n3)
+        elif self.law:
+            self.k_centres.launch_1d(self.q, self.n3)
         k.launch_1d(self.q, self.n3)
         self.partial.read(self.q, self._partial_host, blocking=True)
         u = float(self._partial_host.sum()) * (sim.h ** 3)

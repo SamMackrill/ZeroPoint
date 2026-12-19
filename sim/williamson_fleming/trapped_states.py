@@ -30,6 +30,10 @@ when there is no coupling. In a linear medium the charge cannot change the waves
 from its neighbours, so dv/dt gains c_d^2 lap p. This is conservative, as the second review (S4)
 asked: neighbours prefer the same sense, with no drag. c_d is the speed, in units of c, at which a
 turn spreads from pair to pair when the dipoles have no stiffness of their own.
+
+Phase 2f compares this spring with the conservative cell interactions in
+neighbour_bonds.py. For nonlinear bonds the same coefficient sets the strength.
+Actual wave speeds also depend on the state of the dipoles.
 """
 from __future__ import annotations
 
@@ -44,6 +48,7 @@ import torch
 from sim.williamson_fleming.detector import FieldSnapshot, scan_field_history
 from sim.williamson_fleming.geometry import build_torus_curve, seed_frame_fields
 from sim.williamson_fleming.gpu_backend import gpu_available
+from sim.williamson_fleming import neighbour_bonds
 from sim.williamson_fleming.solver_3d import (
     _edge_mix_avg, _edge_p2_components, _edges_to_centres, _faces_to_centres, _potential_V_1d,
     _softening_F_1d, _yee_curl_B, _yee_curl_E, _yee_helmholtz_project_edges,
@@ -160,6 +165,9 @@ class TrapConfig:
     continuum_peak: bool = False  # vortex1: normalize by the analytic curl peak on every mesh
     match_maxwell: bool = False  # initialize E and B for a rotating transverse polarization
     absorber_padding: float = 0.0  # extra layer beyond the cubic ramp, at its maximum loss rate
+    bond: str = "edge"            # edge spring or a cell-centred law in neighbour_bonds
+    step_fraction: float = 1.0    # reduce the stable step for time-refinement checks
+    variance_penalty: float = 0.0  # cell laws only, test for unresolved edge differences
 
 
 def probe_stride(h: float) -> int:
@@ -274,6 +282,15 @@ class TrapSim:
     def __init__(self, cfg: TrapConfig):
         if cfg.direction not in DIRECTIONS:
             raise ValueError(cfg.direction)
+        if cfg.bond != "edge":
+            if cfg.bond != "native" and cfg.bond not in neighbour_bonds.CELL_LAWS:
+                raise ValueError(f"Unknown bond {cfg.bond!r}")
+            if cfg.charge or cfg.pairs != 1 or cfg.lifetime or cfg.direction != "none" or cfg.dressed:
+                raise ValueError("Alternative bonds require uncharged, undressed single dipoles without renewal")
+        if not math.isfinite(cfg.coupling) or cfg.coupling < 0.0 or not 0 < cfg.step_fraction <= 1:
+            raise ValueError("Require nonnegative finite coupling and 0 < step_fraction <= 1")
+        if not 0 <= cfg.variance_penalty <= 1 or (cfg.variance_penalty and cfg.bond not in neighbour_bonds.CELL_LAWS):
+            raise ValueError("variance_penalty must lie in [0, 1] and requires a cell law")
         if cfg.match_maxwell and (cfg.dressed or cfg.charge or cfg.seed != "vortex1" or cfg.f_seed <= 0):
             raise ValueError("match_maxwell requires an uncharged, undressed vortex1 with positive f_seed")
         self.cfg = cfg
@@ -287,9 +304,11 @@ class TrapSim:
             raise ValueError("a central charge is not combined with dressed starts or renewal")
         stiffest = max(1.0, 1.0 - cfg.zeta)
         self.c2 = cfg.coupling**2
+        self.edge_c2 = self.c2 if cfg.bond == "edge" else self.c2*cfg.variance_penalty
         self.dt = min(0.3 * h * math.sqrt(self.s) / math.sqrt(3.0), 0.09 / math.sqrt(self.w0**2 * stiffest + self.g / self.s))
         if cfg.coupling > 0.0:
             self.dt = min(self.dt, 0.3 * h / (math.sqrt(3.0) * cfg.coupling))
+        self.dt *= cfg.step_fraction
         xv = -0.5 * cfg.box + np.arange(cfg.n) * h
         self.xv = xv
         self.xc = xc = xv + 0.5 * h
@@ -521,14 +540,33 @@ class TrapSim:
         else:
             F = [x / 3.0 for x in _edge_mix_avg(*[_softening_F_1d(q, self.cfg.zeta, 1.0) for q in _edge_p2_components(*self._p)])]
         self._v = [v + dt * (self.g * e - self.w0**2 * f * p) for v, e, f, p in zip(self._v, E, F, self._p)]
-        if self.c2 > 0.0:
-            self._v = [v + dt * self.c2 * _laplacian(p, self.h) for v, p in zip(self._v, self._p)]
+        if self.c2 and self.cfg.bond != "edge":
+            _, gradient, _ = self._bond_response()
+            k = dt*self.c2*self.ih**2
+            self._v = [v-k*f for v, f in zip(self._v, gradient)]
+        if self.edge_c2:
+            self._v = [v + dt * self.edge_c2 * _laplacian(p, self.h) for v, p in zip(self._v, self._p)]
         if self.friction > 0.0:
             k = math.exp(-self.friction * dt)
             self._v = [v * k for v in self._v]
 
     def _curl_b_step(self, dt: float) -> None:
         self._B = [b - dt * c for b, c in zip(self._B, _yee_curl_E(*self.E(), self.ih))]
+
+    def advance(self, steps: int) -> None:
+        """Bound the OpenCL queue while skipping to a late observation window."""
+        if steps < 0:
+            raise ValueError("Cannot advance a negative number of steps")
+        # A single 560 T0 gap can enqueue over a million kernels. Synchronise
+        # between blocks without copying state off the device.
+        block = 2048
+        while steps > 0:
+            count = min(steps, block)
+            for _ in range(count):
+                self.step()
+            steps -= count
+            if steps and self._gpu is not None:
+                self._gpu.ctx.finish(self._gpu.q)
 
     def step(self) -> None:
         if self._gpu is not None:
@@ -639,6 +677,9 @@ class TrapSim:
             self.correction += abs(excess)
         self.renewal_work += self.energy() - u_before
 
+    def _bond_response(self):
+        return neighbour_bonds.bond_response(self._p, self.cfg.bond, variance_penalty=self.cfg.variance_penalty)
+
     def energy(self, raw: bool = False) -> float:
         """Conserved energy. Round a charge, the settled state's energy is removed (see the module notes)."""
         if self._gpu is not None:
@@ -648,27 +689,81 @@ class TrapSim:
         u = 0.5 * self.s * sum(float((x * x).sum()) for x in E) + 0.5 * sum(float((x * x).sum()) for x in self._B)
         u += sum(float((x * x).sum()) for x in self._v) / (2.0 * self.g)
         u += sum(float(_potential_V_1d(q, self.w0, self.g, self.cfg.zeta, 1.0).sum()) for q in _edge_p2_components(*self._p)) / 3.0
-        if self.c2 > 0.0:
-            u += self.c2 / (2.0 * self.g) * sum(_grad2(x, self.h) for x in self._p)
+        if self.c2 and self.cfg.bond != "edge":
+            cost, _, _ = self._bond_response()
+            u += self.c2 / (2*self.g*self.h**2) * float(cost.sum())
+        if self.edge_c2:
+            u += self.edge_c2 / (2.0 * self.g) * sum(_grad2(x, self.h) for x in self._p)
         if not raw and self.E_eq is not None:
             u -= self.U_eq / self.h**3 + sum(float((e * (d - d0)).sum()) for e, d, d0 in zip(self.E_eq, self._D, self.D_eq))
         return u * self.h**3
 
     def _mechanical_edges(self) -> list[torch.Tensor]:
+        return self._oscillator_energy(self._p, self._v)
+
+    def _oscillator_energy(self, p, v) -> list[torch.Tensor]:
         return [
-            v.square() / (2 * self.g) + _potential_V_1d(p2, self.w0, self.g, self.cfg.zeta, 1.0) / 3
-            for v, p2 in zip(self._v, _edge_p2_components(*self._p))
+            speed.square() / (2 * self.g) + _potential_V_1d(p2, self.w0, self.g, self.cfg.zeta, 1.0) / 3
+            for speed, p2 in zip(v, _edge_p2_components(*p))
         ]
 
     def yee_energy_parts(self) -> tuple[np.ndarray, np.ndarray]:
         """Electromagnetic and mechanical energies, shared over adjacent cells."""
-        if self.E_eq is not None or self.c2:
-            raise ValueError("Yee energy map requires an uncharged, uncoupled medium")
+        if self.E_eq is not None:
+            raise ValueError("Yee energy map requires an uncharged medium")
         edges = [(0.5 * self.s * e.square()).numpy() for e in self.E()]
         faces = [(0.5 * b.square()).numpy() for b in self._B]
         em = _edges_to_centres_np(*edges).sum(-1) + _faces_to_centres_np(*faces).sum(-1)
         mech = _edges_to_centres_np(*(m.numpy() for m in self._mechanical_edges())).sum(-1)
+        if self.c2 and self.cfg.bond != "edge":
+            cost, _, _ = self._bond_response()
+            mech += cost.numpy() * (self.c2 / (2*self.g*self.h**2))
+        if self.edge_c2:
+            mech += bond_fields(self._p, self._v, self.h, self.edge_c2, self.g)[0]
         return em, mech
+
+    def transport_fields(self, region: slice | None = None) -> dict[str, np.ndarray]:
+        """Native energy and centred flux on an interior cube for the one-pair solver.
+
+        The extra halo includes the entire bond stencil and staggered work
+        redistribution. With no region the full arrays are periodic.
+        """
+        if self.E_eq is not None or self.cfg.pairs != 1 or self.cfg.lifetime:
+            raise ValueError("transport_fields requires uncharged single dipoles")
+        self._ensure_host()
+        sl = slice(None)
+        keep = (sl,)*3
+        if region is not None:
+            halo = 2 if self.c2 and self.cfg.bond != "edge" else 1
+            if region.start < halo or region.stop+halo+1 > self.cfg.n or region.step not in (None, 1):
+                raise ValueError("transport region lacks space for the stencil halo")
+            sl = slice(region.start-halo, region.stop+halo+1)
+            keep = (slice(halo, -halo-1),)*3
+
+        def crop(fields):
+            return [a[sl, sl, sl] for a in fields]
+
+        p, v, D, B = map(crop, (self._p, self._v, self._D, self._B))
+        E = [(d-x)/self.s for d, x in zip(D, p)]
+        em = (0.5*self.s * _edges_to_centres(*(e.square() for e in E)).sum(-1)
+              + 0.5 * _faces_to_centres(*(b.square() for b in B)).sum(-1))[keep].numpy()
+        osc = _edges_to_centres(*self._oscillator_energy(p, v)).sum(-1)[keep].numpy()
+        flux = np.cross(_edges_to_centres(*E)[keep].numpy(), _faces_to_centres(*B)[keep].numpy())
+        if self.c2:
+            if self.cfg.bond == "edge":
+                spring, current = bond_fields(p, v, self.h, self.c2, self.g)
+            else:
+                spring, current = neighbour_bonds.fields(
+                    p, v, self.cfg.bond, self.h, self.c2, self.g, self.cfg.variance_penalty)
+                if self.edge_c2:
+                    eu, ej = bond_fields(p, v, self.h, self.edge_c2, self.g)
+                    spring += eu
+                    current += ej
+            spring, current = spring[keep], current[keep]
+        else:
+            spring, current = np.zeros_like(osc), np.zeros_like(flux)
+        return {"em": em, "osc": osc, "spring": spring, "S_em": flux, "S_pair": current,
+                "p": _edges_to_centres(*p)[keep].numpy(), "v": _edges_to_centres(*v)[keep].numpy()}
 
     def yee_energy_density(self) -> np.ndarray:
         """Share each edge's energy between four cells and each face's between two.
@@ -717,7 +812,18 @@ class TrapSim:
         u_em = 0.5 * (self.s * (E * E).sum(-1) + (B * B).sum(-1))
         S = np.cross(E, B)
         u = u_em + (v * v).sum(-1) / (2.0 * self.g) + pot
-        if self.c2 > 0.0:
+        if self.c2 and self.E_eq is None:
+            # Snapshots can extend to the periodic boundary. Use the complete
+            # stencil there and crop its output, never wrap inside a crop.
+            if region is not None and (region.start < 2 or region.stop+3 > self.cfg.n):
+                native = self.transport_fields()
+                take = (region,)*3
+            else:
+                native = self.transport_fields(region)
+                take = (...,)
+            u = u + native["spring"][take]
+            S = S + native["S_pair"][take]
+        elif self.c2 > 0.0:
             grads = [np.gradient(p[..., i], self.h) for i in range(3)]  # grads[i][j] = d p_i / d x_j
             u = u + self.c2 / (2.0 * self.g) * sum((g_ij * g_ij) for g in grads for g_ij in g)
             # Energy carried pair to pair: -(c_d^2 / g) (d_j p_i) v_i.
@@ -748,6 +854,28 @@ class TrapSim:
             "Jz_over_U": float(j_z[core].sum() * dV) / max(U, 1e-30),
             "mean_rho": float((rho_raw * f["u"])[core].sum() * dV) / max(U, 1e-30),
         }
+
+
+def bond_fields(p, v, h: float, c2: float, g: float, *, faces=False):
+    """Half a bond's energy at each end. J_ab = -c² (v_a+v_b)(p_b-p_a)/(2gh).
+
+    At each edge the spring's work plus the time derivative of its half-bonds
+    equals minus the discrete divergence of J. Average the two adjacent currents
+    along each axis, then share each edge between its four incident cells.
+    """
+    energy = torch.zeros_like(p[0])
+    flux = []
+    for axis in range(3):
+        bonds, currents = [], []
+        for x, speed in zip(p, v):
+            dp = (torch.roll(x, -1, axis) - x) / h
+            bonds.append(dp.square())
+            currents.append(dp * (speed + torch.roll(speed, -1, axis)))
+        u = _edges_to_centres(*bonds).sum(-1)
+        j = _edges_to_centres(*currents).sum(-1)
+        energy += u + torch.roll(u, 1, axis)
+        flux.append(2*j if faces else j + torch.roll(j, 1, axis))
+    return (energy * (c2/(4*g))).numpy(), (torch.stack(flux, -1) * (-c2/(4*g))).numpy()
 
 
 def _laplacian(x: torch.Tensor, h: float) -> torch.Tensor:

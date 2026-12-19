@@ -5,16 +5,18 @@
  const base=archive.transport_matched56, options=Object.keys(labels).filter(k=>archive["transport_"+k]);
  const orbit=$("orbit"), range=$("expRange"), dataCache=new Map();
  const colors=["--sea","--amber","--blue","--lilac"];
- let page=0, plain=false, run, sample=160, paths, trajectoryId=0, animation=0, lastTick=0;
+ let page=0, run, sample=160, paths, trajectoryId=0, animation=0, lastTick=0;
  let az=-0.46, el=0.75, pointer=null;
+ let dipoles=false,plane;
  const summaries=[], chartIds=["retention","crossing","circulation","partition"];
  const count=() => run.rows.length-1;
  const rate=() => page===1?2:8;
  const longKey=() => $("caseChoice").value;
- const filename=() => page===1?"transport_"+longKey():"tracers_"+(plain?"plain":"matched")+$("traceWindow").value;
+ const filename=() => page===1?"transport_"+longKey():"tracers_"+$("startChoice").value+$("traceWindow").value;
  const timeAt=i=>run.rows[i][0];
  const at=t=>Math.max(0,Math.min(count(),Math.round((t-timeAt(0))*rate())));
- const fmt=(x,n=2)=>x.toFixed(n);
+ const fmt=(x,n=2)=>x==null?"—":x.toFixed(n);
+ const errorPoints=x=>Math.abs(x)*100<.001?"<0.001":Math.abs(x*100).toFixed(3);
  function pause(){
   cancelAnimationFrame(animation);animation=0;
   $("expPlay").textContent="▶ Play";
@@ -38,17 +40,27 @@
  range.oninput=()=>seek(Number(range.value));
  function buttons(id,fn){[...$(id).children].forEach((b,i)=>b.onclick=()=>fn(i))}
  buttons("pages",switchPage);
- buttons("startChoice",i=>{plain=!!i;loadRun()});
+ buttons("replayView",i=>{
+  dipoles=!!i;segment("replayView",i);
+  $("traceLength").hidden=dipoles;
+  $("orbitAngles").lastElementChild.hidden=dipoles;
+  orbit.setAttribute("aria-label",(dipoles?"Recorded dipoles on an eight by eight plane.":"Three-dimensional energy tracer paths.")+" Drag or use arrow keys to rotate.");
+  az=dipoles?0:-.46;el=dipoles?Math.PI/2:.75;
+  segment("orbitAngles",i);drawPaths()
+ });
+ $("startChoice").onchange=loadRun;
  $("caseChoice").onchange=loadRun;
  $("traceWindow").onchange=loadRun;
  $("smoothing").onchange=()=>{prepare();render()};
+ $("fluxMethod").onchange=()=>{prepare();render()};
  for(const k of options)$("caseChoice").add(new Option(labels[k],k));
  function switchPage(n){
   stop();pause();page=n;segment("pages",n);
-  $("fieldLab").hidden=n!==2;$("experiment").hidden=n===2;
+  $("fieldLab").hidden=n!==2;$("experiment").hidden=n>=2;$("neighbours").hidden=n!==3;
+  if(n===3){drawNeighbours();return}
   if(n===2){read();return}
   const long=n===1;
-  $("markerStage").hidden=$("startChoice").hidden=$("traceWindow").hidden=long;
+  $("markerStage").hidden=$("startChoice").hidden=$("replayOptions").hidden=long;
   $("stability").hidden=$("caseChoice").hidden=!long;
   $("expTitle").textContent=long?"Does the vortex persist?":"Energy in motion";
   $("smoothing").value=long?"32":"4";
@@ -56,8 +68,14 @@
   loadRun()
  }
  async function loadRun(){
-  pause();segment("startChoice",Number(plain));const id=filename(), ticket=++trajectoryId;
-  run=archive[id];paths=null;
+  pause();const id=filename(), ticket=++trajectoryId;
+  run=archive[id];paths=null;plane=null;
+  $("fluxMethod").hidden=!run.audit;
+  $("expPhase").textContent="Williamson–Fleming · Phase "+(run.bond?"2f":"2e");
+  $("auditNote").textContent=run.audit?"Over this window, two estimates of net angular transport give "+
+    (run.audit.transport*1000).toFixed(3)+" from centred fields and "+(run.audit.face_transport*1000).toFixed(3)+
+    " from face currents, in thousandths of a turn per T₀ weighted by retained energy. The integrated face flux differs from the measured core loss by "+
+    errorPoints(run.audit.residual)+" percentage points.":"";
   const long=page===1;
   $("expSubject").textContent="Width 0.12 · Core 0.45 · Ramp 0.93 · "+(long?run.config.box+" λ₀ box":"56³ grid · 3.36 λ₀ box");
   range.max=count();sample=Math.min(sample,count());
@@ -66,7 +84,7 @@
    const t=(run.start||0)+offset, b=document.createElement("button");
    b.textContent=t+" T₀";b.onclick=()=>seek(at(t));$("jump").append(b)
   }
-  $("expExplain").textContent=long?"Select a row to see the same diagnostics for that run. Averages affect the two directional plots.":"Select a time on any chart. The dotted shell is the core. The marker count records survival, not energy retention.";
+  $("expExplain").textContent=long?"Select a row to see the same diagnostics for that run. Averages affect the two directional plots.":"Select a time on any chart. Switch between energy paths and a slice of dipoles at the same time. Marker counts record survival.";
   $("expPlay").disabled=!long;
   $("tracerDetails").hidden=long;
   if(long)buildTable();
@@ -80,14 +98,18 @@
   prepare();render();
   if(long)return;
   if(!dataCache.has(id)){
-   const packed=Uint8Array.from(atob(run.paths),s=>s.charCodeAt(0));
-   const stream=new Blob([packed]).stream().pipeThrough(new DecompressionStream("gzip"));
-   const raw=new Uint8Array(await new Response(stream).arrayBuffer());
+   const unpack=async value=>{
+    const bytes=Uint8Array.from(atob(value),s=>s.charCodeAt(0));
+    const stream=new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"));
+    return new Response(stream).arrayBuffer()
+   };
+   const [markers,sites]=await Promise.all([unpack(run.paths),unpack(run.plane.blob)]);
    if(ticket!==trajectoryId)return;
-   if(raw.length!==run.n*run.rows.length*3)throw Error("Unexpected marker data");
-   dataCache.set(id,raw)
+   if(markers.byteLength!==run.n*run.rows.length*3||sites.byteLength!==run.plane.side**2*run.rows.length*4)
+    throw Error("Unexpected replay dimensions");
+   dataCache.set(id,[new Uint8Array(markers),new Int8Array(sites)])
   }
-  if(ticket===trajectoryId&&page===0){paths=dataCache.get(id);$("expPlay").disabled=false;render()}
+  if(ticket===trajectoryId&&page===0){[paths,plane]=dataCache.get(id);$("expPlay").disabled=false;render()}
  }
  function buildTable(){
   const body=$("expGrid").tBodies[0];body.replaceChildren();
@@ -111,7 +133,9 @@
   const rows=run.rows,w=Number($("smoothing").value)*rate();
   const series=(label,c,values)=>({label,c,values});
   const filtered=k=>smooth(rows.map(r=>r[k]),w);
-  const out=filtered(5),inward=filtered(6),left=filtered(7),right=filtered(8);
+  const faces=run.audit&&$("fluxMethod").value==="faces"?run.audit.face_rates:null;
+  const out=faces?smooth(faces.map(r=>r[0]),w):filtered(5);
+  const inward=faces?smooth(faces.map(r=>r[1]),w):filtered(6),left=filtered(7),right=filtered(8);
   summaries.length=0;
   function plot(id,curves,max,unit,digits){
    const key=$(id+"Key");key.replaceChildren();
@@ -128,7 +152,14 @@
     series(labels[comparator],3,archive["transport_"+comparator].rows.map(r=>r[1]*100))],100,"%",2)
   }
   plot("crossing",[series("Out",1,out.map(x=>x*100)),series("In",2,inward.map(x=>x*100))],0,"%",3);
-  $("crossingUnits").textContent="% of release energy per T₀"+(summaries.at(-1).max>1?" · square-root scale":"");
+  let units="% of release energy per T₀"+(summaries.at(-1).max>1?" · square-root scale":"");
+  if(run.audit){
+   const net=rows.map((r,i)=>faces?faces[i][0]-faces[i][1]:r[5]-r[6]);
+   let integral=0;
+   for(let i=1;i<net.length;i++)integral+=(net[i]+net[i-1])*.5*(rows[i][0]-rows[i-1][0]);
+   units+=" · full-window error "+errorPoints(integral-run.audit.loss)+" pts"
+  }
+  $("crossingUnits").textContent=units;
   plot("circulation",[series("CCW",0,left),series("CW",1,right)],0,"",4);
   plot("partition",[series("Dipoles",3,rows.map(r=>100*(r[1]-r[3]))),series("EM",2,rows.map(r=>100*r[3]))],100,"%",2);
  }
@@ -164,7 +195,7 @@
   el.onpointermove=e=>{if(el.hasPointerCapture(e.pointerId))select(e)}
  }
  function render(){
-  if(page===2)return;
+  if(page>=2)return;
   const [time,core,total,em]=run.rows[sample];
   range.value=sample;range.setAttribute("aria-valuetext",clock(time));$("expTime").value=clock(time);
   [...$("jump").children].forEach(b=>b.setAttribute("aria-pressed",at(parseInt(b.textContent))===sample));
@@ -194,6 +225,31 @@
   drawPaths()
  }
 
+ function drawDipoles(g,w,h,project,depth){
+  const side=run.plane.side,step=Math.min(w-34,h-74)/(side*1.08);
+  const centres=[];
+  for(let i=0;i<side;i++)for(let j=0;j<side;j++){
+   const u=(i-(side-1)/2)*step,v=(j-(side-1)/2)*step;
+   centres.push([depth(u,v),u,v,4*(sample*side*side+i*side+j)])
+  }
+  g.save();g.lineCap="round";
+  let plus=0,minus=0;
+  for(const [,u,v,at] of centres.sort((a,b)=>a[0]-b[0])){
+   const dx=step*.43*plane[at]/127,dy=step*.43*plane[at+1]/127,dz=step*.43*plane[at+2]/127;
+   const spin=plane[at+3],color=spin>6?"#4decce":spin< -6?"#ffac6b":"#b7cadc";
+   plus+=Number(spin>6);minus+=Number(spin< -6);
+   const a=project(u-dx,v-dy,-dz),b=project(u+dx,v+dy,dz);
+   g.fillStyle="#80a6bc";circle(g,...project(u,v,0),1.25,true);
+   if(!dx&&!dy&&!dz)continue;
+   g.lineWidth=Math.max(1.25,step*.073);g.strokeStyle=g.fillStyle=color;
+   line(g,...a,...b);circle(g,...a,1.55,true);circle(g,...b,Math.max(2.65,step*.122),true)
+  }
+  g.restore();
+  $("orbitCount").textContent=side+" × "+side+" cells · z = "+run.plane.z.toFixed(2)+" λ₀";
+  $("transportNote").innerHTML='<b style="color:var(--sea)">● '+plus+' CCW</b> &nbsp; <b style="color:var(--amber)">● '+minus+
+   ' CW</b> &nbsp; <span class="note">'+(side*side-plus-minus)+' weak</span><br>Large dots mark the positive ends. Colour tracks local spin about z.';
+ }
+
  function drawPaths(){
   if(page!==0)return;
   const [g,w,h]=canvas(orbit),x=w/2,y=h/2+4,r=Math.min(w*.44,(h-78)/2);
@@ -202,6 +258,10 @@
   const project=(u,v,z)=>[x+r*(a*u-b*v),y-r*(d*(b*u+a*v)+c*z)];
   const haze=g.createRadialGradient(x,y,0,x,y,r*1.25);
   haze.addColorStop(0,"#123852");haze.addColorStop(1,"#071527");g.fillStyle=haze;g.fillRect(0,0,w,h);
+  if(dipoles){
+   const screen=(u,v,z)=>[x+a*u-b*v,y-d*(b*u+a*v)-c*z];
+   drawDipoles(g,w,h,screen,(u,v)=>-c*(b*u+a*v));return
+  }
   g.strokeStyle="#aac7ed80";g.setLineDash([2,4]);circle(g,x,y,r);g.setLineDash([]);
   g.strokeStyle="#a4c9e32f";
   for(const z of [-.5,0,.5]){
@@ -247,11 +307,20 @@
  orbit.onpointermove=e=>{if(pointer)rotate(pointer[2]+(e.clientX-pointer[0])*.012,pointer[3]+(e.clientY-pointer[1])*.012)};
  orbit.onkeydown=e=>{if(e.key.startsWith("Arrow")){e.preventDefault();rotate(az+.12*((e.key==="ArrowRight")-(e.key==="ArrowLeft")),el+.12*((e.key==="ArrowDown")-(e.key==="ArrowUp")))}};
  $("expDownload").onclick=()=>{
-  const header="time_T0,core_fraction,box_fraction,core_EM_fraction,rms_lambda0,outward_fraction_per_T0,inward_fraction_per_T0,ccw_turns_per_T0,cw_turns_per_T0";
-  const url=URL.createObjectURL(new Blob([[header,...run.rows.map(r=>r.join(","))].join("\r\n")],{type:"text/csv"}));
+  let header="time_T0,core_fraction,box_fraction,core_EM_fraction,rms_lambda0,outward_fraction_per_T0,inward_fraction_per_T0,ccw_turns_per_T0,cw_turns_per_T0";
+  if(run.audit)header+=",face_outward_fraction_per_T0,face_inward_fraction_per_T0";
+  const rows=run.rows.map((r,i)=>(run.audit?r.concat(run.audit.face_rates[i]):r).join(","));
+  const url=URL.createObjectURL(new Blob([[header,...rows].join("\r\n")],{type:"text/csv"}));
   const a=document.createElement("a");a.href=url;a.download=filename()+".csv";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)
  };
- segment("orbitAngles",0);switchPage(0);
+ $("bondTrace").onclick=()=>{
+  $("startChoice").value=$("bondTrace").dataset.name;
+  $("traceWindow").value=$("bondTrace").dataset.window;
+  switchPage(0);
+  seek(count());
+  $("pages").scrollIntoView({block:"nearest"})
+ };
+ segment("replayView",0);segment("orbitAngles",0);switchPage(3);
  new ResizeObserver(render).observe($("experiment"));
  matchMedia("(prefers-color-scheme: dark)").addEventListener("change",render)
 })();

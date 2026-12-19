@@ -70,6 +70,7 @@ class Tracers:
         valid = self.alive & self.resolved
         winding = np.abs(self.turns[valid])
         return dict(alive=int(self.alive.sum()), exited=self.exited, resolved=int(valid.sum()),
+                    median_signed_turns=float(np.median(self.turns[valid])) if len(winding) else None,
                     median_abs_turns=float(np.median(winding)) if len(winding) else None,
                     max_abs_turns=float(winding.max()) if len(winding) else None)
 
@@ -80,18 +81,20 @@ class Tracers:
         return data.tobytes()
 
 
-def trace(cfg, start=0):
+def trace(cfg, start=0, audit=None):
     sim = TrapSim(cfg)
     release = match_initial_energy(sim, TARGET)
-    region = slice(cfg.n//2-11, cfg.n//2+11)
+    extent = max(11, int(np.ceil(cfg.core/sim.h))+2)
+    region = slice(cfg.n//2-extent, cfg.n//2+extent)
     series, frames, checks = [], [], {}
     step = 0
     for k in range(int(cfg.periods*SAMPLES)+1):
         target = round((start + k/SAMPLES)/sim.dt)
-        for _ in range(target-step):
-            sim.step()
+        sim.advance(target-step)
         step = target
         row, u, S = diagnostics(sim, release, region)
+        if audit is not None:
+            audit(sim, release, region, row)
         field = np.concatenate((S, u[..., None]), axis=-1)
         if not k:
             pos = seed_positions(u, sim.h, cfg.core)
