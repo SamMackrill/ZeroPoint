@@ -56,12 +56,14 @@
  $("fluxMethod").onchange=()=>{prepare();render()};
  for(const k of options)$("caseChoice").add(new Option(labels[k],k));
  function switchPage(view,runKey){
-  stop();pause();doubleLoop.pause();page=view;segment("pages",views.indexOf(view));
+  stop();pause();doubleLoop.pause();creationLab.pause();page=view;segment("pages",views.indexOf(view));
   $("loopLab").hidden=view!=="loop";
+  $("creationLab").hidden=view!=="creation";
   $("fieldLab").hidden=view!=="field";
   $("experiment").hidden=view!=="tracers"&&view!=="long";
   $("neighbours").hidden=view!=="neighbours";
   if(view==="loop"){doubleLoop.draw();return}
+  if(view==="creation"){creationLab.draw();return}
   if(view==="neighbours"){drawNeighbours(runKey);return}
   if(view==="field"){read();return}
   const long=view==="long";
@@ -332,7 +334,15 @@
  };
  $("loopInspect").hidden=false;
  $("loopInspect").onclick=()=>switchPage("neighbours",$("loopRun").value);
- segment("replayView",0);segment("orbitAngles",0);switchPage("loop");
+ $("pairOpenLoop").hidden=false;
+ $("pairOpenLoop").onclick=()=>{switchPage("loop");$("pages").scrollIntoView({block:"start"})};
+ segment("replayView",0);segment("orbitAngles",0);
+ function openLinkedView(){
+  const view=location.hash.slice(1);
+  switchPage(views.includes(view)?view:"loop")
+ }
+ openLinkedView();
+ window.addEventListener("hashchange",openLinkedView);
  new ResizeObserver(render).observe($("experiment"));
  matchMedia("(prefers-color-scheme: dark)").addEventListener("change",render)
 })();

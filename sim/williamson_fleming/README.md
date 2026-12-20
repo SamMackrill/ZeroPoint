@@ -38,6 +38,34 @@ read the two turns** for the measured marker, the clock and a CSV export.
 Rebuild the standalone view from the committed data with
 `python -m sim.williamson_fleming.vortex_lab --loop-only`.
 
+**Pair creation** starts with two photons. Open the
+[standalone collision lab](output/collision_lab.html) or use the
+[Pair creation tab](output/vortex_lab.html#creation). Press **Play** to see
+the approach, the proposed double curl in momentum space and one possible
+outgoing pair. Try the 90° preset with the same 720 keV photons. The available
+centre-of-momentum energy drops below the two-particle threshold.
+
+**Wave overlap** solves the ideal two-wave problem. **3D tests** compares
+colliding packets with the same packets propagated separately. Change the
+medium, helicity or launch phase, then select **Interaction** to isolate the
+change in the fields. **Two cores?** follows the high-drive case to 24 T₀.
+Drag the volume to rotate it and switch between electromagnetic and dipole
+energy. **Turns** measures how far markers actually travel around each of
+two fixed axes on four meshes. Choose **Path close-up** to see reversals.
+The **Side view** options show motion along the beam. Below the angle plot,
+compare the longest 3D path with the minimum distance needed to turn 684°
+about any fixed axis at least half a grid cell away.
+
+The event calculator, the proposed loops and the classical field solver
+answer different questions. The solver never inserts a loop or produces
+free charges. The strongest resolved angular excursion at 23–24 T₀ was
+12.14°. Even allowing a tilted axis, none of the 4,010 local paths in that
+interval covered the minimum distance for a resolved double turn. Late
+energy still changes with grid spacing. See
+[the collision study](collisions.md) for the controls, limitations, paper
+references and reproduction commands. Rebuild the standalone page from the
+archived data with `python -m sim.williamson_fleming.vortex_lab --collision-only`.
+
 **Neighbours** opens on the interaction that held the most core energy in
 the 320 T₀ sweep. Scrub the time window, change grid size, or choose
 **Open edges · matched energy** to test the effect of averaging. The

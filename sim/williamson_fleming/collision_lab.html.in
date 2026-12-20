@@ -1,0 +1,420 @@
+<section id="creationLab" aria-label="Two-photon pair creation">
+<style>
+body:has(#creationLab:not([hidden])){background-color:var(--background,light-dark(#fff,#121212))}
+#creationLab:only-child{padding-inline:clamp(8px,1.5vw,16px)}
+#creationLab .cTop,#creationLab .cLine,#creationLab .cChoices,#creationLab .cButtons,#creationLab .cLegend{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+#creationLab .cTop{margin-bottom:13px;align-items:end}
+#creationLab .cTop h1{font-size:clamp(25px,3vw,33px)}
+#creationLab .cMode{max-width:100%}
+#creationLab .cMode button{padding-inline:16px}
+#creationLab .cGain{margin-left:auto}
+#creationLab .cChoices{gap:8px;margin-bottom:10px;justify-content:flex-start}
+#creationLab .cChoices label{display:flex;gap:8px;align-items:center;font-size:12px;color:var(--sub);min-width:0}
+#creationLab select{max-width:100%;color:var(--ink);min-width:0}
+#creationLab .cChoices label:last-child{margin-left:auto}
+#creationLab .cStage{display:grid;grid-template-columns:minmax(0,1.9fr) minmax(226px,1fr);gap:clamp(15px,2.2vw,28px)}
+#creationLab .cScreen{position:relative;background:radial-gradient(ellipse at 50% 49%,#142f46,#091a2d 69%,#071525);border-radius:var(--r);overflow:hidden;min-height:clamp(352px,42vw,470px);color:#ecf7ff}
+#creationLab .cScreen canvas{position:absolute;width:100%;height:100%;inset:0;display:block}
+#creationLab .cScreen [data-wave]{touch-action:pan-y;cursor:crosshair}
+#creationLab .cScreen [data-volume]{touch-action:none;cursor:grab}
+#creationLab .cScreen [data-volume]:active{cursor:grabbing}
+#creationLab .cScreen canvas:focus-visible{outline-offset:-4px}
+#creationLab #followCamera{display:flex;position:absolute;right:11px;bottom:36px;gap:5px}
+#creationLab #followCamera button{background:#0d2035e6;color:#eaffff;font-size:11px;min-height:27px;padding:4px 8px;border-color:#638499}
+#creationLab #followCamera button:hover{background:#20465d}
+#creationLab .cBadge,#creationLab .cFoot{position:absolute;left:15px;right:15px;display:flex;gap:6px;justify-content:space-between;align-items:center;pointer-events:none;font-size:12px;line-height:1.2}
+#creationLab .cBadge{top:15px;font-weight:600}
+#creationLab .cFoot{bottom:14px;color:#b7cedc;font-size:11px}
+#creationLab #colTime{color:#bfdbed;font:11px var(--mono)}
+#creationLab .cPane{display:flex;flex-direction:column;justify-content:space-between;gap:12px;padding-block:3px}
+#creationLab .cLabel{font-size:12px;color:var(--sub);font-weight:550}
+#creationLab .cNumber{font-size:clamp(33px,4.3vw,49px);letter-spacing:-.045em;line-height:1.18;color:var(--sea);font-weight:550;margin-block:3px}
+#creationLab .cNumber small{font-size:.45em;letter-spacing:-.02em;color:inherit}
+#creationLab .cNumber.low{color:var(--amber)}
+#creationLab .cLine{font-size:13px;gap:5px}
+#creationLab .cLine b,#creationLab output{font:600 12px var(--mono)}
+#creationLab .cMetrics{display:grid;gap:6px}
+#creationLab .cNote{font-size:12px;line-height:1.5;color:var(--sub)}
+#creationLab .cFinding{font-size:13px;line-height:1.48;border-top:1px solid var(--line);padding-top:10px}
+#creationLab .cGraph{min-width:0}
+#creationLab .cGraph canvas{display:block;width:100%;height:105px}
+#creationLab #trialPlot{height:156px;cursor:crosshair;touch-action:pan-y}
+#creationLab .cLegend{justify-content:flex-start;font-size:12px;gap:8px 14px}
+#creationLab .cSwatch{display:inline-block;width:13px;height:3px;border-radius:2px;vertical-align:3px;margin-right:5px;background:var(--sea)}
+#creationLab .cLegend span:nth-child(2) .cSwatch{background:var(--lilac)}
+#creationLab .cLegend span:nth-child(3) .cSwatch{background:var(--amber)}
+#creationLab .cLegend span:nth-child(4) .cSwatch{background:var(--blue)}
+#creationLab .cLegend [aria-current=true]{font-weight:700}
+#creationLab #trialLegend.boxes span:first-child .cSwatch{background:var(--blue)}
+#creationLab #trialLegend.boxes span:nth-child(2) .cSwatch{background:var(--amber)}
+#creationLab .cTransport{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:12px;margin:13px 0 10px}
+#creationLab #colPlay{background:#146963;color:white;border:0;min-width:85px}
+#creationLab #colPlay:hover{background:#115852}
+#creationLab #colRange{width:100%;height:27px;display:block}
+#creationLab #colSpeed{padding-inline:6px}
+#creationLab .cButtons{gap:4px}
+#creationLab .cButtons button{font-size:12px;min-height:30px;padding:5px 8px}
+#creationLab #colStops{grid-column:2;margin-top:-11px}
+#creationLab #colStops button{border-color:transparent;color:var(--sub)}
+#creationLab #colStops button[aria-pressed=true]{background:var(--soft);color:var(--sea)}
+#creationLab #colCaption{font-size:14px;line-height:1.47;margin-bottom:13px;max-width:94ch}
+#creationLab .cSettings{border-top:1px solid var(--line);padding-block:14px 8px;display:grid;grid-template-columns:1fr 1fr;gap:13px clamp(18px,3.3vw,44px)}
+#creationLab .cSettings label{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;font-size:13px}
+#creationLab .cSettings input{width:100%}
+#creationLab .cSettings output{min-width:58px;text-align:right}
+#creationLab input[type=range]:disabled{cursor:default}
+#creationLab .cArrow{color:var(--sea)}
+#creationLab .cPane .cArrow{align-self:flex-start;font-size:12px}
+#creationLab #trialControls,#creationLab #followControls,#creationLab #markerControls{gap:8px;flex-wrap:wrap}
+#creationLab #trialStatus{position:absolute;inset:43% 10px auto;text-align:center}
+#creationLab :is(#trialControls,#followControls,#markerControls) select{padding-inline:8px;font-size:13px}
+#creationLab :is(#trialControls,#followControls,#markerControls) .seg button{padding-inline:9px}
+#creationLab #trialData{padding-top:13px;border-top:1px solid var(--line)}
+#creationLab :is(#trialPanel,#followPanel,#markerPanel) .cLine{font-size:12px}
+#creationLab .cCallout{font-size:13px;color:var(--sub);border-left:3px solid var(--sea);padding-left:12px;margin:10px 0 0}
+#creationLab details{margin:12px 0 0}
+#creationLab summary{line-height:1.4}
+#creationLab a{color:var(--sea)}
+#creationLab .cCompare table{width:100%;margin:12px 0}
+#creationLab .cCompare tr[aria-current=true]{background:var(--soft);color:var(--sea)}
+#creationLab .cCompare th,#creationLab .cCompare td{word-break:normal;white-space:nowrap}
+#creationLab .cCompare th{font-size:12px}
+#creationLab .cCompare td button{padding:2px 6px;min-height:26px;font-size:12px}
+#creationLab .cDistance{margin:13px 0 18px}
+#creationLab .cDistance p{font-size:13px;line-height:1.5;max-width:94ch}
+#creationLab .cRuler{background:var(--soft);border-right:2px solid var(--ink);height:9px;margin:7px 0 8px}
+#creationLab #markerBar{height:100%;background:var(--sea)}
+#creationLab #colCSV{font-size:12px;min-height:31px}
+#creationLab #trialConfig{font:11px/1.5 var(--mono)}
+@media(max-width:810px){
+ #creationLab .cStage{grid-template-columns:minmax(0,2fr) minmax(210px,1fr)}
+ #creationLab .cMode button{padding-inline:9px}
+ #creationLab .cScreen{min-height:348px}
+ #creationLab .cSettings label{gap:7px;font-size:12px}
+ #creationLab .cChoices select{font-size:12px;padding-inline:6px}
+ #creationLab .cBadge,#creationLab .cFoot{left:11px;right:11px;font-size:11px}
+ #creationLab .cNote{line-height:1.42}
+ #creationLab .cPane{gap:8px}
+ #creationLab .cLine{font-size:12px}
+ #creationLab :is(#trialControls,#followControls,#markerControls){gap:6px}
+ #creationLab :is(#trialControls,#followControls,#markerControls) select{font-size:12px;padding-inline:5px}
+ #creationLab :is(#trialControls,#followControls,#markerControls) .seg button{font-size:12px;padding-inline:6px}
+ #creationLab #colStops button{font-size:11px;padding-inline:4px}
+}
+@media(max-width:680px){
+ #creationLab .cMode{width:100%}
+ #creationLab .cStage{display:contents}
+ #creationLab .cBody{display:flex;flex-direction:column}
+ #creationLab .cScreen{min-height:0;height:clamp(298px,80vw,377px);order:1}
+ #creationLab .cTransport{order:2;gap:7px;margin:9px 0}
+ #creationLab #colCaption{order:3;font-size:13px;margin-bottom:10px}
+ #creationLab .cSettings,#creationLab #trialData{order:4}
+ #creationLab .cSettings{padding:9px 0;gap:7px 18px}
+ #creationLab .cSettings label{grid-template-columns:1fr auto;gap:4px}
+ #creationLab .cSettings input{grid-row:2;grid-column:1/-1;height:23px}
+ #creationLab .cSettings output{font-size:11px;min-width:0}
+ #creationLab .cPane{order:5;display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:9px 15px;border-top:1px solid var(--line);padding-top:12px}
+ #creationLab .cPane .cFinding,#creationLab #trialPanel>.cNote{grid-column:1/-1}
+ #creationLab .cPane .cGraph{grid-column:1/-1}
+ #creationLab .cPane .cGraph canvas{height:90px}
+ #creationLab .cPane .cLine{font-size:11px}
+ #creationLab .cPane .cLine b,#creationLab .cLabel{font-size:11px}
+ #creationLab .cPane .cNumber{font-size:30px}
+ #creationLab .cPane .cMetrics{gap:4px}
+ #creationLab .cChoices label{flex:1}
+ #creationLab #eventControls label:first-child{flex:1.2}
+ #creationLab .cChoices select{width:100%}
+ #creationLab .cChoices label span{display:none}
+ #creationLab #trialPhase,#creationLab #trialGain,#creationLab #followGain,#creationLab #followSource{width:auto}
+ #creationLab #followControls{display:grid;grid-template-columns:auto minmax(0,1fr) auto}
+ #creationLab #followHand{grid-column:2/4}
+ #creationLab #followView{grid-column:1/3}
+ #creationLab #trialControls{display:grid;grid-template-columns:minmax(0,1fr) auto auto}
+ #creationLab #trialSource{grid-column:1/2}
+ #creationLab #trialHand{grid-column:2/4}
+ #creationLab #trialMap{grid-column:2/3}
+ #creationLab #trialPhase[hidden]+#trialMap{grid-column:1/3}
+ #creationLab #trialGain{grid-column:3/4}
+ #creationLab #followHand,#creationLab #markerHand{margin-left:auto}
+ #creationLab #markerControls{display:grid;grid-template-columns:1fr auto}
+ #creationLab #colStops{grid-column:1/-1;margin-top:-4px}
+ #creationLab #colPlay{min-width:74px;padding-inline:8px}
+ #creationLab .cBadge,#creationLab .cFoot{font-size:10px}
+ #creationLab #colTime{font-size:10px}
+}
+@media(max-width:520px){
+ #creationLab .cMode button{font-size:12px;padding-inline:4px}
+ #creationLab .cMode button span{display:none}
+}
+@media(max-width:415px){
+ #creationLab .cScreen{height:302px}
+ #creationLab .cSettings label{font-size:11px}
+ #creationLab :is(#trialControls,#followControls,#markerControls) .seg button{padding-inline:6px;font-size:11px}
+ #creationLab #trialControls select{font-size:12px}
+ #creationLab #colStops button{padding-inline:3px;font-size:11px}
+ #creationLab .cPane .cNumber{font-size:27px}
+}
+@media(max-width:380px){
+ #creationLab #trialControls{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr)}
+ #creationLab #trialHand{grid-area:1/1/2/3}
+ #creationLab #trialControls:has(#trialPhase[hidden]) #trialSource{grid-column:1/3}
+ #creationLab #trialControls #trialMap{grid-column:1}
+ #creationLab #trialGain,#creationLab #trialPhase{grid-column:2;width:100%}
+}
+</style>
+<div class="cTop">
+ <div><div class="eyebrow">Williamson–Fleming · Test A2</div><h1>Pair creation</h1></div>
+ <div id="collisionMode" class="seg cMode" role="group" aria-label="Collision experiment">
+  <button>Pair event</button><button aria-label="Wave overlap">Wave<span> overlap</span></button><button>3D tests</button><button>Two cores?</button><button>Turns</button>
+ </div>
+</div>
+<div id="eventControls" class="cChoices">
+ <label><span>Energy per photon</span><select id="pairPreset" aria-label="Photon collision preset and energy per photon">
+  <option value="head">Head-on · 720 keV</option><option value="cross">90° · 720 keV</option>
+  <option value="rest">At threshold</option><option value="below">Below · 400 keV</option>
+  <option value="unequal">Unequal energies</option><option value="custom" disabled>Custom</option>
+ </select></label>
+ <label><span>Illustration</span><select id="pairModel" aria-label="Illustrated outcome">
+  <option value="loop">Proposed loops</option><option value="point">Particle tracks</option><option value="pass">Pass through</option>
+ </select></label>
+</div>
+<div id="waveControls" class="cChoices" hidden>
+ <div id="waveHand" class="seg" role="group" aria-label="Plane-wave helicity"><button>Same helicity</button><button>Opposite helicity</button></div>
+ <div class="cButtons"><button id="waveReset">Reset</button><button class="cArrow" id="waveToTrial">Nearest 3D test ↗</button></div>
+</div>
+<div id="trialControls" class="cChoices" hidden>
+ <select id="trialSource" aria-label="Recorded medium">
+  <option value="vacuum">Vacuum</option><option value="linear">Linear dipoles</option>
+  <option value="weak">Softening · low</option><option value="soft" selected>Softening · high</option>
+  <option value="renew">With renewal</option>
+ </select>
+ <div class="seg" id="trialHand" role="group" aria-label="Packet helicity"><button>Same helicity</button><button>Opposite helicity</button></div>
+ <select id="trialPhase" aria-label="Phase of the second packet"><option value="0">B · 0°</option><option value="90">B · 90°</option><option value="180">B · 180°</option><option value="-90">B · −90°</option></select>
+ <select id="trialMap" aria-label="Recorded field view"><option value="energy">Energy &amp; flow</option><option value="dot">Signed E · B</option><option value="residual">Interaction</option><option value="spin">Circulation</option></select>
+ <select id="trialGain" class="cGain" aria-label="Map brightness"><option value="1">1× light</option><option value="2">2× light</option><option value="5">5× light</option><option value="12">12× light</option></select>
+</div>
+<div id="followControls" class="cChoices" hidden>
+ <select id="followSource" aria-label="Grid for the two-window search"><option value="follow64">64³ grid</option><option value="follow80">80³ grid</option></select>
+ <div class="seg" id="followHand" role="group" aria-label="Core search helicity"><button>Same helicity</button><button>Opposite helicity</button></div>
+ <select id="followView" aria-label="Measured energy layers"><option value="total">3D · all energy</option><option value="em">3D · EM fields</option><option value="dip">3D · dipoles</option><option value="planes">Side &amp; end views</option></select>
+ <select id="followGain" class="cGain" aria-label="Search map brightness"><option value="1">1× light</option><option value="2">2× light</option><option value="5">5× light</option><option value="12">12× light</option></select>
+</div>
+<div id="markerControls" class="cChoices" hidden>
+ <select id="markerSource" aria-label="Grid for energy paths">
+  <option value="48">48³ grid</option><option value="64" selected>64³ grid</option><option value="80">80³ grid</option><option value="96">96³ grid</option>
+ </select>
+ <div class="seg" id="markerHand" role="group" aria-label="Energy path helicity"><button>Same helicity</button><button>Opposite helicity</button></div>
+ <select id="markerWindow" aria-label="Path interval"><option value="0">7–8 T₀</option><option value="1" selected>23–24 T₀</option></select>
+ <select id="markerFrame" aria-label="Energy path view">
+  <option value="axis">Around the axis</option><option value="detail">Path close-up</option>
+  <option value="xz">Side view · x–z</option><option value="yz">Side view · y–z</option>
+ </select>
+</div>
+<div class="cBody">
+ <div class="cStage">
+  <div class="cScreen">
+   <canvas id="colScene" aria-label="Two photons and possible pair products"></canvas>
+   <div id="followCamera" hidden>
+    <button id="followBoxes">Hide boxes</button><button id="followZoom">Zoom 2×</button><button id="followReset">Reset view</button>
+   </div>
+   <div class="cBadge"><span id="colTitle"></span><span id="colTime"></span></div>
+   <div class="cFoot"><span id="colLegend"></span><span id="colScale"></span></div>
+   <div id="trialStatus" role="status" hidden></div>
+  </div>
+  <div class="cPane" id="eventPanel">
+   <div>
+    <div class="cLabel">Centre-of-momentum energy</div>
+    <div class="cNumber" id="pairMass"><span id="pairEnergy"></span> <small>MeV</small></div>
+    <div class="cNote" id="pairGate"></div>
+   </div>
+   <div class="cMetrics">
+    <div class="cLine"><span>Rest energy</span><b>1.022 MeV</b></div>
+    <div class="cLine"><span id="pairBalanceName">Kinetic energy</span><b id="pairBalance"></b></div>
+    <div class="cLine"><span>Speed in CM</span><b id="pairVelocity"></b></div>
+   </div>
+   <div class="cGraph">
+    <div class="cLine"><span class="cLabel">Cross section</span><b id="pairArea"></b></div>
+    <canvas id="pairSection" aria-label="Unpolarised two-photon cross section versus centre-of-momentum energy in MeV"></canvas>
+    <div class="cNote">Unpolarised photons · area in millibarns</div>
+   </div>
+  </div>
+  <div class="cPane" id="wavePanel" hidden>
+   <div>
+    <div class="cLabel">Net E · B over one wavelength</div>
+    <div class="cNumber" id="waveNet"></div>
+    <div class="cNote">Divided by wave energy</div>
+   </div>
+   <div class="cMetrics">
+    <div class="cLine"><span>Mean |E · B|</span><b id="waveLocal"></b></div>
+    <div class="cLine"><span>Net flow / cu</span><b id="waveFlux"></b></div>
+    <div class="cLine"><span>At probe</span><b id="waveProbe"></b></div>
+   </div>
+   <div class="cFinding" id="waveFinding"></div>
+  </div>
+  <div class="cPane" id="trialPanel" hidden>
+   <div>
+    <div class="cLabel">Energy in the central cube</div>
+    <div class="cNumber" id="trialKept"></div>
+    <div class="cNote">Share of combined launch energy</div>
+   </div>
+   <div class="cMetrics">
+    <div class="cLine"><span>Electromagnetic</span><b id="trialEM"></b></div>
+    <div class="cLine"><span>In dipoles</span><b id="trialDip"></b></div>
+    <div class="cLine"><span>Two solo runs</span><b id="trialApart"></b></div>
+    <div class="cLine"><span>Net E · B</span><b id="trialNet"></b></div>
+    <div class="cLine"><span>Unsigned E · B</span><b id="trialAbs"></b></div>
+    <div class="cLine"><span>Field difference</span><b id="trialDelta"></b></div>
+   </div>
+   <p class="cFinding" id="trialFinding"></p>
+  </div>
+  <div class="cPane" id="followPanel" hidden>
+   <div>
+    <div class="cLabel">Total energy in the weaker box</div>
+    <div class="cNumber" id="followKept"></div>
+    <div class="cNote">Most that both boxes can each hold</div>
+   </div>
+   <div class="cMetrics">
+    <div class="cLine"><span>Box gap</span><b id="followGap"></b></div>
+    <div class="cLine"><span>Solo benchmark</span><b id="followSolo"></b></div>
+    <div class="cLine"><span>Whole cube</span><b id="followTotal"></b></div>
+    <div class="cLine"><span>Turn rate · 1</span><b id="followNet1"></b></div>
+    <div class="cLine"><span>Turn rate · 2</span><b id="followNet2"></b></div>
+   </div>
+   <p class="cFinding" id="followFinding"></p>
+   <button id="followMarkers" class="cArrow">Trace the energy paths ↗</button>
+  </div>
+  <div class="cPane" id="markerPanel" hidden>
+   <div>
+    <div class="cLabel">Largest turn in either region</div>
+    <div class="cNumber" id="markerPeak"></div>
+    <div class="cNote">Over one launch period · 720° reference</div>
+   </div>
+   <div class="cMetrics">
+    <div class="cLine"><span>Box 1 now</span><b id="markerOne"></b></div>
+    <div class="cLine"><span>Box 2 now</span><b id="markerTwo"></b></div>
+    <div class="cLine"><span>Resolved paths</span><b id="markerCount"></b></div>
+    <div class="cLine"><span>Peak at half cadence</span><b id="markerCoarse"></b></div>
+   </div>
+   <p class="cFinding" id="markerFinding"></p>
+  </div>
+ </div>
+ <div class="cTransport">
+  <button id="colPlay">▶ Play</button>
+  <input type="range" id="colRange" aria-label="Collision timeline" min="0" max="1000" value="1000">
+  <select id="colSpeed" aria-label="Collision playback speed"><option value=".25">¼×</option><option value=".5">½×</option><option value="1" selected>1×</option><option value="2">2×</option></select>
+  <div class="cButtons" id="colStops" role="group" aria-label="Collision moments"><button>Incoming</button><button>Contact</button><button>Outgoing</button><button hidden></button></div>
+ </div>
+ <p id="colCaption" aria-live="polite"></p>
+ <div id="eventSettings" class="cSettings">
+  <label>Photon A<input type="range" id="photonA" min="100" max="2000" step="any" value="720" aria-label="Photon A energy in keV"><output id="photonAOut" for="photonA"></output></label>
+  <label>Photon B<input type="range" id="photonB" min="100" max="2000" step="any" value="720" aria-label="Photon B energy in keV"><output id="photonBOut" for="photonB"></output></label>
+  <label>Beam angle<input type="range" id="beamAngle" min="0" max="180" value="180" aria-label="Angle between photons"><output id="beamAngleOut" for="beamAngle"></output></label>
+  <label>Exit angle in CM<input type="range" id="pairScatter" min="0" max="180" value="90" aria-label="Electron angle from photon A in the centre-of-momentum frame"><output id="pairScatterOut" for="pairScatter"></output></label>
+ </div>
+ <div id="waveSettings" class="cSettings" hidden>
+  <label>Phase of B<input type="range" id="wavePhase" min="-180" max="180" value="0"><output id="wavePhaseOut" for="wavePhase"></output></label>
+  <label>Amplitude B / A<input type="range" id="waveRatio" min="0" max="150" value="100"><output id="waveRatioOut" for="waveRatio"></output></label>
+  <label>Probe position<input type="range" id="waveZ" min="-50" max="50" value="0"><output id="waveZOut" for="waveZ"></output></label>
+ </div>
+ <div id="trialData" hidden>
+  <div class="cLine">
+   <select id="trialMetric" aria-label="Recorded measurement"><option value="region">Energy remaining</option><option value="dot">Field alignment</option><option value="residual">Nonlinear response</option><option value="turn">Signed circulation</option></select>
+   <select id="followMetric" aria-label="Two-window measurement" hidden>
+    <option value="weaker">Two boxes</option><option value="region">Energy remaining</option>
+    <option value="local">Local turn rates</option><option value="gross">Unsigned rates</option>
+    <option value="lateEnergy">8–24 T₀ · whole cube</option><option value="latePair">8–24 T₀ · weaker box</option>
+   </select>
+   <select id="markerMetric" aria-label="Angular chart scale" hidden><option value="angles">Measured angles</option><option value="target">Full ±720° scale</option></select>
+   <div id="trialLegend" class="cLegend"></div>
+  </div>
+  <div class="cGraph"><canvas id="trialPlot" aria-label="Measured quantity versus simulation time. Use the timeline to inspect any sample."></canvas></div>
+  <div class="cLine"><span class="cNote" id="trialConfig"></span><button id="colCSV">Export CSV ↓</button></div>
+ </div>
+</div>
+<div id="eventNotes">
+ <p class="cCallout" id="pairHypothesis">The tracks conserve energy and momentum for a possible outcome. The two loops illustrate Williamson’s proposed internal circulation. They are symbols drawn at an enlarged scale.</p>
+ <details>
+  <summary>What decides whether a pair can form?</summary>
+  <p>The energy available in the centre-of-momentum frame (CM) is W = √[2 E₁ E₂ (1 − cos θ)]. Pair production needs W ≥ 2 mₑc². At equality the outgoing momentum in this frame and the two-photon cross section both vanish. Above threshold the photons can still pass through each other.</p>
+  <p>“Linear” in linear Breit–Wheeler production counts one photon from each beam. It does not mean that adding two classical Maxwell waves creates charged particles. Compare <b>Wave overlap</b> with the <b>Vacuum</b> control in <b>3D tests</b>.</p>
+  <p>A head-on collision uses the energy most efficiently. Try changing the beam angle from 180° to 90° with both photons at 720 keV. The total lab energy stays constant while the energy available to make rest mass falls below threshold.</p>
+  <p>The selected exit angle fixes one possible direction of the electron relative to photon A in the CM frame. The positron goes the opposite way there. Both momenta are transformed back into the lab frame. The straight tracks show their motion outside the interaction.</p>
+  <p>With <b>Proposed loops</b>, playback pauses the lab tracks to illustrate Williamson’s two opposite curls in momentum space. The drawing assumes the matching-helicity case. Its size and timing are illustrative. The labels + and − on “p-vot” refer to Williamson’s proposed field, distinct from the signs of the particles’ electric charges. No equation here converts the incoming waves into those loops.</p>
+  <p id="pairAudit" class="cNote"></p>
+  <p>The curve uses the <a href="https://arxiv.org/pdf/2103.09099#page=3" target="_blank" rel="noopener">unpolarised Breit–Wheeler cross section, Eq. 2</a> and <a href="https://physics.nist.gov/cuu/pdf/JPCRD2022CODATA.pdf" target="_blank" rel="noopener">CODATA constants</a>. A cross section is an effective area. Predicting an event count also requires the photon beam densities and overlap.</p>
+ </details>
+</div>
+<div id="waveNotes" hidden>
+ <p class="cCallout">These ideal circular waves superpose linearly. Zero net energy flow alone cannot establish confinement. The nearest 3D test uses two equal finite packets with the selected helicity and the nearest recorded quarter-turn of phase.</p>
+ <details>
+  <summary>Why can the net signal disappear?</summary>
+  <p>With the same helicity, E · B has the same sign along the beam at each instant. With opposite helicities, neighbouring regions contribute opposite signs. Their average over a wavelength vanishes, even where the local fields are parallel or antiparallel.</p>
+  <p>Both waves have the same frequency. For amplitude ratio r, the net energy flux along the axis divided by cu is (1 − r²)/(1 + r²). Equal amplitudes give zero flux for both helicity choices. Change r or turn one beam off to test this. The probe reads E · B divided by the local energy density u, in units with c = ε₀ = 1.</p>
+ </details>
+</div>
+<div id="trialNotes" hidden>
+ <p class="cCallout">These are recorded 3D electromagnetic and dipole fields. There is no initial torus, free electron or positron in the solver. The packet amplitude sets the strength of the medium’s response and has no calibration in keV.</p>
+ <details class="cCompare">
+  <summary>Compare launches and grid sizes</summary>
+  <p>Every row compares two packets together with the same packets run separately. The percentages use the joint launch energy. Peak difference measures the largest field change, in units of the launch field norm. The last three columns refer to the central cube at about 8 T₀.</p>
+  <div class="scroll"><table>
+   <thead><tr><th>Run</th><th>Helicity</th><th>Grid</th><th>Peak difference</th><th>Together</th><th>Solo sum</th><th>In dipoles</th></tr></thead>
+   <tbody id="trialRows"></tbody>
+  </table></div>
+  <p class="cNote" id="trialPhaseRange"></p>
+  <p class="cNote" id="trialConvergence"></p>
+ </details>
+ <details>
+  <summary>What the 3D tests measure</summary>
+  <p>Vacuum has no dipoles. In the other media s = 0.5 and the dipoles respond to the electric field. Linear dipoles have a fixed restoring stiffness. With softening (ζ = 0.85), larger excursions reduce that stiffness. The low and high settings change the wave amplitude A from 1 to 3. Renewal also replaces four groups of dipoles on staggered clocks and can exchange energy with them.</p>
+  <p>One launch period is T₀ and λ₀ = c T₀. Two finite circular packets start 0.675 λ₀ either side of z = 0. The phase sets the carrier angle at the centre of B at launch. Each energy map sums the native grid energies through the central cube of side 2.16 λ₀. The arrows show the projected Poynting vector. Each channel uses a fixed square-root scale for the entire replay. Increasing brightness can saturate the highlights. The numbers come from the full 3D samples.</p>
+  <p>Net E · B integrates √s E · B over the cube and divides by the joint launch energy. Here s is the bare electric share of the medium. The unsigned version takes the absolute value before summing. The interaction map shows the electromagnetic energy density of the joint fields minus both solo fields, with subtraction done before squaring. Its square root after integration and normalisation gives the field difference. This measures departures from linear superposition.</p>
+  <p>Circulation integrates (x Sᵧ − y Sₓ) / [2π (x² + y²)] in each half of the cube about the same z axis and divides by the launch energy. It is a signed, energy-weighted rate. Opposing signs can occur even in the incoming beams. A late signal alone cannot identify a closed path, a free charge or a pair.</p>
+  <p id="trialAudit" class="cNote"></p>
+ </details>
+</div>
+<div id="followNotes" hidden>
+ <p class="cCallout">The outlines show where two boxes can capture the most energy together, prioritising the weaker one. A single broad wave can fill both. Each frame starts a fresh search, so the outlines do not trace particles.</p>
+ <details>
+  <summary>How can we test for two trapped cores?</summary>
+  <p>The high-drive, zero-phase collision runs for 24 T₀. Drag the 3D volume or use the arrow keys to rotate the central cube of side 2.16 λ₀. The display averages each 2 × 2 × 2 group of cells and integrates the chosen energy density along the viewing direction. The two boxes and all measurements always use the full grid and total energy.</p>
+  <p>For the full-resolution projections select <b>Side &amp; end views</b>. The side view sums through y. The end view sums through z. A fixed inverse hyperbolic sine curve on the square-root brightness makes faint late fields visible. Increasing brightness can saturate the highlights.</p>
+  <p>Consider every pair of non-overlapping, grid-aligned boxes of side 0.54 λ₀ inside that cube. For each pair keep the smaller energy. The maximum of those values sets an upper limit for two cores that each fit in such a box. The boxes may touch. A projection can hide the gap between them. An escaping or larger structure may fall outside this test. See <b>Turns</b> for a check with three different box sizes.</p>
+  <p>The solo benchmark repeats the search on the sum of the two independent energy maps. All energy shares use the joint launch energy. The dashed line marks 8 T₀, the end of the shorter tests. Select either 8–24 T₀ plot to compare both helicities and both grid sizes on a magnified scale. The CSV export always covers the full selected run.</p>
+  <p>Turn rates use the energy flow around a +z axis through each box centre, divided by the energy in that box. Unsigned rates count both senses positively before summing. Box 1 is the one at lower z, with ties broken by x and then y. Centres can jump, so integrating these rates would not measure how far one particle travelled.</p>
+  <p class="cNote" id="followAudit"></p>
+ </details>
+</div>
+<div id="markerNotes" hidden>
+ <p class="cCallout">These paths follow energy flow in the 3D solver. Each box shows the marker that turned furthest among those that stayed inside and away from the axis. A marker is a numerical probe of the flow. It cannot identify an electron or positron.</p>
+ <div class="cDistance">
+  <h2>Could the axis be tilted?</h2>
+  <div class="cLine cNote"><span id="markerLongest"></span><span id="markerMinimum"></span></div>
+  <div class="cRuler" aria-hidden="true"><div id="markerBar"></div></div>
+  <p id="markerTravel"></p>
+ </div>
+ <details class="cCompare">
+  <summary>Compare four grids and three box sizes</summary>
+  <p>The table follows the selected interval. Peak is the largest angular excursion in either region. Gap is the shortest edge-to-edge distance between the two best boxes at the end of that interval. The headings give box width in λ₀. Zero means the boxes touch. Each width gets a fresh 3D search.</p>
+  <div class="scroll"><table>
+   <thead><tr><th>Grid</th><th>Helicity</th><th>Cube energy</th><th>Peak</th><th>Gap · 0.27</th><th>Gap · 0.54</th><th>Gap · 0.81</th></tr></thead>
+   <tbody id="markerRows"></tbody>
+  </table></div>
+  <p class="cNote" id="markerSensitivity"></p>
+ </details>
+ <details>
+  <summary>What would two turns look like?</summary>
+  <p>The high-drive, zero-phase recordings use the same launch as <b>Two cores?</b>. At the start of the chosen period, a 3D search finds the best two boxes of side 0.54 λ₀. Their centres and the two parallel +z axes are then held fixed. Each sphere inscribed in a box receives 256 energy-weighted starting points.</p>
+  <p>Each marker follows S/u using the local electromagnetic energy flux S and total energy density u. The solver samples the fields at the nearest steps to 128 equally spaced intervals. The half-cadence check repeats the measurement with every second sample. Paths that escape, encounter very low density or come within half a cell of the axis are excluded.</p>
+  <p>The diagrams look down parallel axes and fit each path to its panel. The ring passes through the starting point. One revolution gives 360°. The plot accumulates signed angular changes, including reversals. The existing winding test allows ±36° around 720°. A double loop would also need a return of position and field. Here the interval is one incident period T₀. An emergent structure could have another axis or clock.</p>
+  <p>The distance check includes all paths that stay local and above the density cutoff, even if they approach the original axis. For a fixed straight axis to be resolved, its distance from every path segment must be at least half a grid cell. At that radius, 1.9 turns (684°) require at least 1.9 π times the cell width in travel. The bar compares the longest sampled 3D path with that minimum. This is a necessary condition only. It cannot test motion between samples, a moving axis or a different period.</p>
+  <p>The CSV gives both selected markers in local coordinates, their cumulative 3D travel and the frozen centres in the lab frame. Distances are in λ₀ and time is in T₀. The most travelled marker in a box can differ from the one that turned furthest.</p>
+ </details>
+</div>
+<details>
+ <summary>How the papers relate to this experiment</summary>
+ <p><a href="https://fondationlouisdebroglie.org/AFLB-222/MARK.TEX2.pdf#page=22" target="_blank" rel="noopener">Williamson and van der Mark (1997), §7</a> propose a standing-wave intermediate for two head-on photons of matching helicity. Williamson’s <a href="https://eprints.gla.ac.uk/110952/1/110952.pdf#page=9" target="_blank" rel="noopener">2015 Fig. 2</a> shows opposite vortices in momentum space. <a href="https://eprints.gla.ac.uk/110952/1/110952.pdf#page=11" target="_blank" rel="noopener">Section 6</a> proposes that two opposite concentrations of a field he calls “p-vot” deflect the electromagnetic field into double loops.</p>
+ <p>Ray Fleming’s <i>The Zero-Point Universe</i> (2012, PDF pp. 45–46) discusses a composite photon interacting with matter that takes up momentum. That is a different proposed mechanism. The two-photon channel here conserves momentum using the two incident photons themselves.</p>
+ <button class="cArrow" id="pairOpenLoop" hidden>Follow the 720° reference path ↗</button>
+</details>
+</section>

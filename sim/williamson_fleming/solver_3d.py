@@ -16,6 +16,7 @@ Units: lambda_0 = T_0 = eps0 = mu0 = c = 1.
 """
 from __future__ import annotations
 
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 import math
 import time
@@ -64,7 +65,7 @@ class Sim3DConfig:
     amplitude: float = 1.0           # field amplitude scale (sets nonlinearity relative to Ps)
     dressed_init: bool = True        # dressed slow-wave dipole start (S9)
     pulse_width: float = 0.30        # d (Test A) or packet width (Test A2 / B17)
-    same_helicity: bool = True       # Test A2: True => E || B twisted standing wave, False => opposite helicity
+    same_helicity: bool = True       # Test A2: handedness relative to each packet's own propagation axis
     torus_beta: float = 0.50         # Test B: b / A (R11 wide default = 0.5)
     torus_width_ratio: float = 0.80  # Test B: w / b (R11 wide default = 0.8)
     torus_k: int = 1                 # Test B: k = +1 (Lk=-1, B16 Fig 1b), 0 (Tw~-1), +2 (Tw~+1) (S1)
@@ -75,6 +76,9 @@ class Sim3DConfig:
     kick_fraction: float = 0.01      # energy fraction for local kick
     mirror_flip: bool = False        # spatial mirror reflection symmetry control
     field_flip: bool = False         # simultaneous (D, B, p, v) -> -(D, B, p, v) sign reversal control
+    packet_distance: float | None = None  # A2 centre to collision plane in lambda_0
+    packet: str = "both"            # A2: both | forward | backward, for superposition controls
+    packet_phase_deg: float = 0.0   # A2: carrier phase at the centre of the backward packet
 
     def g_coupling(self) -> float:
         if self.b17_pivot:
@@ -483,8 +487,27 @@ def _cylindrical_m_spectrum(
     return weights
 
 
-def run_3d_simulation(cfg: Sim3DConfig, record_midplane: bool = False) -> dict[str, object]:
-    """Run a 3D Williamson-Fleming experiment and evaluate the blind closure detector + diagnostics."""
+@dataclass(frozen=True)
+class YeeSample:
+    """Borrowed, simultaneous Yee fields. Copy any arrays retained past the callback."""
+    E: tuple[torch.Tensor, ...]
+    B: tuple[torch.Tensor, ...]
+    p: tuple[torch.Tensor, ...]
+    v: tuple[torch.Tensor, ...]
+
+
+def run_3d_simulation(cfg: Sim3DConfig, record_midplane: bool = False, *,
+                      on_sample: Callable[[FieldSnapshot, YeeSample], None] | None = None,
+                      sample_times: Sequence[float] | None = None,
+                      history_stride: int = 1) -> dict[str, object]:
+    """Run the 3D experiment. Only the detector history is thinned, never on_sample.
+
+    By default the callback receives every regular snapshot. Optional sample_times
+    select the nearest solver steps for the callback only, leaving the time series,
+    whole-box detector cadence and equations of motion unchanged.
+    """
+    if not isinstance(history_stride, int) or history_stride < 1:
+        raise ValueError("history_stride must be a positive integer")
     t_wall0 = time.perf_counter()
     tdtype = torch.float64 if cfg.dtype == "float64" else torch.float32
     n = cfg.n
@@ -507,6 +530,16 @@ def run_3d_simulation(cfg: Sim3DConfig, record_midplane: bool = False) -> dict[s
         dt = min(dt_cfl, 0.09 / omega_L, cfg.lifetime / 40.0)
     else:
         dt = dt_cfl
+
+    requested = set()
+    if sample_times is not None:
+        if on_sample is None or not len(sample_times):
+            raise ValueError("sample_times needs a callback and at least one time")
+        if any(not 0 <= t <= cfg.periods for t in sample_times):
+            raise ValueError("Callback times must be inside the simulation")
+        requested = {round(t/dt) for t in sample_times}
+        if len(requested) != len(sample_times):
+            raise ValueError("Callback times need distinct solver steps")
 
     # Coordinate arrays: vertices at x_v[i] = -L/2 + i*h, centres at x_c[i] = -L/2 + (i + 0.5)*h
     xv = -0.5 * L + np.arange(n, dtype=np.float64) * h
@@ -671,11 +704,16 @@ def run_3d_simulation(cfg: Sim3DConfig, record_midplane: bool = False) -> dict[s
     elif cfg.experiment == "test_a2_collision":
         # B16 §7 & B17 Fig. 2: two head-on colliding circularly polarised photon packets along +/- z!
         # Packet 1 at z = -z_sep moving +z; Packet 2 at z = +z_sep moving -z.
-        # Same-helicity collision produces a twisted standing wave with E || B (zero Poynting vector)
-        # at the collision centre z = 0!
+        # Ideal equal plane waves give a twisted standing wave. Finite projected packets
+        # can still carry local energy flux through the overlap.
         w_perp = cfg.pulse_width
         w_z = 0.55 * cfg.pulse_width
-        z_sep = 0.35 * (0.5 * L - cfg.absorber_width)
+        interior = 0.5 * L - cfg.absorber_width
+        z_sep = 0.35 * interior if cfg.packet_distance is None else cfg.packet_distance
+        if not 0 < z_sep < interior or cfg.packet not in ("both", "forward", "backward"):
+            raise ValueError("A2 needs a valid packet selection and centres inside the absorber onset")
+        if not math.isfinite(cfg.packet_phase_deg):
+            raise ValueError("The carrier phase needs to be finite")
         k0 = TAU * math.sqrt(eps_slow)
         h2 = +1.0 if cfg.same_helicity else -1.0  # helicity sign of packet 2
 
@@ -684,6 +722,8 @@ def run_3d_simulation(cfg: Sim3DConfig, record_midplane: bool = False) -> dict[s
             n_idx = math.sqrt(eps_slow)
             r2 = X * X + Y * Y
             e1 = np.exp(-r2 / (2.0 * w_perp * w_perp) - (Z + z_sep) ** 2 / (2.0 * w_z * w_z))
+            if cfg.packet == "backward":
+                e1.fill(0)
             ph1 = k0 * (Z + z_sep)
             Ex1, Ey1 = e1 * np.cos(ph1), e1 * np.sin(ph1)
             Bx1, By1 = -n_idx * Ey1, n_idx * Ex1
@@ -691,7 +731,9 @@ def run_3d_simulation(cfg: Sim3DConfig, record_midplane: bool = False) -> dict[s
             # Packet 2 (-z): for same helicity (+1), B = (-z_hat) x E * n => Bx = +n Ey, By = -n Ex,
             # and circular rotation about -z_hat means Ey2 = -h2 * sin(k(-z + z_sep))!
             e2 = np.exp(-r2 / (2.0 * w_perp * w_perp) - (Z - z_sep) ** 2 / (2.0 * w_z * w_z))
-            ph2 = k0 * (-Z + z_sep)
+            if cfg.packet == "forward":
+                e2.fill(0)
+            ph2 = k0 * (-Z + z_sep) + math.radians(cfg.packet_phase_deg)
             Ex2, Ey2 = e2 * np.cos(ph2), -h2 * e2 * np.sin(ph2)
             Bx2, By2 = n_idx * Ey2, -n_idx * Ex2
 
@@ -941,7 +983,7 @@ def run_3d_simulation(cfg: Sim3DConfig, record_midplane: bool = False) -> dict[s
     _Xg_c, _Yg_c, _Zg_c = np.meshgrid(xc, xc, xc, indexing="ij")
     _Rvec_c = np.stack([_Xg_c, _Yg_c, _Zg_c], axis=-1)
 
-    def capture_snapshot(t_now: float) -> tuple[FieldSnapshot, np.ndarray, dict[str, float]]:
+    def capture_snapshot(t_now: float, step: int) -> tuple[FieldSnapshot, np.ndarray, dict[str, float]]:
         Ex, Ey, Ez = get_E()
         Ec = _edges_to_centres(Ex, Ey, Ez).cpu().numpy()
         Bc = _faces_to_centres(Bx, By, Bz).cpu().numpy()
@@ -1012,6 +1054,8 @@ def run_3d_simulation(cfg: Sim3DConfig, record_midplane: bool = False) -> dict[s
             t=t_now, E=Ec * in_c[..., None], B=Bc * in_c[..., None],
             u_em=u_em_in, u_total=u_tot_in, u_dark=u_dark_in, S=S_in, P=Pc * in_c[..., None],
         )
+        if on_sample is not None and (sample_times is None or step in requested):
+            on_sample(snap, YeeSample((Ex, Ey, Ez), (Bx, By, Bz), (px, py, pz), (vx, vy, vz)))
         mid_xy = u_tot_in[:, :, n // 2].astype(np.float32)
         mid_xz = u_tot_in[:, n // 2, :].astype(np.float32)
         extra = {
@@ -1028,6 +1072,8 @@ def run_3d_simulation(cfg: Sim3DConfig, record_midplane: bool = False) -> dict[s
     U0 = eb0["U_total"]
     n_steps = max(1, int(round(cfg.periods / dt)))
     snap_interval = max(1, n_steps // max(1, cfg.n_snapshots - 1))
+    # Even short recordings need five samples for the whole-box detector.
+    history_stride = min(history_stride, max(1, n_steps // (4*snap_interval)))
     # Renewal timing stride respecting S12's tau/40 resolution while avoiding redundant per-step scans
     renew_stride = max(1, int(math.floor((cfg.lifetime / 40.0) / dt))) if (has_dipoles and cfg.rule != "none") else 1
 
@@ -1036,7 +1082,7 @@ def run_3d_simulation(cfg: Sim3DConfig, record_midplane: bool = False) -> dict[s
     midplanes_xz: list[list[list[float]]] = []
     time_series: list[dict[str, float]] = []
 
-    snap0, (mid_xy0, mid_xz0), ex0 = capture_snapshot(0.0)
+    snap0, (mid_xy0, mid_xz0), ex0 = capture_snapshot(0.0, 0)
     snapshots.append(snap0)
     if record_midplane:
         midplanes_xy.append(np.round(mid_xy0, 4).tolist())
@@ -1109,12 +1155,16 @@ def run_3d_simulation(cfg: Sim3DConfig, record_midplane: bool = False) -> dict[s
             if (step % snap_interval == 0) or (step == n_steps):
                 _sync_from_gpu()
                 eb_now = energy_breakdown()
-                snap_now, (mid_xy_now, mid_xz_now), ex_now = capture_snapshot(t)
-                snapshots.append(snap_now)
+                snap_now, (mid_xy_now, mid_xz_now), ex_now = capture_snapshot(t, step)
+                if step == n_steps or (step // snap_interval) % history_stride == 0:
+                    snapshots.append(snap_now)
                 if record_midplane:
                     midplanes_xy.append(np.round(mid_xy_now, 4).tolist())
                     midplanes_xz.append(np.round(mid_xz_now, 4).tolist())
                 time_series.append({"t": round(t, 4), **{k: v / max(U0, 1e-30) for k, v in eb_now.items()}, **ex_now})
+            elif step in requested:
+                _sync_from_gpu()
+                capture_snapshot(t, step)
 
         U_absorbed, Q_loss = gpu.read_totals()
     else:
@@ -1367,12 +1417,15 @@ def run_3d_simulation(cfg: Sim3DConfig, record_midplane: bool = False) -> dict[s
 
             if (step % snap_interval == 0) or (step == n_steps):
                 eb_now = energy_breakdown()
-                snap_now, (mid_xy_now, mid_xz_now), ex_now = capture_snapshot(t)
-                snapshots.append(snap_now)
+                snap_now, (mid_xy_now, mid_xz_now), ex_now = capture_snapshot(t, step)
+                if step == n_steps or (step // snap_interval) % history_stride == 0:
+                    snapshots.append(snap_now)
                 if record_midplane:
                     midplanes_xy.append(np.round(mid_xy_now, 4).tolist())
                     midplanes_xz.append(np.round(mid_xz_now, 4).tolist())
                 time_series.append({"t": round(t, 4), **{k: v / max(U0, 1e-30) for k, v in eb_now.items()}, **ex_now})
+            elif step in requested:
+                capture_snapshot(t, step)
 
     # Final diagnostics & blind closure detector (Section 6, S10)
     eb_end = energy_breakdown()
