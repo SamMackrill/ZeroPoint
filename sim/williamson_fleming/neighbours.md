@@ -341,6 +341,25 @@ gave at most **17 of 256** in any start. The 128-step runs resolved 29,929
 of 30,720 paths for the centred current and 29,911 for the face current.
 These two counts come from the same seeds.
 
+To see the difference, open [the 720° loop](output/double_loop.html),
+select **Compare run** and choose **No bonds · 88³**. **Jump to peak**
+shows the largest measured displacement, 102.1° from the start. At the
+end of the same period the displacement was 101.5°. The reference has
+completed 720° by then. The measured path is marker 166 at the third start
+(575.909–579.653 T₀), using the face current at 128 steps per period.
+For **Open pairs · 0.08 · 56³** the most any resolved marker moved around
+the axis was 16.7° in the opposite direction, even though the core still
+held 53.24% of release energy at 640 T₀.
+
+Each run stores the full sequence of solver times and positions for the
+marker with the largest absolute excursion. These are deliberately
+extreme examples. The graph accumulates signed changes in azimuth from
+those 3D coordinates. The table above and the graph both use the
+unquantised paths. Playback interpolates between samples using their
+actual times. The reference is the plan’s constructed torus curve, and
+the simulation has no imposed toroidal guide. The two panes share a
+fraction of one cycle, with independent lengths and time units.
+
 Each marker integrates `dx/dt = J/u` using midpoint steps and trilinear
 interpolation of J and u before division. Repeat with 128 and 64 steps per
 period, using both the usual centred current and the average of opposite

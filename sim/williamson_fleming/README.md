@@ -10,6 +10,34 @@ See the full specification, review notes (`R1–R18`, `S1–S12`), and settled d
 
 Open [Vortex lab](output/vortex_lab.html) directly in a modern browser.
 It needs no server, network or Python installation for playback.
+
+**720° loop** opens on the proposed geometry. The same view is available as a
+[small standalone lab](output/double_loop.html). Press **Play**, or jump to
+**360° · Inside** and **720° · Return**. In **Top** view, the first circuit
+brings the white point back to the same azimuth on the inner rim. The second
+brings it back to the outer starting point. **Side** view and the moving
+cross-section show how the path goes over and under the tube. Drag the
+scene or focus it and use the arrow keys to rotate the view.
+
+The lab uses the plan’s positive (2, 1) torus curve as one illustration of
+[Williamson & van der Mark (1997), Figs. 1–2 and §4](https://fondationlouisdebroglie.org/AFLB-222/MARK.TEX2.pdf#page=7).
+Each path has length one wavelength. Playback inverts cumulative arc length
+to maintain constant speed. **Nested paths** shows other possible curves.
+**Field ribbon** uses the transverse seed from [geometry.py](geometry.py)
+with k = +1 and starting phase π. This example assumes a closed path. It
+does not demonstrate a self-confined field or establish spin.
+
+**Compare run** pairs the reference with the most a resolved energy marker
+turned in a single late cycle for each of 15 freely evolving 3D runs. Use
+**Jump to peak** and then **720° · Return** to distinguish the maximum
+excursion from the final displacement. The angle plot uses a common scale
+and fraction of a cycle. Each 3D view fits its own path. In the full lab,
+**All eight starts** opens the matching table in **Neighbours** and
+highlights the start that produced the replay. Expand **How to
+read the two turns** for the measured marker, the clock and a CSV export.
+Rebuild the standalone view from the committed data with
+`python -m sim.williamson_fleming.vortex_lab --loop-only`.
+
 **Neighbours** opens on the interaction that held the most core energy in
 the 320 T₀ sweep. Scrub the time window, change grid size, or choose
 **Open edges · matched energy** to test the effect of averaging. The

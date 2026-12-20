@@ -16,7 +16,7 @@ from sim.williamson_fleming.power_balance import face_flux
 from sim.williamson_fleming.solver_3d import _edges_to_centres, _yee_curl_B, _yee_curl_E
 from sim.williamson_fleming.transport import cases
 from sim.williamson_fleming.trapped_states import TrapSim, match_initial_energy
-from sim.williamson_fleming.vortex_lab import OUT, TARGET
+from sim.williamson_fleming.vortex_lab import OUT, TARGET, loop_recordings
 from sim.williamson_fleming.winding import CycleTracers, NUM_MARKERS, PHASES, START, STEPS
 
 torch.set_num_threads(1)
@@ -255,6 +255,11 @@ class WindingTests(unittest.TestCase):
                     self.assertEqual(result["forward"], len(pos) if speed == 2 else 0)
                     self.assertEqual(result["backward"], len(pos) if speed == -2 else 0)
                     self.assertEqual(result["reached"], len(pos) if abs(speed) >= 2 else 0)
+                    path = group.peak_path(np.linspace(0, 1, steps+1))
+                    _, x, y, _ = np.asarray(path["points"]).T
+                    phase = np.unwrap(np.arctan2(y, x))/(2*np.pi)
+                    self.assertAlmostEqual(np.max(np.abs(phase-phase[0])), result["max_excursion"])
+                    self.assertAlmostEqual(phase[-1]-phase[0], group.turns[path["marker"]])
 
     def test_unresolved_crossing_between_two_resolved_endpoints(self):
         field = np.zeros((20, 20, 20, 4))
@@ -264,6 +269,32 @@ class WindingTests(unittest.TestCase):
         self.assertTrue(group.alive[0])
         self.assertEqual(group.result()["resolved"], 0)
         self.assertIsNone(group.result()["max_abs"])
+        self.assertIsNone(group.peak_path([0., 1.]))
+
+    def test_peak_replays_match_the_solver_clock_and_avoid_the_axis(self):
+        data = json.loads((OUT/"neighbours.json").read_text(encoding="utf-8"))
+        clips = loop_recordings(data)
+        self.assertEqual(set(clips), set(WINDING_CASES))
+        for name, clip in clips.items():
+            with self.subTest(case=name):
+                case = data["check"][name]
+                cfg = {**data["base"], **case["changes"]}
+                period = 1/case["frequency"]
+                start = START+clip["cohort"]*(2+1/PHASES)*period
+                t, x, y, z = np.array(clip["points"]).T
+                self.assertTrue(0 <= clip["marker"] < NUM_MARKERS)
+                np.testing.assert_allclose(t, start+np.linspace(0, period, clip["steps"]+1),
+                                           rtol=0, atol=case["dt"]*.5001)
+                self.assertLess(np.max(np.sqrt(x*x+y*y+z*z)), cfg["core"])
+                # Minimum cylindrical radius along each segment, not only at the samples.
+                p = x+1j*y
+                d = np.diff(p)
+                r = np.clip(-(p[:-1]*d.conj()).real/np.maximum(abs(d)**2, 1.e-30), 0, 1)
+                self.assertGreater(min(abs(p[:-1]+r*d)), .5*cfg["box"]/cfg["n"])
+
+        data["check"]["control88"]["winding"]["peak_path"]["points"][1][1] *= -1
+        with self.assertRaisesRegex(ValueError, "control88"):
+            loop_recordings(data)
 
     def test_archived_one_cycle_measurements(self):
         checks = json.loads((OUT/"neighbours.json").read_text(encoding="utf-8"))["check"]

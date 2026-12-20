@@ -139,6 +139,48 @@ def transport_data():
     return paths
 
 
+def loop_recordings(neighbours):
+    """Extract one complete measured trajectory per run for the two-turn comparison."""
+    clips = {}
+    for name, case in neighbours["check"].items():
+        w = case.get("winding")
+        if not w:
+            continue
+        if "peak_path" not in w:
+            raise ValueError(f"Missing {name} path. Rebuild the winding and pack stages.")
+        path = w["peak_path"]
+        if path is None:  # No resolved survivors in this run.
+            continue
+        cohort = w["cohorts"][path["cohort"]]
+        group = cohort[path["current"]][w["steps"].index(path["steps"])]
+        t, x, y, z = np.asarray(path["points"]).T
+        angles = np.unwrap(np.arctan2(y, x))
+        peak = np.abs(angles-angles[0]).max()/(2*np.pi)
+        expected = max(g["max_excursion"] or 0 for c in w["cohorts"]
+                       for flow in ("centred", "faces") for g in c[flow])
+        if (len(t) != path["steps"]+1 or not np.all(np.diff(t) > 0) or
+                t[0] != cohort["start"] or t[-1] != cohort["end"] or
+                group["max_excursion"] != expected or not np.isclose(peak, expected, atol=1.e-12, rtol=0)):
+            raise ValueError(f"Inconsistent winding replay for {name}")
+        cfg = {**neighbours["base"], **case["changes"]}
+        clips[name] = dict(**path, n=cfg["n"], peak=expected, markers=w["markers"],
+                           resolved=group["resolved"], starts=len(w["cohorts"]),
+                           retained=case["windows"][-1]["core_end"], end=cfg["periods"])
+    return clips
+
+
+def loop_view(template, neighbours):
+    """Share the exact same component between the full lab and the small offline view."""
+    clips = loop_recordings(neighbours)
+    data = json.dumps(clips, separators=(",", ":"), allow_nan=False).replace("<", r"\u003c")
+    view = (ROOT / "loop_lab.html.in").read_text(encoding="utf-8")
+    script = (ROOT / "loop_lab.js").read_text(encoding="utf-8").replace("/*LOOP_PATHS*/", data)
+    head = template.split("<main>", 1)[0].replace("<title>Vortex lab", "<title>The 720° loop")
+    standalone = f'{head}<main>\n{view}</main>\n<script>\n"use strict";\n{script}</script>\n</body>\n</html>\n'
+    (OUT / "double_loop.html").write_text(standalone, encoding="utf-8", newline="\n")
+    return template.replace("<!--LOOP-->", view).replace("/*LOOP_SCRIPT*/", script)
+
+
 def build(directory):
     lab = []
     for i, cfg in enumerate(runs()):
@@ -158,7 +200,14 @@ def build(directory):
     transport = (ROOT / "transport_lab.js").read_text(encoding="utf-8").replace("/*RECORDINGS*/", recordings)
     template = template.replace("<!--TRANSPORT-->", (ROOT / "transport_lab.html.in").read_text(encoding="utf-8"))
     template = template.replace("/*TRANSPORT_SCRIPT*/", transport)
-    bonds = (OUT/"neighbours.json").read_text(encoding="utf-8").strip().replace("<", r"\u003c")
+    neighbours = json.loads((OUT/"neighbours.json").read_text(encoding="utf-8"))
+    template = loop_view(template, neighbours)
+    # Keep the path identifiers for the winding table. Only the loop view
+    # needs the full-precision coordinates.
+    for case in neighbours["check"].values():
+        if case.get("winding", {}).get("peak_path"):
+            case["winding"]["peak_path"].pop("points")
+    bonds = json.dumps(neighbours, separators=(",", ":"), allow_nan=False).replace("<", r"\u003c")
     script = (ROOT/"neighbour_lab.js").read_text(encoding="utf-8").replace("/*NEIGHBOURS*/", bonds)
     template = template.replace("<!--NEIGHBOURS-->", (ROOT/"neighbour_lab.html.in").read_text(encoding="utf-8"))
     template = template.replace("/*NEIGHBOUR_SCRIPT*/", script)
@@ -169,7 +218,12 @@ def build(directory):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--reuse", action="store_true", help="Rebuild from the previous local capture")
+    parser.add_argument("--loop-only", action="store_true", help="Only build the standalone double-loop view")
     args = parser.parse_args()
+    if args.loop_only:
+        loop_view((ROOT/"vortex_lab.html.in").read_text(encoding="utf-8"),
+                  json.loads((OUT/"neighbours.json").read_text(encoding="utf-8")))
+        return
     directory = ROOT / "__pycache__" / "lab"
     if not args.reuse:
         record(directory)

@@ -5,14 +5,14 @@
  const base=archive.transport_matched56, options=Object.keys(labels).filter(k=>archive["transport_"+k]);
  const orbit=$("orbit"), range=$("expRange"), dataCache=new Map();
  const colors=["--sea","--amber","--blue","--lilac"];
- let page=0, run, sample=160, paths, trajectoryId=0, animation=0, lastTick=0;
+ let page="loop", run, sample=160, paths, trajectoryId=0, animation=0, lastTick=0;
  let az=-0.46, el=0.75, pointer=null;
  let dipoles=false,plane;
  const summaries=[], chartIds=["retention","crossing","circulation","partition"];
  const count=() => run.rows.length-1;
- const rate=() => page===1?2:8;
+ const rate=() => page==="long"?2:8;
  const longKey=() => $("caseChoice").value;
- const filename=() => page===1?"transport_"+longKey():"tracers_"+$("startChoice").value+$("traceWindow").value;
+ const filename=() => page==="long"?"transport_"+longKey():"tracers_"+$("startChoice").value+$("traceWindow").value;
  const timeAt=i=>run.rows[i][0];
  const at=t=>Math.max(0,Math.min(count(),Math.round((t-timeAt(0))*rate())));
  const fmt=(x,n=2)=>x==null?"—":x.toFixed(n);
@@ -22,7 +22,7 @@
   $("expPlay").textContent="▶ Play";
  }
  function tick(now){
-  const dt=1000/(Number($("expSpeed").value)*(page===1?32:2)*rate());
+  const dt=1000/(Number($("expSpeed").value)*(page==="long"?32:2)*rate());
   const steps=Math.floor((now-lastTick)/dt);
   if(steps>0){
    lastTick+=steps*dt;
@@ -39,7 +39,8 @@
  function seek(i){pause();sample=i;render()}
  range.oninput=()=>seek(Number(range.value));
  function buttons(id,fn){[...$(id).children].forEach((b,i)=>b.onclick=()=>fn(i))}
- buttons("pages",switchPage);
+ const views=Array.from($("pages").children,b=>b.dataset.view);
+ buttons("pages",i=>switchPage(views[i]));
  buttons("replayView",i=>{
   dipoles=!!i;segment("replayView",i);
   $("traceLength").hidden=dipoles;
@@ -54,12 +55,16 @@
  $("smoothing").onchange=()=>{prepare();render()};
  $("fluxMethod").onchange=()=>{prepare();render()};
  for(const k of options)$("caseChoice").add(new Option(labels[k],k));
- function switchPage(n){
-  stop();pause();page=n;segment("pages",n);
-  $("fieldLab").hidden=n!==2;$("experiment").hidden=n>=2;$("neighbours").hidden=n!==3;
-  if(n===3){drawNeighbours();return}
-  if(n===2){read();return}
-  const long=n===1;
+ function switchPage(view,runKey){
+  stop();pause();doubleLoop.pause();page=view;segment("pages",views.indexOf(view));
+  $("loopLab").hidden=view!=="loop";
+  $("fieldLab").hidden=view!=="field";
+  $("experiment").hidden=view!=="tracers"&&view!=="long";
+  $("neighbours").hidden=view!=="neighbours";
+  if(view==="loop"){doubleLoop.draw();return}
+  if(view==="neighbours"){drawNeighbours(runKey);return}
+  if(view==="field"){read();return}
+  const long=view==="long";
   $("markerStage").hidden=$("startChoice").hidden=$("replayOptions").hidden=long;
   $("stability").hidden=$("caseChoice").hidden=!long;
   $("expTitle").textContent=long?"Does the vortex persist?":"Energy in motion";
@@ -76,7 +81,7 @@
     (run.audit.transport*1000).toFixed(3)+" from centred fields and "+(run.audit.face_transport*1000).toFixed(3)+
     " from face currents, in thousandths of a turn per T₀ weighted by retained energy. The integrated face flux differs from the measured core loss by "+
     errorPoints(run.audit.residual)+" percentage points.":"";
-  const long=page===1;
+  const long=page==="long";
   $("expSubject").textContent="Width 0.12 · Core 0.45 · Ramp 0.93 · "+(long?run.config.box+" λ₀ box":"56³ grid · 3.36 λ₀ box");
   range.max=count();sample=Math.min(sample,count());
   $("jump").replaceChildren();
@@ -109,7 +114,7 @@
     throw Error("Unexpected replay dimensions");
    dataCache.set(id,[new Uint8Array(markers),new Int8Array(sites)])
   }
-  if(ticket===trajectoryId&&page===0){[paths,plane]=dataCache.get(id);$("expPlay").disabled=false;render()}
+  if(ticket===trajectoryId&&page==="tracers"){[paths,plane]=dataCache.get(id);$("expPlay").disabled=false;render()}
  }
  function buildTable(){
   const body=$("expGrid").tBodies[0];body.replaceChildren();
@@ -146,7 +151,7 @@
    const peak=Math.max(...curves.flatMap(s=>s.values));
    summaries.push({id,curves,max:max||Math.ceil(peak*1.05*10**digits)/10**digits||1,unit,digits})
   }
-  if(page===1){
+  if(page==="long"){
    const comparator=longKey()==="matched56"?"plain56":"matched56";
    plot("retention",[series(labels[longKey()],0,rows.map(r=>r[1]*100)),
     series(labels[comparator],3,archive["transport_"+comparator].rows.map(r=>r[1]*100))],100,"%",2)
@@ -195,12 +200,12 @@
   el.onpointermove=e=>{if(el.hasPointerCapture(e.pointerId))select(e)}
  }
  function render(){
-  if(page>=2)return;
+  if($("experiment").hidden)return;
   const [time,core,total,em]=run.rows[sample];
   range.value=sample;range.setAttribute("aria-valuetext",clock(time));$("expTime").value=clock(time);
   [...$("jump").children].forEach(b=>b.setAttribute("aria-pressed",at(parseInt(b.textContent))===sample));
   summaries.forEach(plotCurves);
-  const window=page===1?32:4, first=Math.max(0,sample-window*rate());
+  const window=page==="long"?32:4, first=Math.max(0,sample-window*rate());
   let unsigned=0,remaining=0;
   for(let i=first;i<=sample;i++){
    const row=run.rows[i];unsigned+=row[7]+row[8];remaining+=Math.abs(row[7]-row[8])
@@ -209,7 +214,7 @@
    "Opposing directions cancel "+pct(1-remaining/unsigned)+" of gross circulation "+
     (sample?"over the last "+fmt(time-timeAt(first),2)+" T₀.":"at release.")+
     " This compares the two signs at each sample before averaging.":"No circulation at release.";
-  if(page===1){
+  if(page==="long"){
    const left=summaries[2].curves[0].values[sample],right=summaries[2].curves[1].values[sample];
    const k=Math.max(0,sample-64), delta=100*(run.rows[k][1]-core);
    $("longFinding").textContent="At "+clock(time)+", "+pct(core)+" remains in the core. "+
@@ -251,7 +256,7 @@
  }
 
  function drawPaths(){
-  if(page!==0)return;
+  if(page!=="tracers")return;
   const [g,w,h]=canvas(orbit),x=w/2,y=h/2+4,r=Math.min(w*.44,(h-78)/2);
   if(!paths){$("orbitCount").textContent="Unpacking…";return}
   const a=Math.cos(az),b=Math.sin(az),c=Math.cos(el),d=Math.sin(el);
@@ -316,11 +321,18 @@
  $("bondTrace").onclick=()=>{
   $("startChoice").value=$("bondTrace").dataset.name;
   $("traceWindow").value=$("bondTrace").dataset.window;
-  switchPage(0);
+  switchPage("tracers");
   seek(count());
   $("pages").scrollIntoView({block:"nearest"})
  };
- segment("replayView",0);segment("orbitAngles",0);switchPage(3);
+ $("turnReplay").onclick=()=>{
+  doubleLoop.compare($("turnReplay").dataset.run);
+  switchPage("loop");
+  $("pages").scrollIntoView({block:"start"})
+ };
+ $("loopInspect").hidden=false;
+ $("loopInspect").onclick=()=>switchPage("neighbours",$("loopRun").value);
+ segment("replayView",0);segment("orbitAngles",0);switchPage("loop");
  new ResizeObserver(render).observe($("experiment"));
  matchMedia("(prefers-color-scheme: dark)").addEventListener("change",render)
 })();

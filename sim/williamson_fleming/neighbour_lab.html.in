@@ -52,6 +52,7 @@
 #bondWinding p{margin:6px 0}
 #bondWinding summary{font-size:13px}
 #bondWinding table{width:100%}
+#turnRows tr[data-replay]{background:var(--soft);color:var(--sea);font-weight:600}
 #bondWinding button{white-space:nowrap;font-size:12px}
 #bondProfile canvas{height:146px;cursor:default}
 #bondProfile>.row{flex-wrap:wrap;gap:5px}
@@ -81,7 +82,6 @@
  #neighbours .bondStat span{font-size:11px}
 }
 @media(max-width:420px){
- #pages{display:grid;grid-template-columns:1fr 1fr}
  #bondSettings{grid-template-columns:1fr}
  #bondStage button{font-size:12px}
  #bondSettings select{padding-inline:7px}
@@ -159,8 +159,9 @@
 <option value="centred0">Centred · 128 steps</option><option value="centred1">Centred · 64 steps</option>
 <option value="faces0">Grid faces · 128 steps</option><option value="faces1">Grid faces · 64 steps</option></select></div>
 <p id="turnCount" aria-live="polite"></p><p class="note" id="turnLimit"></p>
+<button id="turnReplay">Compare this run’s largest excursion with 720° ↗</button>
 <details><summary>Inspect eight starting phases</summary>
-<p class="note">Each row starts fresh markers from the core energy and follows them for one measured cycle. Paths that exit, pass too close to the axis or enter very weak fields are excluded from the turn counts. The peak gives the largest absolute winding at any point on a resolved path. The final counts use the signed winding at the end.</p>
+<p class="note">Each row starts fresh markers from the core energy and follows them for one measured cycle. Paths that exit, pass too close to the axis or enter very weak fields are excluded from the turn counts. The peak gives the largest absolute winding at any point on a resolved path. The final counts use the signed winding at the end. A highlighted row marks the start used in the 720° comparison.</p>
 <div class="scroll"><table><thead><tr><th>Start (T₀)</th><th>Resolved</th><th>+2 turns</th><th>−2 turns</th><th>Peak turns</th></tr></thead>
 <tbody id="turnRows"></tbody></table></div>
 <button id="turnExport">Export all marker checks ↓</button>

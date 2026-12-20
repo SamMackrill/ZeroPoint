@@ -26,6 +26,7 @@ class CycleTracers(Tracers):
     def __init__(self, pos, h, radius, floor):
         super().__init__(pos, h, radius, floor)
         self.peak = np.zeros(len(pos))
+        self.positions = [self.pos.copy()]
 
     def step(self, before, after, dt):
         start = self.pos[:, :2].copy()
@@ -37,6 +38,16 @@ class CycleTracers(Tracers):
         distance = np.linalg.norm(start+t[:, None]*delta, axis=1)
         self.resolved &= distance > self.h/2
         self.peak = np.maximum(self.peak, abs(self.turns))
+        self.positions.append(self.pos.copy())
+
+    def peak_path(self, times):
+        """Keep the entire path of the largest resolved excursion, including reversals."""
+        valid = np.flatnonzero(self.alive & self.resolved)
+        if not len(valid):
+            return None
+        marker = int(valid[np.argmax(self.peak[valid])])
+        points = np.column_stack((times, [pos[marker] for pos in self.positions]))
+        return dict(marker=marker, points=points.tolist())
 
     def result(self):
         valid = self.alive & self.resolved
@@ -68,13 +79,16 @@ def measure(sim, release, frequency, start=START):
     sl = slice(sim.cfg.n//2-extent, sim.cfg.n//2+extent)
     inside = sim.core[sl, sl, sl]
     step, cohorts = 0, []
+    best, path = -1., None
     for phase in range(PHASES):
         # Advance two extra periods between starts to spread samples in time.
         origin = start+phase*(2+1/PHASES)*period
+        times = []
         for i in range(STEPS+1):
             goal = round((origin+i*period/STEPS)/sim.dt)
             sim.advance(goal-step)
             step = goal
+            times.append(sim.t)
             fields = velocity_fields(sim, sl)
             if i == 0:
                 u = fields["centred"][..., 3]
@@ -94,6 +108,12 @@ def measure(sim, release, frequency, start=START):
         cohort["end"] = sim.t
         for name, pair in tracks.items():
             cohort[name] = [group.result() for group in pair]
+            for stride, (group, stats) in enumerate(zip(pair, cohort[name]), start=1):
+                peak = stats["max_excursion"]
+                if peak is not None and peak > best:
+                    best = peak
+                    path = dict(cohort=phase, current=name, steps=STEPS//stride,
+                                **group.peak_path(times[::stride]))
         cohorts.append(cohort)
     return dict(frequency=frequency, steps=[STEPS, STEPS//2], target=TARGET_TURNS, tolerance=TOLERANCE,
-                markers=NUM_MARKERS, required_weight=REQUIRED_WEIGHT, cohorts=cohorts)
+                markers=NUM_MARKERS, required_weight=REQUIRED_WEIGHT, cohorts=cohorts, peak_path=path)

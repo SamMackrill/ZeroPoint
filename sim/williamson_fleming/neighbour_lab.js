@@ -31,13 +31,13 @@ const drawNeighbours=(()=>{
   else options(test,Object.entries(tests).filter(([suffix])=>data.check[checkKey(law.value,suffix)]),wanted);
   draw()
  }
- function stage(next){
+ function stage(next,group="retained",size="56"){
   checks=next;segment("bondStage",Number(next));
   idx=next?7:3;seek.max=idx+1;
   text("bondLawLabel",checks?"Interaction and strength":"Interaction");
   text("bondTestLabel",checks?"Test":"Strength · units of c");
-  options(law,Object.entries(checks?groups:names),checks?"retained":"active");
-  chooseCases(checks?"56":.08)
+  options(law,Object.entries(checks?groups:names),checks?group:"active");
+  chooseCases(checks?size:.08)
  }
  function selection(){
   const group=law.value,k=test.value;
@@ -47,7 +47,7 @@ const drawNeighbours=(()=>{
   const variant=k==="Reverse"||k==="Half"||k==="Double"||k==="Balance"||k.startsWith("Var");
   const edgeCheck=group==="native"||group==="equal";
   const ref=data.check[variant?group+"56":(edgeCheck?"retained":"control")+refFor(k)];
-  return {record:data.check[key],ref,variant,edgeCheck}
+  return {record:data.check[key],ref,variant,edgeCheck,key}
  }
  function frame(id,lo,hi,marks,items){
   const [g,w,h]=canvas($(id)),l=44,r=w-14,b=h-23,t=12;
@@ -163,11 +163,14 @@ const drawNeighbours=(()=>{
  function winding(record){
   const w=record.winding;
   $("bondWinding").hidden=!w;if(!w)return;
+  $("turnReplay").hidden=!w.peak_path;
   const option=$("turnFlow").value,source=option.slice(0,-1),step=Number(option.at(-1));
   const rows=$("turnRows");rows.replaceChildren();
   let hits=0,valid=0,peak=0,possible=0;
   for(const c of w.cohorts){
    const d=c[source][step],row=rows.insertRow();
+   const path=w.peak_path;
+   if(path&&path.current===source&&path.steps===w.steps[step]&&c===w.cohorts[path.cohort])row.dataset.replay="";
    valid+=d.resolved;hits+=d.forward+d.backward;peak=Math.max(peak,d.max_excursion||0);
    possible=Math.max(possible,w.markers-d.resolved+d.reached);
    for(const v of [c.start.toFixed(2),d.resolved,d.forward,d.backward,d.max_excursion?.toFixed(4)??"—"]){
@@ -277,6 +280,7 @@ const drawNeighbours=(()=>{
  function draw(){
   if($("neighbours").hidden||!test.value)return;
   const chosen=selection();
+  $("turnReplay").dataset.run=chosen.key;
   energy(chosen.record,chosen.ref);signedFlow(chosen.record);readouts(chosen);table()
  }
  function move(step,strengthChart){
@@ -358,5 +362,13 @@ const drawNeighbours=(()=>{
  waveCheck();stage(true);
  new ResizeObserver(draw).observe($("neighbours"));
  matchMedia("(prefers-color-scheme: dark)").addEventListener("change",draw);
- return draw
+ return key=>{
+  if(!key){draw();return}
+  const w=data.check[key].winding,path=w.peak_path;
+  $("turnFlow").value=path.current+w.steps.indexOf(path.steps);
+  stage(true,key.replace(/\d+$/,""),key.match(/\d+$/)[0]);
+  $("bondWinding").querySelector("details").open=true;
+  $("turnFlow").focus({preventScroll:true});
+  $("bondWinding").scrollIntoView({block:"start"})
+ }
 })();

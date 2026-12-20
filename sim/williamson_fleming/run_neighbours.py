@@ -382,7 +382,7 @@ def read_winding(key, record):
     path = CACHE/f"winding_{key}.json"
     result = json.loads(path.read_text(encoding="utf-8"))
     first = round(w.START/record["interval"])
-    if (result["frequency"] != record["frequency"] or len(result["cohorts"]) != w.PHASES or
+    if ("peak_path" not in result or result["frequency"] != record["frequency"] or len(result["cohorts"]) != w.PHASES or
             result["steps"] != [w.STEPS, w.STEPS//2] or result["markers"] != w.NUM_MARKERS or
             result["target"] != w.TARGET_TURNS or result["tolerance"] != w.TOLERANCE or
             result["required_weight"] != w.REQUIRED_WEIGHT or

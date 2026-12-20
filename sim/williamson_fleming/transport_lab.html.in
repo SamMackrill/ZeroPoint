@@ -1,5 +1,10 @@
 <style>
 #pages{margin:2px 0 18px}
+@media(max-width:460px){
+ #pages{display:grid;grid-template-columns:repeat(6,1fr);margin-bottom:12px}
+ #pages button{grid-column:span 2}
+ #pages button:nth-child(n+4){grid-column:span 3}
+}
 #experiment .stage{grid-template-columns:minmax(0,1.65fr) minmax(215px,1fr)}
 #experiment .scope{min-height:320px}
 #experiment select{max-width:100%}

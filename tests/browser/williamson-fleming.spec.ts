@@ -2,6 +2,99 @@ import { readFile } from 'node:fs/promises';
 import { expect, test } from '@playwright/test';
 
 const lab = new URL('../../sim/williamson_fleming/output/vortex_lab.html', import.meta.url);
+const loop = new URL('double_loop.html', lab);
+
+test('the 720° reference closes after two axial turns and one tube turn offline', async ({ page, context }) => {
+  const errors: string[] = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await context.setOffline(true);
+  await page.goto(loop.href);
+  const axis = page.locator('#axisAngle');
+  const tube = page.locator('#tubeAngle');
+  const seek = page.locator('#loopRange');
+  await expect(axis).toHaveText('0°');
+  await expect(tube).toHaveText('0°');
+  await page.locator('#loopViews').getByText('Top').click();
+  await page.locator('#loopCanvas').press('ArrowDown');
+  await expect(page.locator('#loopViews [aria-pressed=true]')).toHaveCount(0);
+  await page.locator('#loopViews').getByText('3D').click();
+  // Independent arc-length calibration with geometry.build_torus_curve at s/λ = 1/4.
+  await seek.fill('250');
+  await expect(axis).toHaveText('144°');
+  await expect(tube).toHaveText('72°');
+  await page.locator('#loopBeta').fill('60');
+  await expect(axis).toHaveText('124.9°');
+  await page.locator('#loopStops').getByText(/360°/).click();
+  await expect(axis).toHaveText('360°');
+  await expect(tube).toHaveText('180°');
+  await expect(page.locator('#loopCaption')).toContainText('inner rim');
+  for (const guide of ['family', 'ribbon', 'bare', 'torus']) {
+    await page.locator('#loopGuide').selectOption(guide);
+    await expect(seek).toHaveValue('500');
+  }
+  await page.locator('#loopSpeed').selectOption('2');
+  await seek.fill('990');
+  await page.locator('#loopPlay').click();
+  await expect(axis).toHaveText('720°');
+  await expect(tube).toHaveText('360°');
+  await expect(page.locator('#loopPlay')).toContainText('Replay');
+  await page.getByText('Compare run', { exact: true }).click();
+  await expect(page.locator('#loopRun option')).toHaveCount(15);
+  await expect(page.locator('#loopRun')).toHaveValue('control88');
+  await expect(page.locator('#loopPeak')).toContainText('102.1°');
+  await expect(page.locator('#measuredAngle')).toHaveText('101.5°');
+  await page.locator('#loopPeak').click();
+  await expect(page.locator('#measuredAngle')).toHaveText('102.1°');
+  await expect(page.locator('#loopTrend')).toBeVisible();
+  await seek.press('End');
+  await page.locator('#loopNotes summary').click();
+  const download = page.waitForEvent('download');
+  await page.locator('#loopCSV').click();
+  const rows = (await readFile(await (await download).path(), 'utf8')).trim().split(/\r?\n/);
+  expect(rows).toHaveLength(130);
+  expect(rows[1]).toMatch(/^control88,3,faces,128,166,/);
+  const turns = rows.slice(1).map(row => Number(row.split(',').at(-1)));
+  expect(Math.max(...turns.map(Math.abs))).toBeCloseTo(0.28373503, 7);
+  expect(turns.at(-1)).toBeCloseTo(101.460596 / 360, 6);
+  await page.locator('#loopRun').selectOption('retained56');
+  await expect(page.locator('#measuredAngle')).toHaveText('−16.7°');
+  await expect(page.locator('#loopFinding')).toContainText('53.24%');
+  await page.setViewportSize({ width: 360, height: 780 });
+  for (const button of ['Compare run', 'Proposed loop']) {
+    await page.getByRole('button', { name: button, exact: true }).click();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+  }
+  expect(errors).toEqual([]);
+});
+
+test('each replay opens the exact starting phase that produced it', async ({ page, context }) => {
+  const archive = JSON.parse(await readFile(new URL('neighbours.json', lab), 'utf8'));
+  await page.setViewportSize({ width: 375, height: 812 });
+  await context.setOffline(true);
+  await page.goto(lab.href);
+  await page.locator('#loopMode').getByText('Compare run').click();
+  const runs = Object.keys(archive.check).filter(key => archive.check[key].winding?.peak_path);
+  expect(runs).toHaveLength(15);
+  for (const key of runs) {
+    const w = archive.check[key].winding;
+    const { current, steps, cohort } = w.peak_path;
+    const rate = w.steps.indexOf(steps);
+    const peak = w.cohorts[cohort][current][rate].max_excursion;
+    await page.locator('#loopRun').selectOption(key);
+    await page.locator('#loopPeak').click();
+    const angle = (await page.locator('#measuredAngle').innerText()).replace('−', '-');
+    expect(Math.abs(parseFloat(angle))).toBeCloseTo(360 * peak, 1);
+    await page.locator('#loopInspect').click();
+    await expect(page.locator('#bondLaw')).toHaveValue(key.replace(/\d+$/, ''));
+    await expect(page.locator('#bondTest')).toHaveValue(key.replace(/^\D+/, ''));
+    await expect(page.locator('#turnFlow')).toHaveValue(current + rate);
+    await expect(page.locator('#turnRows tr').nth(cohort)).toHaveAttribute('data-replay', '');
+    await expect(page.locator('#turnRows [data-replay]')).toContainText(peak.toFixed(4));
+    await page.locator('#turnReplay').click();
+    await expect(page.locator('#loopRun')).toHaveValue(key);
+    await expect(page.locator('#axisAngle')).toHaveText('720°');
+  }
+});
 
 test('compare neighbour interactions offline and follow their recorded energy tracers', async ({ page, context }) => {
   const errors: string[] = [];
@@ -9,6 +102,10 @@ test('compare neighbour interactions offline and follow their recorded energy tr
   await context.setOffline(true);
   await page.goto(lab.href);
   const nav = page.getByRole('navigation', { name: 'Lab view' });
+  await expect(page.locator('#loopLab')).toBeVisible();
+  await page.locator('#loopPlay').click();
+  await nav.getByText('Neighbours').click();
+  await expect(page.locator('#loopPlay')).toHaveText(/Play/);
   await expect(page.locator('#neighbours')).toBeVisible();
   await expect(page.locator('#bondClock')).toHaveText('560–640 T₀');
   await page.locator('#bondWave summary').click();
@@ -39,6 +136,12 @@ test('compare neighbour interactions offline and follow their recorded energy tr
   await expect(page.locator('#cycleGross')).toHaveText(/^0\.\d+$/);
   await page.locator('#turnFlow').selectOption('faces1');
   await expect(page.locator('#turnLimit')).toContainText('205 of 256');
+  await page.locator('#turnReplay').click();
+  await expect(page.locator('#loopRun')).toHaveValue('active88');
+  await expect(page.locator('#loopPeak')).toContainText('72.5°');
+  await expect(page.locator('#axisAngle')).toHaveText('720°');
+  await nav.getByText('Neighbours').click();
+  await expect(page.locator('#turnFlow')).toHaveValue('faces1');
   await page.locator('#bondWinding summary').click();
   await expect(page.locator('#turnRows tr')).toHaveCount(8);
   const windingDownload = page.waitForEvent('download');
@@ -84,6 +187,7 @@ test('compare neighbour interactions offline and follow their recorded energy tr
   expect(rows.some(row => row.startsWith('screen,angle_0.045,angle,0.045,'))).toBe(true);
   expect(rows.every(row => row.split(',').length === rows[0].split(',').length)).toBe(true);
   await page.setViewportSize({ width: 375, height: 812 });
+  expect((await nav.boundingBox())!.height).toBeLessThan(80);
   await page.locator('#bondMetric').selectOption('forward');
   await page.locator('#bondTest').selectOption('0');
   await expect(page.locator('#bondChange')).toHaveText('Reference');
