@@ -28,12 +28,15 @@ SPECTRUM = (*modes.COLUMNS, "kinetic_gradient", "electric", "electric_gradient",
 FLOOR = 1.e-7  # fixed log colour scale in units of launch energy per projected tile
 
 
-def trials():
-    for n in GRIDS:
+def trials(grids=None, *, wider=False):
+    for n in (GRIDS if grids is None else grids):
+        # In a wall control n names the original spacing. The actual mesh
+        # and box both grow by 3/2, so the observation cube stays fixed.
+        trial = late.Trial(3*n//2, length=6.48) if wider else late.Trial(n)
         for enabled in (True, False):
             for name in ("same", "opposite", "single"):
                 packet = "forward" if name == "single" else "both"
-                cfg = late.Trial(n).config(name != "opposite", packet)
+                cfg = trial.config(name != "opposite", packet)
                 key = f"{n}_{'on' if enabled else 'off'}_{name}"
                 yield key, replace(cfg, periods=float(TIMES[-1])), enabled
 
@@ -117,19 +120,48 @@ def measure(cfg, enabled):
                 spectrum=power.tolist(), movie=movie)
 
 
-def main():
+def probe_table(run):
+    """Fractions of launch energy, using the same bands as the offline lab."""
+    for end, samples in zip(ENDS, run["spectrum"], strict=True):
+        window = np.array(samples)
+        dt = np.diff(window[:, 0])
+        avg = .5 * (window[:-1]+window[1:]).T @ dt / dt.sum()
+        band = dict(zip(SPECTRUM, avg, strict=True))
+        row = dict(zip(COLUMNS, run["rows"][TIMES.tolist().index(end)], strict=True))
+        yield (row["t"], row["region"], row["inner"], band["kinetic"]-band["short"],
+               band["short"], band["magnetic"])
+
+
+def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--only", nargs="+", choices=[key for key, _, _ in trials()])
+    extra = parser.add_mutually_exclusive_group()
+    extra.add_argument("--probe-grid", type=int, metavar="N",
+                       help="Test one N-cubed grid in a separate local cache")
+    extra.add_argument("--wider-grid", type=int, metavar="N",
+                       help="Keep the N-cubed spacing and enlarge the box and mesh by 3/2")
+    parser.add_argument("--only", nargs="+", metavar="RUN",
+                        help="Run keys N_{on,off}_{same,opposite,single}, e.g. 192_on_same")
     parser.add_argument("--reuse", action="store_true")
     parser.add_argument("--pack", action="store_true")
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
+    wider = args.wider_grid is not None
+    n = args.wider_grid if wider else args.probe_grid
+    if n is not None and (n <= 32 or n % 8):
+        parser.error("N must be a multiple of 8 greater than 32 to fit the cube, windows and halo")
+    batch = list(trials(None if n is None else (n,), wider=wider))
+    if args.only and set(args.only)-{key for key, _, _ in batch}:
+        parser.error("Available runs: "+", ".join(key for key, _, _ in batch))
     torch.set_num_threads(1)
-    CACHE.mkdir(exist_ok=True, parents=True)
+    directory = CACHE
+    if n is not None:
+        directory = CACHE/(("wider_" if wider else "probe_")+str(n))
+        print(f"Local comparison only. Recordings in {directory}", flush=True)
+    directory.mkdir(exist_ok=True, parents=True)
     runs = {}
-    for key, cfg, enabled in trials():
+    for key, cfg, enabled in batch:
         if args.only and key not in args.only:
             continue
-        path = CACHE/f"{key}.json"
+        path = directory/f"{key}.json"
         if not args.pack and not (args.reuse and path.exists()):
             print(f"Recording {key} through {cfg.periods:g} T0", flush=True)
             start = time.perf_counter()
@@ -143,7 +175,12 @@ def main():
                 or len(data["spectrum"][0][0]) != len(SPECTRUM)):
             raise ValueError(f"Stale extended run {key}")
         runs[key] = data
-    if not args.only:
+        if n is not None:
+            print(f"{key} on {cfg.n}^3, box {cfg.box_length:g}. Percent of launch energy.")
+            print("   t/T0      cube     inner     K_long   K_short  magnetic")
+            for t, *values in probe_table(data):
+                print(f"{t:8.4f} " + " ".join(f"{100*v:9.5f}" for v in values))
+    if n is None and not args.only:
         OUT.parent.mkdir(exist_ok=True)
         c.save(OUT, dict(columns=COLUMNS, times=TIMES.tolist(), grids=GRIDS, ends=ENDS,
                          spectrum_columns=SPECTRUM, cutoff=modes.CUTOFF, size=c.SIDE,

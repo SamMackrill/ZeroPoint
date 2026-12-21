@@ -1,7 +1,12 @@
 """Independent controls for Williamson's pivot and the optional material coupling."""
+from contextlib import redirect_stderr, redirect_stdout
 from dataclasses import replace
+import io
+import json
 import math
 import os
+from pathlib import Path
+import tempfile
 from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
@@ -10,7 +15,7 @@ import numpy as np
 import torch
 
 from sim.williamson_fleming import collisions as c, pivot as p, pivot_modes as modes, pivot_paths as late
-from sim.williamson_fleming import pivot_return as r
+from sim.williamson_fleming import pivot_escape as extended, pivot_return as r
 from sim.williamson_fleming.gpu_backend import gpu_available
 from sim.williamson_fleming.solver_3d import (
     _edges_to_centres, _faces_to_centres, _yee_curl_B, _yee_curl_E, _yee_div_B, _yee_div_E,
@@ -211,6 +216,57 @@ class PivotEquations(unittest.TestCase):
         self.assertGreater(ref["U_absorbed_ratio"], 0.)
         for key in ("U_absorbed_ratio", "U_end_ratio", "U_pi_end_ratio", "delta_U"):
             self.assertAlmostEqual(run[key], ref[key], places=11)
+
+
+class LocalGridChecks(unittest.TestCase):
+    def test_larger_domain_preserves_launch_spacing_and_crop(self):
+        base = extended.trials((128,))
+        wide = extended.trials((128,), wider=True)
+        for (key, a, on), (other, b, enabled) in zip(base, wide, strict=True):
+            self.assertEqual((key, on), (other, enabled))
+            self.assertEqual(b, replace(a, n=192, box_length=6.48))
+            self.assertAlmostEqual(a.box_length/a.n, b.box_length/b.n)
+            for cfg in (a, b):
+                s = c.region(cfg)
+                self.assertEqual((s.stop-s.start, s.stop+s.start), (64, cfg.n))
+
+    def test_extra_runs_are_isolated_and_reusable(self):
+        # Exercise the real solver with a short schedule, including two bands.
+        with (tempfile.TemporaryDirectory() as cache, redirect_stdout(io.StringIO()) as log,
+              patch.object(extended, "CACHE", Path(cache)),
+              patch.object(extended, "OUT", Path(cache)/"published.json"),
+              patch.object(extended, "TIMES", np.array([.03125, .0625])),
+              patch.object(extended, "ENDS", (.03125, .0625)),
+              patch.object(modes, "TIMES", np.array([.046875, .0546875, .0625]))):
+            extended.OUT.write_bytes(b"published")
+            for option, stem, n in (("--probe-grid", "probe_40", 40), ("--wider-grid", "wider_40", 60)):
+                args = [option, "40", "--only", "40_on_same"]
+                extended.main(args)
+                path = Path(cache)/stem/"40_on_same.json"
+                raw = path.read_bytes()
+                run = json.loads(raw)
+                self.assertEqual(run["config"]["n"], n)
+                self.assertTrue(run["enabled"])
+                t, outer, inner, low, high, magnetic = list(extended.probe_table(run))[-1]
+                last = run["rows"][-1]
+                self.assertEqual((t, outer, inner), (last[0], last[1], last[7]))
+                v = np.array(run["spectrum"][-1])
+                w = np.diff(v[:, 0])
+                mean = np.average((v[1:]+v[:-1])/2, axis=0, weights=w)
+                np.testing.assert_allclose([low+high, high, magnetic], mean[[1, 2, 7]])
+                with patch.object(extended, "measure", side_effect=AssertionError):
+                    extended.main(args+["--reuse"])
+                self.assertEqual(path.read_bytes(), raw)
+            self.assertIn("K_long", log.getvalue())
+            self.assertEqual(extended.OUT.read_bytes(), b"published")
+            self.assertEqual(len(list(Path(cache).rglob("*_same.json"))), 2)
+
+    def test_reject_ambiguous_or_misaligned_probes(self):
+        for args in (["--probe-grid", "32"], ["--wider-grid", "177"],
+                     ["--probe-grid", "224", "--wider-grid", "128"],
+                     ["--probe-grid", "224", "--only", "192_on_same"]):
+            with self.subTest(args=args), redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
+                extended.main(args)
 
 
 class DirectionProbe(unittest.TestCase):
