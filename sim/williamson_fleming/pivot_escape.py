@@ -1,0 +1,154 @@
+"""Follow the nonlinear collision and matched one-pulse controls to 128 T0.
+
+Continue from the same launch, without changing the equations or resetting
+the dipoles. Compare the 24 T0 overlap against pivot_paths. The two later
+spectral windows use exactly the same physical crop and wavelength cut.
+"""
+from __future__ import annotations
+
+import argparse
+import base64
+from dataclasses import asdict, replace
+import gzip
+import json
+import time
+
+import numpy as np
+import torch
+
+from sim.williamson_fleming import collisions as c, pivot, pivot_modes as modes, pivot_paths as late
+
+CACHE = c.CACHE.parent / "pivot_escape"
+OUT = c.OUT.with_name("pivot_escape.json")
+GRIDS = (64, 128, 160, 192)  # coarse control and three finest fixed-box grids
+TIMES = np.arange(24., 129., 2.)
+ENDS = (24, 56, 128)
+COLUMNS = ("t", "region", "em", "dipoles", "pivot", "weaker", "gap", "inner")
+SPECTRUM = (*modes.COLUMNS, "kinetic_gradient", "electric", "electric_gradient", "magnetic", "pivot")
+FLOOR = 1.e-7  # fixed log colour scale in units of launch energy per projected tile
+
+
+def trials():
+    for n in GRIDS:
+        for enabled in (True, False):
+            for name in ("same", "opposite", "single"):
+                packet = "forward" if name == "single" else "both"
+                cfg = late.Trial(n).config(name != "opposite", packet)
+                key = f"{n}_{'on' if enabled else 'off'}_{name}"
+                yield key, replace(cfg, periods=float(TIMES[-1])), enabled
+
+
+def overlap(n, bins):
+    """Fraction of each original cell in every display bin (e.g. 80 to 32)."""
+    left = np.arange(n)
+    cut = np.linspace(0., n, bins+1)[:, None]
+    return np.diff(np.clip(cut-left, 0., 1.), axis=0)
+
+
+def project(energy, weights):
+    """Integrate cell energies along y. Display +x upwards and +z to the right."""
+    return (weights @ energy.sum(axis=1) @ weights.T)[::-1]
+
+
+def encode(images):
+    """Log scale shared by every frame, mesh, helicity and control."""
+    scale = np.log1p(1/FLOOR)
+    q = np.rint(255*np.log1p(images/FLOOR)/scale)
+    if not (np.isfinite(q).all() and q.min() >= 0 and q.max() <= 255):
+        raise ValueError("Invalid projected energy")
+    raw = gzip.compress(q.astype(np.uint8).tobytes(), compresslevel=6, mtime=0)
+    return base64.b64encode(raw).decode("ascii")
+
+
+def measure(cfg, enabled):
+    h = cfg.box_length/cfg.n
+    sl = c.region(cfg)
+    width = sl.stop-sl.start
+    middle = (slice(width//4, -width//4),)*3
+    weights = overlap(width, c.SIDE)
+    # Store every kinetic sample. Times are solver times, not rounded labels.
+    windows = {t+end-modes.TIMES[-1]: j for j, end in enumerate(ENDS) for t in modes.TIMES}
+    events = sorted(set(TIMES) | set(windows))
+    spectrum = [[] for _ in ENDS]
+    images, rows = [], []
+    count = 0
+
+    def read(t, fields):
+        nonlocal count
+        target = events[count]
+        count += 1
+        if target in windows:
+            g = cfg.g_coupling()
+            spectrum[windows[target]].append([
+                t, *modes.kinetic(fields.v, sl, h, g),
+                modes.gradient_energy(fields.v, sl, h, 1/g),
+                modes.vector_energy(fields.E, sl, h, cfg.share),
+                modes.gradient_energy(fields.E, sl, h, cfg.share),
+                modes.vector_energy(fields.B, sl, h, 1., faces=True),
+                .5*h**3*pivot.cells(pivot.vertex_cube(fields, sl)**2).sum() if enabled else 0.,
+            ])
+        if target not in TIMES:
+            return
+        em, dipoles = c.energy_maps(cfg, fields, sl)
+        energy = em+dipoles
+        up = 0.
+        if enabled:
+            u = .5*pivot.cells(pivot.vertex_cube(fields, sl)**2)
+            up = u.sum()
+            energy += u
+        _, boxes = late.paths.centres(energy, h, c.WINDOW)
+        dv = h**3
+        rows.append([t, energy.sum()*dv, em.sum()*dv, dipoles.sum()*dv, up*dv,
+                     boxes["weaker"], boxes["gap"], energy[middle].sum()*dv])
+        images.append(project(energy, weights)*dv)
+
+    audit = pivot.evolve(cfg, events, read, enabled=enabled)
+    table = np.asarray(rows)
+    power = np.asarray(spectrum)
+    if (count != len(events) or table.shape != (len(TIMES), len(COLUMNS))
+            or power.shape != (len(ENDS), len(modes.TIMES), len(SPECTRUM))
+            or not np.isfinite(table).all() or not np.isfinite(power).all()):
+        raise ValueError("Incomplete extended run")
+    table[:, 1:6] /= audit["U0"]
+    table[:, 7] /= audit["U0"]
+    power[:, :, 1:] /= audit["U0"]
+    movie = encode(np.array(images)/audit["U0"])
+    return dict(config=asdict(cfg), enabled=enabled, audit=audit, rows=table.tolist(),
+                spectrum=power.tolist(), movie=movie)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--only", nargs="+", choices=[key for key, _, _ in trials()])
+    parser.add_argument("--reuse", action="store_true")
+    parser.add_argument("--pack", action="store_true")
+    args = parser.parse_args()
+    torch.set_num_threads(1)
+    CACHE.mkdir(exist_ok=True, parents=True)
+    runs = {}
+    for key, cfg, enabled in trials():
+        if args.only and key not in args.only:
+            continue
+        path = CACHE/f"{key}.json"
+        if not args.pack and not (args.reuse and path.exists()):
+            print(f"Recording {key} through {cfg.periods:g} T0", flush=True)
+            start = time.perf_counter()
+            data = measure(cfg, enabled)
+            c.save(path, data)
+            print(f"{key} region {data['rows'][0][1]:.7g} -> {data['rows'][-1][1]:.7g}, "
+                  f"error {data['audit']['error']:.3g}, {time.perf_counter()-start:.2f}s", flush=True)
+        data = json.loads(path.read_text(encoding="utf8"))
+        if (data["config"] != asdict(cfg) or data["enabled"] != enabled
+                or len(data["spectrum"]) != len(ENDS) or len(data["rows"]) != len(TIMES)
+                or len(data["spectrum"][0][0]) != len(SPECTRUM)):
+            raise ValueError(f"Stale extended run {key}")
+        runs[key] = data
+    if not args.only:
+        OUT.parent.mkdir(exist_ok=True)
+        c.save(OUT, dict(columns=COLUMNS, times=TIMES.tolist(), grids=GRIDS, ends=ENDS,
+                         spectrum_columns=SPECTRUM, cutoff=modes.CUTOFF, size=c.SIDE,
+                         floor=FLOOR, runs=runs))
+
+
+if __name__ == "__main__":
+    main()

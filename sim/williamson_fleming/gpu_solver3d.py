@@ -678,6 +678,7 @@ class Solver3DGPU:
         s: float,
         g: float,
         has_dipoles: bool,
+        has_pivot: bool,
         Dx: torch.Tensor, Dy: torch.Tensor, Dz: torch.Tensor,
         Bx: torch.Tensor, By: torch.Tensor, Bz: torch.Tensor,
         Pi: torch.Tensor,
@@ -711,7 +712,7 @@ class Solver3DGPU:
         self.s = s
         self.g = g
         self.has_dipoles = has_dipoles
-        self.b17_pivot = cfg.b17_pivot
+        self.has_pivot = has_pivot
         self.has_absorber = cfg.absorber_width > 0.0
         self.rule_id = _RULE_MAP[cfg.rule] if has_dipoles else 0
 
@@ -740,7 +741,7 @@ class Solver3DGPU:
 
         self.Dx, self.Dy, self.Dz = up(Dx), up(Dy), up(Dz)
         self.Bx, self.By, self.Bz = up(Bx), up(By), up(Bz)
-        self.Pi = up(Pi) if self.b17_pivot else dummy
+        self.Pi = up(Pi) if self.has_pivot else dummy
 
         if has_dipoles:
             self.px, self.py, self.pz = up(px), up(py), up(pz)
@@ -762,7 +763,7 @@ class Solver3DGPU:
         if self.has_absorber:
             self.dex, self.dey, self.dez = up(damp_ex), up(damp_ey), up(damp_ez)
             self.dbx, self.dby, self.dbz = up(damp_bx), up(damp_by), up(damp_bz)
-            self.dv = up(damp_v) if self.b17_pivot else dummy
+            self.dv = up(damp_v) if self.has_pivot else dummy
             self._abs_host = np.zeros(self.n_wg, dtype=self.acc_dtype)
             self.wg_abs = ctx.from_numpy(self._abs_host)
         else:
@@ -821,7 +822,7 @@ class Solver3DGPU:
         k.set_i32(10, self.n); k.set_real(11, hdt, self.is_f64)
         k.set_real(12, self.inv_h, self.is_f64); k.set_real(13, inv_s, self.is_f64)
         k.set_i32(14, 1 if self.has_dipoles else 0)
-        k.set_i32(15, 1 if self.b17_pivot else 0)
+        k.set_i32(15, 1 if self.has_pivot else 0)
 
         if self.has_dipoles:
             if cfg.zeta != 0.0:
@@ -855,7 +856,7 @@ class Solver3DGPU:
         k.set_i32(16, self.m); k.set_i32(17, self.n); k.set_real(18, self.dt, self.is_f64)
         k.set_real(19, self.inv_h, self.is_f64); k.set_real(20, self.w, self.is_f64)
         k.set_i32(21, 1 if self.has_dipoles else 0)
-        k.set_i32(22, 1 if self.b17_pivot else 0)
+        k.set_i32(22, 1 if self.has_pivot else 0)
 
         if self.has_absorber:
             k = self.k_abs
@@ -874,7 +875,7 @@ class Solver3DGPU:
             k.set_real(28, w_over_2g, self.is_f64); k.set_real(29, w02, self.is_f64)
             k.set_real(30, self.w, self.is_f64)
             k.set_i32(31, 1 if self.has_dipoles else 0)
-            k.set_i32(32, 1 if self.b17_pivot else 0)
+            k.set_i32(32, 1 if self.has_pivot else 0)
 
         if self.rule_id != 0:
             k = self.k_ages
@@ -1004,7 +1005,7 @@ class Solver3DGPU:
             "Dx": rd(self.Dx, s3), "Dy": rd(self.Dy, s3), "Dz": rd(self.Dz, s3),
             "Bx": rd(self.Bx, s3), "By": rd(self.By, s3), "Bz": rd(self.Bz, s3),
         }
-        if self.b17_pivot:
+        if self.has_pivot:
             out["Pi"] = rd(self.Pi, s3)
         if self.has_dipoles:
             out["px"] = rd(self.px, s4); out["py"] = rd(self.py, s4); out["pz"] = rd(self.pz, s4)
