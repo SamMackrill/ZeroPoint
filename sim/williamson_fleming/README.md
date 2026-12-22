@@ -10,6 +10,11 @@ See the full specification, review notes (`R1–R18`, `S1–S12`), and settled d
 
 Open [Vortex lab](output/vortex_lab.html) directly in a modern browser.
 It needs no server, network or Python installation for playback.
+Open **Research handover** at the top of the page for the measured
+retention, three replay shortcuts and the next experiment. The [same
+notes in the smaller Pivot lab](output/pivot_lab.html#pivot/handover)
+include a downloadable copy of [the study](pivot.md) with commands to
+rebuild the lab or resume a recording.
 
 **720° loop** opens on the proposed geometry. The same view is available as a
 [small standalone lab](output/double_loop.html). Press **Play**, or jump to
@@ -65,6 +70,43 @@ energy still changes with grid spacing. See
 [the collision study](collisions.md) for the controls, limitations, paper
 references and reproduction commands. Rebuild the standalone page from the
 archived data with `python -m sim.williamson_fleming.vortex_lab --collision-only`.
+
+**Pivot field** tests whether the colliding packets can start the additional
+scalar field proposed by Williamson. Open [the tab](output/vortex_lab.html#pivot)
+or [the standalone lab](output/pivot_lab.html). In **Formation**, compare
+vacuum with and without a supplied pivot, then switch to the lab’s experimental
+coupling to nonlinear dipoles. **Interaction alone** subtracts the two fields
+from the single-packet runs. The published vacuum equations keep the pivot
+at zero for transverse light launched without a pivot.
+
+**Retention** compares the collision with the extra field enabled and
+disabled, then removes the second pulse. The sign of the effect changes
+with grid spacing. Select **Grid vs time step** and **First crossing**
+to find when the two finest grids differ by a chosen amount.
+The spatial comparison separates long and short waves
+in the dipole kinetic energy. In [Two turns?](output/pivot_lab.html#pivot/motion),
+select **Rotate in 3D** and **Play**. In the opening example the arrow
+turns −697.1° while the position changes by +7.6°. **Both markers in
+3D** follows the two markers selected on 128³ at other grid spacings and
+speed cutoffs. **Local period** fits a frequency before 20 T₀ and tests
+the next four periods without fitting again.
+
+Try [Free packet](output/pivot_lab.html#pivot/free) at 24 T₀. A straight, unbound wave can keep 99.977%
+of its energy inside the interval that long. Jump to 128 T₀ to see it
+leave. [Long run](output/pivot_lab.html#pivot/long) follows the nonlinear 3D runs over that same
+late interval. Compare the pivot on and off, remove the second pulse,
+then choose **Pivot on − off · all grids**. Try **Reversal** on 128³ to
+see when the pivot run first falls below its control. Both maps use
+one colour scale throughout. With matching helicity the crossover moves
+from 30–32 T₀ on 128³ to 54–56 T₀ on 160³ and 88–90 T₀ on 192³.
+At 128 T₀ the finest grid retains 3.85% with the pivot and 5.61% without.
+The timing and retained energy are still sensitive to grid spacing.
+Use **Subtract one-pulse change** to isolate the difference associated
+with adding a second packet. Expand **Does moving the absorber change
+retention?** for the separate comparison at fixed cell spacing.
+See [the equations, measurements and reproduction commands](pivot.md).
+Build the standalone page from the archives with
+`python -m sim.williamson_fleming.vortex_lab --pivot-only`.
 
 **Neighbours** opens on the interaction that held the most core energy in
 the 320 T₀ sweep. Scrub the time window, change grid size, or choose

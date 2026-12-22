@@ -333,6 +333,7 @@ body:has(#creationLab:not([hidden])){background-color:var(--background,light-dar
 </div>
 <div id="eventNotes">
  <p class="cCallout" id="pairHypothesis">The tracks conserve energy and momentum for a possible outcome. The two loops illustrate Williamson’s proposed internal circulation. They are symbols drawn at an enlarged scale.</p>
+ <button class="cArrow" id="pairOpenPivot" hidden>Test Williamson’s pivot field ↗</button>
  <details>
   <summary>What decides whether a pair can form?</summary>
   <p>The energy available in the centre-of-momentum frame (CM) is W = √[2 E₁ E₂ (1 − cos θ)]. Pair production needs W ≥ 2 mₑc². At equality the outgoing momentum in this frame and the two-photon cross section both vanish. Above threshold the photons can still pass through each other.</p>

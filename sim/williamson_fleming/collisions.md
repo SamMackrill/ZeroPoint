@@ -51,8 +51,9 @@ outcome without sampling an angular distribution.
   describes a composite photon interacting with matter that can take up
   momentum. This differs from a collision of two free photons.
 
-The neutral classical solver has dipoles and electromagnetic fields. It has
-no p-vot dynamics, charged particle source or quantum transition. The amplitude
+These original collision runs use only dipoles and electromagnetic fields.
+They disable the [optional pivot](pivot.md). Neither model includes a
+charged particle source or quantum transition. The amplitude
 slider in the wave exercise and packet amplitudes in the runs have no calibration
 in keV. Selecting the proposed loops never seeds them in a simulation.
 
@@ -208,10 +209,12 @@ do not resolve this sensitivity.
 
 The test covers two one-period windows. Moving axes, a different period,
 a wider structure or a core outside the central cube could evade it.
-An informative next check would identify a local period from the fields
-in one interval, then test return on independent later data. An
-explicit, energy-balanced law coupling the proposed additional field to light
-would be needed to test that formation mechanism directly.
+The [pivot study](pivot.md) extends this test. It fits a local period from
+earlier fields and measures return on later data. It also separates
+Williamson’s free pivot equations from an experimental, energy-balanced
+coupling to the dipoles. Open the [Pivot field tab](output/vortex_lab.html#pivot)
+for both comparisons. The original collision measurements here keep that
+coupling disabled.
 
 ## Reproduce the experiment
 

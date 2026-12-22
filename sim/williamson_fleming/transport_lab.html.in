@@ -1,7 +1,12 @@
 <style>
 #pages{margin:2px 0 18px}
-@media(max-width:565px){
- #pages{display:grid;grid-template-columns:repeat(3,1fr);margin-bottom:12px}
+@media(max-width:680px){
+ #pages{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));margin-bottom:12px}
+ #pages button{grid-column:span 4;padding-inline:1px}
+ #pages button:nth-child(n+4){grid-column:span 3}
+}
+@media(max-width:389px){
+ #pages button{font-size:11px!important}
 }
 #experiment .stage{grid-template-columns:minmax(0,1.65fr) minmax(215px,1fr)}
 #experiment .scope{min-height:320px}

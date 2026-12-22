@@ -56,14 +56,16 @@
  $("fluxMethod").onchange=()=>{prepare();render()};
  for(const k of options)$("caseChoice").add(new Option(labels[k],k));
  function switchPage(view,runKey){
-  stop();pause();doubleLoop.pause();creationLab.pause();page=view;segment("pages",views.indexOf(view));
+  stop();pause();doubleLoop.pause();creationLab.pause();pivotLab.pause();page=view;segment("pages",views.indexOf(view));
   $("loopLab").hidden=view!=="loop";
   $("creationLab").hidden=view!=="creation";
+  $("pivotLab").hidden=view!=="pivot";
   $("fieldLab").hidden=view!=="field";
   $("experiment").hidden=view!=="tracers"&&view!=="long";
   $("neighbours").hidden=view!=="neighbours";
   if(view==="loop"){doubleLoop.draw();return}
   if(view==="creation"){creationLab.draw();return}
+  if(view==="pivot"){pivotLab.draw(runKey);return}
   if(view==="neighbours"){drawNeighbours(runKey);return}
   if(view==="field"){read();return}
   const long=view==="long";
@@ -336,9 +338,12 @@
  $("loopInspect").onclick=()=>switchPage("neighbours",$("loopRun").value);
  $("pairOpenLoop").hidden=false;
  $("pairOpenLoop").onclick=()=>{switchPage("loop");$("pages").scrollIntoView({block:"start"})};
+ $("pairOpenPivot").hidden=false;
+ $("pairOpenPivot").onclick=()=>{switchPage("pivot");$("pages").scrollIntoView({block:"start"})};
  segment("replayView",0);segment("orbitAngles",0);
  function openLinkedView(){
   const view=location.hash.slice(1);
+  if(view.startsWith("pivot/")){switchPage("pivot",view.slice(6));return}
   switchPage(views.includes(view)?view:"loop")
  }
  openLinkedView();

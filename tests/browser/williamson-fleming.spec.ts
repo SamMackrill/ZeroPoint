@@ -318,15 +318,27 @@ test('the 3D search follows both helicities on two grids with no network access'
   await expect(page.locator('#followGap')).toHaveText('Touching');
   await expect(page.locator('#trialStatus')).toBeHidden();
   const scene = page.locator('#colScene');
-  const view = () => scene.evaluate((c: HTMLCanvasElement) => c.toDataURL());
-  const initial = await view();
+  // Chromium can switch raster backends after a canvas readback. Compare
+  // channels in the browser so subpixel rounding doesn't fail a correct reset.
+  const initial = await scene.evaluateHandle((c: HTMLCanvasElement) =>
+    c.getContext('2d')!.getImageData(0, 0, c.width, c.height));
+  const meanChange = () => scene.evaluate((c: HTMLCanvasElement, before: ImageData) => {
+    if (c.width !== before.width || c.height !== before.height) throw Error('Canvas dimensions changed');
+    const pixels = c.getContext('2d')!.getImageData(0, 0, c.width, c.height).data;
+    let sum = 0;
+    for (let i = 0; i < pixels.length; i++) sum += Math.abs(pixels[i] - before.data[i]);
+    return sum / pixels.length;
+  }, initial);
   await scene.press('ArrowLeft');
-  expect(await view()).not.toBe(initial);
+  expect(await meanChange()).toBeGreaterThan(1);
   await page.locator('#followZoom').click();
   await page.locator('#followBoxes').click();
   await expect(page.locator('#followBoxes')).toHaveText('Show boxes');
   await page.locator('#followReset').click();
-  expect(await view()).toBe(initial);
+  await expect(page.locator('#followBoxes')).toHaveText('Hide boxes');
+  await expect(page.locator('#followZoom')).toHaveText('Zoom 2×');
+  expect(await meanChange()).toBeLessThan(0.05);
+  await initial.dispose();
   for (const layer of ['em', 'dip', 'planes', 'total']) {
     await page.locator('#followView').selectOption(layer);
     await expect(page.locator('#followReset')).toBeVisible({ visible: layer !== 'planes' });
@@ -434,5 +446,552 @@ test('collision markers replay the largest resolved turns in both boxes on all f
   await page.locator('#collisionMode').getByText('3D tests').click();
   await expect(page.locator('#trialStatus')).toBeHidden();
   await expect(page.locator('#trialConfig')).toContainText('64³');
+  expect(errors).toEqual([]);
+});
+
+const pivotPage = new URL('pivot_lab.html', lab);
+
+test('the pivot field opens from pair creation and survives rapid switches and navigation', async ({ page, context }) => {
+  const errors: string[] = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await context.setOffline(true);
+  await page.goto(lab.href+'#creation');
+  await page.locator('#pairOpenPivot').click();
+  await expect(page.locator('#pivotLab')).toBeVisible();
+  await expect(page.locator('#pages [aria-pressed=true]')).toHaveText('Pivot field');
+  // Leave a pending gzip decode and return to that same recording immediately.
+  await page.evaluate(() => {
+    const medium = document.querySelector<HTMLSelectElement>('#pvMedium')!;
+    const buttons = document.querySelectorAll<HTMLButtonElement>('#pvMode button');
+    medium.value = 'seed';
+    medium.dispatchEvent(new Event('change'));
+    buttons[1].click();
+    buttons[0].click();
+  });
+  await expect(page.locator('#pvLoad')).toBeHidden();
+  await expect(page.locator('#pvPlay')).toBeEnabled();
+  await page.locator('#pvStops').getByText('Launch').click();
+  await expect(page.locator('#pvMeasures b').first()).toHaveText('12.333%');
+  await page.locator('#pvPlay').click();
+  await expect(page.locator('#pvPlay')).toContainText('Pause');
+  await page.locator('#pages').getByText('720° loop').click();
+  await expect(page.locator('#pvPlay')).toContainText('Play');
+  await expect(page.locator('#pivotLab')).toBeHidden();
+  await page.evaluate(() => { location.hash = 'pivot'; });
+  await expect(page.locator('#pivotLab')).toBeVisible();
+  await expect(page.locator('#pvMedium')).toHaveValue('seed');
+  for (const width of [320, 390, 680, 681, 1120]) {
+    await page.setViewportSize({ width, height: 780 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+  }
+  expect(errors).toEqual([]);
+});
+
+test('the offline pivot view distinguishes supplied, generated and null signals', async ({ page, context }) => {
+  const errors: string[] = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await context.setOffline(true);
+  await page.goto(pivotPage.href);
+  const medium = page.locator('#pvMedium');
+  const measures = page.locator('#pvMeasures b');
+  const archive = JSON.parse(await readFile(new URL('pivot.json', lab), 'utf8'));
+  await expect(page.locator('#pvLoad')).toBeHidden();
+  for (const id of ['vacuum', 'seed', 'absorber', 'linear', 'weak', 'open', 'soft']) {
+    await medium.selectOption(id);
+    await expect(page.locator('#pvLoad')).toBeHidden();
+    await expect(page.locator('#pvPlay')).toBeEnabled();
+    if (id === 'vacuum' || id === 'linear') {
+      await expect(measures.first()).toHaveText('≈0%');
+      await expect(measures.nth(2)).toHaveText('≈0%');
+    }
+    if (id === 'seed') {
+      await page.locator('#pvMetric').selectOption('sectors');
+      await expect(page.locator('#pvSample')).toContainText('Longitudinal E');
+    }
+  }
+  await page.locator('#pvStops').getByText('Peak Π', { exact: true }).click();
+  await expect(measures.first()).toHaveText('11.202%');
+  await expect(measures.nth(2)).toHaveText('8.289%');
+  await page.locator('#pvMetric').selectOption('signs');
+  await expect(page.locator('#pvSample')).toContainText('5.601%');
+  await page.locator('#pvPlane').selectOption('1');
+  await page.locator('#pvCompare').selectOption('difference');
+  await page.locator('#pvArrows').selectOption('extra');
+  await expect(page.locator('#pvRightLabel')).toHaveText('Interaction ΔΠ');
+  await page.locator('#pvRight').click();
+  await expect(page.locator('#pvPointer')).toContainText('x, y');
+  await page.locator('#pvHand').getByText('Opposite helicity').click();
+  await expect(page.locator('#pvLoad')).toBeHidden();
+  await page.locator('#pvFormInfo summary').first().click();
+  await expect(page.locator('#pvFormRows tr')).toHaveCount(Object.keys(archive.runs).length/2);
+  const download = page.waitForEvent('download');
+  await page.locator('#pvCSV').click();
+  const csv = (await readFile(await (await download).path(), 'utf8')).trim().split(/\r?\n/);
+  expect(csv[0]).toBe(archive.columns.join(','));
+  expect(csv.length).toBe(archive.runs.soft_opposite.rows.length+1);
+  expect(csv[57].split(',')[4]).toBe(String(archive.runs.soft_opposite.rows[56][4]));
+  await page.locator('#pvFormRows').getByText('Vacuum', { exact: true }).click();
+  await expect(medium).toHaveValue('vacuum');
+  expect(errors).toEqual([]);
+});
+
+test('pivot retention compares paired launches, spatial scales and raw data', async ({ page, context }) => {
+  const errors: string[] = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await context.setOffline(true);
+  await page.goto(pivotPage.href);
+  await page.locator('#pvMode').getByText('Retention').click();
+  const archive = JSON.parse(await readFile(new URL('pivot_paths.json', lab), 'utf8'));
+  await page.locator('#pvLongInfo summary').first().click();
+  await page.locator('#pvSpatial summary').click();
+  const grids = Object.keys(archive.runs).filter(k => k.endsWith('_on_same')).map(k => k.split('_')[0]);
+  await expect(page.locator('#pvLongRows tr')).toHaveCount(grids.length);
+  await expect(page.locator('#pvModeRows tr')).toHaveCount(grids.length);
+  await expect(page.locator('#pvModeChart')).toBeVisible();
+  const atEnd = (id: string) => archive.runs[id+'_on_same'].rows.at(-1)[1];
+  const halfDelta = Math.abs(atEnd('192')-atEnd('half192'))*100;
+  await expect(page.locator('#pvLongControl')).toContainText('At 192³, halving the step changes retention by '+halfDelta.toFixed(4));
+  await page.locator('#pvGrid').selectOption('half192');
+  await expect(page.locator('#pvMeta')).toContainText('192³ · half step');
+  await page.locator('#pvRetainMetric').selectOption('spread');
+  await expect(page.locator('#pvSample')).toContainText('192³ half step '+halfDelta.toFixed(4)+' pp');
+  await page.locator('#pvThreshold').selectOption('5');
+  await expect(page.locator('#pvCrossing')).toBeDisabled();
+  await page.locator('#pvThreshold').selectOption('0.5');
+  await page.locator('#pvCrossing').click();
+  await expect(page.locator('#pvTime')).toHaveText('9.000 T₀');
+  await page.locator('#pvSpreadLaw').selectOption('off');
+  await page.locator('#pvCrossing').click();
+  await expect(page.locator('#pvTime')).toHaveText('7.250 T₀');
+  const gapsDownload = page.waitForEvent('download');
+  await page.locator('#pvCSV').click();
+  const gaps = (await readFile(await (await gapsDownload).path(), 'utf8')).trim().split(/\r?\n/);
+  expect(gaps.length).toBe(1+archive.times.length);
+  const lastGap = gaps.at(-1)!.split(',').map(Number);
+  expect(lastGap[0]).toBe(0);
+  expect(lastGap.slice(2, 4)).toEqual(['192','half192'].map(k => archive.runs[k+'_off_same'].rows.at(-1)[0]));
+  expect(lastGap[9]).toBeCloseTo(100*Math.abs(lastGap[6]-lastGap[5]), 10);
+  await page.locator('#pvStops').getByText('24 T₀').click();
+  await page.locator('#pvGrid').selectOption('128');
+  await page.locator('#pvBand').selectOption('long');
+  await expect(page.locator('#pvModeValue')).toContainText('0.2851%');
+  await page.locator('#pvRetainMetric').selectOption('field-grid');
+  await expect(page.locator('#pvSpread')).toBeHidden();
+  await expect(page.locator('#pvSample')).toContainText('On 1.224%');
+  await page.locator('#pvRetainMetric').selectOption('dipole-grid');
+  await expect(page.locator('#pvSample')).toContainText('On 9.187%');
+  await page.locator('#pvRetainMetric').selectOption('added');
+  const change = (flag: string) => archive.runs['128_'+flag+'_same'].rows.at(-1)[1]
+    - archive.single['128_'+flag].rows.at(-1)[1];
+  const contrast = 100*(change('on')-change('off'));
+  await expect(page.locator('#pvSample')).toContainText('Difference '+contrast.toFixed(3).replace('-', '−')+' pp');
+  await page.locator('#pvRetainMetric').selectOption('grid');
+  await page.locator('#pvBand').selectOption('grid');
+  await expect(page.locator('#pvModeValue')).toContainText('2.3726%');
+  for (const grid of grids) {
+    await page.locator('#pvGrid').selectOption(grid);
+    const last = archive.runs[grid+'_on_same'].rows.at(-1);
+    await expect(page.locator('#pvMeasures b').first()).toHaveText((100*last[1]).toFixed(3)+'%');
+    await expect(page.locator('#pvModeRows tr[aria-current=true]')).toHaveCount(1);
+  }
+  await page.locator('#pvHand').getByText('Opposite helicity').click();
+  await page.locator('#pvGrid').selectOption('64');
+  for (const flag of ['on','off']) {
+    await page.locator('#pvRetainMetric').selectOption('single-'+flag);
+    const one = archive.single['64_'+flag].rows.at(-1)[1];
+    const two = archive.runs['64_'+flag+'_opposite'].rows.at(-1)[1];
+    await expect(page.locator('#pvSample')).toContainText('One '+(100*one).toFixed(3)+'%');
+    await expect(page.locator('#pvSample')).toContainText('Two '+(100*two).toFixed(3)+'%');
+  }
+  const control = page.waitForEvent('download');
+  await page.locator('#pvSingleCSV').click();
+  const singles = (await readFile(await (await control).path(), 'utf8')).trim().split(/\r?\n/);
+  expect(singles.length).toBe(1+2*grids.length*archive.times.length);
+  await page.locator('#pvStops').getByText('8 T₀').click();
+  await page.locator('#pvRetainMetric').selectOption('charge');
+  await expect(page.locator('#pvSample')).toContainText('Mean since launch');
+  await page.locator('#pvRetainMetric').selectOption('late');
+  await expect(page.locator('#pvSample')).toBeHidden();
+  const download = page.waitForEvent('download');
+  await page.locator('#pvCSV').click();
+  const csv = (await readFile(await (await download).path(), 'utf8')).trim().split(/\r?\n/);
+  expect(csv.length).toBe(1+2*archive.times.length);
+  expect(csv[1]).toBe([1, ...archive.runs['64_on_opposite'].rows[0]].join(','));
+  expect(csv.at(-1)).toBe([0, ...archive.runs['64_off_opposite'].rows.at(-1)].join(','));
+  const spectrum = page.waitForEvent('download');
+  await page.locator('#pvModesCSV').click();
+  const powers = (await readFile(await (await spectrum).path(), 'utf8')).trim().split(/\r?\n/);
+  expect(powers.length).toBe(1+2*grids.length*archive.runs['64_on_same'].spectrum.length);
+  expect(powers[0]).toBe(['trial','pivot_enabled',...archive.spectrum_columns].join(','));
+  expect(errors).toEqual([]);
+});
+
+test('pivot motion separates current direction, physical travel and electric twist', async ({ page, context }) => {
+  const errors: string[] = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await context.setOffline(true);
+  await page.setViewportSize({ width: 340, height: 780 });
+  await page.goto(pivotPage.href);
+  await page.locator('#pvMode').getByText('Two turns?').click();
+  await expect(page.locator('#pvGrid')).toHaveValue('128');
+  await expect(page.locator('#pvWindow')).toHaveValue('1');
+  await expect(page.locator('#pvMeta')).toContainText('marker 123');
+  await expect(page.locator('#pvMeasures b').first()).toHaveText('7.6°');
+  await expect(page.locator('#pvMeasures b').nth(1)).toHaveText('−697.1°');
+  await page.locator('#pvTurnInfo').getByText('How many paths qualify?').click();
+  await expect(page.locator('#pvTurnRows tr')).toHaveCount(6);
+  const archive = JSON.parse(await readFile(new URL('pivot_paths.json', lab), 'utf8'));
+  await page.locator('#pvWindow').selectOption('0');
+  await page.locator('#pvGrid').selectOption('48');
+  await expect(page.locator('#pvProjection')).toHaveValue('yz');
+  await page.locator('#pvAngle').selectOption('phase');
+  await expect(page.locator('#pvPointer')).toContainText('maximum phase difference');
+  const first = archive.runs['48_on_same'].cohorts[0].tracks[0];
+  const example = first.views.yz.example;
+  const download = page.waitForEvent('download');
+  await page.locator('#pvCSV').click();
+  const lines = (await readFile(await (await download).path(), 'utf8')).trim().split(/\r?\n/);
+  expect(lines.length).toBe(archive.steps+2);
+  const last = lines.at(-1)!.split(',');
+  expect(last[1]).toBe('yz');
+  expect(last.slice(2,12).map(Number)).toEqual(first.points[example.marker].at(-1));
+  expect(Number(last[17])).toBeCloseTo(-260.4, 1);
+  await page.locator('#pvProjection').selectOption('xy');
+  await page.locator('#pvNear').click();
+  const end = await page.locator('#pvMeasures b').allTextContents();
+  const degrees = (s: string) => Math.abs(parseFloat(s.replace('−','-')));
+  expect(degrees(end[1])).toBeGreaterThan(684);
+  expect(degrees(end[1])).toBeLessThan(756);
+  expect(degrees(end[0])).toBeLessThan(360);
+  await page.locator('#pvOpenPair').click();
+  await expect(page.locator('#pvRepeat')).toHaveAttribute('open', '');
+  const check = JSON.parse(await readFile(new URL('pivot_refinement.json', lab), 'utf8'));
+  await expect(page.locator('#pvRepeatRows tr')).toHaveCount(2*Object.keys(check.runs).length);
+  await expect(page.locator('#pvRepeatChart')).toBeVisible();
+  await page.locator('#pvRepeatGrid').selectOption('192');
+  const separation = page.locator('#pvPairDistance');
+  await expect(separation).toContainText('0.4089 λ₀');
+  const view = page.locator('#pvPairCanvas');
+  const pairView = () => view.evaluate((el: HTMLCanvasElement) => el.toDataURL());
+  const firstView = await pairView();
+  await view.press('ArrowLeft');
+  expect(await pairView()).not.toBe(firstView);
+  await expect(separation).toContainText('0.4089 λ₀');
+  await page.locator('#pvPairHome').click();
+  const slider = page.locator('#pvPairSeek');
+  const steps = check.runs['192'].tracks[0].native.steps;
+  await expect(slider).toHaveAttribute('max', String(steps));
+  await slider.press('Home');
+  await expect(separation).toContainText('0.2751 λ₀');
+  await page.locator('#pvPairPlay').click();
+  await expect.poll(async () => Number(await slider.inputValue())).toBeGreaterThan(0);
+  await page.locator('#pvPairPlay').click();
+  await slider.press('End');
+  await expect(separation).toContainText('0.4089 λ₀');
+  await page.locator('#pvRepeatMetric').selectOption('direction');
+  await expect(page.locator('#pvRepeatReadout')).toContainText('Box 2 · unresolved');
+  await page.locator('#pvFloor').selectOption('0.001');
+  await expect(page.locator('#pvRepeatReadout')).not.toContainText('unresolved');
+  await page.locator('#pvFloor').selectOption('0.05');
+  await expect(page.locator('#pvRepeatChart')).toBeHidden();
+  await expect(page.locator('#pvRepeatResult')).toContainText('in 0 of');
+  await page.locator('#pvRepeatMetric').selectOption('position');
+  await expect(page.locator('#pvRepeatReadout')).toContainText('Box 1 · 7.4°');
+  await page.locator('#pvRepeatMetric').selectOption('gap');
+  await expect(page.locator('#pvRepeatReadout')).toContainText('0.120 λ₀ from start');
+  await page.locator('#pvFloor').selectOption('0.01');
+  const paths = page.waitForEvent('download');
+  await page.locator('#pvPointsCSV').click();
+  const raw = (await readFile(await (await paths).path(), 'utf8')).trim().split(/\r?\n/);
+  const secondTrack = check.runs['192'].tracks[1].native;
+  expect(raw.length).toBe(1+2*(secondTrack.steps+1));
+  expect(raw.at(-1)!.split(',').slice(5).map(Number)).toEqual(secondTrack.points.at(-1));
+  await page.locator('#pvRate').selectOption('128');
+  await expect(slider).toHaveAttribute('max','128');
+  await page.locator('#pvTwo').click();
+  await expect(page.locator('#pvGrid')).toHaveValue('128');
+  await expect(page.locator('#pvProjection')).toHaveValue('yz');
+  await expect(page.locator('#pvMeasures b').nth(1)).toHaveText('−687.3°');
+  await page.locator('#pvSpace').click();
+  await expect(page.locator('#pvClosure')).toContainText('ends 0.110 λ₀ from its start');
+  const drawing = () => page.locator('#pvRight').evaluate((el: HTMLCanvasElement) => el.toDataURL());
+  const original = await drawing();
+  await page.locator('#pvLeft').press('ArrowRight');
+  expect(await drawing()).not.toBe(original);
+  await expect(page.locator('#pvMeasures b').nth(1)).toHaveText('−687.3°');
+  await page.locator('#pvHome').click();
+  await page.locator('#pvFlat').click();
+  await expect(page.locator('#pvClosure')).toBeHidden();
+  const fixed = page.waitForEvent('download');
+  await page.locator('#pvRepeatCSV').click();
+  const csv = (await readFile(await (await fixed).path(), 'utf8')).trim().split(/\r?\n/);
+  expect(csv.length).toBe(1+2*Object.keys(check.runs).length*(check.rates.length+1));
+  await page.locator('#pvProjection').selectOption('xy');
+  await page.locator('#pvGrid').selectOption('48');
+  await page.locator('#pvLaw').selectOption('on');
+  await page.locator('#pvHand').getByText('Same helicity').click();
+  await page.locator('#pvBox').selectOption('1');
+  await page.locator('#pvWindow').selectOption('3');
+  await expect(page.locator('#pvNoTrace')).toBeVisible();
+  await expect(page.locator('#pvCSV')).toBeDisabled();
+  await expect(page.locator('#pvPlayer')).toBeHidden();
+  await page.locator('#pvEarlier').click();
+  await expect(page.locator('#pvPlayer')).toBeVisible();
+  await page.locator('#pvWindow').selectOption('3');
+  await page.locator('#pvMode').getByText('Formation').click();
+  await expect(page.locator('#pvCSV')).toBeEnabled();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(340);
+  expect(errors).toEqual([]);
+});
+
+test('the pivot period comparison predicts only from the early interval and exports the split', async ({ page, context }) => {
+  const errors: string[] = [];
+  page.on('pageerror', error => errors.push(error.message));
+  const data = JSON.parse(await readFile(new URL('pivot_return.json', lab), 'utf8'));
+  await context.setOffline(true);
+  await page.goto(pivotPage.href);
+  await page.locator('#pvMode').getByText('Local period').click();
+  await expect(page.locator('#pvInterval')).toHaveText('Test interval');
+  await page.locator('#pvClockInfo summary').first().click();
+  await expect(page.locator('#pvClockRows tr')).toHaveCount(4);
+  await page.locator('#pvClockInfo summary').nth(1).click();
+  await expect(page.locator('#pvForecastRows tr')).toHaveCount(data.grids.length*4);
+  await page.locator('#pvLaw').selectOption('off');
+  await page.locator('#pvHand').getByText('Opposite helicity').click();
+  await page.locator('#pvBox').selectOption('1');
+  for (const grid of data.grids) {
+    await page.locator('#pvGrid').selectOption(String(grid));
+    const record = data.runs[grid+'_off_opposite'].probes[1];
+    await expect(page.locator('#pvCycleRows tr')).toHaveCount(record.cycles.length);
+    await expect(page.locator('#pvMeasures b').first()).toHaveText((1/record.full.frequency).toFixed(4)+' T₀');
+    await expect(page.locator('#pvMeasures b').nth(3)).toHaveText((100*record.full.returns[1].field.error).toFixed(1)+'%');
+  }
+  await page.locator('#pvZoom').selectOption('end');
+  await page.locator('#pvClockMetric').selectOption('scan');
+  await expect(page.locator('#pvLegend')).toContainText('Fraction explained');
+  await page.locator('#pvClockMetric').selectOption('error');
+  await page.locator('#pvSeek').press('Home');
+  await expect(page.locator('#pvZoom')).toHaveValue('all');
+  await expect(page.locator('#pvInterval')).toHaveText('Fitting interval');
+  const download = page.waitForEvent('download');
+  await page.locator('#pvCSV').click();
+  const lines = (await readFile(await (await download).path(), 'utf8')).trim().split(/\r?\n/);
+  expect(lines.length).toBe(2*data.split+2);
+  expect(lines[data.split].split(',')[0]).toBe('fit');
+  expect(lines[data.split+1].split(',')[0]).toBe('test');
+  for (const width of [320,412,680,1180]) {
+    await page.setViewportSize({ width, height: 830 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+  }
+  expect(errors).toEqual([]);
+});
+
+test('a freely travelling packet first lingers and then leaves the measurement interval', async ({ page, context }) => {
+  const errors: string[] = [];
+  page.on('pageerror', error => errors.push(error.message));
+  const archive = JSON.parse(await readFile(new URL('pivot_wave.json', lab), 'utf8'));
+  await context.setOffline(true);
+  await page.setViewportSize({ width: 320, height: 760 });
+  await page.goto(pivotPage.href);
+  const modes = page.locator('#pvMode');
+  await modes.getByText('Retention').click();
+  await page.locator('#pvSpatial summary').click();
+  await page.locator('#pvSlow').click();
+  await expect(modes.locator('[aria-pressed=true]')).toHaveText('Free packet');
+  await expect(page.locator('#pvHand')).toBeHidden();
+  await expect(page.locator('#pvProfile')).toBeVisible();
+  const measures = page.locator('#pvMeasures b');
+  await expect(measures.first()).toHaveText('99.993%');
+  await expect(measures.nth(1)).toHaveText('99.977%');
+  await page.locator('#pvPacketInfo summary').first().click();
+  await expect(page.locator('#pvPacketRows tr')).toHaveCount(Object.keys(archive.waves.short.runs).length);
+  await page.locator('#pvStops').getByText('128 T₀').click();
+  await expect(measures.first()).toHaveText('0.002%');
+  await expect(measures.nth(1)).toHaveText('<0.001%');
+  const short = archive.waves.short;
+  for (const factor of ['1','2','4','8','16','32']) {
+    await page.locator('#pvSpacing').selectOption(factor);
+    await expect(measures.nth(2)).toHaveText(short.runs[factor].rows.at(-1)[2].toFixed(3));
+  }
+  await page.locator('#pvPacketMetric').selectOption('2');
+  await page.locator('#pvStops').getByText('Grid half out').click();
+  await expect(page.locator('#pvPacketCaption')).toContainText('56 T₀');
+  await page.locator('#pvWavelength').selectOption('long');
+  await expect(page.locator('#pvSpacing')).toHaveValue('32');
+  await page.locator('#pvStops').getByText('24 T₀').click();
+  await expect(measures.nth(2)).toHaveText(archive.waves.long.runs['32'].rows.at(-1)[2].toFixed(3));
+  const download = page.waitForEvent('download');
+  await page.locator('#pvCSV').click();
+  const csv = (await readFile(await (await download).path(), 'utf8')).trim().split(/\r?\n/);
+  expect(csv.length).toBe(1+Object.keys(archive.waves.long.runs).length*archive.waves.long.times.length);
+  expect(csv.at(-1)!.split(',').slice(-4).map(Number)).toEqual(archive.waves.long.runs.continuum.rows.at(-1));
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+  await modes.getByText('Formation').click();
+  await expect(page.locator('#pvHand')).toBeVisible();
+  await expect(page.locator('#pvGrid')).toBeHidden();
+  expect(errors).toEqual([]);
+});
+
+test('the offline handover restores key comparisons and exports the exact study', async ({ page, context }) => {
+  const errors: string[] = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await context.setOffline(true);
+  const archive = JSON.parse(await readFile(new URL('pivot_escape.json', lab), 'utf8'));
+  const grid = archive.grids.at(-1);
+  const notes = await readFile('sim/williamson_fleming/pivot.md', 'utf8');
+  for (const edition of [lab, pivotPage]) {
+    await page.goto(edition.href);
+    const summary = page.locator('#pvHandover summary');
+    await expect(summary).toBeVisible();
+    await summary.click();
+    await expect(page.locator('#pvHandoverRows tr')).toHaveCount(archive.grids.length);
+    await expect(page.locator('#pvHandoverResult')).toContainText(grid+'³');
+    await expect(page.locator('#pvHandoverResult')).toContainText('88–90 T₀ on 192³');
+    await expect(page.locator('#pvWallResult')).toContainText('0.01962% to 0.00196%');
+    const download = page.waitForEvent('download');
+    await page.locator('#pvStudy').click();
+    expect(await readFile(await (await download).path(), 'utf8')).toBe(notes);
+    await page.locator('#pvResumeMotion').click();
+    await expect(page.locator('#pvSpace')).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('#pvMeta')).toContainText('marker 123');
+    await page.locator('#pvHand').getByText('Opposite helicity').click();
+    await summary.click();
+    await page.locator('#pvResumeGap').click();
+    await expect(page.locator('#pvSpread')).toBeVisible();
+    await expect(page.locator('#pvHand [aria-pressed=true]')).toHaveText('Same helicity');
+    await page.goto(edition.href+'#pivot/handover');
+    await expect(page.locator('#pvHandover')).toHaveAttribute('open', '');
+    await page.locator('#pvResumeLong').click();
+    await expect(page.locator('#pvGrid')).toHaveValue(String(grid));
+    await expect(page.locator('#pvEscapeMetric')).toHaveValue('change');
+    await expect(page.locator('#pvSeek')).toHaveValue(String(archive.times.length-1));
+  }
+  expect(errors).toEqual([]);
+});
+
+test('the study links open the same experiment in either offline edition', async ({ page, context }) => {
+  const errors: string[] = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await context.setOffline(true);
+  for (const edition of [lab, pivotPage]) {
+    for (const [id, title] of [['motion', 'Two turns?'], ['long', 'Long run'], ['free', 'Free packet'],
+                               ['period', 'Local period'], ['retention', 'Retention'], ['formation', 'Formation']]) {
+      await page.goto(edition.href+'#pivot/'+id);
+      await expect(page.locator('#pivotLab')).toBeVisible();
+      await expect(page.locator('#pvMode [aria-pressed=true]')).toHaveText(title);
+      await expect(page.locator('#pvLoad')).toBeHidden();
+    }
+  }
+  expect(errors).toEqual([]);
+});
+
+test('long runs follow the same 3D energy budget through 128 periods', async ({ page, context }) => {
+  const errors: string[] = [];
+  page.on('pageerror', error => errors.push(error.message));
+  const archive = JSON.parse(await readFile(new URL('pivot_escape.json', lab), 'utf8'));
+  const previous = JSON.parse(await readFile(new URL('pivot_paths.json', lab), 'utf8'));
+  const grids: number[] = archive.grids;
+  await context.setOffline(true);
+  await page.goto(pivotPage.href);
+  const modes = page.locator('#pvMode');
+  await modes.getByText('Retention').click();
+  await page.locator('#pvGrid').selectOption(String(grids[0]));
+  await page.locator('#pvLongInfo summary').last().click();
+  await page.locator('#pvFollow').click();
+  await expect(modes.locator('[aria-pressed=true]')).toHaveText('Long run');
+  await expect(page.locator('#pvGrid')).toHaveValue(String(grids[0]));
+  const stats = page.locator('#pvMeasures b');
+  const pct = (x: number) => x > 0 && x < .000005 ? '<0.001%' : (100*x).toFixed(3)+'%';
+  await page.locator('#pvEscapeInfo summary').first().click();
+  await expect(page.locator('#pvEscapeRows tr')).toHaveCount(grids.length);
+  await page.locator('#pvGrid').selectOption('128');
+  await page.locator('#pvEscapeMetric').selectOption('change');
+  await expect(page.locator('#pvSample')).toContainText('128³ +1.304 pp');
+  await page.locator('#pvStops').getByText('Reversal').click();
+  await expect(page.locator('#pvInsight')).toContainText('30 and 32 T₀');
+  await expect(page.locator('#pvSample')).toContainText('128³ −');
+  await expect(page.locator('#pvSeek')).toHaveValue(String(archive.times.indexOf(32)));
+  await page.locator('#pvGrid').selectOption('160');
+  await page.locator('#pvEscapeMetric').selectOption('contrast');
+  await expect(page.locator('#pvInsight')).toContainText('46 and 48 T₀');
+  await page.locator('#pvStops').getByText('Reversal').click();
+  await expect(page.locator('#pvSeek')).toHaveValue(String(archive.times.indexOf(48)));
+  await page.locator('#pvStops').getByText('24 T₀').click();
+  await expect(page.locator('#pvSample')).toContainText('160³ +1.142 pp');
+  await page.locator('#pvLaunch').selectOption('single');
+  await expect(page.locator('#pvEscapeMetric')).toHaveValue('change');
+  await expect(page.locator('#pvEscapeMetric [value="contrast"]')).toBeDisabled();
+  await page.locator('#pvLaunch').selectOption('both');
+  await page.locator('#pvStops').getByText('24 T₀').click();
+  await page.locator('#pvEscapeMetric').selectOption('region');
+  for (const grid of grids) {
+    await page.locator('#pvGrid').selectOption(String(grid));
+    await expect(page.locator('#pvLoad')).toBeHidden();
+    await expect(stats.first()).toHaveText(pct(previous.runs[grid+'_on_same'].rows.at(-1)[1]));
+    await expect(page.locator('#pvEscapeRows tr[aria-current=true]')).toHaveCount(1);
+  }
+  const last = grids.at(-1);
+  await page.locator('#pvStops').getByText('128 T₀').click();
+  await page.locator('#pvRight').click();
+  await expect(page.locator('#pvPointer')).toContainText('Off ≈');
+  await page.locator('#pvHand').getByText('Opposite helicity').click();
+  await expect(stats.nth(1)).toHaveText(pct(archive.runs[last+'_off_opposite'].rows.at(-1)[1]));
+  await page.locator('#pvLaunch').selectOption('single');
+  await expect(page.locator('#pvHand')).toBeHidden();
+  await expect(stats.first()).toHaveText(pct(archive.runs[last+'_on_single'].rows.at(-1)[1]));
+  await page.locator('#pvEscapeMetric').selectOption('relative');
+  await expect(page.locator('#pvSample')).toContainText('Of 24 T₀');
+  await page.locator('#pvEscapeInfo summary').nth(1).click();
+  await expect(page.locator('#pvEscapeBands tr')).toHaveCount(2*archive.ends.length);
+  await page.locator('#pvEscapeInfo summary').nth(2).click();
+  const window: number[][] = archive.runs[last+'_on_single'].spectrum.at(-1);
+  const integral = (k: number) => window.slice(1).reduce((sum, r, i) =>
+    sum+(r[0]-window[i][0])*(r[k]+window[i][k])/2, 0);
+  const gradients = page.locator('#pvGradientRows tr').nth(2*(archive.ends.length-1));
+  await expect(gradients.locator('td').nth(2)).toHaveText((100*integral(6)/integral(5)).toFixed(2)+'%');
+  await page.locator('#pvEscapeBands button').first().click();
+  await expect(page.locator('#pvSeek')).toHaveValue('0');
+  await page.locator('#pvEscapeMetric').selectOption('grids-on');
+  await expect(page.locator('#pvLegend span')).toHaveCount(grids.length);
+  // The wall check stays at the same physical spacing and launch even
+  // while the main maps show a single pulse on another grid.
+  await page.locator('#pvWall summary').click();
+  const wallKey = archive.wall_grid+'_on_same';
+  const normal = archive.runs[wallKey], wide = archive.wider[wallKey];
+  const wall = page.locator('#pvWallRows tr').first().locator('td');
+  await expect(wall.nth(1)).toHaveText((100*normal.rows[0][1]).toFixed(4)+'%');
+  await expect(wall.nth(2)).toHaveText((100*wide.rows[0][1]).toFixed(4)+'%');
+  await page.locator('#pvStops').getByText('128 T₀').click();
+  await expect(page.locator('#pvWallTime')).toContainText('128 T₀');
+  await expect(wall.nth(2)).toHaveText((100*wide.rows.at(-1)[1]).toFixed(4)+'%');
+  const wallDownload = page.waitForEvent('download');
+  await page.locator('#pvWallCSV').click();
+  const boxCSV = (await readFile(await (await wallDownload).path(), 'utf8')).trim().split(/\r?\n/);
+  expect(boxCSV).toHaveLength(1+4*archive.times.length);
+  expect(boxCSV[1+archive.times.length]).toBe([192,6.48,'same',1,wide.audit.U0,...wide.rows[0]].join(','));
+  const bands = page.locator('#pvWallBands tr').nth(4).locator('td');
+  await expect(bands.nth(2)).toHaveText('0.01962%');
+  await expect(bands.nth(3)).toHaveText('0.00196%');
+  const bandDownload = page.waitForEvent('download');
+  await page.locator('#pvWallSpectra').click();
+  const bandCSV = (await readFile(await (await bandDownload).path(), 'utf8')).trim().split(/\r?\n/);
+  const samplesPerBox = wide.spectrum.flat().length;
+  expect(bandCSV).toHaveLength(1+4*samplesPerBox);
+  expect(bandCSV[2*samplesPerBox]).toBe([192,6.48,'same',1,wide.audit.U0,128,...wide.spectrum.at(-1).at(-1)].join(','));
+  await page.setViewportSize({ width: 320, height: 740 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+  for (const spectra of [true, false]) {
+    const download = page.waitForEvent('download');
+    await page.locator(spectra ? '#pvEscapeCSV' : '#pvCSV').click();
+    const csv = (await readFile(await (await download).path(), 'utf8')).trim().split(/\r?\n/);
+    const first = archive.runs[grids[0]+'_on_same'];
+    const samples = spectra ? first.spectrum.flat() : first.rows;
+    expect(csv.length).toBe(1+samples.length*Object.keys(archive.runs).length);
+    expect(csv[1].split(',').slice(spectra ? 5 : 4).map(Number)).toEqual(samples[0]);
+  }
+  await modes.getByText('Formation').click();
+  await expect(page.locator('#pvLoad')).toBeHidden();
+  await expect(page.locator('#pvHand')).toBeVisible();
+  await expect(page.locator('#pvHeatScale')).toBeHidden();
   expect(errors).toEqual([]);
 });

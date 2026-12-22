@@ -197,6 +197,23 @@ def collision_view(template):
     return offline_view(template, "CREATION", view, script, "Pair creation", "collision_lab.html")
 
 
+def pivot_view(template):
+    """The field comparison needs no pre-existing field-lab cache."""
+    view = (ROOT / "pivot_lab.html.in").read_text(encoding="utf-8")
+    study = (ROOT / "pivot.md").read_text(encoding="utf-8").encode("utf-8")
+    view = view.replace("{{PIVOT_STUDY}}", base64.b64encode(study).decode("ascii"))
+    script = (ROOT / "pivot_lab.js").read_text(encoding="utf-8")
+    script = script.replace("/*PIVOT_SPACE*/", (ROOT / "pivot_space.js").read_text(encoding="utf-8"))
+    script = script.replace("/*PIVOT_WAVE*/", (ROOT / "pivot_wave.js").read_text(encoding="utf-8"))
+    script = script.replace("/*PIVOT_ESCAPE*/", (ROOT / "pivot_escape.js").read_text(encoding="utf-8"))
+    for label, name in (("PIVOT_RUNS", "pivot.json"), ("PIVOT_TRACKS", "pivot_paths.json"),
+                        ("PIVOT_RETURN", "pivot_return.json"), ("PIVOT_REFINEMENT", "pivot_refinement.json"),
+                        ("PIVOT_PACKET", "pivot_wave.json"), ("PIVOT_TAIL", "pivot_escape.json")):
+        data = (OUT / name).read_text(encoding="utf-8").strip().replace("<", r"\u003c")
+        script = script.replace(f"/*{label}*/", data)
+    return offline_view(template, "PIVOT", view, script, "Williamson’s pivot", "pivot_lab.html")
+
+
 def build(directory):
     lab = []
     for i, cfg in enumerate(runs()):
@@ -213,6 +230,7 @@ def build(directory):
                          separators=(",", ":"), allow_nan=False)
     template = (ROOT / "vortex_lab.html.in").read_text(encoding="utf-8")
     template = collision_view(template)
+    template = pivot_view(template)
     recordings = json.dumps(transport_data(), separators=(",", ":"), allow_nan=False).replace("<", r"\u003c")
     transport = (ROOT / "transport_lab.js").read_text(encoding="utf-8").replace("/*RECORDINGS*/", recordings)
     template = template.replace("<!--TRANSPORT-->", (ROOT / "transport_lab.html.in").read_text(encoding="utf-8"))
@@ -238,7 +256,11 @@ def main():
     views = parser.add_mutually_exclusive_group()
     views.add_argument("--loop-only", action="store_true", help="Only build the standalone double-loop view")
     views.add_argument("--collision-only", action="store_true", help="Only build the standalone collision view")
+    views.add_argument("--pivot-only", action="store_true", help="Only build the standalone pivot view")
     args = parser.parse_args()
+    if args.pivot_only:
+        pivot_view((ROOT/"vortex_lab.html.in").read_text(encoding="utf-8"))
+        return
     if args.collision_only:
         collision_view((ROOT/"vortex_lab.html.in").read_text(encoding="utf-8"))
         return
