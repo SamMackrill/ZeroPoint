@@ -40,7 +40,7 @@ TAU = 2.0 * PI
 @dataclass(frozen=True)
 class Sim3DConfig:
     """Configuration for a 3D Williamson-Fleming experiment (Test A, A2, B, benchmark, or B17)."""
-    experiment: str = "ranada_knot"  # ranada_knot | test_a_curl | test_a2_collision | test_b_torus | b17_pivot
+    experiment: str = "ranada_knot"  # ranada_knot | test_a_curl | test_a2_collision | test_b_torus | b17_pivot | supplied
     n: int = 48                      # grid cells per axis (N^3)
     box_length: float = 2.4          # domain extent L in lambda_0
     absorber_width: float = 0.45     # outer matched conductive buffer width (0 => periodic)
@@ -503,6 +503,7 @@ def run_3d_simulation(cfg: Sim3DConfig, record_midplane: bool = False, *,
                       sample_times: Sequence[float] | None = None,
                       history_stride: int = 1, material_pivot: bool = False,
                       initial_pivot: np.ndarray | None = None, step_scale: float = 1.,
+                      initial_state: Callable[[Callable, Callable, Callable], dict] | None = None,
                       native_only: bool = False) -> dict[str, object]:
     """Run the 3D experiment. Only the detector history is thinned, never on_sample.
 
@@ -518,6 +519,9 @@ def run_3d_simulation(cfg: Sim3DConfig, record_midplane: bool = False, *,
     material_pivot experiment keeps the dipoles and adds the adjoint -grad Pi
     and -div E terms to D_t and Pi_t. This is a proposed extension of the lab.
     initial_pivot supplies explicit vertex data. step_scale refines the clock.
+    experiment="supplied" launches initial_state(edges, faces, vertices). Each
+    argument samples a function of (X, Y, Z) on its own Yee points. Return D and B
+    triples, with optional p and v triples and a vertex scalar Pi.
     """
     if native_only and (on_yee is None or sample_times is None or on_sample is not None or record_midplane):
         raise ValueError("native_only requires on_yee and sample_times without snapshot outputs")
@@ -887,8 +891,24 @@ def run_3d_simulation(cfg: Sim3DConfig, record_midplane: bool = False, *,
         Dx, Dy, Dz = Ex0 * sc, Ey0 * sc, Ez0 * sc
         Bx, By, Bz = Bx0 * sc, By0 * sc, Bz0 * sc
         seed_meta = {"b17_seeded_Pi": True, "proj_removed_E": round(rem_e, 4), "proj_removed_B": round(rem_b, 4)}
+    elif cfg.experiment == "supplied":
+        if initial_state is None:
+            raise ValueError("The supplied experiment needs an initial_state")
+        def _vertices(fn):
+            return torch.from_numpy(np.array(fn(*np.meshgrid(xv, xv, xv, indexing="ij")), dtype=np.float64)).to(tdtype)
+        state = initial_state(_init_edges_from_func, _init_faces_from_func, _vertices)
+        Dx, Dy, Dz = state["D"]
+        Bx, By, Bz = state["B"]
+        if has_dipoles and "p" in state:
+            for target, value in zip((px, py, pz, vx, vy, vz), (*state["p"], *state["v"])):
+                target[:] = value
+        if "Pi" in state and has_pivot:
+            Pi = state["Pi"]
+        seed_meta = {"supplied_state": True}
     else:
         raise ValueError(f"Unknown experiment: {cfg.experiment}")
+    if initial_state is not None and cfg.experiment != "supplied":
+        raise ValueError("initial_state needs experiment='supplied'")
 
     if initial_pivot is not None:
         if initial_pivot.shape != (n, n, n) or not np.isfinite(initial_pivot).all():
