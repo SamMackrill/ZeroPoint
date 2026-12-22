@@ -134,11 +134,10 @@ and after that its spins differ between grids.
 
 ## Where to go next
 
-1. **Look for a patch with ωJ/U = ½.** Try fields with an extra turn around the axis,
-   E = f(ρ, z) (cos(ωt + mφ), sin(ωt + mφ), 0). |p| is still constant there, so these are
-   exact candidates too. They are ring-shaped, and closer to Williamson's torus.
-2. **Vary the softening and the bare share s.** Fleming's case, where dipoles supply all of
-   ε₀, is s → 0. The stop band then widens without limit. Check which conclusions survive.
+1. **Done: rings with an extra turn, and s → 0.** See [Twisted light](twisted_light.md). The rings exist
+   but break, and they cannot give ½. A central charge holds weak twisted light without the pivot.
+2. **The trap needs s > 0.** (ω/ω₀)² must lie between 1/s − ζ and 1/s. In Fleming's case,
+   where dipoles supply all of ε₀, this trap is lost.
 3. **Give the debris a shortest length.** A weak neighbour coupling would cap the ripples
    and could let broken patches and the old collisions converge.
 4. **Move the ends of the box away** so that two patches can part without meeting again.

@@ -219,7 +219,10 @@ def ball_view(template):
     study = (ROOT / "trapped_light.md").read_text(encoding="utf-8").encode("utf-8")
     view = view.replace("{{BALL_STUDY}}", base64.b64encode(study).decode("ascii"))
     data = (OUT / "self_trap.json").read_text(encoding="utf-8").strip().replace("<", r"\u003c")
-    script = (ROOT / "ball_lab.js").read_text(encoding="utf-8").replace("/*BALLS*/", data)
+    study = (ROOT / "twisted_light.md").read_text(encoding="utf-8").encode("utf-8")
+    view = view.replace("{{RING_STUDY}}", base64.b64encode(study).decode("ascii"))
+    rings = (OUT / "ring_trap.json").read_text(encoding="utf-8").strip().replace("<", r"\u003c")
+    script = (ROOT / "ball_lab.js").read_text(encoding="utf-8").replace("/*BALLS*/", data).replace("/*RINGS*/", rings)
     return offline_view(template, "BALL", view, script, "Trapped light", "trapped_light.html")
 
 

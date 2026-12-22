@@ -13,7 +13,7 @@ body:has(#ballLab:not([hidden])){background:var(--background,light-dark(#fff,#12
 #ballLab .blBox canvas{display:block;width:100%;height:clamp(290px,44vw,440px)}
 #ballLab #blBeam{height:clamp(150px,27vw,290px)}
 #ballLab .blPlot{display:block;width:100%;height:230px}
-#ballLab #blDecay,#ballLab #blPulseChart{cursor:pointer}
+#ballLab #blDecay,#ballLab #blPulseChart,#ballLab #blRingChart{cursor:pointer}
 #ballLab .blPlot.tall{height:280px}
 #ballLab dl{display:grid;grid-template-columns:1fr auto;gap:7px 14px;margin:0 0 12px;font-size:13px}
 #ballLab dt{font:inherit;letter-spacing:0;text-transform:none;color:var(--ink)}
@@ -29,11 +29,52 @@ body:has(#ballLab:not([hidden])){background:var(--background,light-dark(#fff,#12
 #ballLab .blClock{font:600 13px var(--mono);min-width:64px}
 @media(max-width:760px){#ballLab .blPair{grid-template-columns:minmax(0,1fr);gap:14px}#ballLab #blMode{display:grid;grid-template-columns:1fr 1fr;width:100%}}
 </style>
-<div class="blTop"><div><div class="eyebrow">Williamson’s pivot in Fleming’s dipoles</div><h1>Light that holds itself in</h1>
-<p class="blLead">Light at the right frequency can’t travel through these dipoles, so it reflects. Make it strong enough and it softens the dipoles where it is brightest and opens a clear pocket. The light is then shut inside a mirror it made itself. The result is a small round <strong>patch of trapped light</strong>. It is a pattern in the fields and dipoles, with nothing solid at its centre.</p></div>
-<div class="seg" id="blMode" role="group" aria-label="Trapped light view"><button>Inside the patch</button><button>Does it last?</button><button>Which light?</button><button>From pulses</button></div></div>
+<div class="blTop"><div><div class="eyebrow" id="blBrow">Williamson’s pivot in Fleming’s dipoles</div><h1 id="blTitle">Light that holds itself in</h1>
+<p class="blLead" id="blLead">Light at the right frequency can’t travel through these dipoles, so it reflects. Make it strong enough and it softens the dipoles where it is brightest and opens a clear pocket. The light is then shut inside a mirror it made itself. The result is a small round <strong>patch of trapped light</strong>. It is a pattern in the fields and dipoles, with nothing solid at its centre.</p></div>
+<div class="seg" id="blMode" role="group" aria-label="Trapped light view"><button data-k="charge">Round a charge</button><button data-k="rings">Free rings</button><button data-k="inside">Inside the patch</button><button data-k="hold">Does it last?</button><button data-k="band">Which light?</button><button data-k="pulses">From pulses</button></div></div>
 
-<div id="blView_inside">
+<div id="blView_charge" hidden>
+ <div class="blPair">
+  <div><div class="blBox"><canvas id="blGlobe" role="img" aria-label="Dipole pairs on a sphere round a negative charge. Every pair points at the charge and stays where it is. Each tips in turn, so a crest runs round the ring."></canvas></div>
+   <div class="blBar"><button id="blGlobePlay">▶ Play</button><output id="blGlobeTurn" class="note"></output><select id="blGlobeRate" class="speed" aria-label="Field turns per second"><option value=".15">0.15 turns/s</option><option value=".35" selected>0.35 turns/s</option><option value="1">1 turn/s</option></select></div>
+   <div class="blKey"><span><i style="background:#ff8f7d"></i>Positive end</span><span><i style="background:#7fc4ff"></i>Negative end</span><span><i style="background:#ffe08a"></i>Tipped furthest up</span></div>
+   <p class="t">The tilt is drawn about 18 times larger than in the simulation. The sphere drawn is where the light is brightest, 0.15 λ₀ from the charge.</p>
+  </div>
+  <div>
+   <h2>The pairs stay put. The pattern goes round.</h2>
+   <div class="seg" id="blPattern" role="group" aria-label="Pattern"><button data-k="11" aria-pressed="true">One crest</button><button data-k="22" aria-pressed="false">Two crests</button><button data-k="10" aria-pressed="false">No twist</button></div>
+   <p class="t" id="blPatternNote"></p>
+   <dl><dt>Frequency, turns per T₀</dt><dd id="blShellFreq"></dd><dt>Crest speed round the equator</dt><dd id="blShellCrest"></dd><dt>Fastest energy flow</dt><dd id="blShellSpeed"></dd><dt>Energy once round, mean</dt><dd id="blShellTurns"></dd><dt>Spin × frequency ÷ energy</dt><dd id="blShellSpin"></dd><dt>Energy left after 100 T₀ in 3D</dt><dd id="blShellKept"></dd></dl>
+   <p class="t">Fleming says the pairs round an electron only look as if they rotate together. He compares it to a string of lights switched on in turn, where “the lights are not moving at all” (<cite>Electron Properties</cite>, p. 5). This wave behaves that way. The match is our reading, not his derivation.</p>
+  </div>
+ </div>
+ <div class="blPair" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));margin-top:18px">
+  <div><h2>Take the charge away and the light leaves</h2><canvas id="blShellDecay" class="blPlot tall" role="img" aria-label="Trapped wave left against time with the charge, without it and with ordinary dipoles"></canvas>
+   <div class="blKey"><span><i style="background:var(--sea)"></i>With the charge</span><span><i style="background:var(--blue)"></i>With the charge, pushed at random</span><span><i style="background:var(--amber)"></i>No charge</span><span><i style="background:var(--lilac)"></i>Charge, but dipoles that never soften</span></div>
+   <p class="t">The chart shows how much of the trapped wave is left. Without the charge it goes almost at once. With it, a weak wave is intact at 100 T₀, over 600 field turns. After that, fine ripples slowly take its energy. How fast they do so still depends on the grid.</p></div>
+  <div><h2>Why it stays</h2><canvas id="blShellWell" class="blPlot tall" role="img" aria-label="How far the charge opens the pairs, and how bright the light is, against distance"></canvas>
+   <div class="blKey"><span><i style="background:var(--blue)"></i>How far the charge opens the pairs</span><span><i style="background:var(--sea)"></i>Brightness of the light</span></div>
+   <p class="t">The charge pulls the nearby pairs open, which softens them. That makes a clear pocket (shaded). Further out the pairs are stiff and reflect this frequency.</p></div>
+ </div>
+ <h2>How it was tested</h2>
+ <div class="scroll"><table><thead><tr><th>3D run, pivot off</th><th>Grid</th><th>Time, T₀</th><th>Energy left</th><th>Trapped wave left</th></tr></thead><tbody id="blShellRows"></tbody></table></div>
+ <p class="t">Stronger waves break up sooner. Fleming’s van der Waals torque makes neighbours resist turning, and a simple spring stands in for it here. It does weak light no harm, but it doesn’t save strong light. The random push is 30% as hard as the wave’s own motion.</p>
+ <h2>How close is this to Fleming’s aether?</h2>
+ <canvas id="blShare" class="blPlot" role="img" aria-label="Smallest charge that can hold light, against the share of the field that belongs to bare space"></canvas>
+ <p class="t">In Fleming’s aether the pairs carry the whole field, so bare space has no share. This lab gives bare space half. As that share shrinks, the charge has to open the pairs further and further out. At exactly zero, this trap is gone. So the pictures agree, but the trap itself needs something Fleming doesn’t have.</p>
+</div>
+
+<div id="blView_rings" hidden>
+ <div class="blPicks" id="blRingPicks"></div>
+ <div class="blBar"><button id="blRingPlay">▶ Play</button><input id="blRingSeek" type="range" min="0" value="0" aria-label="Simulation time"><output class="blClock" id="blRingClock"></output></div>
+ <div class="blPair"><div class="blBox"><canvas id="blRingFilm" role="img" aria-label="Energy of the ring in the 3D simulation, seen along its axis"></canvas></div>
+  <div><div class="eyebrow">Still a twisted ring</div><div class="big" id="blRingKept"></div><p class="t" id="blRingNote"></p><canvas id="blRingChart" class="blPlot tall" role="img" aria-label="Share of the dipoles still carrying the ring’s twist, against time. Click to jump to a time."></canvas></div></div>
+ <h2>Every pushed ring broke</h2>
+ <div class="scroll"><table><thead><tr><th>Turns per T₀</th><th>Extra turns</th><th>Grid</th><th>Ring energy ÷ round patch</th><th>Twist halved by</th><th>Energy left at 40 T₀</th></tr></thead><tbody id="blRingRows"></tbody></table></div>
+ <p class="t">The rings are exact solutions, but unstable ones. They need Williamson’s pivot. Each unit of light carries a whole number of units of spin: none with the twist one way, two with it the other way. A single ring like this can never give an electron’s ½.</p>
+</div>
+
+<div id="blView_inside" hidden>
  <div class="blPair">
   <div><div class="blBox"><canvas id="blScene" role="img" aria-label="Slice through the middle of the patch. The electric field turns while energy circulates around the centre."></canvas></div>
    <div class="blBar"><button id="blPlay">▶ Play</button><output id="blTurn" class="note"></output><select id="blRate" class="speed" aria-label="Field turns per second"><option value=".25">0.25 turns/s</option><option value=".7" selected>0.7 turns/s</option><option value="2">2 turns/s</option></select></div>
@@ -86,10 +127,11 @@ body:has(#ballLab:not([hidden])){background:var(--background,light-dark(#fff,#12
 </div>
 
 <details><summary>What this does and doesn’t show</summary>
-<p><strong>It is one round patch, with no double loop.</strong> Energy near the middle takes about 11 or more field turns to go round once. Williamson’s loop needs two circuits in a single turn.</p>
-<p><strong>It behaves more like a photon at rest than an electron.</strong> Spin × frequency ÷ energy is 0.96 to 0.99 for these patches. A photon has 1 and an electron would need ½. The pivot forms two equal and opposite pools, so the net charge is zero. Patches come in a continuous range of energies, so nothing here picks out one mass.</p>
+<p><strong>Round a charge, the wave is small and the charge is put in by hand.</strong> The lab doesn’t explain where the charge comes from. Strong light round the charge breaks up.</p>
+<p><strong>A free patch is round, with no double loop.</strong> Energy near the middle takes about 11 or more field turns to go round once. Williamson’s loop needs two circuits in a single turn.</p>
+<p><strong>A free patch behaves more like a photon at rest than an electron.</strong> Spin × frequency ÷ energy is 0.96 to 0.99 for these patches. A photon has 1 and an electron would need ½. The pivot forms two equal and opposite pools, so the net charge is zero. Patches come in a continuous range of energies, so nothing here picks out one mass.</p>
 <p><strong>The medium is this lab’s assumption.</strong> Neither Fleming nor Williamson gives softening dipoles or their link to the pivot. The strength of the softening (0.85) sets which frequencies can be held.</p>
 <p><strong>Broken patches still aren’t resolved.</strong> They end as ripples about two cells wide on every grid tested. That is also why the earlier collision results kept changing with the grid.</p>
-<p><a download="trapped-light.md" href="data:text/markdown;charset=utf-8;base64,{{BALL_STUDY}}">Download the study (.md) ↓</a> · <button id="blCSV">Export every measurement (CSV) ↓</button></p>
+<p><a download="trapped-light.md" href="data:text/markdown;charset=utf-8;base64,{{BALL_STUDY}}">Download the study (.md) ↓</a> · <a download="twisted-light.md" href="data:text/markdown;charset=utf-8;base64,{{RING_STUDY}}">Download the ring and charge study (.md) ↓</a> · <button id="blCSV">Export every measurement (CSV) ↓</button></p>
 </details>
 </section>

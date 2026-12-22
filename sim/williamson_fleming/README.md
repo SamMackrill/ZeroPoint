@@ -16,6 +16,12 @@ of its energy for 400 T₀ on two grids. It is a single round patch with photon-
 double loop. See [the study](trapped_light.md) or [the standalone page](output/trapped_light.html).
 Rebuild it with `python -m sim.williamson_fleming.vortex_lab --ball-only`.
 
+**Round a charge** and **Free rings** in the same tab add a twist round the axis. Free rings are exact
+but break when pushed. A central charge holds weak twisted light without the pivot for 100 T₀ or
+more, while the pairs stay where they are. It slowly breaks up by 400 T₀, and the trap needs bare
+space to carry part of the field, which Fleming's aether does not allow.
+See [Twisted light](twisted_light.md), `ring_trap.py`, `ring_runs.py` and `shell_runs.py`.
+
 Open [Vortex lab](output/vortex_lab.html) directly in a modern browser.
 It needs no server, network or Python installation for playback.
 Open **Research handover** at the top of the page for the measured

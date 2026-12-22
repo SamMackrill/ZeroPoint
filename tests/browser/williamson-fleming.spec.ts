@@ -998,6 +998,7 @@ test('long runs follow the same 3D energy budget through 128 periods', async ({ 
 
 test('trapped light opens first and replays the recorded patches and pulses offline', async ({ page, context }) => {
   const archive = JSON.parse(await readFile(new URL('self_trap.json', lab), 'utf8'));
+  const rings = JSON.parse(await readFile(new URL('ring_trap.json', lab), 'utf8'));
   const total = archive.columns.indexOf('total');
   const left = (key: string) => {
     const run = archive.runs[key];
@@ -1009,6 +1010,17 @@ test('trapped light opens first and replays the recorded patches and pulses offl
   for (const edition of [lab, new URL('trapped_light.html', lab)]) {
     await page.goto(edition.href);
     await expect(page.locator('#ballLab')).toBeVisible();
+    await expect(page.locator('#blTitle')).toHaveText('Light held round a charge');
+    await expect(page.locator('#blShellFreq')).toHaveText('6.26');
+    await page.locator('#blPattern').getByText('No twist').click();
+    await expect(page.locator('#blShellSpin')).toHaveText('0');
+    await page.locator('#blMode').getByText('Free rings').click();
+    await expect(page.locator('#blRingRows tr')).toHaveCount(
+      Object.keys(rings.runs).filter(key => key.startsWith('free/')).length);
+    await page.locator('#blRingSeek').press('End');
+    await expect(page.locator('#blRingClock')).toHaveText('60 T₀');
+    await page.locator('#blMode').getByText('Inside the patch').click();
+    await expect(page.locator('#blTitle')).toHaveText('Light that holds itself in');
     await expect(page.locator('#blFreq')).toHaveText('6.89');
     await expect(page.locator('#blFate')).toContainText('at 400 T₀');
     await page.locator('#blPick').press('Home');
