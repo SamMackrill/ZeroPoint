@@ -1,0 +1,95 @@
+<section id="ballLab" aria-label="Trapped light">
+<style>
+#ballLab{--blband:light-dark(#d9eceb,#16393f);--blpaper:var(--background,light-dark(#fff,#121212))}
+main:not(:has(#pages))>#ballLab{padding-inline:clamp(8px,1.5vw,16px)}
+body:has(#ballLab:not([hidden])){background:var(--background,light-dark(#fff,#121212))}
+#ballLab .blTop{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:12px}
+#ballLab h1{font-size:clamp(25px,3vw,32px)}
+#ballLab .blLead{max-width:78ch;margin:6px 0 0;font-size:14px;line-height:1.5}
+#ballLab .blBar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:10px 0}
+#ballLab .blBar input[type=range]{min-width:120px}
+#ballLab .blPair{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(250px,1fr);gap:24px;align-items:start}
+#ballLab .blBox{background:#081928;border-radius:var(--r);overflow:hidden;color:#e6f4fb}
+#ballLab .blBox canvas{display:block;width:100%;height:clamp(290px,44vw,440px)}
+#ballLab #blBeam{height:clamp(150px,27vw,290px)}
+#ballLab .blPlot{display:block;width:100%;height:230px}
+#ballLab #blDecay,#ballLab #blPulseChart{cursor:pointer}
+#ballLab .blPlot.tall{height:280px}
+#ballLab dl{display:grid;grid-template-columns:1fr auto;gap:7px 14px;margin:0 0 12px;font-size:13px}
+#ballLab dt{font:inherit;letter-spacing:0;text-transform:none;color:var(--ink)}
+#ballLab dd{margin:0;font-family:var(--mono);text-align:right}
+#ballLab .big{font-size:clamp(40px,5vw,58px);letter-spacing:-.05em;font-weight:550;color:var(--sea);line-height:1.1}
+#ballLab p.t{font-size:13px;line-height:1.5;margin:8px 0;max-width:80ch}
+#ballLab h2{margin:4px 0 6px}
+#ballLab .blKey{font-size:12px;color:var(--sub);display:flex;gap:6px 14px;flex-wrap:wrap}
+#ballLab .blKey i{display:inline-block;width:11px;height:11px;margin-right:5px;vertical-align:-1px;border-radius:2px}
+#ballLab .blPicks{display:flex;gap:6px;flex-wrap:wrap}
+#ballLab .blPicks button[aria-pressed=true]{background:#146963;border-color:#146963;color:#fff}
+#ballLab #blHolds button:before{content:"";display:inline-block;width:14px;height:4px;border-radius:2px;margin-right:7px;vertical-align:3px;background:var(--c);outline:1px solid #ffffff60}
+#ballLab .blClock{font:600 13px var(--mono);min-width:64px}
+@media(max-width:760px){#ballLab .blPair{grid-template-columns:minmax(0,1fr);gap:14px}#ballLab #blMode{display:grid;grid-template-columns:1fr 1fr;width:100%}}
+</style>
+<div class="blTop"><div><div class="eyebrow">Williamson’s pivot in Fleming’s dipoles</div><h1>Light that holds itself in</h1>
+<p class="blLead">Light at the right frequency can’t travel through these dipoles, so it reflects. Make it strong enough and it softens the dipoles where it is brightest and opens a clear pocket. The light is then shut inside a mirror it made itself. The result is a small round <strong>patch of trapped light</strong>. It is a pattern in the fields and dipoles, with nothing solid at its centre.</p></div>
+<div class="seg" id="blMode" role="group" aria-label="Trapped light view"><button>Inside the patch</button><button>Does it last?</button><button>Which light?</button><button>From pulses</button></div></div>
+
+<div id="blView_inside">
+ <div class="blPair">
+  <div><div class="blBox"><canvas id="blScene" role="img" aria-label="Slice through the middle of the patch. The electric field turns while energy circulates around the centre."></canvas></div>
+   <div class="blBar"><button id="blPlay">▶ Play</button><output id="blTurn" class="note"></output><select id="blRate" class="speed" aria-label="Field turns per second"><option value=".25">0.25 turns/s</option><option value=".7" selected>0.7 turns/s</option><option value="2">2 turns/s</option></select></div>
+   <div class="blKey"><span><i style="background:#ff7fa5"></i>Electric field at the centre</span><span><i style="background:#ffd58f"></i>Energy flow</span><span><i style="background:#fff;outline:1px solid #8aa"></i>Energy carried round</span></div>
+  </div>
+  <div>
+   <h2>Where the energy goes</h2>
+   <div class="seg" id="blTerm" role="group" aria-label="Which part of the energy flow"><button data-k="eb" aria-pressed="false">Light E × B</button><button data-k="pi" aria-pressed="false">Pivot ΠE</button><button data-k="both" aria-pressed="true">Both</button></div>
+   <p class="t" id="blTermNote">Added together, the two flows make a steady circle. The white dots follow it round.</p>
+   <div class="seg" id="blPaint" role="group" aria-label="Background colour"><button data-k="energy" aria-pressed="true">Colour by energy</button><button data-k="pivot" aria-pressed="false">Colour by pivot</button></div>
+   <div class="blBar"><label for="blPick">Choose a patch</label><input id="blPick" type="range" min="0" value="0" step="1"></div>
+   <dl><dt>Frequency, turns per T₀</dt><dd id="blFreq"></dd><dt>Energy</dt><dd id="blEnergy"></dd><dt>Radius holding half the energy</dt><dd id="blHalf"></dd><dt>Once round, energy-weighted mean</dt><dd id="blCircuit"></dd><dt>Fastest energy flow</dt><dd id="blSpeed"></dd><dt>Spin × frequency ÷ energy</dt><dd id="blSpin"></dd><dt>Share of energy in E and B</dt><dd id="blLight"></dd></dl>
+   <p class="t" id="blFate"></p>
+  </div>
+ </div>
+ <h2>Every patch on this curve is a solution of the full equations</h2>
+ <canvas id="blMap" class="blPlot" role="img" aria-label="Energy of the trapped patch against frequency. Solutions exist only inside the stop band."></canvas>
+ <p class="t">Waves can’t travel through the medium between 5 and 7.07 turns per T₀. The lab’s earlier collisions used light at 1 turn per T₀, where the medium is clear, so it always had a way out.</p>
+</div>
+
+<div id="blView_hold" hidden>
+ <div class="blPicks" id="blHolds"></div>
+ <div class="blBar"><button id="blFilmPlay">▶ Play</button><input id="blSeek" type="range" min="0" max="100" value="0" aria-label="Simulation time"><output class="blClock" id="blClock"></output></div>
+ <div class="blPair"><div class="blBox"><canvas id="blFilm" role="img" aria-label="Energy in the 3D simulation, summed along the spin axis"></canvas></div>
+  <div><div class="seg" id="blMeasure" role="group" aria-label="Measure"><button data-k="spin" aria-pressed="true">Spin left</button><button data-k="energy" aria-pressed="false">Energy left</button></div><div class="eyebrow" id="blKeptLabel" style="margin-top:12px"></div><div class="big" id="blKept"></div><p class="t" id="blKeptNote"></p>
+   <canvas id="blDecay" class="blPlot tall" role="img" aria-label="Spin or energy remaining against time for five launches. Click to jump to a time."></canvas></div></div>
+ <h2>Does a finer grid change the answer?</h2>
+ <div class="scroll"><table><thead><tr><th>Grid</th><th>Cell, λ₀</th><th>Launch energy error</th><th>Energy left at 100 T₀</th><th>Spin left at 100 T₀</th><th>Frequency error</th></tr></thead><tbody id="blRows"></tbody></table></div>
+ <p class="t" id="blGridNote">The patch frequency here is 6.71 turns per T₀. The launch energy and the energy left settle on the finest grids. The frequency is read from one instant, so it wobbles by about 0.1% as the patch breathes.</p>
+</div>
+
+<div id="blView_band" hidden>
+ <div class="blPair" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr))">
+  <div><h2>The same lump, launched at 16 frequencies</h2><canvas id="blScan" class="blPlot tall" role="img" aria-label="Dipole spin left after 20 periods against launch frequency"></canvas>
+   <p class="t"><span class="blKey" style="margin-bottom:6px"><span><i style="background:var(--sea)"></i>Energy left at 20 T₀</span><span><i style="background:var(--lilac)"></i>Dipole spin left at 20 T₀</span></span>Every lump starts with the same shape and energy (0.15). At 1 and 2 turns per T₀ almost everything leaves. Just below the stop band energy stays, but mostly as fine ripples with little spin. From the stop band upwards it settles into a turning patch. Strong lumps launched above the band do too, by sliding down in frequency. Their dipoles pick up spin from the fields, so that line can pass 100%.</p></div>
+  <div><h2>Which patches survive a push?</h2><canvas id="blKicks" class="blPlot tall" role="img" aria-label="Dipole spin left 100 periods after a 10 percent random push, against patch frequency"></canvas>
+   <div class="blKey"><span><i style="background:var(--blue);border-radius:50%"></i>80³</span><span><i style="border:2px solid var(--amber);background:none"></i>112³, same push</span><span style="color:var(--lilac)"><b>×</b> 80³, a different push</span><span><b>△</b> 80³, first push, at 400 T₀</span></div>
+   <p class="t">Stronger, lower-frequency patches break into ripples. The survivors are the weaker ones near the top of the band. The patch at 6.71 is on the edge. On 80³ it looks safe at 100 T₀ but has broken up by 400 T₀. On 112³ it is already breaking at 100 T₀. Those at 6.80 and 6.89 still have over 99% of their spin. At 6.98, close to the least possible energy, the spin slowly drains.</p></div>
+ </div>
+</div>
+
+<div id="blView_pulses" hidden>
+ <div class="blPicks" id="blLaunch"></div>
+ <div class="blBar"><button id="blPulsePlay">▶ Play</button><input id="blPulseSeek" type="range" min="0" value="0" aria-label="Simulation time"><output class="blClock" id="blPulseClock"></output><select id="blBeamPaint" aria-label="Colour the film by"><option value="energy">Colour by energy</option><option value="spin">Colour by spin</option></select></div>
+ <div class="blBox"><canvas id="blBeam" role="img" aria-label="Side view of the pulses, summed through the depth of the box"></canvas></div>
+ <p class="t" id="blPulseNote"></p>
+ <div class="blPair"><div><h2>Energy still in the box</h2><canvas id="blPulseChart" class="blPlot" role="img" aria-label="Energy remaining against time on three grids. Click to jump to a time."></canvas>
+  <div class="blKey"><span><i style="background:var(--sea)"></i>160³</span><span><i style="background:var(--lilac)"></i>128³</span><span><i style="background:var(--line)"></i>96³</span><span><i style="background:var(--amber)"></i>Least energy a patch can have</span></div></div>
+  <dl style="margin-top:28px"><dt>Energy in the box</dt><dd id="blPulseKept"></dd><dt>Left half</dt><dd id="blPulseLeft"></dd><dt>Right half</dt><dd id="blPulseRight"></dd><dt>Dipole spin, left half × 1000</dt><dd id="blSpinLeft"></dd><dt>Dipole spin, right half × 1000</dt><dd id="blSpinRight"></dd></dl></div>
+</div>
+
+<details><summary>What this does and doesn’t show</summary>
+<p><strong>It is one round patch, with no double loop.</strong> Energy near the middle takes about 11 or more field turns to go round once. Williamson’s loop needs two circuits in a single turn.</p>
+<p><strong>It behaves more like a photon at rest than an electron.</strong> Spin × frequency ÷ energy is 0.96 to 0.99 for these patches. A photon has 1 and an electron would need ½. The pivot forms two equal and opposite pools, so the net charge is zero. Patches come in a continuous range of energies, so nothing here picks out one mass.</p>
+<p><strong>The medium is this lab’s assumption.</strong> Neither Fleming nor Williamson gives softening dipoles or their link to the pivot. The strength of the softening (0.85) sets which frequencies can be held.</p>
+<p><strong>Broken patches still aren’t resolved.</strong> They end as ripples about two cells wide on every grid tested. That is also why the earlier collision results kept changing with the grid.</p>
+<p><a download="trapped-light.md" href="data:text/markdown;charset=utf-8;base64,{{BALL_STUDY}}">Download the study (.md) ↓</a> · <button id="blCSV">Export every measurement (CSV) ↓</button></p>
+</details>
+</section>

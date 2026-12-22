@@ -56,13 +56,15 @@
  $("fluxMethod").onchange=()=>{prepare();render()};
  for(const k of options)$("caseChoice").add(new Option(labels[k],k));
  function switchPage(view,runKey){
-  stop();pause();doubleLoop.pause();creationLab.pause();pivotLab.pause();page=view;segment("pages",views.indexOf(view));
+  stop();pause();doubleLoop.pause();creationLab.pause();pivotLab.pause();ballLab.pause();page=view;segment("pages",views.indexOf(view));
+  $("ballLab").hidden=view!=="ball";
   $("loopLab").hidden=view!=="loop";
   $("creationLab").hidden=view!=="creation";
   $("pivotLab").hidden=view!=="pivot";
   $("fieldLab").hidden=view!=="field";
   $("experiment").hidden=view!=="tracers"&&view!=="long";
   $("neighbours").hidden=view!=="neighbours";
+  if(view==="ball"){ballLab.draw(runKey);return}
   if(view==="loop"){doubleLoop.draw();return}
   if(view==="creation"){creationLab.draw();return}
   if(view==="pivot"){pivotLab.draw(runKey);return}
@@ -344,7 +346,8 @@
  function openLinkedView(){
   const view=location.hash.slice(1);
   if(view.startsWith("pivot/")){switchPage("pivot",view.slice(6));return}
-  switchPage(views.includes(view)?view:"loop")
+  if(view.startsWith("ball/")){switchPage("ball",view.slice(5));return}
+  switchPage(views.includes(view)?view:"ball")
  }
  openLinkedView();
  window.addEventListener("hashchange",openLinkedView);

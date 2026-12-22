@@ -15,6 +15,9 @@ establishes a trapped electron–positron pair.
 
 ## Research handover
 
+**Newer result.** [Trapped light](trapped_light.md) explains why these runs do not settle
+and sets the recommended next steps. The 224³ test below is now optional.
+
 Start with **Research handover** at the top of either edition. The three
 buttons reopen the selected 3D path, the grid comparison and the final
 energy measurements. The data come from the archives listed under

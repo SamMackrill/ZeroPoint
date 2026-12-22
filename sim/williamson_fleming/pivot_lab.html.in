@@ -1,5 +1,6 @@
 <details id="pvHandover">
- <summary>Research handover · findings and next test</summary>
+ <summary>Research handover · the collision study</summary>
+ <p id="pvNewer"><strong>Newer result.</strong> These collisions used light the medium lets straight through. At a higher frequency the same medium can trap light, and those runs agree between grids. <a href="trapped_light.html">See trapped light</a></p>
  <div class="pvBrief">
   <div>
    <h2>What the collision tests show</h2>
@@ -23,7 +24,7 @@
  </div>
  <h2>Where to resume</h2>
  <p id="pvWallResult"></p>
- <p>Next, try <code>--probe-grid 224</code> with the same pulses and cube. Subtract the one-pulse change from the collision change on each grid. Check whether the difference persists in the inner cube, magnetic energy and longer wavelengths.</p>
+ <p>The <strong>trapped light</strong> study now sets the next steps. To go further with these collisions instead, try <code>--probe-grid 224</code> with the same pulses and cube. Subtract the one-pulse change from the collision change on each grid. Check whether the difference persists in the inner cube, magnetic energy and longer wavelengths.</p>
  <p>The six views replay recorded runs. Download the study for the equations, papers, limits and complete commands. Its <strong>Where to resume</strong> section covers the proposed 224³ test and the <code>--wider-grid 128</code> boundary check. Both commands keep new data separate from this lab.</p>
  <p>A 192³ run took about 18 minutes on the test GPU. The recorder reports progress every 24 periods and saves each completed run. Use <code>--reuse</code> to skip those files. Opening this page needs no GPU simulation.</p>
  <div class="pvJump">

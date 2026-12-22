@@ -214,6 +214,15 @@ def pivot_view(template):
     return offline_view(template, "PIVOT", view, script, "Williamson’s pivot", "pivot_lab.html")
 
 
+def ball_view(template):
+    view = (ROOT / "ball_lab.html.in").read_text(encoding="utf-8")
+    study = (ROOT / "trapped_light.md").read_text(encoding="utf-8").encode("utf-8")
+    view = view.replace("{{BALL_STUDY}}", base64.b64encode(study).decode("ascii"))
+    data = (OUT / "self_trap.json").read_text(encoding="utf-8").strip().replace("<", r"\u003c")
+    script = (ROOT / "ball_lab.js").read_text(encoding="utf-8").replace("/*BALLS*/", data)
+    return offline_view(template, "BALL", view, script, "Trapped light", "trapped_light.html")
+
+
 def build(directory):
     lab = []
     for i, cfg in enumerate(runs()):
@@ -229,6 +238,7 @@ def build(directory):
     payload = json.dumps(dict(runs=lab, studies=studies(), side=SIDE, radii=RADII.tolist()),
                          separators=(",", ":"), allow_nan=False)
     template = (ROOT / "vortex_lab.html.in").read_text(encoding="utf-8")
+    template = ball_view(template)
     template = collision_view(template)
     template = pivot_view(template)
     recordings = json.dumps(transport_data(), separators=(",", ":"), allow_nan=False).replace("<", r"\u003c")
@@ -257,7 +267,11 @@ def main():
     views.add_argument("--loop-only", action="store_true", help="Only build the standalone double-loop view")
     views.add_argument("--collision-only", action="store_true", help="Only build the standalone collision view")
     views.add_argument("--pivot-only", action="store_true", help="Only build the standalone pivot view")
+    views.add_argument("--ball-only", action="store_true", help="Only build the standalone trapped-light view")
     args = parser.parse_args()
+    if args.ball_only:
+        ball_view((ROOT/"vortex_lab.html.in").read_text(encoding="utf-8"))
+        return
     if args.pivot_only:
         pivot_view((ROOT/"vortex_lab.html.in").read_text(encoding="utf-8"))
         return

@@ -1,0 +1,276 @@
+const ballLab=(()=>{
+ const root=document.getElementById("ballLab");if(!root)return {draw(){},pause(){}};
+ const $=k=>document.getElementById("bl"+k);
+ const data=/*BALLS*/;
+ const {medium:M,family:F,runs}=data,col=Object.fromEntries(data.columns.map((c,i)=>[c,i]));
+ const cpt=M.w0/(2*Math.PI),f0=cpt*M.edges[0],f1=cpt*M.edges[1];
+ const names=["inside","hold","band","pulses"];
+ const pct=(v,d=1)=>(100*v).toFixed(d).replace(/^-(?=0\.?0*$)/,"").replace("-","−")+"%",num=(v,d=2)=>v.toFixed(d).replace("-","−");
+ // Canvas can't parse light-dark(), so let the browser resolve each token.
+ const probe=document.createElement("i");probe.hidden=true;root.append(probe);
+ let tokens={};
+ const css=k=>tokens[k]??=(probe.style.color=`var(${k})`,getComputedStyle(probe).color);
+ let mode=0,pick=F.balls.reduce((a,b,i)=>Math.abs(b.x-1.9)<Math.abs(F.balls[a].x-1.9)?i:a,0);
+ let term="both",paint="energy",phase=0,dots=[],playing=false,last=0,frame=0,film="hold/120",measure="spin",launch="solo",active=false;
+ const decoded=new Map();
+
+ function fit(canvas){
+  const r=canvas.getBoundingClientRect(),q=Math.min(2,devicePixelRatio||1),w=Math.round(r.width*q),h=Math.round(r.height*q);
+  if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}
+  const g=canvas.getContext("2d");g.setTransform(q,0,0,q,0,0);g.clearRect(0,0,r.width,r.height);
+  return [g,r.width,r.height]
+ }
+ const ramp=(stops=>t=>{
+  const i=Math.min(stops.length-2,Math.floor(t*(stops.length-1))),u=t*(stops.length-1)-i;
+  return stops[i].map((a,k)=>a+u*(stops[i+1][k]-a))
+ })([[8,25,40],[23,56,111],[52,110,176],[56,196,200],[243,252,204]]);
+ const signed=t=>{const a=Math.abs(t),c=t>0?[80,229,211]:[255,179,111];return c.map((v,k)=>[8,25,40][k]+a*(v-[8,25,40][k]))};
+
+ // --- The exact solution ---------------------------------------------------
+ const ball=()=>F.balls[pick];
+ function at(b,r){
+  const q=Math.min(r/F.step,F.r.length-1.001),i=Math.floor(q),u=q-i;
+  return ["f_r","slope_r","P_r"].map(k=>b[k][i]+u*(b[k][i+1]-b[k][i]))
+ }
+ function local(b,x,y,angle){
+  const w=2*Math.PI*b.f,r=Math.hypot(x,y),[f,s,P]=at(b,r),fx=x*s,fy=y*s,c=Math.cos(angle),n=Math.sin(angle);
+  const Bz=(fx*c+fy*n)/w,Pi=(fy*c-fx*n)/w,V=M.w0**2/(2*M.g)*((1-M.zeta)*P*P+M.zeta*Math.log1p(P*P));
+  const u=M.share*f*f/2+(r*s)**2/(2*w*w)+w*w*P*P/(2*M.g)+V;
+  const eb=[f*n*Bz,-f*c*Bz],pe=[f*c*Pi,f*n*Pi];
+  return {u,Pi,S:term==="eb"?eb:term==="pi"?pe:[eb[0]+pe[0],eb[1]+pe[1]]}
+ }
+ const REACH=.36;
+ function reseed(){
+  dots=[];for(let ring=0;ring<6;ring++)for(let k=0;k<6+ring*4;k++){
+   const r=.035+.04*ring,a=2*Math.PI*(k/(6+ring*4))+ring*.7;dots.push([r*Math.cos(a),r*Math.sin(a),r,a])
+  }
+ }
+ const raster=document.createElement("canvas");raster.width=raster.height=90;
+ function inside(){
+  const b=ball(),[g,W,H]=fit($("Scene")),R=Math.min(W,H)/2-8,cx=W/2,cy=H/2,k=R/REACH;
+  const image=raster.getContext("2d"),px=image.createImageData(90,90);
+  const top=local(b,0,0,0).u;let peak=0;
+  for(const r of F.r)peak=Math.max(peak,Math.abs(at(b,r)[1]*r)/(2*Math.PI*b.f));
+  for(let j=0;j<90;j++)for(let i=0;i<90;i++){
+   const x=(i+.5)/45*REACH-REACH,y=REACH-(j+.5)/45*REACH,q=local(b,x,y,phase),o=4*(90*j+i);
+   const c=paint==="pivot"?signed(Math.max(-1,Math.min(1,q.Pi/peak))):ramp(Math.sqrt(Math.min(1,q.u/top)));
+   px.data.set([c[0],c[1],c[2],255*Math.min(1,Math.max(0,(REACH*1.02-Math.hypot(x,y))/.03))],o)
+  }
+  image.putImageData(px,0,0);g.imageSmoothingEnabled=true;g.drawImage(raster,cx-R,cy-R,2*R,2*R);
+  // Edge of the transparent core. Outside it the medium reflects this frequency.
+  let wall=0;for(const r of F.r){const [f,,P]=at(b,r);if(M.share*f>P)wall=r}
+  g.setLineDash([5,5]);g.strokeStyle="#ffffffb0";g.lineWidth=1.2;g.beginPath();g.arc(cx,cy,wall*k,0,7);g.stroke();g.setLineDash([]);
+  g.fillStyle="#e6f4fb";g.font="11px system-ui,sans-serif";g.textAlign="left";
+  g.fillText("Dashed ring: clear inside, mirror outside",12,H-12);
+  let Smax=0;for(const r of F.r){const [f,s]=at(b,r);Smax=Math.max(Smax,Math.abs(f*s*r)/(2*Math.PI*b.f))}
+  g.lineWidth=1.6;g.strokeStyle=g.fillStyle="#ffd58f";
+  for(let i=-4;i<=4;i++)for(let j=-4;j<=4;j++){
+   const x=i*.066,y=j*.066;if(Math.hypot(x,y)>.3)continue;
+   const S=local(b,x,y,phase).S,m=Math.hypot(...S)/Smax;if(m<.04)continue;
+   const L=30*Math.sqrt(m),ux=S[0]/Math.hypot(...S),uy=-S[1]/Math.hypot(...S),X=cx+x*k,Y=cy-y*k;
+   arrow(g,X-ux*L/2,Y-uy*L/2,X+ux*L/2,Y+uy*L/2,5)
+  }
+  g.fillStyle="#fff";for(const d of dots){g.beginPath();g.arc(cx+d[0]*k,cy-d[1]*k,2.1,0,7);g.fill()}
+  g.strokeStyle=g.fillStyle="#ff7fa5";g.lineWidth=3.4;const E=44;
+  arrow(g,cx-E*Math.cos(phase)*.6,cy+E*Math.sin(phase)*.6,cx+E*Math.cos(phase),cy-E*Math.sin(phase),10);
+  $("Turn").textContent=num(phase/(2*Math.PI),1)+" field turns · "+num(phase/(2*Math.PI)*b.turns,2)+" energy circuits (mean)"
+ }
+ function arrow(g,x0,y0,x1,y1,h){
+  const a=Math.atan2(y1-y0,x1-x0);g.beginPath();g.moveTo(x0,y0);g.lineTo(x1,y1);g.stroke();
+  g.beginPath();g.moveTo(x1+Math.cos(a)*h*.6,y1+Math.sin(a)*h*.6);g.lineTo(x1+Math.cos(a+2.4)*h,y1+Math.sin(a+2.4)*h);g.lineTo(x1+Math.cos(a-2.4)*h,y1+Math.sin(a-2.4)*h);g.fill()
+ }
+ function advance(turns){
+  const b=ball(),steps=Math.max(1,Math.ceil(turns/.04)),h=turns/steps/b.f;
+  for(let i=0;i<steps;i++){
+   for(const d of dots){
+    const q=local(b,d[0],d[1],phase),mx=d[0]+h/2*q.S[0]/q.u,my=d[1]+h/2*q.S[1]/q.u,m=local(b,mx,my,phase+Math.PI*turns/steps);
+    d[0]+=h*m.S[0]/m.u;d[1]+=h*m.S[1]/m.u
+   }
+   phase+=2*Math.PI*turns/steps
+  }
+ }
+ function readBall(){
+  const b=ball();
+  $("Freq").textContent=num(b.f,2);$("Energy").textContent=num(b.U,b.U<1?3:2);$("Half").textContent=num(b.half,3)+" λ₀";
+  $("Circuit").textContent=num(1/b.turns,0)+" field turns";$("Speed").textContent=num(b.speed,2)+" c";
+  $("Spin").textContent=num(b.spin,2);$("Light").textContent=pct(b.light,0);
+  const s=stability(b.x);$("Fate").textContent=s
+ }
+ const kicks=Object.keys(runs).filter(k=>/^kick\/[\d.]+$/.test(k)).map(k=>({x:+k.slice(5),k})).sort((a,b)=>a.x-b.x);
+ // Broken patches keep energy as ripples two cells wide. Dipole spin averages those out.
+ const spinning=(r,p)=>p[col.spin]/r.rows[0][col.spin];
+ const share=(r,p)=>measure==="spin"?spinning(r,p):p[col.total]/r.U0;
+ const end=r=>spinning(r,r.rows.at(-1));
+ function stability(x){
+  const n=kicks.reduce((a,b)=>Math.abs(b.x-x)<Math.abs(a.x-x)?b:a);
+  if(Math.abs(n.x-x)>.012)return "This one wasn’t pushed in 3D.";
+  const long=runs[n.k+"long"];
+  return "After a 10% random push, "+pct(end(runs[n.k]),1)+" of the spin is left at 100 T₀"+(long?" and "+pct(end(long),1)+" at 400 T₀.":".")
+ }
+
+ // --- Charts ----------------------------------------------------------------
+ function axes(g,W,H,o){
+  const L=46,B=30,T=12,Rr=12,x=v=>L+(v-o.x0)/(o.x1-o.x0)*(W-L-Rr),y=v=>{
+   const u=o.log?(Math.log10(v)-Math.log10(o.y0))/(Math.log10(o.y1)-Math.log10(o.y0)):(v-o.y0)/(o.y1-o.y0);return H-B-u*(H-B-T)};
+  g.font="11px system-ui,sans-serif";g.lineWidth=1;g.fillStyle=css("--sub");g.strokeStyle=css("--line");
+  g.textAlign="right";g.textBaseline="middle";
+  for(const t of o.yt){g.beginPath();g.moveTo(L,y(t));g.lineTo(W-Rr,y(t));g.stroke();g.fillText(o.yf(t),L-6,y(t))}
+  g.textAlign="center";g.textBaseline="top";for(const t of o.xt)g.fillText(o.xf?o.xf(t):t,x(t),H-B+5);
+  g.fillText(o.xl,(L+W-Rr)/2,H-13);g.textBaseline="alphabetic";return {x,y,L,T,bottom:H-B,right:W-Rr}
+ }
+ function line(g,pts,color,width=2,dash=[]){
+  g.strokeStyle=color;g.lineWidth=width;g.setLineDash(dash);g.beginPath();pts.forEach((p,i)=>i?g.lineTo(...p):g.moveTo(...p));g.stroke();g.setLineDash([])
+ }
+ function shade(g,a,labels){
+  g.fillStyle=css("--blband");g.fillRect(a.x(f0),a.T,a.x(f1)-a.x(f0),a.bottom-a.T);
+  if(labels){g.fillStyle=css("--sub");g.font="600 11px system-ui,sans-serif";g.textAlign="center";
+   g.fillText("stop band",(a.x(f0)+a.x(f1))/2,a.T+13)}
+ }
+ function energyMap(){
+  const [g,W,H]=fit($("Map")),a=axes(g,W,H,{x0:0,x1:9,y0:.02,y1:60,log:true,yt:[.1,1,10],yf:v=>v,xt:[0,1,2,3,4,5,6,7,8,9],xl:"Frequency · turns per T₀"});
+  shade(g,a,true);
+  const least=F.balls.reduce((m,b)=>b.U<m.U?b:m);
+  line(g,[[a.L,a.y(least.U)],[a.right,a.y(least.U)]],css("--amber"),1.2,[4,4]);
+  g.textAlign="left";g.fillStyle=css("--amber");g.font="11px system-ui,sans-serif";g.fillText("least energy: "+least.U.toFixed(3),a.x(1)+5,a.y(least.U)-5);
+  line(g,F.balls.map(b=>[a.x(b.f),a.y(b.U)]),css("--sea"),2.4);
+  line(g,[[a.x(1),a.bottom],[a.x(1),a.T+20]],css("--sub"),1.4,[2,3]);g.fillStyle=css("--ink");g.fillText("earlier collisions",a.x(1)+5,a.T+29);
+  const b=ball();g.fillStyle=css("--sea");g.beginPath();g.arc(a.x(b.f),a.y(b.U),6,0,7);g.fill();g.strokeStyle=css("--blpaper");g.lineWidth=2;g.stroke()
+ }
+ const holds=[["hold/120","Exact patch","--sea"],["kick/1.9","Pushed, weaker patch","--blue"],["kick/1.6","Pushed, stronger patch","--lilac"],["hold/nopivot","Pivot off","--amber"],["hold/linear","Ordinary dipoles","--sub"]];
+ const strips={solo:"One strong pulse",weak:"One weak pulse",add:"Two pulses, spins match",cancel:"Two pulses, spins oppose"};
+ const current=()=>mode===1?runs[film]:runs["meet/"+launch+"160"];
+ function frames(r){
+  if(!decoded.has(r))decoded.set(r,Object.fromEntries(["energy","spin"].map(k=>[k,Uint8Array.from(atob(r.film[k]),c=>c.charCodeAt(0))])));
+  return decoded.get(r)
+ }
+ const seekers=[null,$("Seek"),null,$("PulseSeek")];
+ function picture(canvas,r,i,kind){
+  const [g,W,H]=fit(canvas),n=r.film.tiles,a=frames(r)[kind],size=Math.min(W,H);
+  const tile=document.createElement("canvas");tile.width=tile.height=n;const t=tile.getContext("2d"),px=t.createImageData(n,n);
+  const side=r.film.plane==="xz";
+  for(let p=0;p<n;p++)for(let q=0;q<n;q++){
+   // First index is x. Pulses travel along z, drawn left to right.
+   const v=a[i*n*n+p*n+q],c=kind==="spin"?signed(Math.max(-1,Math.min(1,(v-128)/127*1.25))):ramp(Math.min(1,v/255*1.1));
+   const X=side?q:p,Y=n-1-(side?p:q);px.data.set([c[0],c[1],c[2],255],4*(Y*n+X))
+  }
+  t.putImageData(px,0,0);g.imageSmoothingEnabled=true;g.imageSmoothingQuality="high";
+  const w=side?Math.min(W,H*2):size,h=side?w/2:size,L=r.config.length;
+  // The beam view keeps the full length and the central half of the height.
+  if(side)g.drawImage(tile,0,n/4,n,n/2,(W-w)/2,(H-h)/2,w,h);else g.drawImage(tile,(W-w)/2,(H-h)/2,w,h);
+  g.strokeStyle=g.fillStyle="#d8e8f1";g.lineWidth=2;const k=w/L*.5,x=(W-w)/2+12,y=(H+h)/2-12;
+  g.beginPath();g.moveTo(x,y);g.lineTo(x+k,y);g.stroke();g.font="11px system-ui,sans-serif";g.textAlign="left";g.fillText("0.5 λ₀",x,y-6)
+ }
+ function hold(){
+  const r=runs[film],i=+$("Seek").value,row=r.rows[i];picture($("Film"),r,i,"energy");
+  $("Clock").textContent=num(row[0],0)+" T₀";
+  $("Kept").textContent=pct(share(r,row));$("KeptLabel").textContent=measure==="spin"?"Still spinning":"Energy still in the box";
+  $("KeptNote").textContent={"hold/120":"The computed patch, launched with nothing added. The field turns about 670 times in this film.",
+   "kick/1.9":"A weaker patch at a higher frequency, with a 10% random push on every dipole. It sheds a little energy, then settles and keeps turning.",
+   "kick/1.6":"A stronger patch at a lower frequency, with the same push. The disturbance grows until the patch breaks into fine ripples. Much of the energy stays in the box, but it no longer turns together.",
+   "hold/nopivot":"The same launch with the pivot switched off. Almost all the energy stays, but the rotation is gone within 10 T₀. What’s left is dipoles shaking in ripples about two cells wide.",
+   "hold/linear":"The same launch in dipoles that never soften. No clear pocket opens, so the light spreads out and leaves."}[film];
+  const [g,W,H]=fit($("Decay")),a=axes(g,W,H,{x0:0,x1:100,y0:0,y1:1,yt:[0,.25,.5,.75,1],yf:v=>pct(v,0),xt:[0,20,40,60,80,100],xl:"Time · T₀"});
+  for(const [k,,c] of holds){const q=runs[k];line(g,q.rows.map(p=>[a.x(p[0]),a.y(Math.max(0,Math.min(1,share(q,p))))]),css(c),k===film?3.4:1.5)}
+  line(g,[[a.x(row[0]),a.T],[a.x(row[0]),a.bottom]],css("--ink"),1);
+  g.fillStyle=css("--ink");g.beginPath();g.arc(a.x(row[0]),a.y(Math.max(0,Math.min(1,share(r,row)))),4.5,0,7);g.fill()
+ }
+ function band(){
+  const [g,W,H]=fit($("Scan")),a=axes(g,W,H,{x0:0,x1:9.4,y0:0,y1:1.8,yt:[0,.5,1,1.5],yf:v=>pct(v,0),xt:[0,1,2,3,4,5,6,7,8,9],xl:"Launch frequency · turns per T₀"});
+  shade(g,a,true);
+  const scans=Object.keys(runs).filter(k=>k.startsWith("scan/")).map(k=>[+k.slice(5)*cpt,runs[k]]).sort((p,q)=>p[0]-q[0]);
+  for(const [c,value] of [["--lilac",r=>Math.max(0,end(r))],["--sea",r=>r.rows.at(-1)[col.total]/r.U0]]){
+   const pts=scans.map(([f,r])=>[a.x(f),a.y(value(r))]);line(g,pts,css(c),2);
+   g.fillStyle=css(c);for(const p of pts){g.beginPath();g.arc(...p,4.2,0,7);g.fill()}
+  }
+  const [h,w2,h2]=fit($("Kicks")),b=axes(h,w2,h2,{x0:5.6,x1:7.1,y0:0,y1:1,yt:[0,.25,.5,.75,1],yf:v=>pct(v,0),xt:[5.6,5.8,6,6.2,6.4,6.6,6.8,7],xl:"Patch frequency · turns per T₀"});
+  const f=x=>cpt*Math.sqrt(x);
+  line(h,kicks.map(q=>[b.x(f(q.x)),b.y(Math.max(0,end(runs[q.k])))]),css("--blue"),2);
+  for(const q of kicks){h.fillStyle=css("--blue");h.beginPath();h.arc(b.x(f(q.x)),b.y(Math.max(0,end(runs[q.k]))),4.2,0,7);h.fill()}
+  h.lineWidth=2;
+  for(const [tag,c,s] of [["fine","--amber",7],["seed2","--lilac",5],["long","--ink",6]])for(const k of Object.keys(runs).filter(k=>/^kick\/[\d.]+/.test(k)&&k.replace(/^kick\/[\d.]+/,"")===tag)){
+   const X=b.x(f(parseFloat(k.slice(5)))),Y=b.y(Math.max(0,end(runs[k])));h.strokeStyle=css(c);
+   if(tag==="fine")h.strokeRect(X-s,Y-s,2*s,2*s);else if(tag==="long"){h.beginPath();h.moveTo(X,Y-s);h.lineTo(X+s,Y+s);h.lineTo(X-s,Y+s);h.closePath();h.stroke()}else{h.beginPath();h.moveTo(X-s,Y-s);h.lineTo(X+s,Y+s);h.moveTo(X-s,Y+s);h.lineTo(X+s,Y-s);h.stroke()}
+  }
+ }
+ function pulses(){
+  const r=current(),i=+$("PulseSeek").value,row=r.rows[i];
+  picture($("Beam"),r,i,$("BeamPaint").value);
+  $("PulseClock").textContent=num(row[0],2)+" T₀";
+  $("PulseKept").textContent=num(row[col.total],3);$("PulseLeft").textContent=num(row[col.lower],3);$("PulseRight").textContent=num(row[col.upper],3);
+  const spin=v=>(v>0?"+":"")+num(1000*v,2);
+  $("SpinLeft").textContent=spin(row[col.spin_lower]);$("SpinRight").textContent=spin(row[col.spin_upper]);
+  const top=Math.max(...r.rows.map(p=>p[col.total]))*1.05,[g,W,H]=fit($("PulseChart"));
+  const step=top>.4?.1:top>.2?.05:top>.05?.05:.01,ticks=[];for(let t=0;t<=top;t+=step)ticks.push(t);
+  const a=axes(g,W,H,{x0:0,x1:24,y0:0,y1:top,yt:ticks,yf:v=>v.toFixed(2),xt:[0,4,8,12,16,20,24],xl:"Time · T₀"}),least=Math.min(...F.balls.map(b=>b.U));
+  if(least<top)line(g,[[a.L,a.y(least)],[a.right,a.y(least)]],css("--amber"),1.3,[4,4]);
+  for(const [n,c,w] of [["96","--line",1.6],["128","--lilac",1.6],["160","--sea",3]])
+   line(g,runs["meet/"+launch+n].rows.map(p=>[a.x(p[0]),a.y(p[col.total])]),css(c),w);
+  line(g,[[a.x(row[0]),a.T],[a.x(row[0]),a.bottom]],css("--ink"),1)
+ }
+ const PULSE_NOTES={
+  solo:"No patch is inserted and the pivot starts at zero. The pulse sheds about a third of its energy, then the rest travels as one compact spinning patch at roughly 0.3 c. The three grids agree to within 0.006 on the final energy. The patch turns round at the ends because the dipoles there stop softening. That is the edge of the box at work.",
+  weak:"The same pulse at a third of the strength carries 0.030, less than the 0.040 that any patch needs. It spreads out and is gone.",
+  add:"Both pulses turn the same way. After they meet, a patch holding about 0.18 stays at the centre while the rest moves off in both directions.",
+  cancel:"The pulses turn opposite ways. They pass through each other and two patches carry on, with opposite spins and total spin zero. They already existed before they met, so this isn’t a pair being created. After about 16 T₀ they bounce off the ends and meet again, and from there the grids give different answers."};
+ function render(){if(root.hidden)return;tokens={};[()=>{inside();energyMap()},hold,band,pulses][mode]()}
+ function tick(now){
+  if(!playing||root.hidden){playing=false;return}
+  const dt=Math.min(.05,(now-last)/1000);last=now;
+  if(mode===0)advance(dt*Number($("Rate").value));
+  else{const s=seekers[mode],n=+s.max;frame+=dt*(mode===1?14:12);if(frame>=n){frame=n;playing=false}s.value=Math.floor(frame);if(!playing)buttons()}
+  render();if(playing)requestAnimationFrame(tick)
+ }
+ function buttons(){for(const b of ["Play","FilmPlay","PulsePlay"])$(b).textContent=playing?"❚❚ Pause":"▶ Play"}
+ function pause(){playing=false;buttons()}
+ function toggle(){
+  if(playing){pause();return}
+  const s=seekers[mode];if(s){if(+s.value>=+s.max)s.value=0;frame=+s.value}
+  playing=true;last=performance.now();buttons();requestAnimationFrame(tick)
+ }
+ for(const b of ["Play","FilmPlay","PulsePlay"])$(b).onclick=toggle;
+ const press=(box,on)=>[...$(box).children].forEach(b=>b.setAttribute("aria-pressed",String(on(b))));
+ function setMode(i){
+  pause();mode=i;press("Mode",b=>b===$("Mode").children[i]);
+  names.forEach((n,k)=>$("View_"+n).hidden=k!==i);render()
+ }
+ [...$("Mode").children].forEach((b,i)=>b.onclick=()=>setMode(i));
+ [...$("Term").children].forEach(b=>b.onclick=()=>{term=b.dataset.k;press("Term",q=>q===b);reseed();
+  $("TermNote").textContent={both:"Added together, the two flows make a steady circle. The white dots follow it round.",
+   eb:"On its own, ordinary light’s flow only sloshes from side to side. The dots go nowhere.",
+   pi:"The pivot’s share of the flow sloshes too, exactly out of step with the light’s."}[term];render()});
+ [...$("Paint").children].forEach(b=>b.onclick=()=>{paint=b.dataset.k;press("Paint",q=>q===b);render()});
+ const slider=$("Pick");slider.max=F.balls.length-1;slider.value=pick;
+ slider.oninput=()=>{pick=+slider.value;reseed();readBall();slider.setAttribute("aria-valuetext",num(ball().f)+" turns per T₀");render()};
+ [...$("Measure").children].forEach(b=>b.onclick=()=>{measure=b.dataset.k;press("Measure",q=>q===b);hold()});
+ for(const [k,label,c] of holds){const b=document.createElement("button");b.textContent=label;b.dataset.k=k;b.style.setProperty("--c",`var(${c})`);
+  b.onclick=()=>{film=k;press("Holds",q=>q===b);$("Seek").max=runs[k].rows.length-1;hold()};$("Holds").append(b)}
+ for(const [k,label] of Object.entries(strips)){const b=document.createElement("button");b.textContent=label;b.dataset.k=k;
+  b.onclick=()=>{pause();launch=k;press("Launch",q=>q===b);$("PulseSeek").max=current().rows.length-1;$("PulseNote").textContent=PULSE_NOTES[k];pulses()};$("Launch").append(b)}
+ $("Seek").oninput=()=>{frame=+$("Seek").value;hold()};$("PulseSeek").oninput=()=>{frame=+$("PulseSeek").value;pulses()};$("BeamPaint").onchange=pulses;
+ for(const [id,seek,span] of [["Decay","Seek",100],["PulseChart","PulseSeek",24]])$(id).onpointerdown=e=>{
+  const r=e.target.getBoundingClientRect(),u=(e.clientX-r.left-46)/(r.width-58),s=$(seek);s.value=Math.round(Math.max(0,Math.min(1,u))*s.max);s.oninput()};
+ // Convergence table
+ for(const k of ["60","80","120","160"]){
+  const r=runs["hold/"+k],z=r.rows.at(-1),tr=document.createElement("tr"),exact=F.balls.find(b=>Math.abs(b.x-1.8)<1e-6);
+  for(const v of [k+"³",(2/k).toFixed(4),pct(r.U0/exact.U-1,3).replace("-","−"),pct(z[col.total]/r.U0,2),pct(spinning(r,z),2),pct(z[col.turning]/exact.f-1,3).replace("-","−")]){const td=document.createElement("td");td.textContent=v;tr.append(td)}
+  $("Rows").append(tr)
+ }
+ $("CSV").onclick=()=>{
+  const rows=[["run",...data.columns].join(",")];for(const [k,r] of Object.entries(runs))for(const p of r.rows)rows.push([k,...p].join(","));
+  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([rows.join("\n")+"\n"],{type:"text/csv"}));a.download="trapped-light.csv";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)
+ };
+ reseed();readBall();$("Holds").children[0].click();$("Launch").children[0].click();buttons();
+ $("Seek").value=0;
+ function init(view){
+  const i=names.indexOf(view);
+  if(!active){active=true;setMode(Math.max(0,i));if(mode===0&&!matchMedia("(prefers-reduced-motion:reduce)").matches)toggle()}
+  else if(i>=0&&i!==mode)setMode(i)
+ }
+ if(!document.getElementById("pages")){
+  const open=()=>init(location.hash.startsWith("#ball/")?location.hash.slice(6):"inside");open();window.addEventListener("hashchange",open)
+ }
+ new ResizeObserver(render).observe(root);
+ matchMedia("(prefers-color-scheme: dark)").addEventListener("change",render);
+ document.addEventListener("visibilitychange",()=>{if(document.hidden)pause()});
+ return {pause,draw(view){init(view);render()}}
+})();

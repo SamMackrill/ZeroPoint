@@ -8,6 +8,14 @@ See the full specification, review notes (`R1–R18`, `S1–S12`), and settled d
 
 ## Interactive vortex lab
 
+**Trapped light** is the opening tab and the current direction. Light between the
+dipole resonance and 1.41 times that frequency cannot travel through the medium. Strong
+light in that range softens the dipoles, opens a clear pocket and is reflected back
+into it. With the pivot on this has an exact solution. A randomly pushed patch kept 97.6%
+of its energy for 400 T₀ on two grids. It is a single round patch with photon-like spin, not a
+double loop. See [the study](trapped_light.md) or [the standalone page](output/trapped_light.html).
+Rebuild it with `python -m sim.williamson_fleming.vortex_lab --ball-only`.
+
 Open [Vortex lab](output/vortex_lab.html) directly in a modern browser.
 It needs no server, network or Python installation for playback.
 Open **Research handover** at the top of the page for the measured
@@ -16,7 +24,7 @@ notes in the smaller Pivot lab](output/pivot_lab.html#pivot/handover)
 include a downloadable copy of [the study](pivot.md) with commands to
 rebuild the lab or resume a recording.
 
-**720° loop** opens on the proposed geometry. The same view is available as a
+**720° loop** shows the proposed geometry. The same view is available as a
 [small standalone lab](output/double_loop.html). Press **Play**, or jump to
 **360° · Inside** and **720° · Return**. In **Top** view, the first circuit
 brings the white point back to the same azimuth on the inner rim. The second

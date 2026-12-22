@@ -71,7 +71,7 @@ test('each replay opens the exact starting phase that produced it', async ({ pag
   const archive = JSON.parse(await readFile(new URL('neighbours.json', lab), 'utf8'));
   await page.setViewportSize({ width: 375, height: 812 });
   await context.setOffline(true);
-  await page.goto(lab.href);
+  await page.goto(lab.href+'#loop');
   await page.locator('#loopMode').getByText('Compare run').click();
   const runs = Object.keys(archive.check).filter(key => archive.check[key].winding?.peak_path);
   expect(runs).toHaveLength(15);
@@ -100,7 +100,7 @@ test('compare neighbour interactions offline and follow their recorded energy tr
   const errors: string[] = [];
   page.on('pageerror', error => errors.push(error.message));
   await context.setOffline(true);
-  await page.goto(lab.href);
+  await page.goto(lab.href+'#loop');
   const nav = page.getByRole('navigation', { name: 'Lab view' });
   await expect(page.locator('#loopLab')).toBeVisible();
   await page.locator('#loopPlay').click();
@@ -993,5 +993,51 @@ test('long runs follow the same 3D energy budget through 128 periods', async ({ 
   await expect(page.locator('#pvLoad')).toBeHidden();
   await expect(page.locator('#pvHand')).toBeVisible();
   await expect(page.locator('#pvHeatScale')).toBeHidden();
+  expect(errors).toEqual([]);
+});
+
+test('trapped light opens first and replays the recorded patches and pulses offline', async ({ page, context }) => {
+  const archive = JSON.parse(await readFile(new URL('self_trap.json', lab), 'utf8'));
+  const total = archive.columns.indexOf('total');
+  const left = (key: string) => {
+    const run = archive.runs[key];
+    return run.rows.at(-1)[total] / run.U0;
+  };
+  const errors: string[] = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await context.setOffline(true);
+  for (const edition of [lab, new URL('trapped_light.html', lab)]) {
+    await page.goto(edition.href);
+    await expect(page.locator('#ballLab')).toBeVisible();
+    await expect(page.locator('#blFreq')).toHaveText('6.89');
+    await expect(page.locator('#blFate')).toContainText('at 400 T₀');
+    await page.locator('#blPick').press('Home');
+    await expect(page.locator('#blFreq')).toHaveText('5.59');
+    await page.locator('#blTerm').getByText('Light E × B').click();
+    await expect(page.locator('#blTermNote')).toContainText('sloshes');
+    await page.locator('#blMode').getByText('Does it last?').click();
+    await expect(page.locator('#blRows tr')).toHaveCount(4);
+    await page.locator('#blHolds').getByText('Pivot off').click();
+    await page.locator('#blSeek').press('End');
+    await expect(page.locator('#blKept')).toHaveText("0.0%");
+    await page.locator('#blMeasure').getByText('Energy left').click();
+    await expect(page.locator('#blKept')).toHaveText((100 * left('hold/nopivot')).toFixed(1) + '%');
+    await page.locator('#blMode').getByText('From pulses').click();
+    await page.locator('#blLaunch').getByText('One weak pulse').click();
+    await page.locator('#blPulseSeek').press('End');
+    await expect(page.locator('#blPulseKept')).toHaveText(archive.runs['meet/weak160'].rows.at(-1)[total].toFixed(3));
+    for (const width of [1100, 360]) {
+      await page.setViewportSize({ width, height: 800 });
+      for (const button of await page.locator('#blMode button').all()) {
+        await button.click();
+        expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+      }
+    }
+    await page.setViewportSize({ width: 1280, height: 720 });
+  }
+  await page.goto(lab.href + '#ball/pulses');
+  await expect(page.locator('#blBeam')).toBeVisible();
+  await page.locator('#pages').getByText('720° loop').click();
+  await expect(page.locator('#ballLab')).toBeHidden();
   expect(errors).toEqual([]);
 });
