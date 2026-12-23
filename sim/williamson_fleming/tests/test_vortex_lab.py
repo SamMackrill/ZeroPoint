@@ -1,5 +1,5 @@
 import base64
-from dataclasses import replace
+from dataclasses import asdict, replace
 import gzip
 import json
 import unittest
@@ -7,7 +7,7 @@ import unittest
 import numpy as np
 
 from sim.williamson_fleming.vortex_lab import (
-    RADII, SIDE, TARGET, capture, check_cached, pack_frames, radial_measurements, runs, settings,
+    RADII, SIDE, TARGET, capture, check_cached, pack_frames, radial_measurements, runs,
 )
 
 
@@ -34,9 +34,15 @@ class VortexLabTests(unittest.TestCase):
 
     def test_a_recording_made_with_other_settings_is_refused(self):
         cfg = next(runs())
-        saved = dict(settings=np.array(json.dumps(settings(cfg))))
-        check_cached(saved, cfg, "run0.npz")
-        for data, asked in ((saved, replace(cfg, size=.13)), (saved, replace(cfg, match_maxwell=False)), ({}, cfg)):
+        store = lambda x: dict(settings=np.array(json.dumps(x)))
+        full = asdict(cfg)
+        check_cached(store(full), cfg, "run0.npz")
+        # A setting that did not exist yet is fine at its default, but a default that has changed is not.
+        before = {k: v for k, v in full.items() if k != "bond"}
+        check_cached(store(before), cfg, "run0.npz")
+        self.assertEqual(cfg.relax, type(cfg)().relax)
+        for data, asked in ((store(full), replace(cfg, size=.13)), (store(full), replace(cfg, match_maxwell=False)),
+                            (store(before), replace(cfg, bond="pair")), (store({**full, "relax": 5.}), cfg), ({}, cfg)):
             with self.assertRaises(ValueError):
                 check_cached(data, asked, "run0.npz")
 

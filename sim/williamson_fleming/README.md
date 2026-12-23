@@ -68,6 +68,7 @@ The lab adds two wide-seed, thick-ramp controls to the recorded comparisons.
 
 Rebuild with `python -m sim.williamson_fleming.vortex_lab` from the repository root.
 Use `--reuse` after a capture to rebuild from the local cache when editing the HTML template.
+It needs a complete capture, and stops if any recording was made with other settings.
 
 ## Phase 2f · Can neighbouring dipoles sustain circulation?
 
