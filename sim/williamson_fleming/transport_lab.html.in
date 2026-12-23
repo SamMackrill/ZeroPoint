@@ -1,6 +1,6 @@
 <style>
 #pages{margin:2px 0 18px}
-@media(max-width:680px){
+@media(max-width:860px){
  #pages{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));margin-bottom:12px}
  #pages button{grid-column:span 3;padding-inline:1px}
 }

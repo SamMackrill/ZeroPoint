@@ -1,0 +1,135 @@
+# Light held where the pairs carry the whole field
+
+Here there is no separate field of empty space (bare share s = 0), no pivot and no softening.
+Fleming's aether has none of these either. Earlier traps in this suite all needed at least one.
+
+**Findings**
+
+- A charge holds faint light round itself for at least 400 T₀, about 1,060 turns of the light. The pairs stay put.
+- It fails when the light is strong. With the default law it broke at 28 T₀ on the finest grid at a peak tilt of 0.3 (1 = fully in line).
+- It is not an electron. One quantum of light would need a tilt of about 1 or more.
+- Permanent pairs are a fair stand-in for pairs that come and go, but only if each new pair carries on
+  the rotation of the one it replaces almost exactly.
+
+Units: λ₀ = T₀ = c = 1 and ω₀ = 10π, so the pairs' own rate is 5 turns per T₀.
+
+## The model
+
+| From Fleming, in words | Formula used here (this lab's) |
+|---|---|
+| "A small amount of charge only causes a small percentage of zeptons to orient their dipoles" (*The Zero-Point Universe*, ch. 6) | Alignment p is bounded, \|p\| < 1. The restoring field F(\|p\|) p grows as p nears 1 |
+| "Quantum dipoles have inertia, so they resist rotation … The resistance to rotation is the van der Waals torque" (*Fine Structure Constant*, p. 2) and neighbours turning the same way need less energy (*Particle Spin*, p. 3) | Rotation energy \|v\|²/2g + a²\|curl v\|²/2g, with reach a = 0.06 λ₀ |
+| The field is the pairs | D = p, so div p is the charge and never changes |
+
+    dp/dt = v = curl B
+    (g + C + a²C²) dB/dt = −ω₀² curl(F p),    C = curl curl,  g = ω₀²
+
+Three alignment laws were tried: `share` (p = tanh of the field, the default), `rotor` (F = (1−p²)^−½) and
+`barrier` (F = 1/(1−p²)).
+
+**Why it traps.** The torque caps the frequency of small waves in open space at 5/√(1 + 2aω₀) = 2.289 turns
+per T₀. Pairs near the charge are already largely in line, so they are stiffer and can vibrate faster. Light at 2.658 turns
+per T₀ can live there and nowhere else. Half of it lies within 0.145 λ₀.
+
+## Does it last?
+
+Energy is the departure from the settled charge, inside an absorbing edge. "Trapped wave" is the size of the
+launched pattern, relative to the start.
+
+| Run | Grid | Time, T₀ | Energy left | Trapped wave left |
+|---|---:|---:|---:|---:|
+| Faint light (tilt 0.02) | 48³ | 100 | 99.78% | 97.0% |
+| The same | 64³ | 100 | 99.94% | 98.7% |
+| The same | 96³ | 100 | 99.97% | 99.9% |
+| The same, for longer | 64³ | 400 | 99.88% | 98.9% |
+| Pushed at random, 30% of its speed | 64³ | 400 | 75.87% | 99.0% |
+| The same push | 96³ | 400 | 75.67% | 99.5% |
+| A different push | 64³ | 400 | 69.05% | 98.8% |
+| 5× stronger | 96³ | 100 | 99.97% | 99.8% |
+| 5× stronger, pushed | 64³ | 400 | 75.76% | 96.4% |
+| 5× stronger, pushed | 96³ | 400 | 75.46% | 86.1% |
+| 10× stronger | 64³ | 100 | 99.85% | 95.7% |
+| 15× stronger | 64³ | 43 | broke | broke |
+| 15× stronger | 96³ | 28 | broke | broke |
+| `rotor` law | 64³ | 100 | 99.97% | 99.2% |
+| `barrier` law | 64³ | 100 | 100.00% | 39.5% |
+| `barrier` law | 96³ | 100 | 100.01% | 99.7% |
+| `barrier` law, 5× stronger | 64³ | 100 | 85.07% | 29.5% |
+| `barrier` law, 15× stronger | 64³ | 2 | broke | broke |
+| Torque reach 0.03 λ₀ | 96³ | 100 | 99.96% | 99.7% |
+| Two crests | 96³ | 100 | 100.00% | 100.0% |
+| No charge | 64³ | 100 | 13.68% | 22.3% |
+| No limit on alignment | 64³ | 100 | 13.66% | 22.3% |
+| Softening pairs | 64³ | 100 | 0.57% | 0.7% |
+| No neighbour torque | 64³ | 100 | 1.82% | 0.1% |
+| No charge, tilt 0.5 | 64³ | 43 | broke | broke |
+| No charge, tilt 0.8 | 96³ | 1 | broke | broke |
+
+A random push loses 20–28% of the energy in the first 4 T₀, as the push itself escapes. After that the energy is nearly flat.
+The 5× stronger pushed run is less settled: on 96³ its pattern was still fading, and faster, at the end.
+With the stiffest law (`barrier`), light that strong loses its pattern without any push, on 64³. The faint `barrier`
+pattern also drifts on 64³ but not on 96³, so that drift is a grid error.
+
+The `share` law has finite energy at full alignment, so it does not forbid passing it. Runs that did so
+stopped there and are listed as broken. They are failures of the model as well as of the trap.
+
+## Is it an electron?
+
+Fleming gives the electron a radius of half its Compton wavelength and 3.933 × 10¹⁹ turns a second
+(*Electron and proton radii*, pp. 2–3), so ωR = c. `electron_test` scans charge size, torque reach and alignment
+for traps whose crest moves at 0.8–1.25 c, and uses α to set ħ from the trap's own charge.
+
+- One quantum needs a peak tilt of 0.94 to 68 across the 64 settings found. The light holds at 0.2 and breaks at 0.3 with the default law.
+- One quantum at ωR = c carries 1/π of the electron's energy. The static field of the charge adds about 0.1%.
+- The spin is 1 × energy/frequency for one crest, not ½.
+
+The tilt figure is a small-wave estimate, scanned for the `share` and `barrier` laws only.
+
+## Are permanent pairs a fair approximation?
+
+Fleming: when a rotating zepton dies "a new one takes its place in the empty spot conserving angular momentum by
+continuing the rotation" (*The Zero-Point Universe*, ch. 6). If so, renewal changes nothing. `renewal_check.py`
+lets pairs die at random and spoils the handover, for 38 T₀ (about 100 turns).
+
+| What a new pair does | Pair lifetime, T₀ | Energy left | Predicted |
+|---|---:|---:|---:|
+| Continues the rotation exactly | 0.00476 | 99.8% | 100.0% |
+| Loses 0.001% | 0.00476 | 98.3% | 98.4% |
+| Loses 0.01% | 0.00476 | 85.2% | 85.4% |
+| Loses 0.01%, 64³ grid | 0.00476 | 85.3% | 85.4% |
+| Loses 0.1% | 0.00476 | 20.6% | 20.7% |
+| Random errors of 10% | 0.00476 | 100.2% | 100.0% |
+| The same, one pair per cell | 0.00476 | 133.2% | 100.0% |
+| Copies neighbours within 0.003 λ₀ | 0.00476 | 2.3% | 2.5% |
+| Copies neighbours within 0.01 λ₀ | 0.00476 | 0.0% | 0.0% |
+| Copies neighbours within 0.03 λ₀ | 10 | 85.3% | 85.8% |
+| Starts still | 1e+03 | 99.1% | 99.3% |
+| Starts still | 100 | 92.6% | 92.8% |
+| Starts still | 10 | 47.5% | 47.2% |
+| Starts still | 1 | 0.1% | 0.1% |
+
+The predictions come from the share of the light's energy held as pair rotation (10%), with no fitting.
+
+- To keep 90% of the light for 100 turns, a pair may lose only 0.007% of its rotation per handover at 79 lifetimes
+  per turn, or 0.04% at 13. Those are our estimates of the lifetime, ħ/4mc² and h/4mc², against Fleming's rate of turning.
+- Copying the neighbours blurs the pattern. It must be the same spot that carries on.
+- Random errors that average to zero do little harm with 8 pairs per cell. With one pair per cell, 10% errors
+  pumped the energy up by a third.
+
+**What this cannot test.** Alignment is always passed on, because at s = 0 it is the field itself. A new pair that
+forms pointing at random is outside this model. Nor does the model say how the handover would work.
+
+## Limits
+
+- The charge is put in by hand and smeared over 0.12 λ₀. An equal opposite charge is spread thinly through the box.
+- The three laws, the form of the torque and its reach are this lab's choices.
+- Only frequencies near one resonance are modelled. Fleming's pairs have a wide range of wavelengths.
+
+## Reproduce
+
+```sh
+python -m sim.williamson_fleming.full_aether_runs --reuse --workers 1
+python -m sim.williamson_fleming.renewal_check --reuse
+python -m sim.williamson_fleming.vortex_lab --ball-only
+python -m unittest sim.williamson_fleming.tests.test_full_aether sim.williamson_fleming.tests.test_renewal_check
+```

@@ -1000,6 +1000,7 @@ test('trapped light opens first and replays the recorded patches and pulses offl
   const archive = JSON.parse(await readFile(new URL('self_trap.json', lab), 'utf8'));
   const rings = JSON.parse(await readFile(new URL('ring_trap.json', lab), 'utf8'));
   const total = archive.columns.indexOf('total');
+  const pairs = JSON.parse(await readFile(new URL('full_aether.json', lab), 'utf8'));
   const left = (key: string) => {
     const run = archive.runs[key];
     return run.rows.at(-1)[total] / run.U0;
@@ -1010,6 +1011,11 @@ test('trapped light opens first and replays the recorded patches and pulses offl
   for (const edition of [lab, new URL('trapped_light.html', lab)]) {
     await page.goto(edition.href);
     await expect(page.locator('#ballLab')).toBeVisible();
+    await expect(page.locator('#blTitle')).toHaveText('Light held by the pairs alone');
+    await expect(page.locator('#blPairFreq')).toHaveText(pairs.shells[0].f.toFixed(2));
+    await expect(page.locator('#blPairRows')).toContainText('broke');
+    await expect(page.locator('#blRenewRows tr')).toHaveCount(13);
+    await page.locator('#blMode').getByText('Softened pocket').click();
     await expect(page.locator('#blTitle')).toHaveText('Light held round a charge');
     await expect(page.locator('#blShellFreq')).toHaveText('6.26');
     await page.locator('#blPattern').getByText('No twist').click();

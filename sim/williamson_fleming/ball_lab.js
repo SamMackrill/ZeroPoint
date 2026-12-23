@@ -1,16 +1,16 @@
 const ballLab=(()=>{
  const root=document.getElementById("ballLab");if(!root)return {draw(){},pause(){}};
  const $=k=>document.getElementById("bl"+k);
- const data=/*BALLS*/,rings=/*RINGS*/;
+ const data=/*BALLS*/,rings=/*RINGS*/,pairs=/*PAIRS*/,renew=/*RENEW*/;
  const {medium:M,family:F,runs}=data,col=Object.fromEntries(data.columns.map((c,i)=>[c,i]));
  const cpt=M.w0/(2*Math.PI),f0=cpt*M.edges[0],f1=cpt*M.edges[1];
- const names=["inside","hold","band","pulses","charge","rings"];
+ const names=["inside","hold","band","pulses","charge","rings","pairs"];
  const pct=(v,d=1)=>(100*v).toFixed(d).replace(/^-(?=0\.?0*$)/,"").replace("-","−")+"%",num=(v,d=2)=>v.toFixed(d).replace("-","−");
  // Canvas can't parse light-dark(), so let the browser resolve each token.
  const probe=document.createElement("i");probe.hidden=true;root.append(probe);
  let tokens={};
  const css=k=>tokens[k]??=(probe.style.color=`var(${k})`,getComputedStyle(probe).color);
- let mode=4,pick=F.balls.reduce((a,b,i)=>Math.abs(b.x-1.9)<Math.abs(F.balls[a].x-1.9)?i:a,0);
+ let mode=6,pick=F.balls.reduce((a,b,i)=>Math.abs(b.x-1.9)<Math.abs(F.balls[a].x-1.9)?i:a,0);
  let term="both",paint="energy",phase=0,dots=[],playing=false,last=0,frame=0,film="hold/120",measure="spin",launch="solo",active=false;
  const decoded=new Map();
 
@@ -143,7 +143,7 @@ const ballLab=(()=>{
   if(!decoded.has(r))decoded.set(r,Object.fromEntries(["energy","spin"].filter(k=>r.film[k]).map(k=>[k,Uint8Array.from(atob(r.film[k]),c=>c.charCodeAt(0))])));
   return decoded.get(r)
  }
- const seekers=[null,$("Seek"),null,$("PulseSeek"),null,$("RingSeek")];
+ const seekers=[null,$("Seek"),null,$("PulseSeek"),null,$("RingSeek"),null];
  function picture(canvas,r,i,kind){
   const [g,W,H]=fit(canvas),n=r.film.tiles,a=frames(r)[kind],size=Math.min(W,H);
   const tile=document.createElement("canvas");tile.width=tile.height=n;const t=tile.getContext("2d"),px=t.createImageData(n,n);
@@ -215,12 +215,15 @@ const ballLab=(()=>{
  // --- Light round a charge, and free rings -----------------------------------
  const RC=Object.fromEntries(rings.ring_columns.map((c,i)=>[c,i])),SC=Object.fromEntries(rings.shell_columns.map((c,i)=>[c,i]));
  const HEADS={patch:[$("Brow").textContent,$("Title").textContent,$("Lead").innerHTML],
+  pairs:["No pivot · no field but the pairs","Light held by the pairs alone","In Fleming’s aether the pairs carry the whole field. The earlier traps failed there, because each needed empty space to carry a share. This one doesn’t. Put a charge in the middle and weak light stays wrapped round it. <strong>The pairs stay put and only the pattern goes round.</strong>"],
   charge:["No pivot · a charge in Fleming’s dipoles","Light held round a charge","Put a charge in the middle and every nearby pair points at it, as in Fleming’s electron. The charge pulls those pairs open and softens them, which leaves a clear pocket around it. Weak light of the right frequency stays in that pocket for hundreds of turns. <strong>Nothing travels round but the pattern.</strong>"],
   rings:["Williamson’s pivot in Fleming’s dipoles","Rings of light with an extra twist","Give the trapped light one extra turn round the axis and it opens into a ring. It solves the equations exactly, and it is nearer to Williamson’s torus than the round patch. <strong>But it doesn’t last.</strong> Every ring we pushed split into round patches or ripples."]};
  const PATTERNS={"11":{l:1,m:1,run:"charge/hold/80",note:"The pairs round the equator tip up and down one after another. One crest goes round for each turn of the field. Near the poles the pairs swing in small circles."},
   "22":{l:2,m:2,run:"charge/hold/two",note:"Two crests follow each other round, so each takes two field turns to come back to where it started. The light sits a little further out."},
   "10":{l:1,m:0,run:"charge/hold/plain",note:"Without the twist, every pair rocks sideways along the equator at the same moment. Nothing goes round, and the light has no spin."}};
  const ROWS=[["hold/60","One crest"],["hold/80","One crest"],["hold/120","One crest"],["hold/two","Two crests"],["hold/twofine","Two crests"],["hold/plain","No twist"],["hold/share0.2","Bare space carries 20%"],["push/none","One crest, followed for longer"],["push/quiet","Half as strong, pushed at random"],["push/80","Pushed at random, 30% as hard as the wave"],["push/112","The same push"],["push/seed2","A different push"],["loud/0.3","Wave 3× stronger"],["loud/0.3fine","Wave 3× stronger"],["loud/0.5","Wave 5× stronger"],["loud/0.5fine","Wave 5× stronger"],["loud/1.0","Wave 10× stronger"],["torque/0.01","Neighbours resist, 0.01 c"],["torque/0.03","Neighbours resist, 0.03 c"],["torque/0.1","Neighbours resist, 0.1 c"],["torque/0.1fine","Neighbours resist, 0.1 c"],["strong/0.1","Wave 5× stronger, neighbours resist, 0.1 c"],["strong/0.3","Wave 5× stronger, neighbours resist, 0.3 c"],["hold/bare","No charge"],["hold/linear","Charge, dipoles never soften"]];
+ const PAIR_ROWS=[["hold/48","Weak light round a charge"],["hold/64","The same"],["hold/96","The same"],["push/none","The same, followed for longer"],["push/64","Pushed at random"],["push/96","The same push"],["push/seed2","A different push"],["loud/0.1","5× stronger"],["loud/0.1fine","5× stronger"],["push/loud","5× stronger, pushed"],["push/loudfine","5× stronger, pushed"],["loud/0.2","10× stronger"],["loud/0.3","15× stronger"],["loud/0.3fine","15× stronger"],["loud/0.1barrier","5× stronger, stiffest law"],["loud/0.3barrier","15× stronger, stiffest law"],["hold/rotor","Another alignment law, stiffer"],["hold/barrier","Another alignment law, stiffest"],["hold/barrierfine","Another alignment law, stiffest"],["hold/short","Torque reaches half as far"],["hold/two","Two crests"],["hold/bare","No charge"],["hold/plain","No limit on alignment"],["hold/soft","Pairs that soften instead"],["hold/notorque","No neighbour torque"]];
+ const RENEW_ROWS=[["exact","Continues the rotation exactly"],["keep/0.99999","Loses 0.001% of it"],["keep/0.9999","Loses 0.01% of it"],["keep/0.9999fine","The same, on a finer grid"],["keep/0.999","Loses 0.1% of it"],["jitter/0.1","Continues it with random errors of 10%"],["near/0.003","Copies neighbours within 0.003 λ₀"],["near/0.01","Copies neighbours within 0.01 λ₀"],["near/slow","Copies neighbours within 0.03 λ₀"],["still/1000","Starts still"],["still/100","Starts still"],["still/10","Starts still"],["still/1","Starts still"]];
  let pattern="11",spinPhase=0,ringPick="free/clean";
  const left=r=>r.rows.at(-1)[SC.energy]/r.rows[0][SC.energy],wave=(r,p)=>p[SC.wave]/r.rows[0][SC.wave];
  const globe=[];
@@ -234,8 +237,8 @@ const ballLab=(()=>{
   const g=gr.map((v,k)=>v*c+gi[k]*s);
   return [y*g[2]-z*g[1],z*g[0]-x*g[2],x*g[1]-y*g[0]]
  }
- function charge(){
-  const q=PATTERNS[pattern],shell=rings.shells[q.l-1],[g,W,H]=fit($("Globe")),R=Math.min(W*.36,H*.37),tilt=.42;
+ function globeView(canvas,q){
+  const [g,W,H]=fit(canvas),R=Math.min(W*.36,H*.37),tilt=.42;
   const view=v=>[W/2+R*v[0],H/2-R*(v[2]*Math.cos(tilt)+v[1]*Math.sin(tilt)),v[1]*Math.cos(tilt)-v[2]*Math.sin(tilt)];
   g.fillStyle="#081928";g.fillRect(0,0,W,H);
   const core=()=>{const G=g.createRadialGradient(W/2,H/2,2,W/2,H/2,R*.5);G.addColorStop(0,"#8fb8ff70");G.addColorStop(1,"#8fb8ff00");g.fillStyle=G;g.beginPath();g.arc(W/2,H/2,R*.5,0,7);g.fill();
@@ -255,7 +258,10 @@ const ballLab=(()=>{
    for(const [e,c] of [[p.a,"#ff8f7d"],[p.b,"#7fc4ff"]]){g.fillStyle=c;g.beginPath();g.arc(e[0],e[1],2.6+2*near,0,7);g.fill()}
   }
   if(!cored)core();
-  g.globalAlpha=1;
+  g.globalAlpha=1
+ }
+ function charge(){
+  const q=PATTERNS[pattern],shell=rings.shells[q.l-1];globeView($("Globe"),q);
   const turns=spinPhase/(2*Math.PI);$("GlobeTurn").textContent=num(turns,1)+" field turns"+(q.m?" · crest round "+num(turns/q.m,1)+" times":"");
   $("PatternNote").textContent=q.note;$("ShellFreq").textContent=num(shell.f,2);
   $("ShellCrest").textContent=q.m?num(2*Math.PI*shell.f*shell.peak/q.m,1)+" c":"none";
@@ -274,6 +280,20 @@ const ballLab=(()=>{
   line(s,L.map(q=>[z.x(q.share),z.y(q.radius)]),css("--sea"),2.4);s.fillStyle=css("--sea");for(const q of L){s.beginPath();s.arc(z.x(q.share),z.y(q.radius),4,0,7);s.fill()}
   s.fillStyle=css("--ink");s.textAlign="left";s.font="11px system-ui,sans-serif";s.fillText("Fleming: 0%",z.x(0)+6,z.bottom-8);s.fillText("this lab",z.x(.5)-18,z.y(L[0].radius)-10);
   s.fillStyle=css("--sub");s.fillText("How far out the charge must open the pairs · λ₀",z.L+90,z.T+10)
+ }
+ const PC=Object.fromEntries(pairs.columns.map((c,i)=>[c,i])),kept=k=>{const r=pairs.runs[k];return r.rows.at(-1)[PC.energy]/r.rows[0][PC.energy]};
+ function pairsOnly(){
+  const s=pairs.shells[0],turns=spinPhase/(2*Math.PI);globeView($("PairGlobe"),PATTERNS["11"]);
+  $("PairTurn").textContent=num(turns,1)+" field turns · crest round "+num(turns,1)+" times";
+  $("PairTop").textContent=num(pairs.top,2);$("PairFreq").textContent=num(s.f,2);$("PairHalf").textContent=num(s.half,3)+" λ₀";
+  $("PairLast").textContent=`Pushed at random, ${pct(pairs.runs["push/96"].rows.at(-1)[PC.wave]/pairs.runs["push/96"].rows[0][PC.wave],0)} of the trapped wave is left after 400 T₀, about ${num(400*s.f,0)} turns. A fifth of the energy goes at once, as the push itself escapes.`;$("PairNote").textContent="“Broke” means some pairs were pushed past full alignment, where the model stops making sense. Light of 5× or more is less settled: pushed, its pattern was still fading at the end on the finer grid. The stiffest law’s faint pattern drifts only on the coarser grid.";$("PairKept").textContent=pct(kept("hold/96"),2);$("PairBare").textContent=pct(kept("hold/bare"),1);
+  const need=pairs.electron.map(e=>e.needed);$("PairCount").textContent=need.length;$("PairNeed").textContent=num(Math.min(...need),1)+" to "+num(Math.max(...need),0);
+  $("PairMost").textContent=num(Math.max(...Object.entries(pairs.runs).filter(([k,r])=>/^(hold|loud)\//.test(k)&&!r.failed&&kept(k)>.9).map(([,r])=>r.config.amplitude)),1);
+  const [d,w1,h1]=fit($("PairDecay")),a=axes(d,w1,h1,{x0:0,x1:400,y0:0,y1:1.1,yt:[0,.25,.5,.75,1],yf:v=>pct(v,0),xt:[0,100,200,300,400],xl:"Time · T₀"});
+  for(const [k,c,dash] of [["push/none","--sea",[]],["push/96","--blue",[]],["hold/bare","--amber",[]],["hold/plain","--lilac",[5,4]]]){const r=pairs.runs[k];line(d,r.rows.map(p=>[a.x(p[0]),a.y(p[PC.wave]/r.rows[0][PC.wave])]),css(c),2.2,dash)}
+  const [e,w2,h2]=fit($("PairBand")),b=axes(e,w2,h2,{x0:0,x1:60,y0:0,y1:5.2,yt:[0,1,2,3,4,5],yf:v=>v,xt:[0,3,6,9].map(v=>v*2*Math.PI),xf:v=>num(v/(2*Math.PI),0),xl:"Waves per λ₀"});
+  line(e,pairs.band.map(p=>[b.x(p.k),b.y(p.bare)]),css("--line"),2,[5,4]);line(e,pairs.band.map(p=>[b.x(p.k),b.y(p.f)]),css("--blue"),2.4);
+  line(e,[[b.L,b.y(s.f)],[b.right,b.y(s.f)]],css("--sea"),2.4);e.fillStyle=css("--sea");e.textAlign="right";e.font="600 11px system-ui,sans-serif";e.fillText("trapped round the charge",b.right-4,b.y(s.f)-6)
  }
  function ringFilm(){
   const r=rings.runs[ringPick],i=+$("RingSeek").value,row=r.rows[i];r.film.plane="xy";
@@ -296,25 +316,27 @@ const ballLab=(()=>{
    const at=r.rows.find(p=>p[0]>39.9);
    fill("RingRows",[num(s.f,2)+(c.noise?"":", unpushed"),String(c.m*c.handed).replace("-","−"),c.n+"³",num(s.U/b.U,1),gone?num(gone[0],0)+" T₀":"not halved",pct(at[RC.total]/r.rows[0][RC.total],0)])
   }
+  for(const [k,label] of PAIR_ROWS){const r=pairs.runs[k],z=r.rows.at(-1);fill("PairRows",[label,r.config.n+"³",...(r.failed?[num(r.failed,0),"broke","broke"]:[num(z[0],0),pct(kept(k),2),pct(z[PC.wave]/r.rows[0][PC.wave],1)])])}
+  for(const [k,label] of RENEW_ROWS){const r=renew.runs[k],z=r.rows.at(-1),life=r.config.renewal.life*r.f;fill("RenewRows",[label,life<.5?"1/"+num(1/life,0)+" turn":num(life,life<10?1:0)+" turns",pct(z[PC.energy]/r.rows[0][PC.energy],1),pct(Math.exp(-r.predicted*z[0]),1)])}
   for(const [k,label] of ROWS){const r=rings.runs["charge/"+k],z=r.rows.at(-1);fill("ShellRows",[label,r.config.n+"³",num(z[0],0),pct(left(r),2),pct(wave(r,z),1)])}
  }
- function render(){if(root.hidden)return;tokens={};[()=>{inside();energyMap()},hold,band,pulses,charge,ringFilm][mode]()}
+ function render(){if(root.hidden)return;tokens={};[()=>{inside();energyMap()},hold,band,pulses,charge,ringFilm,pairsOnly][mode]()}
  function tick(now){
   if(!playing||root.hidden){playing=false;return}
   const dt=Math.min(.05,(now-last)/1000);last=now;
   if(mode===0)advance(dt*Number($("Rate").value));
-  else if(mode===4)spinPhase+=2*Math.PI*dt*Number($("GlobeRate").value);
+  else if(mode===4||mode===6)spinPhase+=2*Math.PI*dt*Number($(mode===4?"GlobeRate":"PairRate").value);
   else{const s=seekers[mode],n=+s.max;frame+=dt*(mode===1?14:mode===5?6:12);if(frame>=n){frame=n;playing=false}s.value=Math.floor(frame);if(!playing)buttons()}
   render();if(playing)requestAnimationFrame(tick)
  }
- function buttons(){for(const b of ["Play","FilmPlay","PulsePlay","GlobePlay","RingPlay"])$(b).textContent=playing?"❚❚ Pause":"▶ Play"}
+ function buttons(){for(const b of ["Play","FilmPlay","PulsePlay","GlobePlay","RingPlay","PairPlay"])$(b).textContent=playing?"❚❚ Pause":"▶ Play"}
  function pause(){playing=false;buttons()}
  function toggle(){
   if(playing){pause();return}
   const s=seekers[mode];if(s){if(+s.value>=+s.max)s.value=0;frame=+s.value}
   playing=true;last=performance.now();buttons();requestAnimationFrame(tick)
  }
- for(const b of ["Play","FilmPlay","PulsePlay","GlobePlay","RingPlay"])$(b).onclick=toggle;
+ for(const b of ["Play","FilmPlay","PulsePlay","GlobePlay","RingPlay","PairPlay"])$(b).onclick=toggle;
  const press=(box,on)=>[...$(box).children].forEach(b=>b.setAttribute("aria-pressed",String(on(b))));
  function setMode(i){
   pause();mode=i;press("Mode",b=>b.dataset.k===names[i]);
@@ -352,11 +374,11 @@ const ballLab=(()=>{
  $("Seek").value=0;
  function init(view){
   const i=names.indexOf(view);
-  if(!active){active=true;setMode(i<0?4:i);if((mode===0||mode===4)&&!matchMedia("(prefers-reduced-motion:reduce)").matches)toggle()}
+  if(!active){active=true;setMode(i<0?6:i);if([0,4,6].includes(mode)&&!matchMedia("(prefers-reduced-motion:reduce)").matches)toggle()}
   else if(i>=0&&i!==mode)setMode(i)
  }
  if(!document.getElementById("pages")){
-  const open=()=>init(location.hash.startsWith("#ball/")?location.hash.slice(6):"charge");open();window.addEventListener("hashchange",open)
+  const open=()=>init(location.hash.startsWith("#ball/")?location.hash.slice(6):"pairs");open();window.addEventListener("hashchange",open)
  }
  new ResizeObserver(render).observe(root);
  matchMedia("(prefers-color-scheme: dark)").addEventListener("change",render);

@@ -8,7 +8,7 @@ See the full specification, review notes (`R1–R18`, `S1–S12`), and settled d
 
 ## Interactive vortex lab
 
-**Trapped light** is the opening tab and the current direction. Light between the
+**Trapped light** is the opening tab. Light between the
 dipole resonance and 1.41 times that frequency cannot travel through the medium. Strong
 light in that range softens the dipoles, opens a clear pocket and is reflected back
 into it. With the pivot on this has an exact solution. A randomly pushed patch kept 97.6%
@@ -16,7 +16,13 @@ of its energy for 400 T₀ on two grids. It is a single round patch with photon-
 double loop. See [the study](trapped_light.md) or [the standalone page](output/trapped_light.html).
 Rebuild it with `python -m sim.williamson_fleming.vortex_lab --ball-only`.
 
-**Round a charge** and **Free rings** in the same tab add a twist round the axis. Free rings are exact
+**Pairs only** is the tab's first view and the current direction. The pairs carry the whole field (s = 0),
+as in Fleming's aether, with no pivot. A limit on alignment and a reach for the van der Waals torque let a
+charge hold faint light for 400 T₀. Strong light breaks it, and it can't hold the quantum an electron would need.
+Permanent pairs stand in fairly for ones that come and go if each new pair carries on the old one's rotation.
+See [Pairs only](full_aether.md), `full_aether.py`, `full_aether_runs.py` and `renewal_check.py`.
+
+**Softened pocket** and **Free rings** in the same tab add a twist round the axis. Free rings are exact
 but break when pushed. A central charge holds weak twisted light without the pivot for 100 T₀ or
 more, while the pairs stay where they are. It slowly breaks up by 400 T₀, and the trap needs bare
 space to carry part of the field, which Fleming's aether does not allow.

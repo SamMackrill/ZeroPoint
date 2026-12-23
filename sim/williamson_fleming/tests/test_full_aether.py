@@ -1,0 +1,111 @@
+import json
+import math
+from pathlib import Path
+import unittest
+
+import numpy as np
+import torch
+
+from sim.williamson_fleming import full_aether as fa
+from sim.williamson_fleming.full_aether_runs import cases
+from sim.williamson_fleming.solver_3d import _yee_div_E
+
+ARCHIVE = Path(__file__).resolve().parents[1]/"output"/"full_aether.json"
+
+
+class LawTests(unittest.TestCase):
+    def test_force_is_the_gradient_of_the_energy(self):
+        p = np.linspace(.02, .95, 40)
+        d = 1e-6
+        for law in fa.LAWS:
+            slope = (fa.potential((p+d)**2, law)-fa.potential((p-d)**2, law))/(2*d)
+            np.testing.assert_allclose(slope, fa.stiffness(p*p, law)*p, rtol=1e-6)
+
+    def test_trap_needs_a_charge_and_a_limit_on_alignment(self):
+        for law in ("share", "rotor", "barrier"):
+            m = fa.mode(law)
+            self.assertGreater(m.f, fa.band_top(.06))
+        self.assertIsNone(fa.mode("plain"))
+        self.assertIsNone(fa.mode("soft"))
+        self.assertIsNone(fa.mode(align=.01))
+
+
+class ElectronTests(unittest.TestCase):
+    def test_energies_agree_with_the_3d_run_and_with_coulomb(self):
+        e, m = fa.electron_test(.06, .12), fa.mode()
+        shell = 4*math.pi*m.r**2*(m.r[1]-m.r[0])
+        light = float((fa.stiffness(m.p0**2, "share")*m.p**2*shell).sum())*2/3*.02**2
+        run = fa.simulate(fa.Run(n=48, periods=0.))["rows"][0]
+        self.assertAlmostEqual(run[1]/light, 1, delta=.02)
+        self.assertAlmostEqual(e["quantum"], e["crest"]/math.pi, places=9)
+        # A weak smeared charge q has energy q^2/(8 pi^1.5 width).
+        weak = fa.electron_test(.06, .05, align=.35)
+        got = weak["static"]*math.pi/weak["radius"]/(4*math.pi*fa.ALPHA)
+        self.assertAlmostEqual(got*8*math.pi**1.5*.05, 1, delta=.06)
+
+
+class SolverTests(unittest.TestCase):
+    def test_small_waves_follow_the_band_and_light_travels_at_c(self):
+        """A plane wave on the periodic grid with no charge and no loss."""
+        n, L = 32, 2.
+        s = fa.Aether(fa.Run(n=n, length=L, bare=True))
+        s.loss = [torch.zeros_like(x) for x in s.loss]
+        for cycles in (1, 5):
+            k = math.tau*cycles/L
+            K = 2/s.h*math.sin(k*s.h/2)
+            w = fa.W0*K/math.sqrt(fa.W0**2+K*K+(.06*K*K)**2)
+            s.p = [1e-4*torch.cos(k*torch.from_numpy(s.xv))[None, None, :].expand(n, n, n).clone(),
+                   *(torch.zeros((n,)*3, dtype=torch.float64) for _ in range(2))]
+            start = s.p[0].clone()
+            s.B = [torch.zeros_like(x) for x in s.p]
+            steps = round(.4*math.tau/w/s.dt)
+            s.advance(steps)
+            got = float((s.p[0]*start).sum()/(start*start).sum())
+            self.assertAlmostEqual(got, math.cos(w*steps*s.dt), delta=4e-3)
+        self.assertLess(w, math.tau*fa.band_top(.06))
+        self.assertAlmostEqual(fa.W0*1e-3/math.sqrt(fa.W0**2+1e-6)/1e-3, 1, places=6)
+
+    def test_charge_settles_is_conserved_and_energy_never_grows(self):
+        s = fa.Aether(fa.Run(n=32))
+        self.assertLess(s.residual, 1e-10)
+        self.assertLess(s.charge_error, 1e-10)
+        before = _yee_div_E(*s.p, 1/s.h)
+        gen = torch.Generator().manual_seed(1)
+        s.B = [1e-3*torch.randn(x.shape, generator=gen, dtype=torch.float64) for x in s.B]
+        total = lambda: sum(float(x.sum()) for part in s.energy() for x in part)
+        first = total()
+        loss, s.loss = s.loss, [torch.zeros_like(x) for x in s.loss]
+        s.advance(200)
+        self.assertAlmostEqual(total()/first, 1, delta=2e-3)
+        s.loss = loss
+        s.advance(200)
+        self.assertLess(total(), first)
+        self.assertLess(float((_yee_div_E(*s.p, 1/s.h)-before).abs().max()), 1e-9)
+
+    def test_short_hold_and_controls(self):
+        base = dict(n=40, periods=6., every=3.)
+        core = lambda **k: (lambda r: r[-1][2]/r[0][1])(fa.simulate(fa.Run(**base, **k))["rows"])
+        self.assertGreater(core(), .98)
+        self.assertLess(core(bare=True), .5)
+        self.assertLess(core(law="plain"), .5)
+
+
+class ArchiveTests(unittest.TestCase):
+    def test_archive_matches_the_declared_cases(self):
+        data = json.loads(ARCHIVE.read_text(encoding="utf-8"))
+        declared = dict(cases())
+        self.assertEqual(set(data["runs"]), set(declared))
+        for name, r in data["runs"].items():
+            self.assertEqual(r["config"], json.loads(json.dumps(declared[name].__dict__)))
+            # Leftover static force, against waves of 0.004 or more. Early runs settled to about 1e-9.
+            self.assertLess(r["settle"], 1e-8)
+            self.assertTrue(r["failed"] or abs(r["rows"][-1][0]-r["config"]["periods"]) < .1, name)
+        # One quantum of light at Fleming's speed would need the pairs tipped to about full alignment or beyond.
+        self.assertGreater(len(data["electron"]), 20)
+        self.assertGreater(min(e["needed"] for e in data["electron"]), .8)
+        for row in data["table"]:
+            self.assertEqual(row["f"] is not None, row["law"] in ("share", "rotor", "barrier"))
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -123,7 +123,7 @@ smeared over 0.03 λ₀. It grows close to 0.1/√s, so the trap is lost as s �
 1. **Ask what replaces softening at s = 0.** Pairs that stiffen when nearly fully aligned would raise the
    resonance near a charge. Light just above ω₀ could then be shut in even with s = 0. But the
    response is infinite where the light meets the local resonance, so the model needs a
-   justified neighbour law before a run would mean anything. This is untested.
+   justified neighbour law before a run would mean anything. **Done:** see [Pairs only](full_aether.md).
 2. **Trace the slow break-up.** Linearise about the finite wave and find which ripples grow.
 3. **Add pair renewal round the charge.** Phase 2d found that only closure-timed renewal is harmless.
 
