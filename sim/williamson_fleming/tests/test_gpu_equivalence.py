@@ -47,12 +47,30 @@ def _max_diff(xs: list[torch.Tensor], ys: list[torch.Tensor]) -> float:
 
 @unittest.skipUnless(gpu_available("float64"), "OpenCL FP64 GPU required for equivalence tests")
 class TestGPUEquivalence(unittest.TestCase):
+    def test_blocked_replay_preserves_gpu_state_and_time(self):
+        cfg = TrapConfig(n=12, box=1.8, absorber=0., coupling=.08, bond="active")
+        a, b = _with_device("gpu", lambda: (TrapSim(cfg), TrapSim(cfg)))
+        a.advance(0)
+        self.assertEqual(a.t, 0.)
+        a.advance(2051)
+        for _ in range(2051):
+            b.step()
+        self.assertEqual(a.t, b.t)
+        for name in ("p", "v", "D", "B"):
+            self.assertEqual(_max_diff(getattr(a, name), getattr(b, name)), 0.)
+        with self.assertRaises(ValueError):
+            a.advance(-1)
+
     def test_trap_sim_linear_nonlinear_coupling_charge(self):
         cases = [
             dict(n=16, zeta=0.0, amplitude=1.0, f_seed=0.67, dtype="float64"),
             dict(n=16, zeta=0.85, amplitude=5.0, f_seed=0.35, dtype="float64"),
             dict(n=16, zeta=-3.0, amplitude=2.0, f_seed=1.0, dtype="float64"),
             dict(n=16, zeta=0.85, amplitude=3.0, f_seed=0.45, coupling=0.3, dtype="float64"),
+            *(dict(n=16, zeta=0.85, amplitude=3.0, f_seed=0.45, coupling=0.3, bond=law, dtype="float64")
+              for law in ("centred", "active", "angle", "native")),
+            dict(n=16, zeta=0., coupling=.3, bond="native", dtype="float64"),
+            dict(n=16, zeta=0.85, coupling=0.2, bond="active", variance_penalty=0.25, dtype="float64"),
             dict(n=16, zeta=0.85, amplitude=2.0, f_seed=0.45, charge=0.3, relax=1.0, dtype="float64"),
         ]
         for kw in cases:
