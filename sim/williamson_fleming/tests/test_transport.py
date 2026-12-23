@@ -50,6 +50,18 @@ class TransportTests(unittest.TestCase):
         self.assertEqual(tracer.packed(), bytes([255]*3))
         self.assertIsNone(tracer.summary()["median_abs_turns"])
 
+    def test_segment_through_the_axis_is_unresolved(self):
+        """Both ends lie outside h/2 but the straight step between them passes inside it."""
+        field = np.zeros((16, 16, 16, 4))
+        field[..., 3] = 1
+        for speed, resolved in (((-.35, 0, 0), 0), ((0, .35, 0), 1)):
+            field[..., :3] = speed
+            tracer = Tracers(np.array([[.175, self.h/4, 0]]), self.h, .5, 1e-6)
+            tracer.step(field, field, 1.)
+            self.assertGreater(np.linalg.norm(tracer.pos[0, :2]), self.h/2)
+            self.assertTrue(tracer.alive[0])
+            self.assertEqual(tracer.summary()["resolved"], resolved)
+
     def test_low_signal_and_outside_volume(self):
         starts = seed_positions(self.mask.astype(float), self.h, .5, 20)
         self.assertTrue(np.all(np.linalg.norm(starts, axis=1)<.5))

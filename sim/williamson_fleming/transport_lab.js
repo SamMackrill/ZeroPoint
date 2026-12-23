@@ -33,6 +33,7 @@
  $("expPlay").onclick=()=>{
   if(animation){pause();return}
   if(sample===count()){sample=0;render()}
+  $("expPlay").textContent="Ⅱ Pause";
   lastTick=performance.now();animation=requestAnimationFrame(tick)
  };
  document.addEventListener("visibilitychange",()=>{if(document.hidden)pause()});

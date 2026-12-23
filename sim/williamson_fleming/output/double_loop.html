@@ -192,7 +192,7 @@ footer{font:11px var(--mono);color:var(--sub)}
 }
 </style>
 <div class="loopTop">
- <div class="loopHead" id="loopHead" hidden><div class="eyebrow">Williamson &amp; van der Mark · 1997</div><h1>The 720° loop</h1></div>
+ <div class="loopHead" id="loopHead"><div class="eyebrow">Williamson &amp; van der Mark · 1997</div><h1>The 720° loop</h1></div>
  <div class="loopTools">
   <div class="seg" id="loopMode" role="group" aria-label="Loop comparison"><button>Proposed loop</button><button>Compare run</button></div>
   <div class="seg" id="loopViews" role="group" aria-label="Viewing angle"><button>3D</button><button>Top</button><button>Side</button></div>
@@ -280,7 +280,6 @@ const doubleLoop=(()=>{
  let beta,arc,route,clip,trajectory,guide,backdrop;
  const root=$("loopLab"),screen=$("loopCanvas"),sample=$("measuredCanvas"),slice=$("sliceCanvas");
  const range=$("loopRange"),run=$("loopRun");
- $("loopHead").hidden=!$("pages");
 
  // Same (2,1) example as geometry.build_torus_curve. Work in major radii
  // for the camera, then rescale each member of a family to one wavelength.
