@@ -18,9 +18,11 @@ Rebuild it with `python -m sim.williamson_fleming.vortex_lab --ball-only`.
 
 **Pairs only** is the tab's first view and the current direction. The pairs carry the whole field (s = 0),
 as in Fleming's aether, with no pivot. A limit on alignment and a reach for the van der Waals torque let a
-charge hold faint light for 400 T₀. Strong light breaks it, and it can't hold the quantum an electron would need.
+charge hold weak light for 400 T₀. Strong light breaks it, and it can't hold the quantum an electron would need.
+Without a charge, strong light holds itself together for the 200 T₀ tested, like a photon at rest (**No charge**).
 Permanent pairs stand in fairly for ones that come and go if each new pair carries on the old one's rotation.
-See [Pairs only](full_aether.md), `full_aether.py`, `full_aether_runs.py` and `renewal_check.py`.
+See [Pairs only](full_aether.md), `full_aether.py`, `full_aether_runs.py`,
+`free_light.py`, `free_light_runs.py` and `renewal_check.py`.
 
 **Softened pocket** and **Free rings** in the same tab add a twist round the axis. Free rings are exact
 but break when pushed. A central charge holds weak twisted light without the pivot for 100 T₀ or

@@ -44,6 +44,16 @@ class ElectronTests(unittest.TestCase):
         self.assertAlmostEqual(got*8*math.pi**1.5*.05, 1, delta=.06)
 
 
+class TorqueTests(unittest.TestCase):
+    def test_growing_resistance_to_turning_weakens_the_trap_and_ends_it(self):
+        same = fa.heavier_mode(0.)
+        self.assertAlmostEqual(same[0], fa.mode().f, places=6)
+        for law in ("share", "rotor", "barrier"):
+            f = [fa.heavier_mode(b, law) for b in (0., 1., 2.)]
+            self.assertTrue(f[0][0] > f[1][0] > f[2][0])
+            self.assertEqual([x[2] for x in f], [True, True, False])
+
+
 class SolverTests(unittest.TestCase):
     def test_small_waves_follow_the_band_and_light_travels_at_c(self):
         """A plane wave on the periodic grid with no charge and no loss."""

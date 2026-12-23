@@ -1,10 +1,10 @@
 const ballLab=(()=>{
  const root=document.getElementById("ballLab");if(!root)return {draw(){},pause(){}};
  const $=k=>document.getElementById("bl"+k);
- const data=/*BALLS*/,rings=/*RINGS*/,pairs=/*PAIRS*/,renew=/*RENEW*/;
+ const data=/*BALLS*/,rings=/*RINGS*/,pairs=/*PAIRS*/,renew=/*RENEW*/,free=/*FREE*/;
  const {medium:M,family:F,runs}=data,col=Object.fromEntries(data.columns.map((c,i)=>[c,i]));
  const cpt=M.w0/(2*Math.PI),f0=cpt*M.edges[0],f1=cpt*M.edges[1];
- const names=["inside","hold","band","pulses","charge","rings","pairs"];
+ const names=["inside","hold","band","pulses","charge","rings","pairs","free"];
  const pct=(v,d=1)=>(100*v).toFixed(d).replace(/^-(?=0\.?0*$)/,"").replace("-","−")+"%",num=(v,d=2)=>v.toFixed(d).replace("-","−");
  // Canvas can't parse light-dark(), so let the browser resolve each token.
  const probe=document.createElement("i");probe.hidden=true;root.append(probe);
@@ -143,7 +143,7 @@ const ballLab=(()=>{
   if(!decoded.has(r))decoded.set(r,Object.fromEntries(["energy","spin"].filter(k=>r.film[k]).map(k=>[k,Uint8Array.from(atob(r.film[k]),c=>c.charCodeAt(0))])));
   return decoded.get(r)
  }
- const seekers=[null,$("Seek"),null,$("PulseSeek"),null,$("RingSeek"),null];
+ const seekers=[null,$("Seek"),null,$("PulseSeek"),null,$("RingSeek"),null,$("FreeSeek")];
  function picture(canvas,r,i,kind){
   const [g,W,H]=fit(canvas),n=r.film.tiles,a=frames(r)[kind],size=Math.min(W,H);
   const tile=document.createElement("canvas");tile.width=tile.height=n;const t=tile.getContext("2d"),px=t.createImageData(n,n);
@@ -154,7 +154,7 @@ const ballLab=(()=>{
    const X=side?q:p,Y=n-1-(side?p:q);px.data.set([c[0],c[1],c[2],255],4*(Y*n+X))
   }
   t.putImageData(px,0,0);g.imageSmoothingEnabled=true;g.imageSmoothingQuality="high";
-  const w=side?Math.min(W,H*2):size,h=side?w/2:size,L=r.config.length;
+  const w=side?Math.min(W,H*2):size,h=side?w/2:size,L=r.film.width||r.config.length;
   // The beam view keeps the full length and the central half of the height.
   if(side)g.drawImage(tile,0,n/4,n,n/2,(W-w)/2,(H-h)/2,w,h);else g.drawImage(tile,(W-w)/2,(H-h)/2,w,h);
   g.strokeStyle=g.fillStyle="#d8e8f1";g.lineWidth=2;const k=w/L*.5,x=(W-w)/2+12,y=(H+h)/2-12;
@@ -216,6 +216,7 @@ const ballLab=(()=>{
  const RC=Object.fromEntries(rings.ring_columns.map((c,i)=>[c,i])),SC=Object.fromEntries(rings.shell_columns.map((c,i)=>[c,i]));
  const HEADS={patch:[$("Brow").textContent,$("Title").textContent,$("Lead").innerHTML],
   pairs:["No pivot · no field but the pairs","Light held by the pairs alone","In Fleming’s aether the pairs carry the whole field. The earlier traps failed there, because each needed empty space to carry a share. This one doesn’t. Put a charge in the middle and weak light stays wrapped round it. <strong>The pairs stay put and only the pattern goes round.</strong>"],
+  free:["No charge · no pivot · no field but the pairs","Light that holds itself together","Take the charge away and weak light spreads out. But strong light lines up the pairs it passes through, and pairs can only line up so far. That stiffens them just enough for the light to hold itself together. <strong>It pulses, but it doesn’t drift apart.</strong>"],
   charge:["No pivot · a charge in Fleming’s dipoles","Light held round a charge","Put a charge in the middle and every nearby pair points at it, as in Fleming’s electron. The charge pulls those pairs open and softens them, which leaves a clear pocket around it. Weak light of the right frequency stays in that pocket for hundreds of turns. <strong>Nothing travels round but the pattern.</strong>"],
   rings:["Williamson’s pivot in Fleming’s dipoles","Rings of light with an extra twist","Give the trapped light one extra turn round the axis and it opens into a ring. It solves the equations exactly, and it is nearer to Williamson’s torus than the round patch. <strong>But it doesn’t last.</strong> Every ring we pushed split into round patches or ripples."]};
  const PATTERNS={"11":{l:1,m:1,run:"charge/hold/80",note:"The pairs round the equator tip up and down one after another. One crest goes round for each turn of the field. Near the poles the pairs swing in small circles."},
@@ -286,7 +287,7 @@ const ballLab=(()=>{
   const s=pairs.shells[0],turns=spinPhase/(2*Math.PI);globeView($("PairGlobe"),PATTERNS["11"]);
   $("PairTurn").textContent=num(turns,1)+" field turns · crest round "+num(turns,1)+" times";
   $("PairTop").textContent=num(pairs.top,2);$("PairFreq").textContent=num(s.f,2);$("PairHalf").textContent=num(s.half,3)+" λ₀";
-  $("PairLast").textContent=`Pushed at random, ${pct(pairs.runs["push/96"].rows.at(-1)[PC.wave]/pairs.runs["push/96"].rows[0][PC.wave],0)} of the trapped wave is left after 400 T₀, about ${num(400*s.f,0)} turns. A fifth of the energy goes at once, as the push itself escapes.`;$("PairNote").textContent="“Broke” means some pairs were pushed past full alignment, where the model stops making sense. Light of 5× or more is less settled: pushed, its pattern was still fading at the end on the finer grid. The stiffest law’s faint pattern drifts only on the coarser grid.";$("PairKept").textContent=pct(kept("hold/96"),2);$("PairBare").textContent=pct(kept("hold/bare"),1);
+  $("PairLast").textContent=`Pushed at random, ${pct(pairs.runs["push/96"].rows.at(-1)[PC.wave]/pairs.runs["push/96"].rows[0][PC.wave],0)} of the trapped wave is left after 400 T₀, about ${num(400*s.f,0)} turns. A fifth of the energy goes at once, as the push itself escapes.`;$("PairNote").textContent="“Broke” means some pairs were pushed past full alignment, where the model stops making sense. Light of 5× or more is less settled: pushed, its pattern was still fading at the end on the finer grid. The stiffest law’s weak pattern drifts only on the coarser grid.";$("PairKept").textContent=pct(kept("hold/96"),2);$("PairBare").textContent=pct(kept("hold/bare"),1);
   const need=pairs.electron.map(e=>e.needed);$("PairCount").textContent=need.length;$("PairNeed").textContent=num(Math.min(...need),1)+" to "+num(Math.max(...need),0);
   $("PairMost").textContent=num(Math.max(...Object.entries(pairs.runs).filter(([k,r])=>/^(hold|loud)\//.test(k)&&!r.failed&&kept(k)>.9).map(([,r])=>r.config.amplitude)),1);
   const [d,w1,h1]=fit($("PairDecay")),a=axes(d,w1,h1,{x0:0,x1:400,y0:0,y1:1.1,yt:[0,.25,.5,.75,1],yf:v=>pct(v,0),xt:[0,100,200,300,400],xl:"Time · T₀"});
@@ -294,6 +295,17 @@ const ballLab=(()=>{
   const [e,w2,h2]=fit($("PairBand")),b=axes(e,w2,h2,{x0:0,x1:60,y0:0,y1:5.2,yt:[0,1,2,3,4,5],yf:v=>v,xt:[0,3,6,9].map(v=>v*2*Math.PI),xf:v=>num(v/(2*Math.PI),0),xl:"Waves per λ₀"});
   line(e,pairs.band.map(p=>[b.x(p.k),b.y(p.bare)]),css("--line"),2,[5,4]);line(e,pairs.band.map(p=>[b.x(p.k),b.y(p.f)]),css("--blue"),2.4);
   line(e,[[b.L,b.y(s.f)],[b.right,b.y(s.f)]],css("--sea"),2.4);e.fillStyle=css("--sea");e.textAlign="right";e.font="600 11px system-ui,sans-serif";e.fillText("trapped round the charge",b.right-4,b.y(s.f)-6)
+ }
+ const FC=Object.fromEntries(free.columns.map((c,i)=>[c,i]));
+ const FREE_ROWS=[["coarse/hold","Resting patch"],["coarse/push","Pushed at random"],["coarse/bright","10% stronger"],["coarse/bright1.3","30% stronger"],["coarse/faint","10% weaker"],["coarse/faint0.7","30% weaker"],["coarse/nolimit","No limit on alignment"],["coarse/share","Default alignment law"],["room/hold","Resting patch"],["room/push","Pushed at random"],["room/nolimit","No limit on alignment"]];
+ function freeView(){
+  const i=+$("FreeSeek").value,A=free.runs["coarse/hold"],B=free.runs["coarse/nolimit"];
+  for(const [id,r,out] of [["FreeHold",A,"FreeA"],["FreeLoose",B,"FreeB"]]){picture($(id),r,Math.min(i,r.rows.length-1),"energy");$(out).textContent="Half of the light lies within "+num(r.rows[i][FC.half],2)+" λ₀."}
+  $("FreeClock").textContent=num(A.rows[i][0],0)+" T₀";
+  const [g,W,H]=fit($("FreeChart")),a=axes(g,W,H,{x0:0,x1:200,y0:0,y1:1.6,yt:[0,.4,.8,1.2,1.6],yf:v=>num(v,1),xt:[0,50,100,150,200],xl:"Time · T₀"});
+  for(const [k,c] of [["coarse/nolimit","--amber"],["coarse/faint","--ink"],["coarse/bright","--lilac"],["coarse/push","--blue"],["coarse/hold","--sea"]])line(g,free.runs[k].rows.map(p=>[a.x(p[0]),a.y(p[FC.half])]),css(c),2.2);
+  g.strokeStyle=css("--sub");g.beginPath();g.moveTo(a.x(A.rows[i][0]),a.T);g.lineTo(a.x(A.rows[i][0]),a.bottom);g.stroke();
+  $("FreeTop").textContent=num(free.top,3);$("FreeFreq").textContent=num(A.f,3);$("FreePeak").textContent=num(A.rows[0][FC.peak],2)
  }
  function ringFilm(){
   const r=rings.runs[ringPick],i=+$("RingSeek").value,row=r.rows[i];r.film.plane="xy";
@@ -317,26 +329,28 @@ const ballLab=(()=>{
    fill("RingRows",[num(s.f,2)+(c.noise?"":", unpushed"),String(c.m*c.handed).replace("-","−"),c.n+"³",num(s.U/b.U,1),gone?num(gone[0],0)+" T₀":"not halved",pct(at[RC.total]/r.rows[0][RC.total],0)])
   }
   for(const [k,label] of PAIR_ROWS){const r=pairs.runs[k],z=r.rows.at(-1);fill("PairRows",[label,r.config.n+"³",...(r.failed?[num(r.failed,0),"broke","broke"]:[num(z[0],0),pct(kept(k),2),pct(z[PC.wave]/r.rows[0][PC.wave],1)])])}
+  $("FreeSeek").max=free.runs["coarse/hold"].rows.length-1;$("FreeSeek").oninput=()=>{frame=+$("FreeSeek").value;freeView()};
+  for(const [k,label] of FREE_ROWS){const r=free.runs[k];if(!r)continue;const h=r.rows.map(p=>p[FC.half]),z=r.rows.at(-1),c=r.config;fill("FreeRows",[label,(c.n+2*c.room)+"³",c.run_law?"none":c.law==="share"?"default":"stiffest",num(h[0],2)+" → "+num(h.at(-1),2)+" λ₀",num(Math.min(...h),2)+"–"+num(Math.max(...h),2),num(Math.max(...r.rows.map(p=>p[FC.peak])),2),r.failed?"broke at "+num(r.failed,0)+" T₀":pct(z[FC.energy]/r.rows[0][FC.energy],0)])}
   for(const [k,label] of RENEW_ROWS){const r=renew.runs[k],z=r.rows.at(-1),life=r.config.renewal.life*r.f;fill("RenewRows",[label,life<.5?"1/"+num(1/life,0)+" turn":num(life,life<10?1:0)+" turns",pct(z[PC.energy]/r.rows[0][PC.energy],1),pct(Math.exp(-r.predicted*z[0]),1)])}
   for(const [k,label] of ROWS){const r=rings.runs["charge/"+k],z=r.rows.at(-1);fill("ShellRows",[label,r.config.n+"³",num(z[0],0),pct(left(r),2),pct(wave(r,z),1)])}
  }
- function render(){if(root.hidden)return;tokens={};[()=>{inside();energyMap()},hold,band,pulses,charge,ringFilm,pairsOnly][mode]()}
+ function render(){if(root.hidden)return;tokens={};[()=>{inside();energyMap()},hold,band,pulses,charge,ringFilm,pairsOnly,freeView][mode]()}
  function tick(now){
   if(!playing||root.hidden){playing=false;return}
   const dt=Math.min(.05,(now-last)/1000);last=now;
   if(mode===0)advance(dt*Number($("Rate").value));
   else if(mode===4||mode===6)spinPhase+=2*Math.PI*dt*Number($(mode===4?"GlobeRate":"PairRate").value);
-  else{const s=seekers[mode],n=+s.max;frame+=dt*(mode===1?14:mode===5?6:12);if(frame>=n){frame=n;playing=false}s.value=Math.floor(frame);if(!playing)buttons()}
+  else{const s=seekers[mode],n=+s.max;frame+=dt*(mode===1?14:mode===5||mode===7?6:12);if(frame>=n){frame=n;playing=false}s.value=Math.floor(frame);if(!playing)buttons()}
   render();if(playing)requestAnimationFrame(tick)
  }
- function buttons(){for(const b of ["Play","FilmPlay","PulsePlay","GlobePlay","RingPlay","PairPlay"])$(b).textContent=playing?"❚❚ Pause":"▶ Play"}
+ function buttons(){for(const b of ["Play","FilmPlay","PulsePlay","GlobePlay","RingPlay","PairPlay","FreePlay"])$(b).textContent=playing?"❚❚ Pause":"▶ Play"}
  function pause(){playing=false;buttons()}
  function toggle(){
   if(playing){pause();return}
   const s=seekers[mode];if(s){if(+s.value>=+s.max)s.value=0;frame=+s.value}
   playing=true;last=performance.now();buttons();requestAnimationFrame(tick)
  }
- for(const b of ["Play","FilmPlay","PulsePlay","GlobePlay","RingPlay","PairPlay"])$(b).onclick=toggle;
+ for(const b of ["Play","FilmPlay","PulsePlay","GlobePlay","RingPlay","PairPlay","FreePlay"])$(b).onclick=toggle;
  const press=(box,on)=>[...$(box).children].forEach(b=>b.setAttribute("aria-pressed",String(on(b))));
  function setMode(i){
   pause();mode=i;press("Mode",b=>b.dataset.k===names[i]);

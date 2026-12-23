@@ -5,9 +5,10 @@ Fleming's aether has none of these either. Earlier traps in this suite all neede
 
 **Findings**
 
-- A charge holds faint light round itself for at least 400 T₀, about 1,060 turns of the light. The pairs stay put.
+- A charge holds weak light round itself for at least 400 T₀, about 1,060 turns of the light. The pairs stay put.
 - It fails when the light is strong. With the default law it broke at 28 T₀ on the finest grid at a peak tilt of 0.3 (1 = fully in line).
 - It is not an electron. One quantum of light would need a tilt of about 1 or more.
+- Strong light can hold itself together with no charge, for the 200 T₀ tested. It behaves like a photon at rest.
 - Permanent pairs are a fair stand-in for pairs that come and go, but only if each new pair carries on
   the rotation of the one it replaces almost exactly.
 
@@ -31,6 +32,30 @@ Three alignment laws were tried: `share` (p = tanh of the field, the default), `
 per T₀. Pairs near the charge are already largely in line, so they are stiffer and can vibrate faster. Light at 2.658 turns
 per T₀ can live there and nowhere else. Half of it lies within 0.145 λ₀.
 
+## Which resistance grows? An open question about Fleming
+
+For Fleming, the van der Waals torque sets how far a field turns the pairs, and it resists their turning. "Resist" can mean two things here:
+
+- Harder to line up any further, like a stiffening spring. The pairs swing **faster**. The trap relies on this, and
+  it is this lab's addition.
+- Harder to turn at all, like extra inertia. The pairs turn **slower**. Fleming says that more torque makes photon
+  wavelengths "longer and the frequencies lower" (*The Zero-Point Universe*, ch. 23), writing there about space near large bodies.
+
+If only the second grew, there would be no trap. If both grow, the result depends on which grows faster. The table multiplies the resistance
+to turning, including the torque between neighbours, by F^β, where F is the growth of the first kind. It gives the trapped
+light's frequency round a charge, in turns per T₀. The ceiling is 2.289.
+
+| β | `share` | `rotor` | `barrier` |
+|---:|---:|---:|---:|
+| 0 | 2.658 | 3.023 | 4.350 |
+| 0.5 | 2.535 | 2.782 | 3.621 |
+| 1 | 2.422 | 2.563 | 2.983 |
+| 1.5 | 2.321 | 2.365 | 2.422 |
+| 2 | not trapped | not trapped | not trapped |
+
+If the torque grows as one thing (β = 1) the trap is weaker but still there. This is the weak-light radial equation
+only. No 3D run has used β > 0, and light without a charge has not been checked at all.
+
 ## Does it last?
 
 Energy is the departure from the settled charge, inside an absorbing edge. "Trapped wave" is the size of the
@@ -38,7 +63,7 @@ launched pattern, relative to the start.
 
 | Run | Grid | Time, T₀ | Energy left | Trapped wave left |
 |---|---:|---:|---:|---:|
-| Faint light (tilt 0.02) | 48³ | 100 | 99.78% | 97.0% |
+| Weak light (tilt 0.02) | 48³ | 100 | 99.78% | 97.0% |
 | The same | 64³ | 100 | 99.94% | 98.7% |
 | The same | 96³ | 100 | 99.97% | 99.9% |
 | The same, for longer | 64³ | 400 | 99.88% | 98.9% |
@@ -67,7 +92,7 @@ launched pattern, relative to the start.
 
 A random push loses 20–28% of the energy in the first 4 T₀, as the push itself escapes. After that the energy is nearly flat.
 The 5× stronger pushed run is less settled: on 96³ its pattern was still fading, and faster, at the end.
-With the stiffest law (`barrier`), light that strong loses its pattern without any push, on 64³. The faint `barrier`
+With the stiffest law (`barrier`), light that strong loses its pattern without any push, on 64³. The weak `barrier`
 pattern also drifts on 64³ but not on 96³, so that drift is a grid error.
 
 The `share` law has finite energy at full alignment, so it does not forbid passing it. Runs that did so
@@ -84,6 +109,42 @@ for traps whose crest moves at 0.8–1.25 c, and uses α to set ħ from the trap
 - The spin is 1 × energy/frequency for one crest, not ½.
 
 The tilt figure is a small-wave estimate, scanned for the `share` and `barrier` laws only.
+
+## Light with no charge at all
+
+Take the charge away and weak light spreads. Strong light, meaning a field that tilts the pairs far, can hold itself together. It lines pairs up towards
+their limit, which stiffens them, so its frequency rises just above the ceiling for weak waves in open space.
+
+**The search** (`free_light.py`) keeps the first harmonic and climbs in alignment energy at fixed action. It finds a
+resting state at 2.293 turns per T₀ on the coarser grid and 2.292 on the finer, against the ceiling of 2.289. The match is to 3 and 7 parts in 100,000. The climb
+then slides off towards full alignment, so this is a balance point of the search and not a maximum.
+
+**The test in time** launches it in a box 5.33 λ₀ wide for 200 T₀, about 460 turns. All runs use the `barrier` law
+unless named. Radii hold half of the light and are in λ₀.
+
+| Run | Grid | Half radius, start → end | Range | Largest tilt | Energy left |
+|---|---:|---:|---:|---:|---:|
+| Resting patch | 96³ | 0.30 → 0.31 | 0.27–0.40 | 0.19 | 98% |
+| The same, finer grid | 128³ | 0.39 → 0.40 | 0.35–0.54 | 0.18 | 95% |
+| Pushed at random, 10% of its top speed | 96³ | 0.31 → 0.31 | 0.28–0.40 | 0.19 | 95% |
+| The same, finer grid | 128³ | 0.39 → 0.40 | 0.37–0.54 | 0.18 | 92% |
+| 10% stronger | 96³ | 0.30 → 0.25 | 0.22–0.30 | 0.27 | 98% |
+| 30% stronger | 96³ | 0.30 → 0.14 | 0.11–0.30 | 0.40 | 94% |
+| 10% weaker | 96³ | 0.30 → 0.43 | 0.30–0.80 | 0.16 | 94% |
+| 30% weaker | 96³ | 0.30 → 0.53 | 0.30–1.26 | 0.12 | 86% |
+| Resting patch, `share` law | 96³ | 0.28 → 0.28 | 0.27–0.38 | 0.34 | 99% |
+| Control: no limit on alignment | 96³ | 0.30 → 0.64 | 0.30–1.48 | 0.17 | 78% |
+| The same, finer grid | 128³ | 0.39 → 0.81 | 0.39–1.42 | 0.17 | 79% |
+
+- **It holds.** The patch swells and pulls itself back in. The same light without the limit spreads through the box.
+- **It is not fragile.** A push barely changes it. Stronger light pulls in tighter. At 30% weaker it spreads much as the control does,
+  so there is a least strength between 10% and 30% below the resting patch.
+- **It is like a photon, not an electron.** It has no charge and one twist round its axis. Spin × frequency ÷ energy is 1.00.
+  Strength can vary continuously, so nothing picks out one energy.
+
+Limits: 200 T₀ is not for ever, and most runs were still losing energy slowly. The 30% stronger run shrinks to two cells across and is not resolved. The control's
+later shrinking comes from waves turning back near the box edge. The search on each grid stops at a slightly different strength,
+so the two grids start from slightly different patches.
 
 ## Are permanent pairs a fair approximation?
 
@@ -122,7 +183,7 @@ forms pointing at random is outside this model. Nor does the model say how the h
 ## Limits
 
 - The charge is put in by hand and smeared over 0.12 λ₀. An equal opposite charge is spread thinly through the box.
-- The three laws, the form of the torque and its reach are this lab's choices.
+- The three laws, the form of the torque and its reach are this lab's choices. In 3D the resistance to turning does not grow with tilt.
 - Only frequencies near one resonance are modelled. Fleming's pairs have a wide range of wavelengths.
 
 ## Reproduce
@@ -130,6 +191,7 @@ forms pointing at random is outside this model. Nor does the model say how the h
 ```sh
 python -m sim.williamson_fleming.full_aether_runs --reuse --workers 1
 python -m sim.williamson_fleming.renewal_check --reuse
+python -m sim.williamson_fleming.free_light_runs --reuse
 python -m sim.williamson_fleming.vortex_lab --ball-only
-python -m unittest sim.williamson_fleming.tests.test_full_aether sim.williamson_fleming.tests.test_renewal_check
+python -m unittest sim.williamson_fleming.tests.test_full_aether sim.williamson_fleming.tests.test_renewal_check sim.williamson_fleming.tests.test_free_light
 ```

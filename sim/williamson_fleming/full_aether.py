@@ -308,3 +308,30 @@ def electron_test(a, width, law="share", align=.9, points=640, span=None):
     mass = math.pi*hbar/m.peak      # m c^2 of a particle whose half Compton wavelength is the peak radius
     return dict(a=a, width=width, f=m.f, radius=m.peak, crest=w*m.peak, static=static/mass,
                 quantum=hbar*w/mass, needed=math.sqrt(hbar*w/unit), light=unit/static)
+
+
+def heavier_mode(beta, law="share", align=.9, width=.12, a=.06, l=1, span=1.6, points=640, neighbours=True):
+    """Highest frequency of light round a charge if turned pairs also resist turning more, and its half radius.
+
+    The resistance to turning is multiplied by F^beta, where F is the growth of the resistance to further
+    alignment. beta = 0 is the model above. With `neighbours` the torque between neighbours grows too.
+    Returns (f, half radius, trapped?).
+    """
+    h = span/points
+    r = (np.arange(points)+1)*h
+    p0 = enclosed(r, width)/r**2
+    p0 *= align/p0.max()
+    F = stiffness(p0**2, law)
+    G = F**beta
+    A = (np.diag(2/h**2+l*(l+1)/r**2)-np.diag(np.ones(points-1), 1)/h**2-np.diag(np.ones(points-1), -1)/h**2)
+    # Energy of |curl v|^2 weighted by G, with (u')^2 on the half points.
+    g = np.interp((np.arange(points+1)+.5)*h, r, G) if neighbours else np.ones(points+1)
+    D = (np.eye(points+1, points)-np.eye(points+1, points, -1))/h
+    N = D.T@(g[:, None]*D)+np.diag((G if neighbours else np.ones(points))*l*(l+1)/r**2)
+    M = W0**2*np.linalg.inv(A)+np.diag(G)+a*a*N
+    L = np.linalg.cholesky((M+M.T)/2)
+    K = np.linalg.solve(L, np.linalg.solve(L, np.diag(F)).T)
+    x, V = np.linalg.eigh((K+K.T)/2)
+    u = np.linalg.solve(L.T, V[:, -1])
+    c = np.cumsum(u*u)
+    return W0/math.tau*math.sqrt(x[-1]), float(np.interp(.5, c/c[-1], r)), bool(x[-1] > 1.001/(1+2*a*W0))

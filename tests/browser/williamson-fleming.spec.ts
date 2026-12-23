@@ -1015,6 +1015,10 @@ test('trapped light opens first and replays the recorded patches and pulses offl
     await expect(page.locator('#blPairFreq')).toHaveText(pairs.shells[0].f.toFixed(2));
     await expect(page.locator('#blPairRows')).toContainText('broke');
     await expect(page.locator('#blRenewRows tr')).toHaveCount(13);
+    await page.locator('#blMode').getByText('No charge').click();
+    await expect(page.locator('#blFreeRows tr')).toHaveCount(11);
+    await page.locator('#blFreeSeek').press('End');
+    await expect(page.locator('#blFreeClock')).toHaveText('200 T₀');
     await page.locator('#blMode').getByText('Softened pocket').click();
     await expect(page.locator('#blTitle')).toHaveText('Light held round a charge');
     await expect(page.locator('#blShellFreq')).toHaveText('6.26');

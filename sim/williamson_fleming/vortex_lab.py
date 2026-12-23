@@ -225,8 +225,9 @@ def ball_view(template):
     study = (ROOT / "full_aether.md").read_text(encoding="utf-8").encode("utf-8")
     view = view.replace("{{PAIR_STUDY}}", base64.b64encode(study).decode("ascii"))
     pairs = (OUT / "full_aether.json").read_text(encoding="utf-8").strip().replace("<", r"\u003c")
+    free = (OUT / "free_light.json").read_text(encoding="utf-8").strip().replace("<", r"\u003c")
     renew = (OUT / "renewal_check.json").read_text(encoding="utf-8").strip().replace("<", r"\u003c")
-    script = (ROOT / "ball_lab.js").read_text(encoding="utf-8").replace("/*BALLS*/", data).replace("/*RINGS*/", rings).replace("/*PAIRS*/", pairs).replace("/*RENEW*/", renew)
+    script = (ROOT / "ball_lab.js").read_text(encoding="utf-8").replace("/*BALLS*/", data).replace("/*RINGS*/", rings).replace("/*PAIRS*/", pairs).replace("/*RENEW*/", renew).replace("/*FREE*/", free)
     return offline_view(template, "BALL", view, script, "Trapped light", "trapped_light.html")
 
 
