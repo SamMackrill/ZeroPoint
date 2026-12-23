@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import argparse
 import base64
-from dataclasses import fields, replace
+from dataclasses import asdict, fields, replace
 import gzip
 import json
 from pathlib import Path
@@ -59,14 +59,15 @@ def capture(cfg):
                 turns=result["turns_per_own_period"], release=result["release_energy"])
 
 
-def settings(cfg):
-    """The settings that differ from the defaults, to tell which run a cached recording came from."""
-    return {f.name: getattr(cfg, f.name) for f in fields(cfg) if getattr(cfg, f.name) != f.default}
-
-
 def check_cached(data, cfg, name):
-    """Refuse to label a recording with settings it was not made with."""
-    if "settings" not in data or json.loads(str(data["settings"])) != json.loads(json.dumps(settings(cfg))):
+    """Refuse to label a recording with settings it was not made with.
+
+    Every setting is saved, defaults included, so a changed default is caught. A setting added since the
+    recording must be at its default, which is how the older code behaved.
+    """
+    saved = json.loads(str(data["settings"])) if "settings" in data else None
+    now = json.loads(json.dumps(asdict(cfg)))
+    if saved is None or {**{f.name: f.default for f in fields(cfg)}, **saved} != now:
         raise ValueError(f"{name} was recorded with other settings. Rebuild without --reuse.")
 
 
@@ -75,7 +76,7 @@ def record(directory):
     directory.mkdir(parents=True, exist_ok=True)
     for i, cfg in enumerate(runs()):
         data = capture(cfg)
-        np.savez(directory / f"run{i}.npz", settings=json.dumps(settings(cfg)), **data)
+        np.savez(directory / f"run{i}.npz", settings=json.dumps(asdict(cfg)), **data)
         print(i, cfg.size, cfg.match_maxwell, cfg.absorber, data["frames"].shape,
               data["metrics"][-1], flush=True)
 
