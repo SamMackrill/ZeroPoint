@@ -58,7 +58,7 @@ body:has(#ballLab:not([hidden])){background:var(--background,light-dark(#fff,#12
    <p class="t">Without the torque, finely packed waves reach 5 turns per T₀. The torque bends the curve over, and that opens the gap.</p></div>
  </div>
  <h2>Which resistance grows? An open question</h2>
- <p class="t">The trap needs pairs that get harder to line up any further, which makes them swing faster. That part is our addition. Fleming’s van der Waals torque resists turning, and he says more of it makes frequencies lower (<cite>The Zero-Point Universe</cite>, ch. 23). If only that grew, there would be no trap. If both grow at the same rate, the radial equation still gives a weaker trap. No 3D run has tested this yet.</p>
+ <p class="t">The trap needs pairs that get harder to line up any further, which makes them swing faster. That part is our addition. Fleming’s van der Waals torque resists turning, and he says more of it makes frequencies lower (<cite>The Zero-Point Universe</cite>, ch. 23). If only that grew, there would be no trap. If both grow at the same rate, the radial equation still gives a weaker trap round a charge. Without a charge it is not secure: see “No charge”.</p>
  <h2>What if the pairs come and go?</h2>
  <p class="t">These pairs are permanent, but Fleming’s flash in and out of existence. He says that when a rotating zepton dies, a new one takes its place “conserving angular momentum by continuing the rotation” (<cite>The Zero-Point Universe</cite>, ch. 6). If that handover is exact, permanent pairs give the same answer. So we spoiled it on purpose, for about 100 turns of the light.</p>
  <div class="scroll"><table><thead><tr><th>What a new pair does</th><th>Pair lifetime</th><th>Energy left</th><th>Predicted</th></tr></thead><tbody id="blRenewRows"></tbody></table></div>
@@ -84,12 +84,15 @@ body:has(#ballLab:not([hidden])){background:var(--background,light-dark(#fff,#12
   <div><h2>Why it holds</h2>
    <p class="t">Strong light turns the pairs further. As they near the limit they stiffen and vibrate faster, so the light’s frequency rises just above the ceiling for weak waves in open space. The light outside can’t keep up, and the patch stays together.</p>
    <dl><dt>Ceiling in open space, turns per T₀</dt><dd id="blFreeTop"></dd><dt>This patch, turns per T₀</dt><dd id="blFreeFreq"></dd><dt>Largest tilt of the pairs at launch, where 1 is fully in line</dt><dd id="blFreePeak"></dd></dl>
-   <p class="t">This relies on the stiffening being the resistance that grows, which is our addition to Fleming. See the open question under “Pairs only”.</p>
    <p class="t">It has no charge, so it isn’t an electron. The patches come in a continuous range of strength, so nothing here picks out one energy.</p></div>
  </div>
- <h2>Every run</h2>
+ <h2>What if turning gets harder too?</h2>
+ <p class="t">The patch needs pairs that get harder to line up any further. That is our addition. Fleming’s van der Waals torque resists turning, which slows the pairs and works against the patch. So we let both grow, and raised the light’s strength to make up for it.</p>
+ <div class="scroll"><table><thead><tr><th>Growth of turning ÷ lining up</th><th>Law</th><th>Strength</th><th>Grid</th><th>Half radius, start → widest</th><th>Energy left</th><th>Outcome</th></tr></thead><tbody id="blTorqueRows"></tbody></table></div>
+ <p class="t">When both grow equally, weak patches spread and leak, and strong ones hold for a while and then break. None was both tight and lasting. So light holds itself together securely only if lining up gets harder faster than turning does. Fleming’s words don’t settle that. Strength is the field compared with the resting patch under the stiffest law.</p>
+ <h2>Every run without the extra torque</h2>
  <div class="scroll"><table><thead><tr><th>3D run</th><th>Grid</th><th>Law</th><th>Half radius, start → end</th><th>Range</th><th>Largest tilt</th><th>Energy left</th></tr></thead><tbody id="blFreeRows"></tbody></table></div>
- <p class="t" id="blFreeNote">“Stronger” means the field is stronger, so the pairs tilt further. It is the light’s field where it sits, not how much light arrives anywhere.</p>
+ <p class="t" id="blFreeNote">“Stronger” means the field is stronger, so the pairs tilt further. It is the light’s field where it sits, not how much light arrives anywhere. The 30% stronger run is not settled: it shrinks to about two grid cells, and a second solver breaks it up.</p>
 </div>
 
 <div id="blView_charge" hidden>

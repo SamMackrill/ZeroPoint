@@ -1,7 +1,7 @@
 const ballLab=(()=>{
  const root=document.getElementById("ballLab");if(!root)return {draw(){},pause(){}};
  const $=k=>document.getElementById("bl"+k);
- const data=/*BALLS*/,rings=/*RINGS*/,pairs=/*PAIRS*/,renew=/*RENEW*/,free=/*FREE*/;
+ const data=/*BALLS*/,rings=/*RINGS*/,pairs=/*PAIRS*/,renew=/*RENEW*/,free=/*FREE*/,torque=/*TORQUE*/;
  const {medium:M,family:F,runs}=data,col=Object.fromEntries(data.columns.map((c,i)=>[c,i]));
  const cpt=M.w0/(2*Math.PI),f0=cpt*M.edges[0],f1=cpt*M.edges[1];
  const names=["inside","hold","band","pulses","charge","rings","pairs","free"];
@@ -331,6 +331,8 @@ const ballLab=(()=>{
   for(const [k,label] of PAIR_ROWS){const r=pairs.runs[k],z=r.rows.at(-1);fill("PairRows",[label,r.config.n+"³",...(r.failed?[num(r.failed,0),"broke","broke"]:[num(z[0],0),pct(kept(k),2),pct(z[PC.wave]/r.rows[0][PC.wave],1)])])}
   $("FreeSeek").max=free.runs["coarse/hold"].rows.length-1;$("FreeSeek").oninput=()=>{frame=+$("FreeSeek").value;freeView()};
   for(const [k,label] of FREE_ROWS){const r=free.runs[k];if(!r)continue;const h=r.rows.map(p=>p[FC.half]),z=r.rows.at(-1),c=r.config;fill("FreeRows",[label,(c.n+2*c.room)+"³",c.run_law?"none":c.law==="share"?"default":"stiffest",num(h[0],2)+" → "+num(h.at(-1),2)+" λ₀",num(Math.min(...h),2)+"–"+num(Math.max(...h),2),num(Math.max(...r.rows.map(p=>p[FC.peak])),2),r.failed?"broke at "+num(r.failed,0)+" T₀":pct(z[FC.energy]/r.rows[0][FC.energy],0)])}
+  for(const k of ["longer/hold","longer/push","longer/fine","longer/finepush","longer/share","longer/nolimit","beta/0.4","strong/0.4","beta/1","window/2","window/2.2","both/fine","both/finepush","share/3","share/fine","share/finepush","both/1.5"]){const r=torque.runs[k],c=r.config,h=r.rows.map(p=>p[2]);
+   fill("TorqueRows",[c.law==="plain"?"no limit":num(c.beta,1),c.law==="plain"?"none":c.law==="share"?"default":"stiffest",num(c.scale,1)+"×"+(c.push?", pushed":""),((c.patch==="room/hold"?80:60)+2*c.room)+"³",num(h[0],2)+" → "+num(Math.max(...h),2)+" λ₀",pct(r.rows.at(-1)[1]/r.rows[0][1],0),r.failed?"broke by "+num(r.failed,0)+" T₀":"to "+num(r.rows.at(-1)[0],0)+" T₀"])}
   for(const [k,label] of RENEW_ROWS){const r=renew.runs[k],z=r.rows.at(-1),life=r.config.renewal.life*r.f;fill("RenewRows",[label,life<.5?"1/"+num(1/life,0)+" turn":num(life,life<10?1:0)+" turns",pct(z[PC.energy]/r.rows[0][PC.energy],1),pct(Math.exp(-r.predicted*z[0]),1)])}
   for(const [k,label] of ROWS){const r=rings.runs["charge/"+k],z=r.rows.at(-1);fill("ShellRows",[label,r.config.n+"³",num(z[0],0),pct(left(r),2),pct(wave(r,z),1)])}
  }

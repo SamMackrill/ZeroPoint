@@ -1,0 +1,92 @@
+import json
+import math
+import unittest
+from dataclasses import asdict
+
+import torch
+
+from sim.williamson_fleming import full_aether as fa, torque_check as tc
+from sim.williamson_fleming.gpu_backend import gpu_available
+from sim.williamson_fleming.gpu_torque import HeavyGPU
+from sim.williamson_fleming.solver_3d import _yee_curl_B, _yee_curl_E
+
+
+class TorqueTests(unittest.TestCase):
+    def start(self, sim, size):
+        gen = torch.Generator().manual_seed(3)
+        k2 = sim.k2.clone()
+        k2[0, 0, 0] = 1
+        def smooth():
+            z = [torch.randn((sim.n,)*3, generator=gen, dtype=torch.float64) for _ in range(3)]
+            return sim.base._inverse(z, torch.exp(sim.k2/(2*8**2)))
+        p = _yee_curl_B(*smooth(), 1/sim.h)
+        p = [size*x/max(float(y.abs().max()) for y in p) for x in p]
+        v = _yee_curl_B(*smooth(), 1/sim.h)
+        v = [size*10*x/max(float(y.abs().max()) for y in v) for x in v]
+        return p, list(sim.base._inverse(list(_yee_curl_E(*v, 1/sim.h)), k2))
+
+    def test_energy_is_conserved_when_the_resistance_to_turning_grows(self):
+        for beta, law in ((0., "barrier"), (1., "barrier"), (1., "share")):
+            sim = tc.Heavy(20, 1., beta, dt=.01, loss=False, law=law)
+            p, B = self.start(sim, .4)
+            Pi = sim.momentum(B, fa.stiffness(sim.q(p), law)**beta)
+            before, _, peak = sim.energy(p, Pi)
+            self.assertGreater(peak, .3)
+            p, Pi = sim.advance(p, Pi, 60)
+            self.assertAlmostEqual(sim.energy(p, Pi)[0]/before, 1, delta=2e-4)
+
+    @unittest.skipUnless(gpu_available("float64"), "needs a graphics card")
+    def test_graphics_card_gives_the_same_answer(self):
+        for beta, law in ((0., "share"), (1., "share"), (1., "barrier")):
+            for n in (20, 24, 32):
+                sim = tc.Heavy(n, n/20, beta, dt=.01, law=law)
+                p, B = self.start(sim, .4)
+                Pi = sim.momentum(B, fa.stiffness(sim.q(p), law)**beta)
+                for x, y in zip(sim.advance(p, Pi, 10), HeavyGPU(sim).advance(p, Pi, 10)):
+                    size = max(float(a.abs().max()) for a in x)
+                    self.assertLess(max(float((a-b).abs().max()) for a, b in zip(x, y)), 2e-5*size)
+
+    def test_circular_wave_frequency_follows_the_estimate(self):
+        """A circular wave has steady |p|, so its frequency can be read from a short run."""
+        def frequency(beta, size):
+            sim = tc.Heavy(16, 2*math.pi/math.sqrt(fa.W0/.06), beta, dt=.004, loss=False)
+            K = 2/sim.h*math.sin(math.pi/sim.n)
+            z = torch.arange(sim.n, dtype=torch.float64)*2*math.pi/sim.n
+            wave = lambda f: f[None, None, :].expand(sim.n, sim.n, sim.n).clone()
+            zero = torch.zeros((sim.n,)*3, dtype=torch.float64)
+            q = size**2
+            F, G = 1/(1-q), (1-q)**-beta
+            m = 1+.06**2*K*K
+            w = fa.W0*math.sqrt(F/(fa.W0**2/K**2+m*(G+q*beta*G*F)))     # exact for this wave
+            p = [size*wave(torch.cos(z)), size*wave(torch.sin(z)), zero]
+            v = [size*w*wave(torch.sin(z)), -size*w*wave(torch.cos(z)), zero]
+            B = [x/K**2 for x in _yee_curl_E(*v, 1/sim.h)]
+            Pi = sim.momentum(B, (1-sim.q(p))**-beta)
+            steps = 100
+            out, _ = sim.advance(p, Pi, steps)
+            c = float((out[0]*p[0]).mean()/(p[0]**2).mean())
+            self.assertAlmostEqual(c, math.cos(w*steps*sim.dt), delta=2e-3)
+            return w
+        self.assertGreater(frequency(.5, .3), frequency(.5, .01))
+        self.assertLess(frequency(1.2, .3), frequency(1.2, .01))
+        self.assertAlmostEqual(tc.limit(), .827, places=3)
+
+
+class ArchiveTests(unittest.TestCase):
+    def test_archive_and_the_claims(self):
+        data = json.loads(tc.OUT.read_text(encoding="utf-8"))
+        self.assertEqual({k: r["config"] for k, r in data["runs"].items()},
+                         {k: json.loads(json.dumps(asdict(c))) for k, c in tc.cases()})
+        widest = lambda k: max(row[2] for row in data["runs"][k]["rows"])
+        for k in ("hold", "push", "fine", "finepush", "share"):
+            self.assertIsNone(data["runs"][f"longer/{k}"]["failed"])
+            self.assertLess(widest(f"longer/{k}"), .6)
+        self.assertGreater(widest("longer/nolimit"), 1.2)
+        self.assertGreater(widest("both/1.5"), 1.2)
+        # With equal growth nothing pushed or on the finer grid is both tight and lasting.
+        for k in ("both/hold", "both/fine", "both/finepush", "window/2.2", "share/3", "share/fine", "share/finepush"):
+            self.assertTrue(data["runs"][k]["failed"] or widest(k) > .6, k)
+
+
+if __name__ == "__main__":
+    unittest.main()

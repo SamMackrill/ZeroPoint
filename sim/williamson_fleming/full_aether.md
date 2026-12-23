@@ -8,7 +8,8 @@ Fleming's aether has none of these either. Earlier traps in this suite all neede
 - A charge holds weak light round itself for at least 400 T₀, about 1,060 turns of the light. The pairs stay put.
 - It fails when the light is strong. With the default law it broke at 28 T₀ on the finest grid at a peak tilt of 0.3 (1 = fully in line).
 - It is not an electron. One quantum of light would need a tilt of about 1 or more.
-- Strong light can hold itself together with no charge, for the 200 T₀ tested. It behaves like a photon at rest.
+- Strong light can hold itself together with no charge, for the 400 T₀ tested. It behaves like a photon at rest.
+- That is not secure if pairs get harder to turn as fast as they get harder to line up. It then spreads or breaks.
 - Permanent pairs are a fair stand-in for pairs that come and go, but only if each new pair carries on
   the rotation of the one it replaces almost exactly.
 
@@ -54,7 +55,7 @@ light's frequency round a charge, in turns per T₀. The ceiling is 2.289.
 | 2 | not trapped | not trapped | not trapped |
 
 If the torque grows as one thing (β = 1) the trap is weaker but still there. This is the weak-light radial equation
-only. No 3D run has used β > 0, and light without a charge has not been checked at all.
+only, for light round a charge. No 3D run has checked it. Light without a charge has been run in 3D, below.
 
 ## Does it last?
 
@@ -142,9 +143,79 @@ unless named. Radii hold half of the light and are in λ₀.
 - **It is like a photon, not an electron.** It has no charge and one twist round its axis. Spin × frequency ÷ energy is 1.00.
   Strength can vary continuously, so nothing picks out one energy.
 
-Limits: 200 T₀ is not for ever, and most runs were still losing energy slowly. The 30% stronger run shrinks to two cells across and is not resolved. The control's
+Limits: 200 T₀ is not for ever, and most runs were still losing energy slowly. The 30% stronger run shrinks to two cells across and is not resolved. A second solver breaks it up. The control's
 later shrinking comes from waves turning back near the box edge. The search on each grid stops at a slightly different strength,
 so the two grids start from slightly different patches.
+
+## When the resistance to turning grows too
+
+`torque_check.py` puts the open question above to light with no charge, in 3D. The resistance to turning, including the
+torque between neighbours, grows as F^β. The energy and momentum follow from one expression, so nothing is added by hand.
+
+**What to expect.** Growing resistance to turning lowers the frequency and cancels part of the trapping. Where pairs go in circles they
+always turn at full tilt, and the limit is β = 0.83. Where they swing to and fro they turn fastest when least lined up, which costs less.
+For the shape of the found patch the limit is **β = 1.17**. Below it, stronger light should make up for the loss, by a factor
+1/√(1 − β/1.17). Above it, no strength should.
+
+**Short runs agree** (100 T₀, 80³, `barrier`). The more is cancelled, the further the patch spreads, and strength brings it back.
+
+| Law | Ratio β | Strength | Grid | Pushed | Half radius, start → widest | Energy left | Outcome |
+|---|---:|---:|---:|---|---:|---:|---|
+| `barrier` | 0 | 1× | 80³ |  | 0.31 → 0.31 | 98% | to 100 T₀ |
+| `barrier` | 0.4 | 1× | 80³ |  | 0.31 → 0.68 | 93% | to 100 T₀ |
+| `barrier` | 0.8 | 1× | 80³ |  | 0.30 → 0.96 | 87% | to 100 T₀ |
+| `barrier` | 1 | 1× | 80³ |  | 0.30 → 1.05 | 84% | to 100 T₀ |
+| `barrier` | 1.5 | 1× | 80³ |  | 0.30 → 1.17 | 79% | to 100 T₀ |
+| none | – | 1× | 80³ |  | 0.31 → 1.11 | 82% | to 100 T₀ |
+| `barrier` | 0.4 | 1.39× | 80³ |  | 0.30 → 0.30 | 96% | to 100 T₀ |
+| `barrier` | 1 | 1.3× | 80³ |  | 0.30 → 0.99 | 86% | to 100 T₀ |
+| `barrier` | 1 | 1.6× | 80³ |  | 0.30 → 0.88 | 88% | to 100 T₀ |
+| `barrier` | 1 | 2× | 80³ |  | 0.30 → 0.54 | 91% | to 100 T₀ |
+
+**Longer runs at β = 1, where both resistances grow together, are not secure.**
+
+| Law | Ratio β | Strength | Grid | Pushed | Half radius, start → widest | Energy left | Outcome |
+|---|---:|---:|---:|---|---:|---:|---|
+| `barrier` | 1 | 2× | 96³ |  | 0.30 → 0.65 | 88% | to 200 T₀ |
+| `barrier` | 1 | 2.2× | 96³ |  | 0.30 → 0.63 | 89% | broke by 160 T₀ |
+| `barrier` | 1 | 2.2× | 96³ | yes | 0.30 → 0.63 | 87% | broke by 140 T₀ |
+| `barrier` | 1 | 2.5× | 96³ |  | 0.30 → 0.33 | 100% | broke by 30 T₀ |
+| `barrier` | 1 | 2.5× | 96³ | yes | 0.30 → 0.35 | 100% | broke by 25 T₀ |
+| `barrier` | 1 | 2.5× | 96³ |  | 0.30 → 0.33 | 100% | broke by 30 T₀ |
+| `barrier` | 1 | 2.5× | 128³ |  | 0.38 → 0.57 | 90% | broke by 170 T₀ |
+| `barrier` | 1 | 2.5× | 128³ | yes | 0.38 → 0.58 | 89% | broke by 125 T₀ |
+| `barrier` | 1 | 2.8× | 128³ |  | 0.38 → 0.40 | 99% | broke by 50 T₀ |
+| `share` | 1 | 3× | 96³ |  | 0.30 → 1.07 | 77% | to 400 T₀ |
+| `share` | 1 | 3× | 96³ | yes | 0.30 → 1.08 | 74% | to 400 T₀ |
+| `share` | 1 | 3.6× | 96³ |  | 0.30 → 0.56 | 86% | broke by 230 T₀ |
+| `share` | 1 | 3.6× | 96³ | yes | 0.30 → 0.56 | 84% | broke by 200 T₀ |
+| `share` | 1 | 4× | 96³ |  | 0.30 → 0.37 | 100% | broke by 30 T₀ |
+| `share` | 1 | 3.6× | 128³ |  | 0.38 → 0.92 | 79% | to 400 T₀ |
+| `share` | 1 | 3.6× | 128³ | yes | 0.39 → 0.92 | 77% | to 400 T₀ |
+| `barrier` | 1.5 | 2.5× | 96³ |  | 0.29 → 1.49 | 65% | to 200 T₀ |
+| none | – | 2.5× | 96³ |  | 0.31 → 1.48 | 77% | to 200 T₀ |
+
+Weaker patches swell widely and leak, though less than the control. Stronger ones hold tightly for a while, then some pairs are driven to full alignment
+and the model breaks. No run at β = 1 was both tight and lasting. At β = 1.5 light spreads as the control does, as expected.
+
+**The patch with β = 0, for twice as long.**
+
+| Law | Ratio β | Strength | Grid | Pushed | Half radius, start → widest | Energy left | Outcome |
+|---|---:|---:|---:|---|---:|---:|---|
+| `barrier` | 0 | 1× | 96³ |  | 0.31 → 0.36 | 94% | to 400 T₀ |
+| `barrier` | 0 | 1× | 96³ | yes | 0.31 → 0.36 | 91% | to 400 T₀ |
+| `barrier` | 0 | 1× | 128³ |  | 0.39 → 0.51 | 90% | to 400 T₀ |
+| `barrier` | 0 | 1× | 128³ | yes | 0.39 → 0.52 | 87% | to 400 T₀ |
+| `share` | 0 | 1.73× | 96³ |  | 0.31 → 0.35 | 94% | to 400 T₀ |
+| none | – | 1× | 96³ |  | 0.31 → 1.48 | 64% | to 400 T₀ |
+| `barrier` | 0 | 1.3× | 80³ |  | 0.30 → 0.73 | 65% | to 100 T₀ |
+
+The 30% stronger patch broke up in this solver, though it lasted 200 T₀ in the first one. It shrinks to about two cells and is not resolved in either.
+
+**So** light with no charge holds itself together securely only if lining up gets harder faster than turning does. Fleming's words do not settle that.
+The strength factors for `share` are relative to the `barrier` patch. `share` stiffens a third as fast, so 1.73× is its equal.
+
+Strengths count the field, and so the tilt. The solver runs on a graphics card, 10 to 20 times faster than the processor, and matches it.
 
 ## Are permanent pairs a fair approximation?
 
@@ -183,7 +254,7 @@ forms pointing at random is outside this model. Nor does the model say how the h
 ## Limits
 
 - The charge is put in by hand and smeared over 0.12 λ₀. An equal opposite charge is spread thinly through the box.
-- The three laws, the form of the torque and its reach are this lab's choices. In 3D the resistance to turning does not grow with tilt.
+- The three laws, the form of the torque and its reach are this lab's choices. The resistance to turning grows with tilt only in `torque_check.py`.
 - Only frequencies near one resonance are modelled. Fleming's pairs have a wide range of wavelengths.
 
 ## Reproduce
@@ -192,6 +263,7 @@ forms pointing at random is outside this model. Nor does the model say how the h
 python -m sim.williamson_fleming.full_aether_runs --reuse --workers 1
 python -m sim.williamson_fleming.renewal_check --reuse
 python -m sim.williamson_fleming.free_light_runs --reuse
+python -m sim.williamson_fleming.torque_check --reuse
 python -m sim.williamson_fleming.vortex_lab --ball-only
-python -m unittest sim.williamson_fleming.tests.test_full_aether sim.williamson_fleming.tests.test_renewal_check sim.williamson_fleming.tests.test_free_light
+python -m unittest sim.williamson_fleming.tests.test_full_aether sim.williamson_fleming.tests.test_renewal_check sim.williamson_fleming.tests.test_free_light sim.williamson_fleming.tests.test_torque_check
 ```
