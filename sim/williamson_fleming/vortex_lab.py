@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import argparse
 import base64
-from dataclasses import replace
+from dataclasses import fields, replace
 import gzip
 import json
 from pathlib import Path
@@ -59,12 +59,23 @@ def capture(cfg):
                 turns=result["turns_per_own_period"], release=result["release_energy"])
 
 
+def settings(cfg):
+    """The settings that differ from the defaults, to tell which run a cached recording came from."""
+    return {f.name: getattr(cfg, f.name) for f in fields(cfg) if getattr(cfg, f.name) != f.default}
+
+
+def check_cached(data, cfg, name):
+    """Refuse to label a recording with settings it was not made with."""
+    if "settings" not in data or json.loads(str(data["settings"])) != json.loads(json.dumps(settings(cfg))):
+        raise ValueError(f"{name} was recorded with other settings. Rebuild without --reuse.")
+
+
 def record(directory):
     torch.set_num_threads(1)
     directory.mkdir(parents=True, exist_ok=True)
     for i, cfg in enumerate(runs()):
         data = capture(cfg)
-        np.savez(directory / f"run{i}.npz", **data)
+        np.savez(directory / f"run{i}.npz", settings=json.dumps(settings(cfg)), **data)
         print(i, cfg.size, cfg.match_maxwell, cfg.absorber, data["frames"].shape,
               data["metrics"][-1], flush=True)
 
@@ -185,6 +196,7 @@ def build(directory):
     lab = []
     for i, cfg in enumerate(runs()):
         with np.load(directory / f"run{i}.npz") as data:
+            check_cached(data, cfg, f"run{i}.npz")
             radial = radial_measurements(data["frames"], cfg.box / cfg.n, float(data["release"]))
             np.testing.assert_allclose(radial[8], data["metrics"][:, [1, 3]], atol=1e-6)
             lab.append(dict(size=cfg.size, match=cfg.match_maxwell, ramp=cfg.absorber, n=cfg.n, box=cfg.box,

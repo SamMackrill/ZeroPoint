@@ -1,12 +1,13 @@
 import base64
 from dataclasses import replace
 import gzip
+import json
 import unittest
 
 import numpy as np
 
 from sim.williamson_fleming.vortex_lab import (
-    RADII, SIDE, TARGET, capture, pack_frames, radial_measurements, runs,
+    RADII, SIDE, TARGET, capture, check_cached, pack_frames, radial_measurements, runs, settings,
 )
 
 
@@ -30,6 +31,14 @@ class VortexLabTests(unittest.TestCase):
         np.testing.assert_allclose(radial[RADII == cfg.core][0], np.stack([core, rms], axis=1), atol=1e-6)
         self.assertTrue(np.all(np.diff(radial[:, :, 0], axis=0) >= -1e-10))
         self.assertTrue(np.all(radial[-1, :, 0] <= total + 1e-6))
+
+    def test_a_recording_made_with_other_settings_is_refused(self):
+        cfg = next(runs())
+        saved = dict(settings=np.array(json.dumps(settings(cfg))))
+        check_cached(saved, cfg, "run0.npz")
+        for data, asked in ((saved, replace(cfg, size=.13)), (saved, replace(cfg, match_maxwell=False)), ({}, cfg)):
+            with self.assertRaises(ValueError):
+                check_cached(data, asked, "run0.npz")
 
     def test_signed_channels_and_frame_layout(self):
         stride = SIDE**3 + 3 * SIDE**2

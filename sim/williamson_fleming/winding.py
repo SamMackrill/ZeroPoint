@@ -29,14 +29,7 @@ class CycleTracers(Tracers):
         self.positions = [self.pos.copy()]
 
     def step(self, before, after, dt):
-        start = self.pos[:, :2].copy()
         super().step(before, after, dt)
-        # Endpoints alone can miss a segment that passes through the axis.
-        delta = self.pos[:, :2]-start
-        length2 = (delta*delta).sum(-1)
-        t = np.clip(-(delta*start).sum(-1)/np.maximum(length2, 1.e-30), 0, 1)
-        distance = np.linalg.norm(start+t[:, None]*delta, axis=1)
-        self.resolved &= distance > self.h/2
         self.peak = np.maximum(self.peak, abs(self.turns))
         self.positions.append(self.pos.copy())
 

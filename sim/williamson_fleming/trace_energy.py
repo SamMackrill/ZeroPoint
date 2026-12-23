@@ -62,7 +62,10 @@ class Tracers:
         self.alive[ids[~good]] = False
         ids, p, end = ids[good], p[good], end[good]
         self.pos[ids] = end
-        self.resolved[ids] &= np.linalg.norm(end[:, :2], axis=1) > self.h/2
+        # Endpoints alone can miss a segment that passes through the axis, so test its closest point.
+        a, d = p[:, :2], end[:, :2]-p[:, :2]
+        t = np.clip(-(d*a).sum(-1)/np.maximum((d*d).sum(-1), 1.e-30), 0, 1)
+        self.resolved[ids] &= np.linalg.norm(a+t[:, None]*d, axis=1) > self.h/2
         self.turns[ids] += np.arctan2(p[:, 0]*end[:, 1]-p[:, 1]*end[:, 0],
                                      (p[:, :2]*end[:, :2]).sum(-1)) / (2*np.pi)
 

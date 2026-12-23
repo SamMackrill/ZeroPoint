@@ -18,7 +18,6 @@ const doubleLoop=(()=>{
  let beta,arc,route,clip,trajectory,guide,backdrop;
  const root=$("loopLab"),screen=$("loopCanvas"),sample=$("measuredCanvas"),slice=$("sliceCanvas");
  const range=$("loopRange"),run=$("loopRun");
- $("loopHead").hidden=!$("pages");
 
  // Same (2,1) example as geometry.build_torus_curve. Work in major radii
  // for the camera, then rescale each member of a family to one wavelength.

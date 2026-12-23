@@ -9,6 +9,7 @@ test('the 720° reference closes after two axial turns and one tube turn offline
   page.on('pageerror', error => errors.push(error.message));
   await context.setOffline(true);
   await page.goto(loop.href);
+  await expect(page.getByRole('heading', { level: 1, name: 'The 720° loop' })).toBeVisible();
   const axis = page.locator('#axisAngle');
   const tube = page.locator('#tubeAngle');
   const seek = page.locator('#loopRange');
@@ -168,6 +169,10 @@ test('compare neighbour interactions offline and follow their recorded energy tr
   await page.locator('#replayView').getByText('Energy paths').click();
   await page.locator('#traceWindow').selectOption('');
   await expect(page.locator('#expPlay')).toBeEnabled();
+  await page.locator('#expPlay').click();
+  await expect(page.locator('#expPlay')).toHaveText('Ⅱ Pause');
+  await page.locator('#expPlay').click();
+  await expect(page.locator('#expPlay')).toHaveText('▶ Play');
   await nav.getByText('Long runs').click();
   await expect(page.locator('#stability')).toBeVisible();
   await nav.getByText('Field lab').click();
