@@ -14,6 +14,7 @@ Fleming's aether has none of these either. Earlier traps in this suite all neede
 - We could not set it moving. Shapes that do move shrink and break, or spread.
 - A charge still holds its light in that case, in 3D, and holds strong light for longer.
 - One electron's charge is far too weak for that job beside one quantum of light. It takes between 30 and 60 of them.
+- A charge can hand its light on from place to place, but only slowly and in tiny steps. In our main case the light is mostly lost near 3.6% of c.
 - Permanent pairs are a fair stand-in for pairs that come and go, but only if each new pair carries on
   the rotation of the one it replaces almost exactly.
 
@@ -387,6 +388,95 @@ if lining up gets harder faster than turning does. Q² goes as α, so even 30 ch
 Limits: the charge is put in by hand and can't move. A smaller charge would line up more pairs, but only close in: one electron's
 charge can line pairs up fully only within about 0.02 λ₀, too small for these grids. The half radius here counts the light's tilt and speed, without the charge's own field.
 
+## Does held light go with its charge?
+
+Fleming's electron does not slide. A pair forms beside it, the pair's positron annihilates with it, and the pair's electron is left in its place,
+about a wavelength further on (*Quantum jumps*, sections 3 and 4). `handover.py` copies this. Each step adds one pair's dipole, which closes the charge
+where it was and opens it at the new place. Only the field along the step changes, and the pairs stay where they are. He gives no rule for when a step
+comes or which way it goes, so we set both.
+
+**There is a top speed.** Held light turns only a little above the ceiling for waves in open space. When the charge moves, a wave can keep step
+with the light and carry it off. That is first possible at 3.6% of c for the default charge at β = 1, worked out before the runs.
+Here the steps are tiny, ten or more in each T₀. Runs last 100 T₀, or 140 T₀ with a gentler start.
+
+| Law | Ratio β | Speed, of c | Speed ÷ predicted limit | Grid | | Light still with the charge | Light's momentum × c ÷ its energy |
+|---|---:|---:|---:|---:|---|---:|---:|
+| `share` | 1 | 0.5% | 0.14 | 64³ |  | 97% | +0.22 |
+| `share` | 1 | 1% | 0.28 | 64³ |  | 98% | +0.21 |
+| `share` | 1 | 2% | 0.56 | 64³ |  | 94% | −0.19 |
+| `share` | 1 | 3% | 0.84 | 64³ |  | 46% | −0.83 |
+| `share` | 1 | 4% | 1.12 | 64³ |  | 17% | −0.94 |
+| `share` | 1 | 6% | 1.68 | 64³ |  | 8% | −1.11 |
+| `barrier`, weaker charge | 1 | 1% | 0.29 | 64³ |  | 96% | +0.11 |
+| `share` | 1 | 2% | 0.56 | 64³ | gentler start | 94% | +0.01 |
+| `share` | 1 | 3% | 0.84 | 64³ | gentler start | 55% | −0.74 |
+| `share` | 1 | 3.5% | 0.98 | 64³ | gentler start | 33% | −0.89 |
+| `share` | 1 | 4% | 1.12 | 64³ | gentler start | 22% | −1.00 |
+| `share` | 1 | 2% | 0.56 | 96³ |  | 94% | −0.15 |
+| `share` | 1 | 4% | 1.12 | 96³ |  | 22% | −0.98 |
+| `share` | 1 | 2% | 0.56 | 64³ | half step | 94% | −0.19 |
+| `share` | 1 | 3% | 0.84 | 80³ | wider box | 49% | −0.88 |
+| `share` | 1 | 2% | 0.56 | 64³ | along its spin | 93% | −0.08 |
+| `share` | 1 | 4% | 1.12 | 64³ | along its spin | 9% | −0.75 |
+| `share` | 0 | 3% | 0.31 | 64³ |  | 96% | +0.29 |
+| `share` | 0 | 6% | 0.63 | 64³ |  | 61% | −0.42 |
+| `share` | 0 | 9% | 0.94 | 64³ |  | 11% | −0.93 |
+| `share` | 0 | 12% | 1.25 | 64³ |  | 3% | −1.41 |
+| `barrier` | 1 | 10% | 0.58 | 64³ |  | 68% | −0.61 |
+| `barrier` | 1 | 15% | 0.88 | 64³ |  | 42% | −0.77 |
+| `barrier` | 1 | 20% | 1.17 | 64³ |  | 24% | −1.06 |
+| `share` | 1 | 3% | 0.84 | 64³ | only the half swinging about the line of motion | 46% | −0.96 |
+| `share` | 1 | 3% | 0.84 | 64³ | only the half swinging about an axis across it | 46% | −0.72 |
+| `share` | 1 | 4% | 1.12 | 64³ | only the half swinging about the line of motion | 24% | −1.06 |
+| `share` | 1 | 4% | 1.12 | 64³ | only the half swinging about an axis across it | 9% | −0.74 |
+| `share` | 1 | 1% | 0.28 | 64³ | gentler start, 5× stronger light | 97% | +0.27 |
+| `share` | 1 | 2% | 0.56 | 64³ | gentler start, 5× stronger light | 94% | +0.03 |
+
+- Up to a third of the limit, at least 96% of the light goes with the charge. At the limit and above, a third or less does.
+- It is a gradual loss, not a cliff. It is plain by about 60% of the limit in two of the three settings.
+- The finer grid, wider box, half step and gentler start agree, to within 1 point at 2% of c and 10 points at 3% and 4%.
+- At 3% of c the loss slows once about half has gone. The wave that takes the light travels at the charge's own speed, so much of it may simply stay alongside.
+  What stays has momentum against the motion, as the free moving shapes do. We first guessed that one half of the light was safe. At 3% of c both halves lose the same.
+
+**Long steps break it.** All of these average 1% of c, at β = 1.
+
+| Pairs lined up by the charge | Step, λ₀ | Outcome in 100 T₀ | Most energy shaking round the charge ÷ the light's |
+|---|---:|---|---:|
+| 90%, `share` | 0.005 | broke by step 8 | 87× |
+| 90%, `share` | 0.01 | broke by step 1 | – |
+| 90%, `share` | 0.02 | broke by step 1 | – |
+| 90%, `share` | 0.03 | broke by step 1 | – |
+| 60%, `barrier` | 0.005 | lasted all 190 steps | 54× |
+| 60%, `barrier` | 0.01 | lasted all 95 steps | 138× |
+| 60%, `barrier` | 0.02 | broke by step 16 | 162× |
+| 60%, `barrier` | 0.03 | broke by step 4 | 289× |
+| 60%, `barrier` | 0.04 | broke by step 1 | 539× |
+
+The new pair's dipole adds to pairs that are already lined up, and full alignment is the most any pair can do. Steps that do survive leave the pairs shaking with far more energy
+than this weak light has. At 0.01 λ₀ the shaking swamps the light.
+
+**So holding light and moving freely pull against each other.** From the equations, for a charge smeared over 0.12 λ₀, at β = 1:
+
+| Pairs lined up by the charge | Top speed, `share` | Top speed, `barrier` | Longest single step, λ₀ |
+|---:|---:|---:|---:|
+| 30% | 0.1% | 0.5% | 0.13 |
+| 50% | 0.4% | 2.0% | 0.062 |
+| 60% | 0.8% | 3.5% | 0.044 |
+| 70% | 1.3% | 5.8% | 0.03 |
+| 80% | 2.1% | 9.8% | 0.018 |
+| 90% | 3.6% | 17.1% | 0.0092 |
+| 95% | 5.1% | 20.7% | 0.0045 |
+
+**Inertia.** Fleming puts inertia down to the rotation a moving body sets up in the pairs round it (*The Zero-Point Universe*, ch. 10). The charge's own field does this. Its momentum is
+proportional to speed, to within 0.5% from 0.5% to 6% of c, and at steady speed its energy stays within 1% (2% under the stiffest law).
+Under the default law it comes to 1.4 times the energy of the settled field ÷ c², close to the textbook 4/3 for a charge. Under the stiffest it is 1.2 times.
+The light does not. At 1% of c or less its momentum is 7 to 40 times its energy × speed ÷ c². By 2% it is near zero or backwards. So here it does not add inertia in proportion to its energy.
+
+**So** a charge can hand its light on, but only slowly and in tiny steps. Electrons can move at nearly c, so this is not how an electron holds together.
+
+Limits: every step is sudden and evenly timed. A gradual or irregular handover might do better. The light is weak. If it were one quantum, the charge would be
+thousands of electron charges. One electron's charge lines up so few pairs that long steps should be easy for it, but it can't hold light. The predicted limit leaves out waves shorter than about 0.1 λ₀.
+
 ## Are permanent pairs a fair approximation?
 
 Fleming: when a rotating zepton dies "a new one takes its place in the empty spot conserving angular momentum by
@@ -424,7 +514,7 @@ forms pointing at random is outside this model. Nor does the model say how the h
 ## Limits
 
 - The charge is put in by hand and smeared over 0.12 λ₀. An equal opposite charge is spread thinly through the box.
-- The three laws, the form of the torque and its reach are this lab's choices. The resistance to turning grows with tilt only in `torque_check.py`, `charge_torque.py`, `quantum_charge.py` and two runs of `moving_light.py`.
+- The three laws, the form of the torque and its reach are this lab's choices. The resistance to turning grows with tilt only in `torque_check.py`, `charge_torque.py`, `quantum_charge.py`, `handover.py` and two runs of `moving_light.py`.
 - Only frequencies near one resonance are modelled. Fleming's pairs have a wide range of wavelengths.
 
 ## Reproduce
@@ -437,6 +527,7 @@ python -m sim.williamson_fleming.torque_check --reuse
 python -m sim.williamson_fleming.charge_torque --reuse
 python -m sim.williamson_fleming.quantum_charge --reuse
 python -m sim.williamson_fleming.moving_light --reuse
+python -m sim.williamson_fleming.handover --reuse
 python -m sim.williamson_fleming.vortex_lab --ball-only
-python -m unittest sim.williamson_fleming.tests.test_full_aether sim.williamson_fleming.tests.test_renewal_check sim.williamson_fleming.tests.test_free_light sim.williamson_fleming.tests.test_torque_check sim.williamson_fleming.tests.test_charge_torque sim.williamson_fleming.tests.test_quantum_charge sim.williamson_fleming.tests.test_moving_light
+python -m unittest sim.williamson_fleming.tests.test_full_aether sim.williamson_fleming.tests.test_renewal_check sim.williamson_fleming.tests.test_free_light sim.williamson_fleming.tests.test_torque_check sim.williamson_fleming.tests.test_charge_torque sim.williamson_fleming.tests.test_quantum_charge sim.williamson_fleming.tests.test_moving_light sim.williamson_fleming.tests.test_handover
 ```

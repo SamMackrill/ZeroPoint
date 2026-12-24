@@ -250,9 +250,10 @@ def ball_view(template):
     held = archive("charge_torque.json")
     one = archive("quantum_charge.json")
     moving = archive("moving_light.json")
+    handover = archive("handover.json")
     free = archive("free_light.json")
     renew = archive("renewal_check.json")
-    script = (ROOT / "ball_lab.js").read_text(encoding="utf-8").replace("/*BALLS*/", data).replace("/*RINGS*/", rings).replace("/*PAIRS*/", pairs).replace("/*RENEW*/", renew).replace("/*FREE*/", free).replace("/*TORQUE*/", torque).replace("/*HELD*/", held).replace("/*ONE*/", one).replace("/*MOVING*/", moving)
+    script = (ROOT / "ball_lab.js").read_text(encoding="utf-8").replace("/*BALLS*/", data).replace("/*RINGS*/", rings).replace("/*PAIRS*/", pairs).replace("/*RENEW*/", renew).replace("/*FREE*/", free).replace("/*TORQUE*/", torque).replace("/*HELD*/", held).replace("/*ONE*/", one).replace("/*MOVING*/", moving).replace("/*HANDOVER*/", handover)
     return offline_view(template, "BALL", view, script, "Trapped light", "trapped_light.html")
 
 

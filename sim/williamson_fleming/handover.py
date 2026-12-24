@@ -1,0 +1,294 @@
+"""Does held light go with its charge when the charge is handed on from place to place?
+
+    python -m sim.williamson_fleming.handover [--reuse] [--only ...]
+
+In Fleming's aether nothing slides along. A pair forms beside a charge, one half of it annihilates with the charge
+and the other half is left as the charge, a little further on (Quantum jumps, sections 3 and 4). Here each such step
+adds that pair's dipole to the field: it closes the charge where it was and opens it at the new spot, and touches
+nothing else. The pairs never move. Fleming gives no rule for when a step comes or which way it goes, so both are
+set by hand.
+
+Two copies run side by side, one with light and one without. Their difference is the light.
+"""
+from __future__ import annotations
+
+import argparse
+from dataclasses import asdict, dataclass
+import json
+import math
+import time
+
+import numpy as np
+import torch
+
+from sim.williamson_fleming import charge_torque as ct, free_light_runs as fr, full_aether as fa
+from sim.williamson_fleming.gpu_backend import gpu_available
+from sim.williamson_fleming.gpu_torque import HeavyGPU
+from sim.williamson_fleming.solver_3d import _yee_curl_B, sample_steps
+from sim.williamson_fleming.torque_check import SOLVER, Heavy, ahead, back, finished
+
+OUT = fr.ROOT/"output"/"handover.json"
+# charge: where it is. x: where the light is. kept: size of the held pattern round the charge, against the start.
+COLUMNS = ("t", "charge", "x", "kept", "near", "energy", "momentum", "bare_energy", "bare_momentum", "peak")
+NEAR = .45
+
+
+@dataclass(frozen=True)
+class Carry:
+    speed: float
+    jump: float = 0.            # length of one step. 0 takes the shortest: one every `tick` solver steps
+    beta: float = 1.
+    axis: int = 0               # 0 across the light's spin, 2 along it
+    law: str = "share"
+    amplitude: float = .02
+    align: float = .9
+    width: float = .12
+    ramp: float = 10.           # time taken to get up to speed
+    periods: float = 100.
+    every: float = 1.
+    n: int = 64
+    length: float = 2.
+    step: float = .01
+    tick: int = 10              # solver steps from one handover to the next. Ten in each T0 is far above any wave's frequency
+    part: str = "both"          # the light turns about axis 2. "x" or "y" keeps only the half that swings about that axis
+    flip: bool = False          # the same light with its field reversed
+
+
+def travelled(c, t):
+    """How far the charge should have gone by time t, rising smoothly to c.speed over c.ramp."""
+    s = min(t/c.ramp, 1.)
+    return c.speed*(c.ramp*(s**3-s**4/2)+max(t-c.ramp, 0.))
+
+
+def places(c, steps):
+    """[(solver step, place)] for each time the charge is handed on.
+
+    Handovers fall midway between multiples of c.tick, where the measuring is done, and straddle the smooth path."""
+    out, at = [], 0.
+    for i in range(c.tick//2, steps+1, c.tick):
+        x = travelled(c, (i+c.tick/2)*c.step)
+        if c.jump:
+            x = c.jump*math.floor(x/c.jump+.5)
+        if x > at:
+            out.append((i, x))
+            at = x
+    return out
+
+
+class Charge:
+    """A charge that can be handed on along one axis. `density` is div p round its own place."""
+
+    def __init__(self, p0, h, axis):
+        self.h, self.axis = h, axis
+        n = p0[0].shape[0]
+        self.k = math.tau*torch.fft.rfftfreq(n, h, dtype=torch.float64)
+        shape = [1, 1, 1]
+        shape[axis] = len(self.k)
+        self.k = self.k.reshape(shape)
+        self.wave = torch.fft.rfft(self.divergence(p0), dim=axis)
+
+    def divergence(self, p):
+        return sum(x-torch.roll(x, 1, i) for i, x in enumerate(p))/self.h
+
+    def at(self, x):
+        return torch.fft.irfft(self.wave*torch.exp(-1j*self.k*x), self.wave.shape[self.axis]*2-2, dim=self.axis)
+
+    def step(self, p, a, b):
+        """p after the charge has gone from a to b. Only the field along the step, between the two places, changes.
+
+        The box also holds an equal opposite charge, spread evenly. It must go along, or a uniform field would build
+        up across the box as the distance grows. That is what taking off the average does."""
+        change = self.h*torch.cumsum(self.at(b)-self.at(a), self.axis)
+        change = change-change.mean()
+        return [x+change if i == self.axis else x for i, x in enumerate(p)]
+
+
+def momentum(p, Pi, axis, h):
+    """The field's momentum, the integral of p x Pi."""
+    j, k = (axis+1) % 3, (axis+2) % 3
+    mid = lambda x: (x+ahead(x, axis))/2
+    return float((mid(p[j])*Pi[k]-mid(p[k])*Pi[j]).sum())*h**3
+
+
+def shifted(x, distance, h, axis):
+    """x moved along an axis by any distance."""
+    n = x.shape[axis]
+    k = math.tau*torch.fft.rfftfreq(n, h, dtype=torch.float64)
+    shape = [1, 1, 1]
+    shape[axis] = len(k)
+    return torch.fft.irfft(torch.fft.rfft(x, dim=axis)*torch.exp(-1j*k.reshape(shape)*distance), n, dim=axis)
+
+
+def simulate(c: Carry, log=True):
+    began = time.perf_counter()
+    held = ct.Held(c.beta, n=c.n, law=c.law, align=c.align, width=c.width, amplitude=c.amplitude, step=c.step, length=c.length)
+    sims = [Heavy(c.n, c.length, c.beta, dt=c.step, law=c.law) for _ in range(2)]
+    sim = sims[0]
+    p0, left, P, f, half, B = ct.start(sim, held)
+    w, h = math.tau*f, sim.h
+    engines = [HeavyGPU(s) if gpu_available("float64") else s for s in sims]
+    charge = Charge(p0, h, c.axis)
+    if c.part != "both":        # a half swings to and fro, so it starts at full tilt and at rest
+        P = [P["xy".index(c.part)]]*2
+        B = [torch.zeros_like(x) for x in B]
+    if c.flip:
+        P, B = [[-x for x in q] for q in P], [-x for x in B]
+    p = [a+b for a, b in zip(p0, P[0])]
+    states = [(p, sim.momentum(B, fa.stiffness(sim.q(p), c.law)**c.beta)), (p0, [torch.zeros_like(x) for x in p0])]
+    along = [torch.from_numpy(e[c.axis]) for e in (np.meshgrid(*e, indexing="ij") for e in sim.base.edges())]
+    points = [np.meshgrid(*e, indexing="ij") for e in sim.base.edges()]
+    norm = [sum(float((a*a).sum()) for a in q) for q in P]
+    zero = [torch.zeros_like(x) for x in p0]
+    for s in sims:
+        s.B = zero
+    rest = sims[1].energy(p0, zero)[0]
+    steps = sample_steps(c.periods, c.every, c.step)
+    jumps = places(c, int(steps[-1]))
+    rows, failed, done, at, gone, first = [], None, 0, 0., 0, None
+    marks = sorted({int(x) for x in steps} | {i for i, _ in jumps})
+    jumps = dict(jumps)
+    sampled = {int(x) for x in steps}
+    for target in marks:
+        try:
+            if target > done:
+                states = [e.advance(*s, target-done) for e, s in zip(engines, states)]
+            if target in jumps:
+                new = jumps[target]
+                states = [(charge.step(q, at-gone*h, new-gone*h), Pi) for q, Pi in states]
+                at = new
+                if any(not float(s.q(q).max()) < 1 for s, (q, _) in zip(sims, states)):
+                    raise FloatingPointError("The step needs more than full alignment")
+        except FloatingPointError:
+            failed = round(target*c.step, 3)
+            break
+        done = target
+        if target not in sampled:
+            continue
+        for s in sims:
+            s.B = None          # the last answer belongs to an earlier moment
+        (total, _, _), (bare, _, _) = (s.energy(*x) for s, x in zip(sims, states))
+        push = [momentum(q, Pi, c.axis, h) for q, Pi in states]
+        light = [a-b for a, b in zip(states[0][0], states[1][0])]
+        moving = [a-b for a, b in zip(*(_yee_curl_B(*s.B, 1/h) for s in sims))]
+        d = [a*a+(b/w)**2 for a, b in zip(light, moving)]
+        size = sum(float(y.sum()) for y in d)
+        # Weigh place by the square of the density, so thin light thrown off counts for little.
+        x = sum(float((y*y*z).sum()) for y, z in zip(d, along))/sum(float((y*y).sum()) for y in d)
+        here = at-gone*h
+        close = sum(float(y[torch.from_numpy(sum((z-here*(i == c.axis))**2 for i, z in enumerate(e)) < NEAR**2)].sum())
+                    for y, e in zip(d, points))
+        Q = [[shifted(y, here, h, c.axis) for y in q] for q in P]
+        dot = lambda a, q, k: sum(float((u*v).sum()) for u, v in zip(a, q))/k
+        a, b = [dot(light, q, k) for q, k in zip(Q, norm)], [dot(moving, q, k*w) for q, k in zip(Q, norm)]
+        first = first or size
+        rows.append([target*c.step, at, x+gone*h, math.sqrt((a[0]**2+a[1]**2+b[0]**2+b[1]**2)/2), close/first,
+                     total-rest, push[0], bare-rest, push[1], float(torch.sqrt(sum(back(y*y, i) for i, y in enumerate(light))).max())])
+        if log:
+            print("   ", *(f"{float(z):.5g}" for z in rows[-1]), f"{time.perf_counter()-began:.0f}s", flush=True)
+        cells = round(at/h)-gone
+        if cells:               # the box follows the charge
+            states = [tuple([torch.roll(y, -cells, c.axis) for y in z] for z in s) for s in states]
+            gone += cells
+    return dict(config=asdict(c), solver=SOLVER, f=f, half=half, settle=left, rest=rest, failed=failed,
+                seconds=time.perf_counter()-began, rows=[[float(f"{z:.9g}") for z in r] for r in rows])
+
+
+def limit(beta, law="share", align=.9, width=.12, a=.06, shortest=60.):
+    """The speed at which some wave in open space can first keep step with the light and carry it off.
+
+    Light held at angular rate w by a charge moving at u matches a wave k once w = W(k) + u k. Waves shorter than
+    `shortest` are left out: the light holds next to none of them."""
+    f, _, trapped, _, _ = fa.heavier_shape(beta, law, align, width, a)
+    if not trapped:
+        return 0.
+    k = np.linspace(.01, shortest, 60001)
+    wave = fa.W0*k/np.sqrt(fa.W0**2+k*k+(a*k*k)**2)
+    return float(((math.tau*f-wave)/k).min())
+
+
+def largest_step(align, width=.12, law="share", beta=1., n=64, length=2.):
+    """The longest single step from rest that leaves every pair short of full alignment."""
+    sim = Heavy(n, length, beta, law=law)
+    p0, _ = ct.settle(sim, ct.Held(beta, n=n, law=law, align=align, width=width, length=length))
+    charge = Charge(p0, sim.h, 0)
+    low, high = 0., .4*length
+    while high-low > 1e-4:
+        middle = (low+high)/2
+        if float(sim.q(charge.step(p0, 0., middle)).max()) < 1:
+            low = middle
+        else:
+            high = middle
+    return low
+
+
+def trade():
+    """(law, alignment, top speed, longest step) for the default charge size, weak to strong."""
+    return [(law, a, round(limit(1., law, a), 5), round(largest_step(a, law=law), 4))
+            for law in ("share", "barrier") for a in (.3, .5, .6, .7, .8, .9, .95)]
+
+
+def cases():
+    """All start at rest and speed up over 10 T0, unless they are named slow."""
+    for u in (.005, .01, .02, .03, .04, .06):
+        yield f"glide/{u:g}", Carry(u)
+    for d in (.005, .01, .02, .03):
+        yield f"jump/{d:g}", Carry(.01, jump=d)
+    # A weaker charge under the stiffest law has about the same limit but can be handed on in longer steps.
+    weaker = dict(align=.6, law="barrier")
+    yield "hop/0", Carry(.01, **weaker)
+    for d in (.005, .01, .02, .03, .04):
+        yield f"hop/{d:g}", Carry(.01, jump=d, **weaker)
+    for u in (.02, .03, .035, .04):
+        yield f"slow/{u:g}", Carry(u, ramp=40., periods=140., every=2.)
+    yield "check/fine", Carry(.02, n=96)
+    yield "check/fine4", Carry(.04, n=96)
+    yield "check/step", Carry(.02, step=.005)
+    yield "check/wide", Carry(.03, n=80, length=2.5)
+    yield "check/along", Carry(.02, axis=2)
+    yield "check/along4", Carry(.04, axis=2)
+    # Other laws put the limit elsewhere: about 0.096 c and 0.171 c.
+    for u in (.03, .06, .09, .12):
+        yield f"plain/{u:g}", Carry(u, beta=0.)
+    for u in (.1, .15, .2):
+        yield f"stiff/{u:g}", Carry(u, law="barrier", tick=2)
+    # Nothing is sent out along the axis its source swings about, so motion along x should shake off only one half.
+    for u in (.03, .04):
+        for part in "xy":
+            yield f"half/{u:g}{part}", Carry(u, part=part)
+    # The light's own momentum. Averaging over light and reversed light removes all that is odd in its field.
+    for u in (.01, .02):
+        for flip in (False, True):
+            yield f"mass/{u:g}{'-' if flip else '+'}", Carry(u, amplitude=.1, ramp=40., periods=140., tick=4, flip=flip)
+
+
+def path(name):
+    return fr.CACHE/f"handover_{name.replace('/', '_')}.json"
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--reuse", action="store_true")
+    parser.add_argument("--only", nargs="+", help="run names or groups; does not pack")
+    args = parser.parse_args()
+    fr.CACHE.mkdir(parents=True, exist_ok=True)
+    for name, c in cases():
+        if args.only and name not in args.only and name.split("/")[0] not in args.only:
+            continue
+        if args.reuse and finished(path(name), c):
+            continue
+        r = simulate(c, log=False)
+        fr.save(path(name), r)
+        z = r["rows"][-1]
+        print(f"{name:14s} charge at {z[1]:.3f}  light at {z[2]:.3f}  pattern {z[3]/r['rows'][0][3]:.3f}  near {z[4]:.3f}  "
+              f"broke {r['failed']}  {r['seconds']:.0f}s", flush=True)
+    if not args.only:
+        runs = {}
+        for name, c in cases():
+            r = json.loads(path(name).read_text(encoding="utf-8"))
+            handovers = len(places(c, round((r["failed"] or c.periods)/c.step)))
+            runs[name] = dict(r, handovers=handovers, limit=limit(c.beta, c.law, c.align, c.width))
+        fr.save(OUT, dict(columns=COLUMNS, trade=trade(), runs=runs))
+
+
+if __name__ == "__main__":
+    main()
