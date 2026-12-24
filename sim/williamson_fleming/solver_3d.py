@@ -38,9 +38,16 @@ TAU = 2.0 * PI
 
 
 def sample_times(periods: float, every: float) -> np.ndarray:
-    """0, every, 2 every, ... up to `periods`, and `periods` itself once."""
+    """0, every, 2 every, ... up to `periods`, and `periods` itself once.
+
+    A last multiple within a twentieth of an interval of the end is replaced by the end, so the two
+    never fall on one solver step.
+    """
     times = np.arange(math.floor(periods/every+1e-9)+1)*every
-    return times if periods-times[-1] < 1e-9*max(1., periods) else np.append(times, periods)
+    if len(times) > 1 and periods-times[-1] < .05*every:
+        times[-1] = periods
+        return times
+    return np.append(times, periods) if periods > 0 else times
 
 
 @dataclass(frozen=True)

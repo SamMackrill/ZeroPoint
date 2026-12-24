@@ -2,6 +2,7 @@ from concurrent.futures import Future
 import json
 import math
 from pathlib import Path
+from tempfile import TemporaryDirectory
 import unittest
 from unittest import mock
 
@@ -45,6 +46,14 @@ class ElectronTests(unittest.TestCase):
         weak = fa.electron_test(.06, .05, align=.35)
         got = weak["static"]*math.pi/weak["radius"]/(4*math.pi*fa.ALPHA)
         self.assertAlmostEqual(got*8*math.pi**1.5*.05, 1, delta=.06)
+
+
+    def test_barely_held_light_needs_less_tilt_but_spreads_far_beyond_the_electron(self):
+        for width, tilt, spread in ((.009, .5, 5), (.008, .3, 9), (.007, .17, 15)):    # quoted in full_aether.md
+            e = fa.electron_test(.04, width, "barrier", .95, points=1280, span=3.2, margin=1e-4)
+            self.assertAlmostEqual(e["needed"], tilt, delta=.02)
+            self.assertAlmostEqual(e["half"]/e["radius"], spread, delta=.7)
+            self.assertAlmostEqual(e["crest"], 1.15, delta=.1)
 
 
 class TorqueTests(unittest.TestCase):
@@ -116,6 +125,9 @@ class SolverTests(unittest.TestCase):
         self.assertEqual(sample_times(3., 2.).tolist(), [0., 2., 3.])
         self.assertEqual(sample_times(4., 2.).tolist(), [0., 2., 4.])
         self.assertEqual(sample_times(1., 2.).tolist(), [0., 1.])
+        self.assertEqual(sample_times(0., 2.).tolist(), [0.])
+        for end in (1.9999999999, 2.0000000001, 2.001):     # never past the end, nor twice in one solver step
+            self.assertEqual(sample_times(end, 2.).tolist(), [0., end])
 
 
 class PackTests(unittest.TestCase):
@@ -133,6 +145,17 @@ class PackTests(unittest.TestCase):
             with self.assertRaises(SystemExit):
                 runs.main()
         pack.assert_not_called()
+
+    def test_a_recording_with_other_settings_is_not_packed(self):
+        with TemporaryDirectory() as folder:
+            file, out = Path(folder)/"run.json", Path(folder)/"out.json"
+            file.write_text(json.dumps(dict(config=fa.Run(n=32).__dict__, rows=[])), encoding="utf-8")
+            with mock.patch.object(runs, "cases", lambda: [("hold/64", fa.Run())]), mock.patch.object(runs, "OUT", out), \
+                    mock.patch.object(runs, "path", lambda name: file), mock.patch.object(runs, "table", list), \
+                    mock.patch.object(runs, "electron", list):
+                with self.assertRaises(SystemExit):
+                    runs.pack()
+            self.assertFalse(out.exists())
 
 
 class ArchiveTests(unittest.TestCase):

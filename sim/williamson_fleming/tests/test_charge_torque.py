@@ -44,6 +44,7 @@ class ArchiveTests(unittest.TestCase):
     def test_archive_and_the_claims(self):
         data = json.loads(ct.OUT.read_text(encoding="utf-8"))
         runs = data["runs"]
+        self.assertEqual({r["solver"] for r in runs.values()}, {ct.SOLVER})
         self.assertEqual({k: r["config"] for k, r in runs.items()}, {k: asdict(c) for k, c in ct.cases()})
         energy, wave = data["columns"].index("energy"), data["columns"].index("wave")
         left = lambda k, i: runs[k]["rows"][-1][i]/runs[k]["rows"][0][i]

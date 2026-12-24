@@ -102,8 +102,13 @@ def pack():
     band = [dict(k=float(a), f=float(fa.W0/2/np.pi*a/np.sqrt(fa.W0**2+a*a+(.06*a*a)**2)),
                  bare=float(fa.W0/2/np.pi*a/np.sqrt(fa.W0**2+a*a))) for a in k]
     runs = {name: {"failed": None, **json.loads(path(name).read_text(encoding="utf-8"))} for name, _ in cases()}
-    OUT.write_text(json.dumps(dict(columns=fa.COLUMNS, top=fa.band_top(.06), shells=shells, band=band, table=table(), electron=electron(),
+    stale = [name for name, run in cases() if runs[name]["config"] != json.loads(json.dumps(run.__dict__))]
+    if stale:
+        raise SystemExit(f"Not packed. These recordings used other settings: {', '.join(stale)}")
+    part = OUT.with_suffix(".part")     # so an interruption cannot spoil the present archive
+    part.write_text(json.dumps(dict(columns=fa.COLUMNS, top=fa.band_top(.06), shells=shells, band=band, table=table(), electron=electron(),
                                    runs=runs), separators=(",", ":"), allow_nan=False)+"\n", encoding="utf-8", newline="\n")
+    part.replace(OUT)
 
 
 def main():

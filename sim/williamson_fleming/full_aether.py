@@ -87,8 +87,11 @@ class Mode:
 
 
 @lru_cache(None)
-def mode(law="share", align=.9, width=.12, a=.06, l=1, order=0, span=1.6, points=640) -> Mode | None:
-    """Trapped light p = f(r) X_lm round a charge smeared over `width` that aligns pairs up to `align`."""
+def mode(law="share", align=.9, width=.12, a=.06, l=1, order=0, span=1.6, points=640, margin=.001) -> Mode | None:
+    """Trapped light p = f(r) X_lm round a charge smeared over `width` that aligns pairs up to `align`.
+
+    It counts as trapped if its frequency squared is more than `margin` above that of any wave in open space.
+    """
     h = span/points
     r = (np.arange(points)+1)*h
     p0 = enclosed(r, width)/r**2
@@ -99,7 +102,7 @@ def mode(law="share", align=.9, width=.12, a=.06, l=1, order=0, span=1.6, points
     m = 1+W0**2/e+a*a*e
     T = (Q/np.sqrt(m))@Q.T
     x, V = np.linalg.eigh(T@(F[:, None]*T))
-    trapped = np.flatnonzero(x > 1.001/(1+2*a*W0))[::-1]
+    trapped = np.flatnonzero(x > (1+margin)/(1+2*a*W0))[::-1]
     if len(trapped) <= order:
         return None
     u = T@V[:, trapped[order]]
@@ -290,14 +293,14 @@ def simulate(run: Run, engine=None):
 ALPHA = 1/137.035999
 
 
-def electron_test(a, width, law="share", align=.9, points=640, span=None):
+def electron_test(a, width, law="share", align=.9, points=640, span=None, margin=.001):
     """Hold the trap up against Fleming's electron, in units where nothing depends on absolute size.
 
     He puts the rotation at c/(2 pi R) with R half a Compton wavelength, so the pattern moves at c at R.
     Given a unit charge Q, hbar = Q^2/(4 pi alpha) in these units (eps0 = c = 1).
     """
     k = math.sqrt(W0/a)
-    m = mode(law, align, width, a, 1, 0, span or max(1.6, 8*width, 25/k), points)
+    m = mode(law, align, width, a, 1, 0, span or max(1.6, 8*width, 25/k), points, margin)
     if m is None:
         return None
     r, h, w = m.r, m.r[1]-m.r[0], math.tau*m.f
@@ -308,7 +311,7 @@ def electron_test(a, width, law="share", align=.9, points=640, span=None):
     # Kinetic and stored energy are equal on average. <|X_11|^2> over the sphere and a turn is 2/3.
     unit = float((F*m.p**2*shell).sum())*2/3
     mass = math.pi*hbar/m.peak      # m c^2 of a particle whose half Compton wavelength is the peak radius
-    return dict(a=a, width=width, f=m.f, radius=m.peak, crest=w*m.peak, static=static/mass,
+    return dict(a=a, width=width, f=m.f, half=m.half, radius=m.peak, crest=w*m.peak, static=static/mass,
                 quantum=hbar*w/mass, needed=math.sqrt(hbar*w/unit), light=unit/static)
 
 

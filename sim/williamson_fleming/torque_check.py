@@ -240,11 +240,23 @@ class Heavy:
         return sum(float(x.sum()) for x in pair+face+[store])*self.h**3, density, float(q.max())**.5
 
 
+SOLVER = 2      # raise when the numbers change for the same settings. 1 stopped the inner solve too soon at large tilt
+
+
+def finished(file, config):
+    """Is this a finished recording of these settings by the present solver?"""
+    if not file.exists():
+        return False
+    r = json.loads(file.read_text(encoding="utf-8"))
+    return r.get("solver") == SOLVER and r["config"] == asdict(config)
+
+
 class Checkpoint:
     """The state of a long run, saved every few minutes so that a stopped run can carry on."""
 
     def __init__(self, file, config, every=300.):
-        self.file, self.config, self.every, self.last = file, json.dumps(asdict(config)), every, time.perf_counter()
+        self.file, self.every, self.last = file, every, time.perf_counter()
+        self.config = json.dumps(dict(asdict(config), solver=SOLVER))
 
     def load(self):
         if self.file is None or not self.file.exists():
@@ -322,7 +334,7 @@ def simulate(c: Torque, log=True, keep=None):
             print("   ", *(round(float(y), 5) for y in rows[-1]), sim.rounds, f"{time.perf_counter()-start:.0f}s", flush=True)
         checkpoint.save(p, Pi, rows, done, time.perf_counter()-start)
     checkpoint.clear()
-    return dict(config=asdict(c), failed=failed, seconds=time.perf_counter()-start, rows=np.round(rows, 10).tolist())
+    return dict(config=asdict(c), solver=SOLVER, failed=failed, seconds=time.perf_counter()-start, rows=np.round(rows, 10).tolist())
 
 
 def path(name):
@@ -338,7 +350,7 @@ def main():
     for name, c in cases():
         if args.only and name not in args.only and name.split("/")[0] not in args.only:
             continue
-        if args.reuse and path(name).exists() and json.loads(path(name).read_text())["config"] == asdict(c):
+        if args.reuse and finished(path(name), c):
             continue
         print(name, flush=True)
         r = simulate(c, keep=path(name).with_suffix(".npz"))

@@ -290,7 +290,7 @@ class HeavyGPU:
         s = max((self.mean-1)/self.mean, 1e-3)
         c = (1-math.sqrt(1-s*s))/s
         # The first guess is good to about 1e-3 at the start of a step and 1e-2 within it, or 1e-1 with no history.
-        self.rounds = [self.fixed or max(2, min(60, math.ceil(math.log(x)/math.log(c)))) for x in (5e-5, 5e-6, 5e-7)]
+        self.rounds = [self.fixed or max(2, math.ceil(math.log(x)/math.log(c))) for x in (5e-5, 5e-6, 5e-7)]
         self.plan, rho = [(0., 1.)], s
         for _ in range(max(self.rounds)-1):
             new = 1/(2/s-rho)

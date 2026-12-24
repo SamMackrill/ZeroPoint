@@ -2,6 +2,8 @@ import json
 import math
 import unittest
 from dataclasses import asdict
+from pathlib import Path
+from tempfile import TemporaryDirectory
 
 import torch
 
@@ -51,6 +53,16 @@ class TorqueTests(unittest.TestCase):
                     size = max(float(a.abs().max()) for a in x)
                     self.assertLess(max(float((a-b).abs().max()) for a, b in zip(x, y)), 1e-6*size)
 
+    @unittest.skipUnless(gpu_available("float64"), "needs a graphics card")
+    def test_planned_solve_is_enough_close_to_full_alignment(self):
+        sim = tc.Heavy(24, 1.2, 1., dt=.002)
+        p, B = self.start(sim, .5)
+        p = [.97/float(sim.q(p).max())**.5*x for x in p]
+        Pi = sim.momentum([.02*x for x in B], fa.stiffness(sim.q(p), "barrier"))
+        planned, more = HeavyGPU(sim).advance(p, Pi, 2)[0], HeavyGPU(sim, rounds=600).advance(p, Pi, 2)[0]
+        self.assertGreater(float(sim.q(more).max())**.5, .95)
+        self.assertLess(max(float((a-b).abs().max()) for a, b in zip(planned, more)), 1e-7)
+
     def test_circular_wave_frequency_follows_the_estimate(self):
         """A circular wave has steady |p|, so its frequency can be read from a short run."""
         def frequency(beta, size):
@@ -77,9 +89,23 @@ class TorqueTests(unittest.TestCase):
         self.assertAlmostEqual(tc.limit(), .827, places=3)
 
 
+class ReuseTests(unittest.TestCase):
+    def test_only_recordings_by_the_present_solver_are_reused(self):
+        c = tc.Torque(1.)
+        with TemporaryDirectory() as folder:
+            file = Path(folder)/"run.json"
+            self.assertFalse(tc.finished(file, c))
+            for record, good in ((dict(config=asdict(c)), False), (dict(config=asdict(c), solver=tc.SOLVER-1), False),
+                                 (dict(config=dict(asdict(c), beta=9.), solver=tc.SOLVER), False),
+                                 (dict(config=asdict(c), solver=tc.SOLVER), True)):
+                file.write_text(json.dumps(record), encoding="utf-8")
+                self.assertEqual(tc.finished(file, c), good)
+
+
 class ArchiveTests(unittest.TestCase):
     def test_archive_and_the_claims(self):
         data = json.loads(tc.OUT.read_text(encoding="utf-8"))
+        self.assertEqual({r["solver"] for r in data["runs"].values()}, {tc.SOLVER})
         self.assertEqual({k: r["config"] for k, r in data["runs"].items()},
                          {k: json.loads(json.dumps(asdict(c))) for k, c in tc.cases()})
         widest = lambda k: max(row[2] for row in data["runs"][k]["rows"])

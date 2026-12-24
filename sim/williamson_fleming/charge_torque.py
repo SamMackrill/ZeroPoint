@@ -22,7 +22,7 @@ from sim.williamson_fleming.gpu_backend import gpu_available
 from sim.williamson_fleming.gpu_torque import HeavyGPU
 from sim.williamson_fleming.ring_trap import tangential
 from sim.williamson_fleming.solver_3d import _yee_curl_B, _yee_curl_E, sample_times
-from sim.williamson_fleming.torque_check import Checkpoint, Heavy
+from sim.williamson_fleming.torque_check import SOLVER, Checkpoint, Heavy, finished
 
 OUT = fr.ROOT/"output"/"charge_torque.json"
 COLUMNS = ("t", "energy", "core", "wave", "onward", "peak")
@@ -172,7 +172,7 @@ def simulate(c: Held, log=True, keep=None):
             print("   ", *(f"{float(z):.6g}" for z in rows[-1]), f"{time.perf_counter()-began:.0f}s", flush=True)
         checkpoint.save(p, Pi, rows, done, time.perf_counter()-began)
     checkpoint.clear()
-    return dict(config=asdict(c), f=f, half=half, settle=left, failed=failed, seconds=time.perf_counter()-began,
+    return dict(config=asdict(c), solver=SOLVER, f=f, half=half, settle=left, failed=failed, seconds=time.perf_counter()-began,
                 rows=[[float(f"{z:.9g}") for z in r] for r in rows])
 
 
@@ -189,7 +189,7 @@ def main():
     for name, c in cases():
         if args.only and name not in args.only and name.split("/")[0] not in args.only:
             continue
-        if args.reuse and path(name).exists() and json.loads(path(name).read_text())["config"] == asdict(c):
+        if args.reuse and finished(path(name), c):
             continue
         print(name, flush=True)
         path(name).write_text(json.dumps(simulate(c, keep=path(name).with_suffix(".npz")), separators=(",", ":"), allow_nan=False), encoding="utf-8")

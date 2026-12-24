@@ -7,7 +7,8 @@ Fleming's aether has none of these either. Earlier traps in this suite all neede
 
 - A charge holds weak light round itself for at least 400 T₀, about 1,060 turns of the light. The pairs stay put.
 - It fails when the light is strong. With the default law it broke at 28 T₀ on the finest grid at a peak tilt of 0.3 (1 = fully in line).
-- It is not an electron. One quantum of light would need a tilt of about 1 or more.
+- It is not an electron. One quantum at the electron's rate of turning has a third of its energy and twice its spin.
+  To need no more tilt than the trap can hold, its light must spread over about ten times the electron's radius.
 - Strong light can hold itself together with no charge, for the 400 T₀ tested. It behaves like a photon at rest.
 - That is not secure if pairs get harder to turn as fast as they get harder to line up. It then spreads or breaks.
 - A charge still holds its light in that case, in 3D, and holds strong light for longer.
@@ -107,10 +108,20 @@ Fleming gives the electron a radius of half its Compton wavelength and 3.933 × 
 for traps whose crest moves at 0.8–1.25 c, and uses α to set ħ from the trap's own charge.
 
 - One quantum needs a peak tilt of 0.94 to 68 across the 64 settings found. The light holds at 0.2 and breaks at 0.3 with the default law.
+- That 0.94 is not a floor. Shrink the charge until its light is barely held, and the light spreads out and needs less tilt.
+  The table uses the `barrier` law, alignment 0.95 and reach 0.04. No 3D run has tested these.
 - One quantum at ωR = c carries 1/π of the electron's energy. The static field of the charge adds about 0.1%.
 - The spin is 1 × energy/frequency for one crest, not ½.
 
-The tilt figure is a small-wave estimate, scanned for the `share` and `barrier` laws only.
+| Charge size, λ₀ | Tilt for one quantum | Half radius, λ₀ | Half radius ÷ electron's radius | Frequency above the ceiling |
+|---:|---:|---:|---:|---:|
+| 0.009 | 0.50 | 0.35 | 5 | 0.08% |
+| 0.008 | 0.3 | 0.7 | 9 | 0.03% |
+| 0.007 | 0.17 | 1.1 | 15 | 0.01% |
+
+So one quantum may fit within the tilt the trap can hold, but not at the electron's size.
+
+The tilt figures are small-wave estimates, for the `share` and `barrier` laws only.
 
 ## Light with no charge at all
 
@@ -271,7 +282,7 @@ a trap that weakens as β grows and is gone by about β = 1.75.
 | 1 | 0.3 | 96³ |  | broke by 40 | – | – |
 
 In all four pairs where a run broke, the light lasted longer at β = 1. It pays with a slightly faster leak, and at tilt 0.1 the pattern
-drifts more. It still breaks at tilt 0.3, and sooner on the finer grid, so those times are not settled. One quantum of light would need a tilt of about 1.
+drifts more. It still breaks at tilt 0.3, and sooner on the finer grid, so those times are not settled.
 
 
 ## Are permanent pairs a fair approximation?
