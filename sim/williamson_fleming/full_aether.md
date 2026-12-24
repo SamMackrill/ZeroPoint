@@ -12,6 +12,7 @@ Fleming's aether has none of these either. Earlier traps in this suite all neede
 - Strong light can hold itself together with no charge, for the 400 T₀ tested. It behaves like a photon at rest.
 - That is not secure if pairs get harder to turn as fast as they get harder to line up. It then spreads or breaks.
 - A charge still holds its light in that case, in 3D, and holds strong light for longer.
+- One electron's charge is far too weak for that job beside one quantum of light. It takes between 30 and 60 of them.
 - Permanent pairs are a fair stand-in for pairs that come and go, but only if each new pair carries on
   the rotation of the one it replaces almost exactly.
 
@@ -285,6 +286,46 @@ In all four pairs where a run broke, the light lasted longer at β = 1. It pays 
 drifts more. It still breaks at tilt 0.3, and sooner on the finer grid, so those times are not settled.
 
 
+## Could an electron's own charge hold one quantum?
+
+The charges above were chosen to line up most of the pairs near them. `quantum_charge.py` asks how big one electron's charge is. It takes
+the patch of light with no charge as one quantum, so its energy over its angular rate is ħ, and α gives the charge: Q² = 4πα ε₀ħc. That charge,
+or a multiple of it, goes in the middle, smeared over 0.15 λ₀. With β = 1 the patch needs twice the strength, as before.
+
+| Electron charges | Pairs lined up, at most | Ratio β | Law | Strength | Grid | | Half radius, start → widest | Energy left | Outcome |
+|---:|---:|---:|---|---:|---:|---|---:|---:|---|
+| 0 | 0% | 0 | `barrier` | 1× | 96³ |  | 0.29 → 0.30 | 97% | to 200 T₀ |
+| 1 | 0.15% | 0 | `barrier` | 1× | 96³ |  | 0.29 → 0.30 | 97% | to 200 T₀ |
+| 1 | 0.15% | 0 | `barrier` | 1× | 96³ | pushed | 0.30 → 0.36 | 91% | to 400 T₀ |
+| 30 | 4.5% | 0 | `barrier` | 1× | 96³ |  | 0.29 → 0.29 | 97% | to 200 T₀ |
+| 100 | 15% | 0 | `barrier` | 1× | 96³ |  | 0.29 → 0.29 | 91% | to 200 T₀ |
+| 300 | 45% | 0 | `barrier` | 1× | 96³ |  | 0.29 → 0.30 | 88% | to 200 T₀ |
+| 0 | 0% | 1 | `barrier` | 2× | 96³ |  | 0.29 → 0.65 | 88% | to 200 T₀ |
+| 1 | 0.3% | 1 | `barrier` | 2× | 96³ |  | 0.29 → 0.65 | 88% | to 200 T₀ |
+| 30 | 9.1% | 1 | `barrier` | 2× | 96³ |  | 0.29 → 0.63 | 92% | to 200 T₀ |
+| 60 | 18% | 1 | `barrier` | 2× | 96³ |  | 0.29 → 0.32 | 89% | to 200 T₀ |
+| 100 | 30% | 1 | `barrier` | 2× | 96³ |  | 0.29 → 0.36 | 89% | to 200 T₀ |
+| 300 | 91% | 1 | `barrier` | 2× | 96³ |  | 0.29 → 0.53 | 65% | to 200 T₀ |
+| 100 | 31% | 1 | `barrier` | 2× | 96³ | pushed | 0.30 → 0.37 | 82% | to 400 T₀ |
+| 0 | 0% | 1 | `barrier` | 2× | 128³ |  | 0.39 → 0.95 | 87% | to 200 T₀ |
+| 100 | 30% | 1 | `barrier` | 2× | 128³ |  | 0.39 → 0.39 | 82% | to 200 T₀ |
+| 100 | 30% | 1 | `barrier` | 2× | 96³ | step ½ | 0.29 → 0.36 | 91% | to 200 T₀ |
+| 1 | 0.33% | 1 | `barrier` | 2.2× | 96³ |  | 0.29 → 0.62 | 88% | broke by 165 T₀ |
+| 100 | 33% | 1 | `barrier` | 2.2× | 96³ |  | 0.29 → 0.39 | 87% | to 200 T₀ |
+| 0 | 0% | 1 | `share` | 3.6× | 96³ |  | 0.29 → 0.57 | 87% | to 200 T₀ |
+| 100 | 54% | 1 | `share` | 3.6× | 96³ |  | 0.29 → 0.36 | 85% | to 200 T₀ |
+
+- **One electron's charge changes almost nothing,** whichever resistance grows. It lines up at most 0.3% of the pairs.
+- **It takes between 30 and 60 charges** to stop light swelling at β = 1. With 100 it stays tight for 400 T₀ after a push, and for 200 T₀ on the
+  finer grid, at half the time step and under both laws. It also holds the light that broke at 165 T₀ with one charge.
+- **Too much charge hurts.** At 300 the light is thrown out of shape and loses a third of its energy.
+
+**So** in this model an electron can't be light held in place by its own charge. The light has to hold itself, and it does so securely only
+if lining up gets harder faster than turning does. Q² goes as α, so even 30 charges, which are not enough, would need α to be 900 times larger.
+
+Limits: the charge is put in by hand and can't move. A smaller charge would line up more pairs, but only close in: one electron's
+charge can line pairs up fully only within about 0.02 λ₀, too small for these grids. The half radius here counts the light's tilt and speed, without the charge's own field.
+
 ## Are permanent pairs a fair approximation?
 
 Fleming: when a rotating zepton dies "a new one takes its place in the empty spot conserving angular momentum by
@@ -322,7 +363,7 @@ forms pointing at random is outside this model. Nor does the model say how the h
 ## Limits
 
 - The charge is put in by hand and smeared over 0.12 λ₀. An equal opposite charge is spread thinly through the box.
-- The three laws, the form of the torque and its reach are this lab's choices. The resistance to turning grows with tilt only in `torque_check.py` and `charge_torque.py`.
+- The three laws, the form of the torque and its reach are this lab's choices. The resistance to turning grows with tilt only in `torque_check.py`, `charge_torque.py` and `quantum_charge.py`.
 - Only frequencies near one resonance are modelled. Fleming's pairs have a wide range of wavelengths.
 
 ## Reproduce
@@ -333,6 +374,7 @@ python -m sim.williamson_fleming.renewal_check --reuse
 python -m sim.williamson_fleming.free_light_runs --reuse
 python -m sim.williamson_fleming.torque_check --reuse
 python -m sim.williamson_fleming.charge_torque --reuse
+python -m sim.williamson_fleming.quantum_charge --reuse
 python -m sim.williamson_fleming.vortex_lab --ball-only
-python -m unittest sim.williamson_fleming.tests.test_full_aether sim.williamson_fleming.tests.test_renewal_check sim.williamson_fleming.tests.test_free_light sim.williamson_fleming.tests.test_torque_check sim.williamson_fleming.tests.test_charge_torque
+python -m unittest sim.williamson_fleming.tests.test_full_aether sim.williamson_fleming.tests.test_renewal_check sim.williamson_fleming.tests.test_free_light sim.williamson_fleming.tests.test_torque_check sim.williamson_fleming.tests.test_charge_torque sim.williamson_fleming.tests.test_quantum_charge
 ```
