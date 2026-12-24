@@ -21,6 +21,13 @@ TARGET = 5.3
 RADII = np.arange(21, 70, 3) / 100
 
 
+def archive(name):
+    """A packed result, ready to sit inside a script. It must parse, so a damaged file stops the build."""
+    text = (OUT / name).read_text(encoding="utf-8").strip()
+    json.loads(text)
+    return text.replace("<", r"\u003c")
+
+
 def runs():
     base = replace(TrapConfig(**STATE), periods=80., continuum_peak=True)
     for size in (0.12, 0.16):
@@ -198,8 +205,8 @@ def loop_view(template, neighbours):
 
 
 def collision_view(template):
-    data = (OUT / "collisions.json").read_text(encoding="utf-8").strip().replace("<", r"\u003c")
-    paths = (OUT / "collision_paths.json").read_text(encoding="utf-8").strip().replace("<", r"\u003c")
+    data = archive("collisions.json")
+    paths = archive("collision_paths.json")
     view = (ROOT / "collision_lab.html.in").read_text(encoding="utf-8")
     modules = ("collision_physics.js", "collision_volume.js")
     helpers = "".join((ROOT / name).read_text(encoding="utf-8").replace("export const", "const", 1)
@@ -230,18 +237,19 @@ def ball_view(template):
     view = (ROOT / "ball_lab.html.in").read_text(encoding="utf-8")
     study = (ROOT / "trapped_light.md").read_text(encoding="utf-8").encode("utf-8")
     view = view.replace("{{BALL_STUDY}}", base64.b64encode(study).decode("ascii"))
-    data = (OUT / "self_trap.json").read_text(encoding="utf-8").strip().replace("<", r"\u003c")
+    data = archive("self_trap.json")
     study = (ROOT / "twisted_light.md").read_text(encoding="utf-8").encode("utf-8")
     view = view.replace("{{RING_STUDY}}", base64.b64encode(study).decode("ascii"))
-    rings = (OUT / "ring_trap.json").read_text(encoding="utf-8").strip().replace("<", r"\u003c")
+    rings = archive("ring_trap.json")
     study = (ROOT / "full_aether.md").read_text(encoding="utf-8").encode("utf-8")
     view = view.replace("{{PAIR_STUDY}}", base64.b64encode(study).decode("ascii"))
-    pairs = (OUT / "full_aether.json").read_text(encoding="utf-8").strip().replace("<", r"\u003c")
-    torque = (OUT / "torque_check.json").read_text(encoding="utf-8").strip().replace("<", r"\u003c")
-    held = (OUT / "charge_torque.json").read_text(encoding="utf-8").strip().replace("<", r"\u003c")
-    free = (OUT / "free_light.json").read_text(encoding="utf-8").strip().replace("<", r"\u003c")
-    renew = (OUT / "renewal_check.json").read_text(encoding="utf-8").strip().replace("<", r"\u003c")
-    script = (ROOT / "ball_lab.js").read_text(encoding="utf-8").replace("/*BALLS*/", data).replace("/*RINGS*/", rings).replace("/*PAIRS*/", pairs).replace("/*RENEW*/", renew).replace("/*FREE*/", free).replace("/*TORQUE*/", torque).replace("/*HELD*/", held)
+    pairs = archive("full_aether.json")
+    torque = archive("torque_check.json")
+    held = archive("charge_torque.json")
+    one = archive("quantum_charge.json")
+    free = archive("free_light.json")
+    renew = archive("renewal_check.json")
+    script = (ROOT / "ball_lab.js").read_text(encoding="utf-8").replace("/*BALLS*/", data).replace("/*RINGS*/", rings).replace("/*PAIRS*/", pairs).replace("/*RENEW*/", renew).replace("/*FREE*/", free).replace("/*TORQUE*/", torque).replace("/*HELD*/", held).replace("/*ONE*/", one)
     return offline_view(template, "BALL", view, script, "Trapped light", "trapped_light.html")
 
 

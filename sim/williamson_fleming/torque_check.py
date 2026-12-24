@@ -281,8 +281,8 @@ class Checkpoint:
             self.file.unlink(missing_ok=True)
 
 
-def simulate(c: Torque, log=True, keep=None):
-    start = time.perf_counter()
+def launch(c):
+    """The resting patch of free_light_runs at c.scale times its strength: solver, p, B and the light's angular rate."""
     q = dict(fr.cases())[c.patch]
     P, history = fr.state(q)
     x = -q.length/2+np.arange(q.n)*q.length/q.n
@@ -292,7 +292,6 @@ def simulate(c: Torque, log=True, keep=None):
          for y in P]
     n, length = q.n+2*c.room, q.length*(1+2*c.room/q.n)
     sim = Heavy(n, length, c.beta, dt=c.step, law=c.law)
-    engine = HeavyGPU(sim) if gpu_available("float64") else sim
     k2 = sim.k2.clone()
     k2[0, 0, 0] = 1
     inverse_curl = lambda v: list(sim.base._inverse(list(_yee_curl_E(*v, 1/sim.h)), k2))
@@ -308,6 +307,13 @@ def simulate(c: Torque, log=True, keep=None):
         v = _yee_curl_B(*(torch.from_numpy(np.exp(-r2/(2*.4**2)))*y for y in z), 1/sim.h)
         size = max(float(y.abs().max()) for y in v)
         B = [b+c.push*speed/size*y for b, y in zip(B, inverse_curl(v))]
+    return sim, p, B, w
+
+
+def simulate(c: Torque, log=True, keep=None):
+    start = time.perf_counter()
+    sim, p, B, _ = launch(c)
+    engine = HeavyGPU(sim) if gpu_available("float64") else sim
     Pi = sim.momentum(B, fa.stiffness(sim.q(p), c.law)**c.beta)
     radius = np.concatenate([np.sqrt(sum(z*z for z in np.meshgrid(*e, indexing="ij"))).ravel() for e in sim.base.edges()])
     order = np.argsort(radius)
@@ -354,11 +360,10 @@ def main():
             continue
         print(name, flush=True)
         r = simulate(c, keep=path(name).with_suffix(".npz"))
-        path(name).write_text(json.dumps(r, separators=(",", ":"), allow_nan=False), encoding="utf-8")
+        fr.save(path(name), r)
     if not args.only:
         runs = {name: json.loads(path(name).read_text(encoding="utf-8")) for name, _ in cases()}
-        OUT.write_text(json.dumps(dict(columns=COLUMNS, circular=limit(), limit=patch_limit(), runs=runs), separators=(",", ":"),
-                                  allow_nan=False)+"\n", encoding="utf-8", newline="\n")
+        fr.save(OUT, dict(columns=COLUMNS, circular=limit(), limit=patch_limit(), runs=runs))
 
 
 if __name__ == "__main__":
