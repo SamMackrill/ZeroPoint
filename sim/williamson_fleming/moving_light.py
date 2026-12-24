@@ -123,7 +123,8 @@ def travel(sim, P, speed, axis=0, above=.0015, rounds=400, tolerance=2e-6):
 def found(c: Move):
     """The travelling state for this speed, reached from the resting patch through slower ones, and kept on disk."""
     q = dict(fr.cases())[c.patch]
-    key = fr.CACHE/f"travel{SOLVER}b_{q.n}_{c.law}_{c.axis}_{c.speed:g}_{c.above:g}.pt"
+    key = fr.CACHE/(f"travel{SOLVER}b{fr.SEARCH}_{q.law}_{q.peak}_{q.n}_{q.length:.3f}_{q.hold}_{q.rounds}"
+                    f"_{c.law}_{c.axis}_{c.speed:g}_{c.above:g}.pt")
     if not key.exists():
         P = fr.state(q)[0]
         sim = fa.Aether(fa.Run(n=q.n, length=q.length, bare=True, law=c.law))

@@ -22,9 +22,11 @@ RADII = np.arange(21, 70, 3) / 100
 
 
 def archive(name):
-    """A packed result, ready to sit inside a script. It must parse, so a damaged file stops the build."""
+    """A packed result, ready to sit inside a script. A damaged file, or one with no runs, stops the build."""
     text = (OUT / name).read_text(encoding="utf-8").strip()
-    json.loads(text)
+    runs = json.loads(text).get("runs")
+    if not runs or not all(isinstance(r, dict) for r in runs.values()):
+        raise ValueError(f"{name} holds no runs")
     return text.replace("<", r"\u003c")
 
 

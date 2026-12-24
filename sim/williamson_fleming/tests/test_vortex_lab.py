@@ -2,10 +2,14 @@ import base64
 from dataclasses import asdict, replace
 import gzip
 import json
+from pathlib import Path
+from tempfile import TemporaryDirectory
 import unittest
+from unittest.mock import patch
 
 import numpy as np
 
+from sim.williamson_fleming import vortex_lab
 from sim.williamson_fleming.vortex_lab import (
     RADII, SIDE, TARGET, capture, check_cached, pack_frames, radial_measurements, runs,
 )
@@ -18,6 +22,16 @@ class VortexLabTests(unittest.TestCase):
         for cfg in cases:
             self.assertAlmostEqual(cfg.box / cfg.n, 0.06)
             self.assertAlmostEqual(cfg.box / 2 - cfg.absorber, 0.75)
+
+    def test_an_archive_without_runs_stops_the_build(self):
+        with TemporaryDirectory() as folder, patch.object(vortex_lab, "OUT", Path(folder)):
+            file = Path(folder) / "x.json"
+            for text in ("{", "{}", '{"runs": {}}', '{"runs": {"a": 1}}'):
+                file.write_text(text, encoding="utf-8")
+                with self.assertRaises(ValueError):
+                    vortex_lab.archive(file.name)
+            file.write_text('{"runs": {"<a>": {}}}', encoding="utf-8")
+            self.assertEqual(vortex_lab.archive(file.name), r'{"runs": {"\u003ca>": {}}}')
 
     def test_capture_matches_native_core_sums_and_clock(self):
         cfg = replace(next(runs()), periods=0.5, n=24, box=1.44, absorber=0.15)

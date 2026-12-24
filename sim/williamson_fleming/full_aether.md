@@ -244,7 +244,7 @@ with the corrected one. All ended the same way, and breaks moved by 10 T₀ at m
 In this aether, and as we read Fleming's, the pairs don't travel. They turn on the spot and pass their state on. So the question for `moving_light.py` is
 whether the pattern re-forms further along. A particle has to manage that.
 
-**Giving the resting patch momentum does not move it.** It was launched with an added wave exp(iqx), or as if already moving. A particle with
+**Giving the resting patch momentum does not move it.** It was launched with an added wave exp(iqx), or as if already moving, which gives it a little over half the momentum of a particle at that speed. A particle with
 its energy U and momentum P would go at P c²/U.
 
 | Launch | Ratio β | Grid | A particle would move, λ₀ | It moved, λ₀ | Half radius, start → end | Energy left | Outcome |
@@ -261,8 +261,8 @@ its energy U and momentum P would go at P c²/U.
 | Pushed, q = 1, `share` law | 0 | 96³ | 4.2 | 0.000 | 0.29 → 0.47 | 97% | to 60 T₀ |
 | Pushed, q = 1, 10% stronger | 0 | 96³ | 4.2 | −0.001 | 0.29 → 0.25 | 97% | to 60 T₀ |
 | Pushed, q = 1 | 0 | 96³ | 13.9 | −0.002 | 0.29 → 0.36 | 92% | to 200 T₀ |
-| Started at 5% of c | 0 | 96³ | 3.0 | −0.001 | 0.29 → 0.30 | 99% | to 60 T₀ |
-| Started at 10% of c | 0 | 96³ | 6.0 | −0.002 | 0.29 → 0.30 | 99% | to 60 T₀ |
+| Started at 5% of c | 0 | 96³ | 1.7 | −0.001 | 0.29 → 0.30 | 99% | to 60 T₀ |
+| Started at 10% of c | 0 | 96³ | 3.4 | −0.002 | 0.29 → 0.30 | 99% | to 60 T₀ |
 | Pushed, q = 1, 2× strength | 1 | 96³ | 4.2 | −0.010 | 0.29 → 0.81 | 95% | to 60 T₀ |
 
 It never strays more than 0.09 λ₀ from where it began. Harder pushes spread it. As a control, weak pulses of short waves do move in the same setup:
@@ -270,7 +270,7 @@ at 0.86 and 0.63 c for wavenumbers 6 and 12, where the wave formula gives 0.86 a
 
 **Shapes that do move don't last.** A second search finds shapes that keep their form at a chosen speed, up to 5% of c.
 
-| Launch | Ratio β | Grid | A particle would move, λ₀ | It moved, λ₀ | Half radius, start → end | Energy left | Outcome |
+| Launch | Ratio β | Grid | At its set speed, λ₀ | It moved, λ₀ | Half radius, start → end | Energy left | Outcome |
 |---|---:|---:|---:|---:|---:|---:|---|
 | Shape made for 1% of c | 0 | 96³ | 0.7 | 1.147 | 0.34 → 0.15 | 97% | broke by 70 T₀ |
 | Shape made for 2% of c | 0 | 96³ | 0.7 | 0.916 | 0.34 → 0.18 | 99% | broke by 38 T₀ |

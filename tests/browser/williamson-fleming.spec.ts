@@ -1006,6 +1006,7 @@ test('trapped light opens first and replays the recorded patches and pulses offl
   const rings = JSON.parse(await readFile(new URL('ring_trap.json', lab), 'utf8'));
   const total = archive.columns.indexOf('total');
   const pairs = JSON.parse(await readFile(new URL('full_aether.json', lab), 'utf8'));
+  const moving = JSON.parse(await readFile(new URL('moving_light.json', lab), 'utf8'));
   const left = (key: string) => {
     const run = archive.runs[key];
     return run.rows.at(-1)[total] / run.U0;
@@ -1025,6 +1026,10 @@ test('trapped light opens first and replays the recorded patches and pulses offl
     await expect(page.locator('#blTorqueRows tr')).toHaveCount(17);
     await expect(page.locator('#blOneRows tr')).toHaveCount(20);
     await expect(page.locator('#blMoveRows tr')).toHaveCount(24);
+    const travel = (launch: string) => page.locator('#blMoveRows tr').filter({ hasText: launch }).locator('td').nth(2);
+    const [start] = moving.runs['speed/0.05'].rows;
+    await expect(travel('Started at 5% of light speed')).toHaveText((60 * start[3] / start[1]).toFixed(1));
+    await expect(travel('Shape made for 5% of light speed, both grow')).toHaveText('10.0');
     await expect(page.locator('#blHeldRows tr')).toHaveCount(18);
     await page.locator('#blFreeSeek').press('End');
     await expect(page.locator('#blFreeClock')).toHaveText('200 T₀');
