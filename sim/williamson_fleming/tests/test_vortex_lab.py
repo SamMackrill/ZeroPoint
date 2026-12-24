@@ -33,7 +33,8 @@ class VortexLabTests(unittest.TestCase):
             file.write_text('{"runs": {"<a>": {}}}', encoding="utf-8")
             self.assertEqual(vortex_lab.archive(file.name), r'{"runs": {"\u003ca>": {}}}')
             pairs, share, barrier = [("share", .3), ("barrier", .3)], ["share", .3, 1, 1], ["barrier", .3, 1, 1]
-            for trade in (None, [share], [share, share], [share, barrier[:3]]):
+            for trade in (None, [share], [share, share], [share, barrier[:3]], [share, barrier[:3], barrier],
+                          [share, barrier, share]):
                 file.write_text(json.dumps(dict(runs=dict(a={}), trade=trade)), encoding="utf-8")
                 with self.assertRaises(ValueError):
                     vortex_lab.archive(file.name, pairs)

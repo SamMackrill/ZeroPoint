@@ -30,9 +30,9 @@ def archive(name, trade=()):
     runs = data.get("runs")
     if not runs or not all(isinstance(r, dict) for r in runs.values()):
         raise ValueError(f"{name} holds no runs")
-    missing = set(trade)-{(r[0], r[1]) for r in data.get("trade") or () if len(r) == 4}
-    if missing:
-        raise ValueError(f"{name} has no top speed and longest step for {sorted(missing)}")
+    rows = data.get("trade") or []
+    if trade and (sorted(tuple(r[:2]) for r in rows) != sorted(trade) or any(len(r) != 4 for r in rows)):
+        raise ValueError(f"{name} needs one full row of top speed and longest step for each law and alignment")
     return text.replace("<", r"\u003c")
 
 
