@@ -247,7 +247,10 @@ def finished(file, config):
     """Is this a finished recording of these settings by the present solver?"""
     if not file.exists():
         return False
-    r = json.loads(file.read_text(encoding="utf-8"))
+    try:
+        r = json.loads(file.read_text(encoding="utf-8"))
+    except ValueError:          # damaged, so record it again
+        return False
     return r.get("solver") == SOLVER and r["config"] == asdict(config)
 
 

@@ -32,6 +32,14 @@ class StepTests(unittest.TestCase):
             back = charge.step(p, .1, 0.)
             self.assertLess(max(float((a-b).abs().max()) for a, b in zip(back, self.p0)), 1e-12)
 
+    def test_a_step_works_on_an_odd_grid(self):
+        p = [torch.rand((9, 9, 9), dtype=torch.float64) for _ in range(3)]
+        for axis in range(3):
+            charge = ho.Charge(p, .1, axis)
+            q = charge.step(p, 0., .2)
+            moved = torch.roll(charge.divergence(p), 2, axis)
+            self.assertLess(float((charge.divergence(q)-moved).abs().max()), 1e-10)
+
     def test_schedule_follows_the_smooth_path(self):
         c = ho.Carry(.01, periods=30.)
         self.assertAlmostEqual(ho.travelled(c, 10.), .05)

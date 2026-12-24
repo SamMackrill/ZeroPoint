@@ -79,9 +79,8 @@ class Charge:
     """A charge that can be handed on along one axis. `density` is div p round its own place."""
 
     def __init__(self, p0, h, axis):
-        self.h, self.axis = h, axis
-        n = p0[0].shape[0]
-        self.k = math.tau*torch.fft.rfftfreq(n, h, dtype=torch.float64)
+        self.h, self.axis, self.n = h, axis, p0[0].shape[axis]
+        self.k = math.tau*torch.fft.rfftfreq(self.n, h, dtype=torch.float64)
         shape = [1, 1, 1]
         shape[axis] = len(self.k)
         self.k = self.k.reshape(shape)
@@ -91,7 +90,7 @@ class Charge:
         return sum(x-torch.roll(x, 1, i) for i, x in enumerate(p))/self.h
 
     def at(self, x):
-        return torch.fft.irfft(self.wave*torch.exp(-1j*self.k*x), self.wave.shape[self.axis]*2-2, dim=self.axis)
+        return torch.fft.irfft(self.wave*torch.exp(-1j*self.k*x), self.n, dim=self.axis)
 
     def step(self, p, a, b):
         """p after the charge has gone from a to b. Only the field along the step, between the two places, changes.
@@ -284,6 +283,8 @@ def main():
     if not args.only:
         runs = {}
         for name, c in cases():
+            if not finished(path(name), c):
+                raise SystemExit(f"{name} has no finished run with these settings, so nothing was packed")
             r = json.loads(path(name).read_text(encoding="utf-8"))
             handovers = len(places(c, round((r["failed"] or c.periods)/c.step)))
             runs[name] = dict(r, handovers=handovers, limit=limit(c.beta, c.law, c.align, c.width))
