@@ -11,6 +11,7 @@ Fleming's aether has none of these either. Earlier traps in this suite all neede
   To need no more tilt than the trap can hold, its light must spread over about ten times the electron's radius.
 - Strong light can hold itself together with no charge, for the 400 T₀ tested. It behaves like a photon at rest.
 - That is not secure if pairs get harder to turn as fast as they get harder to line up. It then spreads or breaks.
+- We could not set it moving. Shapes that do move shrink and break, or spread.
 - A charge still holds its light in that case, in 3D, and holds strong light for longer.
 - One electron's charge is far too weak for that job beside one quantum of light. It takes between 30 and 60 of them.
 - Permanent pairs are a fair stand-in for pairs that come and go, but only if each new pair carries on
@@ -59,6 +60,8 @@ light's frequency round a charge, in turns per T₀. The ceiling is 2.289.
 
 If the torque grows as one thing (β = 1) the trap is weaker but still there. This is the weak-light radial equation
 only, for light round a charge. 3D runs below confirm it, and test light without a charge.
+
+**Our main case is now β = 1.** Fleming writes of one torque, so we take it to resist both equally. β = 0 stays as the comparison, and the earlier runs used it.
 
 ## Does it last?
 
@@ -236,6 +239,64 @@ Strengths count the field, and so the tilt. The solver runs on a graphics card, 
 the processor to better than 1 part in a million. An earlier version stopped its inner solve too soon at large tilt. Every run with β > 0 was made again
 with the corrected one. All ended the same way, and breaks moved by 10 T₀ at most.
 
+## Can light that holds itself move?
+
+In this aether, and as we read Fleming's, the pairs don't travel. They turn on the spot and pass their state on. So the question for `moving_light.py` is
+whether the pattern re-forms further along. A particle has to manage that.
+
+**Giving the resting patch momentum does not move it.** It was launched with an added wave exp(iqx), or as if already moving. A particle with
+its energy U and momentum P would go at P c²/U.
+
+| Launch | Ratio β | Grid | A particle would move, λ₀ | It moved, λ₀ | Half radius, start → end | Energy left | Outcome |
+|---|---:|---:|---:|---:|---:|---:|---|
+| Left alone | 0 | 96³ | 0.0 | 0.000 | 0.29 → 0.30 | 99% | to 60 T₀ |
+| Pushed, q = 0.5 | 0 | 96³ | 2.1 | 0.000 | 0.29 → 0.37 | 99% | to 60 T₀ |
+| Pushed, q = 1 | 0 | 96³ | 4.2 | 0.000 | 0.29 → 0.50 | 97% | to 60 T₀ |
+| Pushed, q = 2 | 0 | 96³ | 8.4 | −0.010 | 0.29 → 1.02 | 91% | to 60 T₀ |
+| Pushed, q = 4 | 0 | 96³ | 16.8 | −0.051 | 0.29 → 1.65 | 68% | to 60 T₀ |
+| Pushed, q = 1, along its spin | 0 | 96³ | 4.2 | −0.005 | 0.29 → 0.52 | 97% | to 60 T₀ |
+| Pushed, q = 2, along its spin | 0 | 96³ | 8.4 | −0.017 | 0.29 → 1.17 | 89% | to 60 T₀ |
+| Pushed, q = 1 | 0 | 128³ | 4.2 | −0.006 | 0.39 → 0.68 | 96% | to 60 T₀ |
+| Pushed, q = 1, half step | 0 | 96³ | 4.2 | 0.000 | 0.29 → 0.49 | 98% | to 60 T₀ |
+| Pushed, q = 1, `share` law | 0 | 96³ | 4.2 | 0.000 | 0.29 → 0.47 | 97% | to 60 T₀ |
+| Pushed, q = 1, 10% stronger | 0 | 96³ | 4.2 | −0.001 | 0.29 → 0.25 | 97% | to 60 T₀ |
+| Pushed, q = 1 | 0 | 96³ | 13.9 | −0.002 | 0.29 → 0.36 | 92% | to 200 T₀ |
+| Started at 5% of c | 0 | 96³ | 3.0 | −0.001 | 0.29 → 0.30 | 99% | to 60 T₀ |
+| Started at 10% of c | 0 | 96³ | 6.0 | −0.002 | 0.29 → 0.30 | 99% | to 60 T₀ |
+| Pushed, q = 1, 2× strength | 1 | 96³ | 4.2 | −0.010 | 0.29 → 0.81 | 95% | to 60 T₀ |
+
+It never strays more than 0.09 λ₀ from where it began. Harder pushes spread it. As a control, weak pulses of short waves do move in the same setup:
+at 0.86 and 0.63 c for wavenumbers 6 and 12, where the wave formula gives 0.86 and 0.64.
+
+**Shapes that do move don't last.** A second search finds shapes that keep their form at a chosen speed, up to 5% of c.
+
+| Launch | Ratio β | Grid | A particle would move, λ₀ | It moved, λ₀ | Half radius, start → end | Energy left | Outcome |
+|---|---:|---:|---:|---:|---:|---:|---|
+| Shape made for 1% of c | 0 | 96³ | 0.7 | 1.147 | 0.34 → 0.15 | 97% | broke by 70 T₀ |
+| Shape made for 2% of c | 0 | 96³ | 0.7 | 0.916 | 0.34 → 0.18 | 99% | broke by 38 T₀ |
+| Shape made for 3% of c | 0 | 96³ | 0.7 | 0.753 | 0.31 → 0.20 | 100% | broke by 24 T₀ |
+| Shape made for 5% of c | 0 | 96³ | 1.0 | 1.022 | 0.33 → 0.22 | 100% | broke by 22 T₀ |
+| Shape made for 5% of c | 0 | 128³ | 1.4 | 1.508 | 0.37 → 0.22 | 99% | broke by 30 T₀ |
+| Shape made for 5% of c, half step | 0 | 96³ | 1.0 | 1.019 | 0.33 → 0.22 | 100% | broke by 22 T₀ |
+| Shape made for 5% of c, 5% weaker | 0 | 96³ | 10.0 | 2.214 | 0.33 → 0.31 | 49% | to 200 T₀ |
+| Shape made for 5% of c, further above the ceiling | 0 | 96³ | 10.0 | 0.112 | 0.18 → 1.54 | 49% | to 200 T₀ |
+| Shape made for 5% of c, 2× strength | 1 | 96³ | 10.0 | 8.788 | 0.33 → 1.33 | 85% | to 200 T₀ |
+
+- All but one set off at the chosen speed. At β = 0 they then shrink and break, within 22 to 70 T₀. Halving the time step does not change this. The finer grid
+  moves one break from 22 to 30 T₀, so the times are not settled.
+- The one sought further above the ceiling fell apart within about 10 T₀.
+- Starting 5% weaker keeps the shape on its way for 40 T₀, but then it collapses too.
+- At β = 1 the shape moves 8.8 λ₀ in 200 T₀ but spreads to four times its size.
+- Their momentum points against their motion.
+
+**Why.** The patch sits at the top of the frequency curve, where waves carry no energy along. At rest its waves run in all directions. In the shapes that
+move, at least 98% of them point within 45° of straight backwards. That is a different shape, and a push did not turn one into the other.
+
+**So** no run gave light that both moved and stayed whole. In this model, light that holds itself does not behave as a particle.
+
+Limits: the shapes were sought only just above the ceiling and across the spin. Above about 6% of c the shortest waves on this grid outrun
+the light. The shape at β = 1 was made for β = 0 and doubled in strength. None of this tests a jump, where a new pair takes over some way off.
+
 ## Round a charge, when the resistance to turning grows too
 
 `charge_torque.py` runs the same model round the charge. The radial equation gives the light to launch and predicts
@@ -363,7 +424,7 @@ forms pointing at random is outside this model. Nor does the model say how the h
 ## Limits
 
 - The charge is put in by hand and smeared over 0.12 λ₀. An equal opposite charge is spread thinly through the box.
-- The three laws, the form of the torque and its reach are this lab's choices. The resistance to turning grows with tilt only in `torque_check.py`, `charge_torque.py` and `quantum_charge.py`.
+- The three laws, the form of the torque and its reach are this lab's choices. The resistance to turning grows with tilt only in `torque_check.py`, `charge_torque.py`, `quantum_charge.py` and two runs of `moving_light.py`.
 - Only frequencies near one resonance are modelled. Fleming's pairs have a wide range of wavelengths.
 
 ## Reproduce
@@ -375,6 +436,7 @@ python -m sim.williamson_fleming.free_light_runs --reuse
 python -m sim.williamson_fleming.torque_check --reuse
 python -m sim.williamson_fleming.charge_torque --reuse
 python -m sim.williamson_fleming.quantum_charge --reuse
+python -m sim.williamson_fleming.moving_light --reuse
 python -m sim.williamson_fleming.vortex_lab --ball-only
-python -m unittest sim.williamson_fleming.tests.test_full_aether sim.williamson_fleming.tests.test_renewal_check sim.williamson_fleming.tests.test_free_light sim.williamson_fleming.tests.test_torque_check sim.williamson_fleming.tests.test_charge_torque sim.williamson_fleming.tests.test_quantum_charge
+python -m unittest sim.williamson_fleming.tests.test_full_aether sim.williamson_fleming.tests.test_renewal_check sim.williamson_fleming.tests.test_free_light sim.williamson_fleming.tests.test_torque_check sim.williamson_fleming.tests.test_charge_torque sim.williamson_fleming.tests.test_quantum_charge sim.williamson_fleming.tests.test_moving_light
 ```

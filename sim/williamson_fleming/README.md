@@ -24,6 +24,8 @@ It is not secure if pairs get harder to turn as fast as they get harder to line 
 graphics card by `gpu_torque.py`). With a charge the light is still held in that case, and strong light
 lasts longer (`charge_torque.py`). But one electron's charge is far too weak to do this for one quantum of light:
 it takes between 30 and 60 (`quantum_charge.py`).
+Light that holds itself could not be set moving. Shapes that do move shrink and break, or spread (`moving_light.py`).
+The main case is now that lining up and turning get harder equally.
 Permanent pairs stand in fairly for ones that come and go if each new pair carries on the old one's rotation.
 See [Pairs only](full_aether.md), `full_aether.py`, `full_aether_runs.py`,
 `free_light.py`, `free_light_runs.py` and `renewal_check.py`.

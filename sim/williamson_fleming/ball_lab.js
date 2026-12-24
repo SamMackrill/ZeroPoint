@@ -1,7 +1,7 @@
 const ballLab=(()=>{
  const root=document.getElementById("ballLab");if(!root)return {draw(){},pause(){}};
  const $=k=>document.getElementById("bl"+k);
- const data=/*BALLS*/,rings=/*RINGS*/,pairs=/*PAIRS*/,renew=/*RENEW*/,free=/*FREE*/,torque=/*TORQUE*/,held=/*HELD*/,one=/*ONE*/;
+ const data=/*BALLS*/,rings=/*RINGS*/,pairs=/*PAIRS*/,renew=/*RENEW*/,free=/*FREE*/,torque=/*TORQUE*/,held=/*HELD*/,one=/*ONE*/,moving=/*MOVING*/;
  const {medium:M,family:F,runs}=data,col=Object.fromEntries(data.columns.map((c,i)=>[c,i]));
  const cpt=M.w0/(2*Math.PI),f0=cpt*M.edges[0],f1=cpt*M.edges[1];
  const names=["inside","hold","band","pulses","charge","rings","pairs","free"];
@@ -336,6 +336,11 @@ const ballLab=(()=>{
   for(const k of ["alone/0","alone/1","alone/push","alone/30","alone/100","alone/300","both/0","both/1","both/30","both/60","both/100","both/300","both/push","both/step","both/finebare","both/fine","stronger/1","stronger/100","share/0","share/100"]){
    const r=one.runs[k],c=r.config,a=r.rows[0],z=r.rows.at(-1),share=100*r.align;
    fill("OneRows",[num(c.charge,0),num(share,share&&share<1?1:0)+"%",num(c.beta,0),c.law==="share"?"default":"stiffest",num(c.scale,1)+"×"+(c.push?", pushed":"")+(c.step<.01?", half step":""),((c.patch==="room/hold"?80:60)+2*c.room)+"³",num(a[2],2)+" → "+num(Math.max(...r.rows.map(p=>p[2])),2)+" λ₀",pct(z[1]/a[1],0),r.failed?"broke by "+num(r.failed,0)+" T₀":"to "+num(z[0],0)+" T₀"])}
+  const MC=Object.fromEntries(moving.columns.map((c,i)=>[c,i]));
+  for(const [k,r] of Object.entries(moving.runs))if(!r.config.pulse){
+   const c=r.config,a=r.rows[0],z=r.rows.at(-1),speed=c.speed||a[MC.momentum]/a[MC.energy],signed=v=>num(Math.abs(v)<5e-4?0:v,3).replace("-","−");
+   fill("MoveRows",[(c.found?"Shape made for "+num(100*c.speed,0)+"% of light speed":c.speed?"Started at "+num(100*c.speed,0)+"% of light speed":c.kick?"Pushed for "+num(100*speed,0)+"% of light speed":"Left alone")+(c.axis?", along its spin":"")+(c.law==="share"?", default law":"")+(c.scale!==1&&c.law!=="share"&&!c.beta?", "+num(100*Math.abs(c.scale-1),0)+"% "+(c.scale>1?"stronger":"weaker"):"")+(c.beta?", both grow, "+num(c.scale,0)+"× strength":"")+(c.above>.002?", further above the ceiling":"")+(c.step<.01?", half step":""),
+    ((c.patch==="room/hold"?80:60)+2*c.room)+"³",num(Math.abs(speed*z[0]),1),signed(z[MC.x]-a[MC.x]),num(a[MC.half],2)+" → "+num(z[MC.half],2)+" λ₀",pct(z[MC.energy]/a[MC.energy],0),r.failed?"broke by "+num(r.failed,0)+" T₀":"to "+num(z[0],0)+" T₀"])}
   const HC=Object.fromEntries(held.columns.map((c,i)=>[c,i]));
   for(const k of ["hold/0","hold/0.5","hold/1","hold/1.5","hold/1.75","hold/2","hold/bare","push/1","push/fine","push/1.5","plain/0.2fine","strong/0.2fine","plain/0.2push","strong/0.2push","plain/0.3","strong/0.3","plain/0.3fine","strong/0.3fine"]){
    const r=held.runs[k],c=r.config,a=r.rows[0],z=r.rows.at(-1);
@@ -391,7 +396,7 @@ const ballLab=(()=>{
  $("CSV").onclick=()=>{
   const rows=[["run",...data.columns].join(",")];for(const [k,r] of Object.entries(runs))for(const p of r.rows)rows.push([k,...p].join(","));
   for(const [kind,cols] of [["free",rings.ring_columns],["charge",rings.shell_columns]]){rows.push(["run",...cols].join(","));for(const [k,r] of Object.entries(rings.runs))if(k.startsWith(kind))for(const p of r.rows)rows.push([k,...p].join(","))}
-  for(const [kind,set,cols] of [["pairs",pairs,pairs.columns],["renewal",renew,renew.columns],["free light",free,free.columns],["torque",torque,torque.columns],["charge and torque",held,held.columns],["one quantum",one,one.columns]]){
+  for(const [kind,set,cols] of [["pairs",pairs,pairs.columns],["renewal",renew,renew.columns],["free light",free,free.columns],["torque",torque,torque.columns],["charge and torque",held,held.columns],["one quantum",one,one.columns],["moving",moving,moving.columns]]){
    rows.push(["run",...cols].join(","));for(const [k,r] of Object.entries(set.runs))for(const p of r.rows)rows.push([kind+" "+k,...p].join(","))}
   const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([rows.join("\n")+"\n"],{type:"text/csv"}));a.download="trapped-light.csv";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)
  };
