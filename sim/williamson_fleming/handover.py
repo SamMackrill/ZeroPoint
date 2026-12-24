@@ -14,7 +14,6 @@ from __future__ import annotations
 
 import argparse
 from dataclasses import asdict, dataclass
-import json
 import math
 import time
 
@@ -25,7 +24,7 @@ from sim.williamson_fleming import charge_torque as ct, free_light_runs as fr, f
 from sim.williamson_fleming.gpu_backend import gpu_available
 from sim.williamson_fleming.gpu_torque import HeavyGPU
 from sim.williamson_fleming.solver_3d import _yee_curl_B, sample_steps
-from sim.williamson_fleming.torque_check import SOLVER, Heavy, ahead, back, finished
+from sim.williamson_fleming.torque_check import SOLVER, Heavy, ahead, back, finished, recorded
 
 OUT = fr.ROOT/"output"/"handover.json"
 # charge: where it is. x: where the light is. kept: size of the held pattern round the charge, against the start.
@@ -283,9 +282,9 @@ def main():
     if not args.only:
         runs = {}
         for name, c in cases():
-            if not finished(path(name), c):
+            r = recorded(path(name), c)
+            if r is None:
                 raise SystemExit(f"{name} has no finished run with these settings, so nothing was packed")
-            r = json.loads(path(name).read_text(encoding="utf-8"))
             handovers = len(places(c, round((r["failed"] or c.periods)/c.step)))
             runs[name] = dict(r, handovers=handovers, limit=limit(c.beta, c.law, c.align, c.width))
         fr.save(OUT, dict(columns=COLUMNS, trade=trade(), runs=runs))

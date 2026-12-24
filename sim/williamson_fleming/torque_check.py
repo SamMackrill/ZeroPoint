@@ -243,15 +243,19 @@ class Heavy:
 SOLVER = 2      # raise when the numbers change for the same settings. 1 stopped the inner solve too soon at large tilt
 
 
-def finished(file, config):
-    """Is this a finished recording of these settings by the present solver?"""
+def recorded(file, config):
+    """The finished recording of these settings by the present solver, or None."""
     if not file.exists():
-        return False
+        return None
     try:
         r = json.loads(file.read_text(encoding="utf-8"))
     except ValueError:          # damaged, so record it again
-        return False
-    return r.get("solver") == SOLVER and r["config"] == asdict(config)
+        return None
+    return r if r.get("solver") == SOLVER and r["config"] == asdict(config) else None
+
+
+def finished(file, config):
+    return recorded(file, config) is not None
 
 
 class Checkpoint:

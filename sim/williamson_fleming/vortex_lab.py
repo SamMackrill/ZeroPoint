@@ -21,18 +21,18 @@ TARGET = 5.3
 RADII = np.arange(21, 70, 3) / 100
 
 
-def archive(name, **tables):
+def archive(name, trade=()):
     """A packed result, ready to sit inside a script. A damaged file, or one with no runs, stops the build.
 
-    `tables` gives the number of rows in each further table that the lab reads."""
+    `trade` lists the (law, alignment) pairs the lab looks up in the table of top speeds and longest steps."""
     text = (OUT / name).read_text(encoding="utf-8").strip()
     data = json.loads(text)
     runs = data.get("runs")
     if not runs or not all(isinstance(r, dict) for r in runs.values()):
         raise ValueError(f"{name} holds no runs")
-    for table, rows in tables.items():
-        if len(data.get(table) or ()) != rows:
-            raise ValueError(f"{name} should have {rows} rows in '{table}'")
+    missing = set(trade)-{(r[0], r[1]) for r in data.get("trade") or () if len(r) == 4}
+    if missing:
+        raise ValueError(f"{name} has no top speed and longest step for {sorted(missing)}")
     return text.replace("<", r"\u003c")
 
 
@@ -256,7 +256,7 @@ def ball_view(template):
     held = archive("charge_torque.json")
     one = archive("quantum_charge.json")
     moving = archive("moving_light.json")
-    handover = archive("handover.json", trade=14)
+    handover = archive("handover.json", [(law, a) for law in ("share", "barrier") for a in (.3, .5, .6, .7, .8, .9, .95)])
     free = archive("free_light.json")
     renew = archive("renewal_check.json")
     script = (ROOT / "ball_lab.js").read_text(encoding="utf-8").replace("/*BALLS*/", data).replace("/*RINGS*/", rings).replace("/*PAIRS*/", pairs).replace("/*RENEW*/", renew).replace("/*FREE*/", free).replace("/*TORQUE*/", torque).replace("/*HELD*/", held).replace("/*ONE*/", one).replace("/*MOVING*/", moving).replace("/*HANDOVER*/", handover)
