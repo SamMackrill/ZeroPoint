@@ -1023,7 +1023,7 @@ test('trapped light opens first and replays the recorded patches and pulses offl
     await page.locator('#blMode').getByText('No charge').click();
     await expect(page.locator('#blFreeRows tr')).toHaveCount(11);
     await expect(page.locator('#blTorqueRows tr')).toHaveCount(17);
-    await expect(page.locator('#blOneRows tr')).toHaveCount(17);
+    await expect(page.locator('#blOneRows tr')).toHaveCount(20);
     await expect(page.locator('#blHeldRows tr')).toHaveCount(18);
     await page.locator('#blFreeSeek').press('End');
     await expect(page.locator('#blFreeClock')).toHaveText('200 T₀');

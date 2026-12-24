@@ -316,7 +316,7 @@ or a multiple of it, goes in the middle, smeared over 0.15 λ₀. With β = 1 th
 | 100 | 54% | 1 | `share` | 3.6× | 96³ |  | 0.29 → 0.36 | 85% | to 200 T₀ |
 
 - **One electron's charge changes almost nothing,** whichever resistance grows. It lines up at most 0.3% of the pairs.
-- **It takes between 30 and 60 charges** to stop light swelling at β = 1. With 100 it stays tight for 400 T₀ after a push, and for 200 T₀ on the
+- **It takes between 30 and 60 charges** to stop light swelling at β = 1. With 60 the half radius stays between 0.26 and 0.32 λ₀. With 100 it stays tight for 400 T₀ after a push, and for 200 T₀ on the
   finer grid, at half the time step and under both laws. It also holds the light that broke at 165 T₀ with one charge.
 - **Too much charge hurts.** At 300 the light is thrown out of shape and loses a third of its energy.
 

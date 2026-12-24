@@ -139,14 +139,13 @@ def main():
             continue
         print(name, flush=True)
         r = simulate(c, log=False, keep=path(name).with_suffix(".npz"))
-        path(name).write_text(json.dumps(r, separators=(",", ":"), allow_nan=False), encoding="utf-8")
+        fr.save(path(name), r)
         a, z = r["rows"][0], r["rows"][-1]
         print(f"    aligns {r['align']:.4f}  half {a[2]:.3f} -> {z[2]:.3f}, widest {max(x[2] for x in r['rows']):.3f}  "
               f"energy {z[1]/a[1]:.3f}  peak {max(x[3] for x in r['rows']):.2f}  to {z[0]:g}  broke {r['failed']}  {r['seconds']:.0f}s", flush=True)
     if not args.only:
         runs = {name: json.loads(path(name).read_text(encoding="utf-8")) for name, _ in cases()}
-        OUT.write_text(json.dumps(dict(columns=COLUMNS, runs=runs), separators=(",", ":"), allow_nan=False)+"\n",
-                       encoding="utf-8", newline="\n")
+        fr.save(OUT, dict(columns=COLUMNS, runs=runs))
 
 
 if __name__ == "__main__":

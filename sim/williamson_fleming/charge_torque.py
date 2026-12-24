@@ -192,11 +192,10 @@ def main():
         if args.reuse and finished(path(name), c):
             continue
         print(name, flush=True)
-        path(name).write_text(json.dumps(simulate(c, keep=path(name).with_suffix(".npz")), separators=(",", ":"), allow_nan=False), encoding="utf-8")
+        fr.save(path(name), simulate(c, keep=path(name).with_suffix(".npz")))
     if not args.only:
         runs = {name: json.loads(path(name).read_text(encoding="utf-8")) for name, _ in cases()}
-        OUT.write_text(json.dumps(dict(columns=COLUMNS, top=fa.band_top(.06), runs=runs), separators=(",", ":"),
-                                  allow_nan=False)+"\n", encoding="utf-8", newline="\n")
+        fr.save(OUT, dict(columns=COLUMNS, top=fa.band_top(.06), runs=runs))
 
 
 if __name__ == "__main__":

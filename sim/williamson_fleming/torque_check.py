@@ -360,11 +360,10 @@ def main():
             continue
         print(name, flush=True)
         r = simulate(c, keep=path(name).with_suffix(".npz"))
-        path(name).write_text(json.dumps(r, separators=(",", ":"), allow_nan=False), encoding="utf-8")
+        fr.save(path(name), r)
     if not args.only:
         runs = {name: json.loads(path(name).read_text(encoding="utf-8")) for name, _ in cases()}
-        OUT.write_text(json.dumps(dict(columns=COLUMNS, circular=limit(), limit=patch_limit(), runs=runs), separators=(",", ":"),
-                                  allow_nan=False)+"\n", encoding="utf-8", newline="\n")
+        fr.save(OUT, dict(columns=COLUMNS, circular=limit(), limit=patch_limit(), runs=runs))
 
 
 if __name__ == "__main__":

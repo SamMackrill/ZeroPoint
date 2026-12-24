@@ -55,6 +55,13 @@ def cases():
     yield "push/loudfine", fa.Run(noise=.3, amplitude=.1, n=96, **long)
 
 
+def save(file, data):
+    """Write JSON in one move, so an interruption cannot spoil the file already there."""
+    part = file.with_suffix(".part")
+    part.write_text(json.dumps(data, separators=(",", ":"), allow_nan=False)+"\n", encoding="utf-8", newline="\n")
+    part.replace(file)
+
+
 def path(name):
     return CACHE/f"{name.replace('/', '_')}.json"
 
@@ -62,7 +69,7 @@ def path(name):
 def work(name, run, threads):
     torch.set_num_threads(threads)
     r = fa.simulate(run)
-    path(name).write_text(json.dumps(r, separators=(",", ":"), allow_nan=False), encoding="utf-8")
+    save(path(name), r)
     return r
 
 
@@ -105,10 +112,7 @@ def pack():
     stale = [name for name, run in cases() if runs[name]["config"] != json.loads(json.dumps(run.__dict__))]
     if stale:
         raise SystemExit(f"Not packed. These recordings used other settings: {', '.join(stale)}")
-    part = OUT.with_suffix(".part")     # so an interruption cannot spoil the present archive
-    part.write_text(json.dumps(dict(columns=fa.COLUMNS, top=fa.band_top(.06), shells=shells, band=band, table=table(), electron=electron(),
-                                   runs=runs), separators=(",", ":"), allow_nan=False)+"\n", encoding="utf-8", newline="\n")
-    part.replace(OUT)
+    save(OUT, dict(columns=fa.COLUMNS, top=fa.band_top(.06), shells=shells, band=band, table=table(), electron=electron(), runs=runs))
 
 
 def main():

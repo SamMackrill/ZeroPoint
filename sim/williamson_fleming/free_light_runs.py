@@ -12,11 +12,12 @@ import numpy as np
 import torch
 
 from sim.williamson_fleming import free_light as fl, full_aether as fa
-from sim.williamson_fleming.full_aether_runs import CACHE, ROOT
+from sim.williamson_fleming.full_aether_runs import CACHE, ROOT, save
 from sim.williamson_fleming.solver_3d import _edge_p2_components, _yee_curl_B, _yee_curl_E, sample_steps
 
 OUT = ROOT/"output"/"free_light.json"
 COLUMNS = ("t", "energy", "near", "half", "peak")
+SEARCH = 1      # raise when the search in free_light.py would find a different state for the same settings
 
 
 @dataclass(frozen=True)
@@ -71,7 +72,7 @@ def frame(sim, w):
 
 def state(q: Free):
     """The searched state, shared by every run that starts from it."""
-    key = CACHE/f"free_state_{q.law}_{q.peak}_{q.n}_{q.length:.3f}_{q.hold}_{q.rounds}.pt"
+    key = CACHE/f"free_state{SEARCH}_{q.law}_{q.peak}_{q.n}_{q.length:.3f}_{q.hold}_{q.rounds}.pt"
     if key.exists():
         return torch.load(key)
     sim = fa.Aether(fa.Run(n=q.n, length=q.length, bare=True, law=q.law))
@@ -163,14 +164,13 @@ def main():
             continue
         print(name, flush=True)
         r = simulate(q)
-        path(name).write_text(json.dumps(r, separators=(",", ":"), allow_nan=False), encoding="utf-8")
+        save(path(name), r)
         a, z = r["rows"][0], r["rows"][-1]
         print(f"{name}: f {r['f']:.5f} res {r['residual']:.1e} energy {z[1]/a[1]:.4f} near {a[2]:.3f}->{z[2]:.3f} "
               f"half {a[3]:.3f}->{z[3]:.3f} peak {a[4]:.3f}->{z[4]:.3f} {r['seconds']:.0f}s failed {r['failed']}", flush=True)
     if not args.only:
         runs = {name: json.loads(path(name).read_text(encoding="utf-8")) for name, _ in cases()}
-        OUT.write_text(json.dumps(dict(columns=COLUMNS, top=fa.band_top(.06), runs=runs), separators=(",", ":"),
-                                  allow_nan=False)+"\n", encoding="utf-8", newline="\n")
+        save(OUT, dict(columns=COLUMNS, top=fa.band_top(.06), runs=runs))
 
 
 if __name__ == "__main__":
