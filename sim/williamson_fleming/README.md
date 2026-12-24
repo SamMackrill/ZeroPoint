@@ -8,10 +8,40 @@ See the full specification, review notes (`R1–R18`, `S1–S12`), and settled d
 
 ## Interactive vortex lab
 
+**Trapped light** is the opening tab. Light between the
+dipole resonance and 1.41 times that frequency cannot travel through the medium. Strong
+light in that range softens the dipoles, opens a clear pocket and is reflected back
+into it. With the pivot on this has an exact solution. A randomly pushed patch kept 97.6%
+of its energy for 400 T₀ on two grids. It is a single round patch with photon-like spin, not a
+double loop. See [the study](trapped_light.md) or [the standalone page](output/trapped_light.html).
+Rebuild it with `python -m sim.williamson_fleming.vortex_lab --ball-only`.
+
+**Pairs only** is the tab's first view and the current direction. The pairs carry the whole field (s = 0),
+as in Fleming's aether, with no pivot. A limit on alignment and a reach for the van der Waals torque let a
+charge hold weak light for 400 T₀. Strong light breaks it, and one quantum at the electron's rate of turning has a third of its energy and twice its spin.
+Without a charge, strong light holds itself together for the 400 T₀ tested, like a photon at rest (**No charge**).
+It is not secure if pairs get harder to turn as fast as they get harder to line up (`torque_check.py`, run on a
+graphics card by `gpu_torque.py`). With a charge the light is still held in that case, and strong light
+lasts longer (`charge_torque.py`).
+Permanent pairs stand in fairly for ones that come and go if each new pair carries on the old one's rotation.
+See [Pairs only](full_aether.md), `full_aether.py`, `full_aether_runs.py`,
+`free_light.py`, `free_light_runs.py` and `renewal_check.py`.
+
+**Softened pocket** and **Free rings** in the same tab add a twist round the axis. Free rings are exact
+but break when pushed. A central charge holds weak twisted light without the pivot for 100 T₀ or
+more, while the pairs stay where they are. It slowly breaks up by 400 T₀, and the trap needs bare
+space to carry part of the field, which Fleming's aether does not allow.
+See [Twisted light](twisted_light.md), `ring_trap.py`, `ring_runs.py` and `shell_runs.py`.
+
 Open [Vortex lab](output/vortex_lab.html) directly in a modern browser.
 It needs no server, network or Python installation for playback.
+Open **Research handover** at the top of the page for the measured
+retention, three replay shortcuts and the next experiment. The [same
+notes in the smaller Pivot lab](output/pivot_lab.html#pivot/handover)
+include a downloadable copy of [the study](pivot.md) with commands to
+rebuild the lab or resume a recording.
 
-**720° loop** opens on the proposed geometry. The same view is available as a
+**720° loop** shows the proposed geometry. The same view is available as a
 [small standalone lab](output/double_loop.html). Press **Play**, or jump to
 **360° · Inside** and **720° · Return**. In **Top** view, the first circuit
 brings the white point back to the same azimuth on the inner rim. The second
@@ -37,6 +67,71 @@ highlights the start that produced the replay. Expand **How to
 read the two turns** for the measured marker, the clock and a CSV export.
 Rebuild the standalone view from the committed data with
 `python -m sim.williamson_fleming.vortex_lab --loop-only`.
+
+**Pair creation** starts with two photons. Open the
+[standalone collision lab](output/collision_lab.html) or use the
+[Pair creation tab](output/vortex_lab.html#creation). Press **Play** to see
+the approach, the proposed double curl in momentum space and one possible
+outgoing pair. Try the 90° preset with the same 720 keV photons. The available
+centre-of-momentum energy drops below the two-particle threshold.
+
+**Wave overlap** solves the ideal two-wave problem. **3D tests** compares
+colliding packets with the same packets propagated separately. Change the
+medium, helicity or launch phase, then select **Interaction** to isolate the
+change in the fields. **Two cores?** follows the high-drive case to 24 T₀.
+Drag the volume to rotate it and switch between electromagnetic and dipole
+energy. **Turns** measures how far markers actually travel around each of
+two fixed axes on four meshes. Choose **Path close-up** to see reversals.
+The **Side view** options show motion along the beam. Below the angle plot,
+compare the longest 3D path with the minimum distance needed to turn 684°
+about any fixed axis at least half a grid cell away.
+
+The event calculator, the proposed loops and the classical field solver
+answer different questions. The solver never inserts a loop or produces
+free charges. The strongest resolved angular excursion at 23–24 T₀ was
+12.14°. Even allowing a tilted axis, none of the 4,010 local paths in that
+interval covered the minimum distance for a resolved double turn. Late
+energy still changes with grid spacing. See
+[the collision study](collisions.md) for the controls, limitations, paper
+references and reproduction commands. Rebuild the standalone page from the
+archived data with `python -m sim.williamson_fleming.vortex_lab --collision-only`.
+
+**Pivot field** tests whether the colliding packets can start the additional
+scalar field proposed by Williamson. Open [the tab](output/vortex_lab.html#pivot)
+or [the standalone lab](output/pivot_lab.html). In **Formation**, compare
+vacuum with and without a supplied pivot, then switch to the lab’s experimental
+coupling to nonlinear dipoles. **Interaction alone** subtracts the two fields
+from the single-packet runs. The published vacuum equations keep the pivot
+at zero for transverse light launched without a pivot.
+
+**Retention** compares the collision with the extra field enabled and
+disabled, then removes the second pulse. The sign of the effect changes
+with grid spacing. Select **Grid vs time step** and **First crossing**
+to find when the two finest grids differ by a chosen amount.
+The spatial comparison separates long and short waves
+in the dipole kinetic energy. In [Two turns?](output/pivot_lab.html#pivot/motion),
+select **Rotate in 3D** and **Play**. In the opening example the arrow
+turns −697.1° while the position changes by +7.6°. **Both markers in
+3D** follows the two markers selected on 128³ at other grid spacings and
+speed cutoffs. **Local period** fits a frequency before 20 T₀ and tests
+the next four periods without fitting again.
+
+Try [Free packet](output/pivot_lab.html#pivot/free) at 24 T₀. A straight, unbound wave can keep 99.977%
+of its energy inside the interval that long. Jump to 128 T₀ to see it
+leave. [Long run](output/pivot_lab.html#pivot/long) follows the nonlinear 3D runs over that same
+late interval. Compare the pivot on and off, remove the second pulse,
+then choose **Pivot on − off · all grids**. Try **Reversal** on 128³ to
+see when the pivot run first falls below its control. Both maps use
+one colour scale throughout. With matching helicity the crossover moves
+from 30–32 T₀ on 128³ to 54–56 T₀ on 160³ and 88–90 T₀ on 192³.
+At 128 T₀ the finest grid retains 3.85% with the pivot and 5.61% without.
+The timing and retained energy are still sensitive to grid spacing.
+Use **Subtract one-pulse change** to isolate the difference associated
+with adding a second packet. Expand **Does moving the absorber change
+retention?** for the separate comparison at fixed cell spacing.
+See [the equations, measurements and reproduction commands](pivot.md).
+Build the standalone page from the archives with
+`python -m sim.williamson_fleming.vortex_lab --pivot-only`.
 
 **Neighbours** opens on the interaction that held the most core energy in
 the 320 T₀ sweep. Scrub the time window, change grid size, or choose

@@ -1,0 +1,605 @@
+<details id="pvHandover">
+ <summary>Research handover · the collision study</summary>
+ <p id="pvNewer"><strong>Newer result.</strong> These collisions used light the medium lets straight through. At a higher frequency the same medium can trap light, and those runs agree between grids. <a href="trapped_light.html">See trapped light</a></p>
+ <div class="pvBrief">
+  <div>
+   <h2>What the collision tests show</h2>
+   <p><strong>No self-contained pair was demonstrated.</strong> The 720° illustration follows a prescribed path. In the free equations, two transverse pulses with zero pivot cannot start it. The nonlinear dipole coupling is a lab hypothesis. Even one pulse can drive the extra field.</p>
+   <p>On 128³ the selected current turns −697.1°, while the marker moves only +7.6° around its centre. None of 24,064 local paths covered enough distance for a resolved double orbit in one independently fitted period.</p>
+   <div class="pvJump">
+    <button id="pvResumeMotion">Replay marker in 3D</button>
+    <button id="pvResumeGap">Check grid sensitivity</button>
+    <button id="pvResumeLong">Compare at 128 T₀</button>
+   </div>
+  </div>
+  <div>
+   <h2>What remains in the cube?</h2>
+   <p>Percentage of launch energy in the same 2.16 λ₀ cube. Two pulses, matching helicity, with the pivot enabled or disabled.</p>
+   <div class="scroll"><table aria-label="Retention at 24 and 128 periods">
+    <thead><tr><th>Grid</th><th>24 · on</th><th>24 · off</th><th>128 · on</th><th>128 · off</th></tr></thead>
+    <tbody id="pvHandoverRows"></tbody>
+   </table></div>
+   <p id="pvHandoverResult"></p>
+  </div>
+ </div>
+ <h2>Where to resume</h2>
+ <p id="pvWallResult"></p>
+ <p>The <strong>trapped light</strong> study now sets the next steps. To go further with these collisions instead, try <code>--probe-grid 224</code> with the same pulses and cube. Subtract the one-pulse change from the collision change on each grid. Check whether the difference persists in the inner cube, magnetic energy and longer wavelengths.</p>
+ <p>The six views replay recorded runs. Download the study for the equations, papers, limits and complete commands. Its <strong>Where to resume</strong> section covers the proposed 224³ test and the <code>--wider-grid 128</code> boundary check. Both commands keep new data separate from this lab.</p>
+ <p>A 192³ run took about 18 minutes on the test GPU. The recorder reports progress every 24 periods and saves each completed run. Use <code>--reuse</code> to skip those files. Opening this page needs no GPU simulation.</p>
+ <div class="pvJump">
+  <a id="pvStudy" download="pivot.md" href="data:text/markdown;charset=utf-8;base64,{{PIVOT_STUDY}}">Download study and handover (.md) ↓</a>
+  <a href="https://github.com/SamMackrill/ZeroPoint/pull/108" target="_blank" rel="noopener">Source and review · PR #108 ↗</a>
+ </div>
+</details>
+<section id="pivotLab" aria-label="Williamson’s pivot field">
+<style>
+body:has(#pivotLab:not([hidden])){background:var(--background,light-dark(#fff,#121212))}
+main:not(:has(#pages)) > :is(#pivotLab,#pvHandover){padding-inline:clamp(8px,1.5vw,16px)}
+#pvHandover{margin:0 0 14px;padding-block:9px;border-top:none;border-bottom:1px solid var(--line)}
+#pvHandover summary{font-size:13px;color:var(--sea)}
+#pvHandover h2{margin-top:15px;font-size:16px}
+#pvHandover .pvBrief{display:grid;grid-template-columns:1fr 1fr;gap:22px}
+#pvHandover .pvBrief>div{min-width:0}
+#pvHandover .pvJump{display:flex;gap:8px 12px;align-items:center;flex-wrap:wrap;margin:12px 0;font-size:13px}
+#pvHandover .pvJump a{color:var(--blue);text-underline-offset:2px;font-weight:550}
+#pvHandover code{overflow-wrap:anywhere}
+@media(max-width:920px){#pvHandover .pvBrief{display:block}}
+#pivotLab{--night:#081928;--mist:#bcd4e4;--aqua:#50e5d3;--gold:#ffb36f;--grid:#234055}
+#pivotLab :is(.pvLine,.pvControls,.pvTransport,.pvLegend){display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#pivotLab .pvLine{justify-content:space-between}
+#pivotLab .pvTop{align-items:flex-end;margin-bottom:14px}
+#pivotLab h1{font-size:clamp(25px,3vw,32px)}
+#pivotLab h2{font-size:16px}
+#pivotLab button,#pivotLab select{font-size:12px;max-width:100%}
+#pivotLab select{padding-inline:8px;min-width:0}
+#pivotLab .seg button{padding-inline:12px}
+#pivotLab .pvControls{margin-bottom:10px}
+#pivotLab #pvHand{margin-left:auto}
+#pivotLab .pvHelp{font-size:13px;line-height:1.48;margin:3px 0 12px;max-width:100ch}
+#pivotLab .pvBox{border-radius:var(--r);background:var(--night);color:#effbff;position:relative;padding:12px 14px}
+#pivotLab .pvBox .pvLine{font-size:12px}
+#pivotLab .pvPair{display:grid;grid-template-columns:1fr 1fr;gap:22px;min-width:0}
+#pivotLab .pvPair figure{margin:0;min-width:0;position:relative}
+#pivotLab .pvPair figure+figure:before{content:"";position:absolute;top:3%;bottom:3%;width:1px;left:-11px;background:var(--grid)}
+#pivotLab .pvPair figcaption{font-size:13px;font-weight:600;text-align:center;line-height:1.5}
+#pivotLab .pvPair canvas{display:block;width:100%;height:clamp(230px,39vw,360px);touch-action:pan-y}
+#pivotLab .pvDrag canvas{cursor:grab;touch-action:none}
+#pivotLab .pvDrag canvas:active{cursor:grabbing}
+#pivotLab #pvCamera{display:flex;align-items:center;justify-content:center;gap:6px;flex-wrap:wrap;margin-top:8px}
+#pivotLab #pvCamera button[aria-pressed=true]{background:#205659;border-color:#56c8c0}
+#pivotLab #pvClosure{font-size:12px;line-height:1.5;color:var(--mist);text-align:center;margin:8px auto 0;max-width:82ch}
+#pivotLab #pvPairCanvas{display:block;width:100%;height:clamp(174px,46vw,318px)}
+#pivotLab #pvPairCanvas:focus-visible{outline:2px solid var(--aqua);outline-offset:2px}
+#pivotLab #pvPairHome{font-size:11px;min-height:26px;padding:3px 8px;color:white;background:#173247;border-color:#335974}
+#pivotLab #pvPairPlay{min-width:75px}
+#pivotLab #pvPairSeek{min-width:48px;flex:1;margin:0}
+#pivotLab #pvPairTime{font:12px var(--mono)}
+#pivotLab #pvPairRange{margin-block:12px}
+#pivotLab #pvPairDistance{font-variant-numeric:tabular-nums}
+#pivotLab #pvProfile{display:block;width:100%;height:clamp(214px,34vw,308px)}
+#pivotLab #pvPacketView .pvLine{font-size:12px}
+#pivotLab #pvGridKey{color:#63ebdf}
+#pivotLab #pvExactKey{color:#ffba7a}
+#pivotLab #pvPacketInfo td{font-variant-numeric:tabular-nums}
+#pivotLab .pvCanvasNote{text-align:center;color:var(--mist);font-size:11px;line-height:1.35;min-height:16px}
+#pivotLab #pvScale{display:flex;justify-content:center;align-items:center;gap:8px;font-weight:550;margin-top:10px;color:var(--mist);font-size:11px}
+#pivotLab #pvPalette{width:105px;height:7px;border-radius:3px;background:linear-gradient(to right,#ffbd70,#ad5049,#0a1d30,#098e92,#69fbe4)}
+#pivotLab #pvHeatScale{display:flex;justify-content:center;align-items:center;gap:8px;margin-top:10px;color:var(--mist);font-size:11px}
+#pivotLab #pvHeatScale i{width:104px;height:8px;border-radius:3px;background:linear-gradient(to right,#081928,#17386f,#424fa1,#38aec9,#f3fcc9);outline:1px solid #435a6a}
+#pivotLab #pvScreen button{font-size:11px;min-height:29px;padding:4px 7px;color:#f0faff;background:#173247;border-color:#335974}
+#pivotLab #pvScreen button:hover{background:#224c63}
+#pivotLab .pvPin{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:12px;background:var(--night);border-radius:inherit;text-align:center;line-height:1.45}
+#pivotLab .pvPin p{font-size:13px;max-width:44ch;color:var(--mist)}
+#pivotLab #pvLoad{position:absolute;inset:0;background:var(--night);color:#e8fbff;display:grid;place-items:center;padding:20px;border-radius:inherit}
+#pivotLab .pvControls .pvSub{margin-left:auto}
+#pivotLab .pvTransport{margin:11px 0 8px;display:grid;grid-template-columns:auto minmax(0,1fr) auto auto}
+#pivotLab #pvPlay{background:#146963;border-color:transparent;color:white;min-width:78px}
+#pivotLab #pvPlay:hover{background:#115953}
+#pivotLab #pvTime{font:12px var(--mono);min-width:61px;text-align:right}
+#pivotLab #pvSeek{display:block;width:100%;min-width:0;margin:0}
+#pivotLab #pvStops{display:flex;gap:6px;justify-content:center;margin-bottom:10px}
+#pivotLab #pvStops button{min-height:28px;color:var(--sub);padding:3px 8px;border-color:transparent}
+#pivotLab #pvStops [aria-pressed=true]{background:var(--soft);color:var(--sea)}
+#pivotLab .pvStats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;border-block:1px solid var(--line);padding:12px 0;margin:12px 0}
+#pivotLab .pvStat{min-width:0}
+#pivotLab .pvStat small{font-weight:550;line-height:1.3}
+#pivotLab .pvStat b{display:block;font-size:clamp(20px,3.1vw,31px);font-weight:550;line-height:1.25;letter-spacing:-.035em}
+#pivotLab .pvStat:first-child b{color:var(--sea)}
+#pivotLab #pvInsight{font-size:13px;line-height:1.49;max-width:94ch;border-left:3px solid var(--sea);padding-left:11px;margin:12px 0}
+#pivotLab .pvLegend{font-size:12px;gap:6px 15px}
+#pivotLab .pvLegend span{display:inline-flex;align-items:center;gap:5px}
+#pivotLab .pvLegend i{display:inline-block;height:3px;width:14px;border-radius:2px}
+#pivotLab #pvChart{display:block;width:100%;height:151px;cursor:crosshair;touch-action:pan-y}
+#pivotLab #pvBudget{display:block;width:100%;height:145px}
+#pivotLab :is(#pvModeChart,#pvRepeatChart){display:block;width:100%;height:165px}
+#pivotLab #pvWave{display:block;width:100%;height:201px;cursor:crosshair;touch-action:pan-y}
+#pivotLab #pvChart.passive{cursor:default}
+#pivotLab #pvClockView .pvLine+.pvLine{margin-top:8px}
+#pivotLab #pvInterval{font:12px var(--mono);color:var(--sub)}
+#pivotLab .pvReadouts{margin-top:9px}
+#pivotLab #pvMeta{font:11px/1.45 var(--mono);color:var(--sub)}
+#pivotLab #pvSample{font:12px/1.55 var(--mono);color:var(--sub);margin-top:4px;text-align:right}
+#pivotLab #pvCSV{min-height:30px;padding:3px 9px}
+#pivotLab details{margin:11px 0 0}
+#pivotLab details+details{margin-top:0}
+#pivotLab .pvCompare .scroll{margin-top:12px}
+#pivotLab td button{font-size:12px;min-height:25px;padding:2px 6px}
+#pivotLab tr[aria-current=true]{background:var(--soft)}
+#pivotLab .pvCompare th{font-size:12px}
+#pivotLab .pvCompare th,#pivotLab .pvCompare td{padding:7px}
+#pivotLab a{color:var(--blue);text-underline-offset:2px}
+#pivotLab .pvEq{display:flex;flex-wrap:wrap;gap:5px 21px;background:var(--soft);border-radius:7px;padding:10px 13px;font:13px/1.55 var(--mono)}
+#pivotLab .pvKey{display:inline-block;color:var(--sub);font-size:12px}
+#pivotLab #pvPlay:disabled{opacity:.45;cursor:default}
+#pivotLab .pvReadouts .pvLine{margin:10px 0 3px}
+#pivotLab #pvPointer{font:11px/1.4 var(--mono);text-align:center;color:var(--mist);margin-top:6px;min-height:15px}
+#pivotLab #pvView{min-width:0}
+#pivotLab .pvSegment{max-width:100%;flex-wrap:wrap}
+#pivotLab .pvSegment :is(button,select){min-height:32px}
+#pivotLab .pvRight{margin-left:auto}
+#pivotLab #pvMotionHelp{margin:6px 0 14px}
+@media(max-width:760px){
+ #pivotLab .seg button{padding-inline:9px}
+ #pivotLab .pvControls{gap:7px}
+ #pivotLab .pvPair canvas{height:clamp(167px,42vw,292px)}
+ #pivotLab .pvStats{gap:9px}
+ #pivotLab .pvBox{padding:11px 10px}
+ #pivotLab .pvStat small{font-size:11px}
+ #pivotLab .pvReadouts #pvMeta{max-width:70%;font-size:10px}
+}
+@media(max-width:625px){
+ #pivotLab .pvControls #pvHand{margin-left:0;flex:1}
+ #pivotLab #pvMode{width:100%}
+ #pivotLab .pvStats{grid-template-columns:1fr 1fr}
+ #pivotLab .pvTop{gap:11px;margin-bottom:11px}
+ #pivotLab .pvHelp{font-size:12px}
+ #pivotLab .pvPair{gap:12px}
+ #pivotLab .pvPair figure+figure:before{left:-6px}
+ #pivotLab .pvPair figcaption{font-size:12px}
+ #pivotLab #pvStops{gap:2px}
+ #pivotLab #pvStops button{font-size:11px;padding:3px 6px}
+ #pivotLab .pvPair .pvCanvasNote{font-size:10px}
+ #pivotLab .pvReadouts .pvLine{gap:5px}
+ #pivotLab .pvTransport{gap:6px}
+ #pivotLab #pvPlay{min-width:64px;padding:6px}
+ #pivotLab #pvTime{min-width:52px;font-size:11px}
+ #pivotLab .pvStats{padding:10px 0}
+ #pivotLab #pvChart{height:137px}
+ #pivotLab #pvScreen .pvPin{gap:6px}
+ #pivotLab .pvPin p{font-size:12px}
+ #pivotLab .pvPin h2{font-size:14px}
+ #pivotLab .pvControls .pvRight{margin-left:0}
+ #pivotLab .pvLegend{gap:5px 11px;font-size:11px}
+ #pivotLab .pvControls :is(button,select),#pivotLab .pvTransport select{padding-inline:5px}
+ #pivotLab .pvControls #pvMedium{width:100%}
+ #pivotLab .pvControls #pvHand{width:100%;flex-basis:100%}
+ #pivotLab #pvSpeed{padding-inline:3px}
+ #pivotLab #pvScreen{padding-inline:7px}
+ #pivotLab .pvPin{line-height:1.3}
+}
+@media(max-width:650px){
+ #pivotLab #pvMode{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:100%}
+ #pivotLab #pvMode button{padding-inline:2px}
+}
+@media(max-width:410px){
+ #pivotLab #pvPlane{max-width:42%}
+ #pivotLab #pvCompare{flex:1}
+ #pivotLab #pvControls{gap:6px}
+ #pivotLab .pvControls select{font-size:11px}
+ #pivotLab .pvSegment button{padding-inline:6px}
+ #pivotLab .pvStat small{font-size:11px}
+ #pivotLab #pvStops button{padding-inline:4px}
+ #pivotLab .pvReadouts #pvMeta{max-width:62%}
+}
+</style>
+<div class="pvLine pvTop">
+ <div id="pvHeading"><div class="eyebrow">Williamson–Fleming · Test A2</div><h1>Williamson’s pivot</h1></div>
+ <div id="pvMode" class="seg pvSegment" role="group" aria-label="Pivot experiment">
+  <button>Formation</button><button>Retention</button><button>Two turns?</button><button>Local period</button><button>Free packet</button><button>Long run</button>
+ </div>
+</div>
+<div class="pvControls" id="pvControls">
+ <select id="pvMedium" aria-label="Pivot experiment and medium">
+  <optgroup label="Williamson’s vacuum equations">
+   <option value="vacuum">Vacuum · no seed</option><option value="seed">Vacuum · supplied Π</option>
+   <option value="absorber">Vacuum · absorber</option>
+  </optgroup>
+  <optgroup label="Experimental coupling to dipoles">
+   <option value="linear">Linear dipoles</option><option value="weak">Softening · low drive</option>
+   <option value="soft" selected>Softening · high drive</option><option value="open">High drive · absorber</option>
+  </optgroup>
+ </select>
+ <select id="pvGrid" aria-label="Grid and control" hidden></select>
+ <select id="pvLaunch" aria-label="Incident packets in the long run" hidden>
+  <option value="both">Two pulses</option><option value="single">One pulse</option>
+ </select>
+ <select id="pvWavelength" aria-label="Wavelength of the free packet" hidden>
+  <option value="short">Short · 0.0675 λ₀</option><option value="long">Longer · 0.25 λ₀</option>
+ </select>
+ <select id="pvSpacing" aria-label="Spatial resolution of the free packet" hidden></select>
+ <select id="pvLaw" aria-label="Pivot coupling" hidden><option value="on">Pivot on</option><option value="off">Pivot off</option></select>
+ <select id="pvBox" aria-label="Search region" hidden><option value="0">Box 1</option><option value="1">Box 2</option></select>
+ <div class="seg" id="pvHand" role="group" aria-label="Helicity of the two packets"><button>Same helicity</button><button>Opposite helicity</button></div>
+</div>
+<p id="pvQuestion" class="pvHelp"></p>
+<div id="pvViews" class="pvControls">
+ <select id="pvPlane" aria-label="Slice of the measured fields"><option value="0">Side · x–z</option><option value="1">End · x–y</option></select>
+ <select id="pvCompare" aria-label="Field to show beside the signed pivot">
+  <option value="energy">Energy &amp; flow</option><option value="solo">Solo fields added</option>
+  <option value="difference">Interaction alone</option><option value="divergence">Electric divergence</option>
+ </select>
+ <select id="pvArrows" class="pvRight" aria-label="Arrows on the right map">
+  <option value="total">Total current</option><option value="cross">E × B only</option>
+  <option value="extra">Π E only</option><option value="none">Hide arrows</option>
+ </select>
+</div>
+<div class="pvControls" id="pvTraceControls" hidden>
+ <select id="pvProjection" aria-label="Plane of the turning measurement">
+  <option value="yz">y–z · Fig. 1</option><option value="xy">x–y · end</option><option value="zx">z–x · side</option>
+ </select>
+ <select id="pvWindow" aria-label="Measured path interval"></select>
+ <button id="pvNear" class="pvRight">Closest to two turns</button>
+ <button id="pvOpenPair" aria-controls="pvRepeat">Both markers in 3D</button>
+</div>
+<div id="pvScreen" class="pvBox">
+ <div class="pvPair">
+  <figure><figcaption id="pvLeftLabel">Signed pivot Π</figcaption>
+   <canvas id="pvLeft" aria-label="Pivot field slice"></canvas>
+   <div class="pvCanvasNote" id="pvLeftNote"></div>
+  </figure>
+  <figure><figcaption id="pvRightLabel">Energy density</figcaption>
+   <canvas id="pvRight" aria-label="Measured field and energy current"></canvas>
+   <div class="pvCanvasNote" id="pvRightNote"></div>
+  </figure>
+ </div>
+ <div id="pvScale"><span>− Negative</span><i id="pvPalette"></i><span>+ Positive</span></div>
+ <div id="pvHeatScale" hidden><span>0%</span><i></i><span>≥1% per tile · log</span></div>
+ <div id="pvCamera" role="group" aria-label="Marker viewpoint" hidden>
+  <button aria-pressed="true" id="pvFlat">Plane</button><button aria-pressed="false" id="pvSpace">Rotate in 3D</button>
+  <button id="pvHome" hidden>Reset view</button>
+ </div>
+ <div id="pvPointer"></div>
+ <p id="pvClosure" hidden></p>
+ <div id="pvLoad" role="status" hidden>Reading fields…</div>
+ <div class="pvPin" id="pvNoTrace" hidden>
+  <h2>Direction too weak or changing too fast</h2>
+  <p id="pvWhy"></p>
+  <button id="pvEarlier">Inspect a resolved path</button>
+ </div>
+</div>
+<div id="pvBudgetView" hidden>
+ <div class="pvLine"><h2>Energy inside the measurement cube</h2><span id="pvBudgetScale" class="pvKey"></span></div>
+ <canvas id="pvBudget" aria-label="Energy in the central cube with the pivot on and off"></canvas>
+ <div class="pvLegend" id="pvEnergyKey"></div>
+</div>
+<div id="pvClockView" hidden>
+ <div class="pvLine">
+  <h2>Does the field keep time?</h2>
+  <select id="pvZoom" aria-label="Time span of the waveform">
+   <option value="all">Fit and prediction</option>
+   <option value="start">First test period · 20–21 T₀</option>
+   <option value="end">Last test period · 23–24 T₀</option>
+  </select>
+ </div>
+ <div class="pvLine">
+  <div class="pvLegend" id="pvWaveKey"></div>
+  <span id="pvInterval"></span>
+ </div>
+ <canvas id="pvWave" aria-label="One signed projection of the local fields and the fixed harmonic fit. The final four periods are an independent test."></canvas>
+</div>
+<div class="pvBox" id="pvPacketView" hidden>
+ <div class="pvLine">
+  <b>Energy along the line</b>
+  <span id="pvGridKey">━ Grid</span><span id="pvExactKey">╌ Continuum</span>
+ </div>
+ <canvas id="pvProfile" aria-label="Energy per spatial bin for the free packet and continuum reference. The shaded interval extends 1.08 wavelengths either side of the origin."></canvas>
+ <div class="pvCanvasNote" id="pvBin"></div>
+</div>
+<div class="pvTransport" id="pvPlayer">
+ <button id="pvPlay">▶ Play</button><input type="range" min="0" max="96" value="0" id="pvSeek" aria-label="Time in the pivot run">
+ <output id="pvTime" for="pvSeek"></output>
+ <select id="pvSpeed" aria-label="Pivot playback speed"><option value=".25">¼×</option><option value=".5">½×</option><option value="1" selected>1×</option><option value="2">2×</option></select>
+</div>
+<div id="pvStops" role="group" aria-label="Moments in the pivot run"></div>
+<div id="pvMeasures" class="pvStats">
+ <div class="pvStat"><small></small><b></b></div><div class="pvStat"><small></small><b></b></div>
+ <div class="pvStat"><small></small><b></b></div><div class="pvStat"><small></small><b></b></div>
+</div>
+<p id="pvInsight"></p>
+<div class="pvReadouts" id="pvView">
+ <div class="pvLine">
+  <select id="pvMetric" aria-label="Formation chart">
+   <option value="pivot">Pivot energy</option><option value="difference">Interaction norm²</option>
+   <option value="signs">Opposite signs of Π</option>
+   <option value="alignment">Field alignment</option><option value="tilt_deg">Current tilt</option>
+   <option value="rho_x">Electric divergence · +x</option><option value="rho_z">Electric divergence · +z</option>
+   <option value="sectors">Longitudinal energy</option>
+  </select>
+  <select id="pvRetainMetric" aria-label="Retention chart" hidden>
+   <option value="region">Whole cube</option><option value="late">8–24 T₀ · whole cube</option>
+   <option value="weaker">Weaker box</option><option value="em">EM energy</option>
+   <option value="dipoles">Dipole energy</option><option value="pivot">Pivot energy</option>
+   <option value="charge">Mean divergence · +x</option>
+   <option value="grid" selected>Compare grid sizes</option>
+   <option value="spread">Grid vs time step</option>
+   <option value="field-grid">Fields only · compare grids</option>
+   <option value="dipole-grid">Dipoles only · compare grids</option>
+   <option value="single-on">One vs two pulses · pivot on</option>
+   <option value="single-off">One vs two pulses · pivot off</option>
+   <option value="added">Change from the second pulse</option>
+  </select>
+  <select id="pvAngle" aria-label="Path chart scale" hidden>
+   <option value="target">Include ±720°</option><option value="measured">Measured angles</option>
+   <option value="phase">Turn vs 2 × twist</option>
+  </select>
+  <select id="pvClockMetric" aria-label="Period test chart" hidden>
+   <option value="return">Return error</option><option value="scan">Frequency scan</option>
+   <option value="error">Prediction error over time</option>
+  </select>
+  <select id="pvPacketMetric" aria-label="Free packet history" hidden>
+   <option value="1">Energy inside the interval</option>
+   <option value="2">Energy centre · λ₀</option>
+  </select>
+  <select id="pvEscapeMetric" aria-label="Long run chart" hidden>
+   <option value="region">Whole cube</option>
+   <option value="change">Pivot on − off · all grids</option>
+   <option value="contrast">Subtract one-pulse change · all grids</option>
+   <option value="relative">Share of the 24 T₀ remnant</option>
+   <option value="inner">Inner cube</option>
+   <option value="field">EM and pivot fields</option>
+   <option value="dipoles">Dipoles</option>
+   <option value="pivot">Pivot alone</option>
+   <option value="weaker">Weaker of two boxes</option>
+   <option value="grids-on">Compare grids · pivot on</option>
+   <option value="grids-off">Compare grids · pivot off</option>
+  </select>
+  <div id="pvLegend" class="pvLegend"></div>
+ </div>
+ <div id="pvSpread" class="pvControls" hidden>
+  <select id="pvSpreadLaw" aria-label="Pivot for grid and time comparisons">
+   <option value="on">Pivot on</option><option value="off">Pivot off</option>
+  </select>
+  <label for="pvThreshold">Gap above</label>
+  <select id="pvThreshold">
+   <option value="0.1">0.1 pp</option><option value="0.5" selected>0.5 pp</option>
+   <option value="1">1 pp</option><option value="2">2 pp</option><option value="5">5 pp</option>
+  </select>
+  <button id="pvCrossing">First crossing</button>
+ </div>
+ <canvas id="pvChart" aria-label="Recorded values against time. Use the time slider for individual samples."></canvas>
+ <div id="pvSample" hidden></div>
+ <div class="pvLine"><span id="pvMeta"></span><button id="pvCSV">Export CSV ↓</button></div>
+</div>
+<div id="pvFormInfo">
+ <details class="pvCompare"><summary>Compare launches and grid sizes</summary>
+  <p>Each peak is the largest sampled pivot energy in the cube over the first two launch periods. The solo column uses the two independent fields added before squaring at the joint peak. The final column gives the peak squared difference norm over the entire run. Select a linked row to replay it.</p>
+  <div class="scroll"><table>
+   <thead><tr><th>Launch</th><th>Grid</th><th>Peak time</th><th>Peak Π</th><th>Solo sum</th><th>Peak ΔΠ norm²</th></tr></thead>
+   <tbody id="pvFormRows"></tbody>
+  </table></div>
+  <p id="pvFormControl"></p>
+ </details>
+ <details><summary>What do the colours and arrows measure?</summary>
+  <p>The two packets approach along z. The side view has z to the right and x upwards. The end view has x to the right and y upwards. Colours represent a central slice through the 3D simulation. All readouts integrate the full cube, 2.16 λ₀ on each side, unless marked otherwise.</p>
+  <p>Amber and turquoise show opposite signs of a field. They do not denote electric charges. The energy map has its own scale. Maps use square-root colour scales fixed over time. The arrows always show the joint run, including when the map shows the isolated interaction or the two solo fields added. Choose Π E to see the extra term. Current tilt averages the local angle between total current and E × B, weighted by total current magnitude. Perpendicular flow alone gives 90°.</p>
+  <p>The interaction field is ΔΠ = Π₁₂ − Π₁ − Π₂. Each incident packet is first run alone. Subtracting the fields tests linear superposition. The squared difference norm integrates ½(ΔΠ)² and divides by the joint launch energy. This is a diagnostic and cannot be added to the energy budget.</p>
+  <p>Electric divergence is −∂Π/∂t. The +x and +z charts integrate that divergence over a fixed half of the cube, in model units divided by the square root of launch energy. Field alignment integrates √s E · B over the cube, divided by launch energy. The vacuum longitudinal chart uses the entire periodic domain.</p>
+ </details>
+</div>
+<div id="pvLongInfo" hidden>
+ <details class="pvCompare"><summary>All grids and controls at this time</summary>
+  <p>All paired runs use the same high-drive packets, softening and launch energy within each comparison. The wider domain keeps the 64³ spacing. At 64³ and 192³ the half-step controls repeat the same launch with twice the integration rate. A positive change means more energy remains with the pivot.</p>
+  <div class="scroll"><table>
+   <thead><tr><th>Run</th><th>On</th><th>Off</th><th>Change</th><th>Π alone</th><th>In dipoles · on</th><th>One pulse · on</th><th>One pulse · off</th></tr></thead>
+   <tbody id="pvLongRows"></tbody>
+  </table></div>
+  <p id="pvLongControl"></p>
+  <p>Choose <b>Grid vs time step</b> to see absolute differences between recordings in percentage points (pp). The three fixed grids use the same time step. The half-step comparison holds the 192³ grid fixed. Each sample uses the nearest available time. The threshold flags when the grids start to differ. It cannot bound the error against a continuum solution.</p>
+  <p>The last two columns remove the backward packet. Each fraction uses the initial energy of its own run. The forward pulse is the same for either helicity choice. <b>Change from the second pulse</b> subtracts that fraction from the two-pulse result, in percentage points (pp). The difference can include interference and the nonlinear response of the medium.</p>
+  <button id="pvSingleCSV">Export single-pulse controls ↓</button>
+ </details>
+ <details class="pvCompare" id="pvSpatial">
+  <summary>How well does the grid resolve the dipoles?</summary>
+  <p>The chart shows dipole kinetic energy in the cube as a percentage of <b>launch energy</b>, averaged from 23 to 24 T₀. Switch between wavelengths to see which scales change as the grid gets finer. This interval stays fixed when you move the time slider.</p>
+  <div class="pvLine">
+   <select id="pvBand" aria-label="Wavelength of dipole motion">
+    <option value="short">Short waves · ≤ ¼ λ₀</option>
+    <option value="long">Longer waves · &gt; ¼ λ₀</option>
+    <option value="grid">At most three cells on one axis</option>
+    <option value="total">All wavelengths</option>
+   </select>
+   <div class="pvLegend" id="pvModeLegend"></div>
+  </div>
+  <canvas id="pvModeChart" aria-label="Mean kinetic energy in the selected band, across fixed-box grids"></canvas>
+  <p id="pvModeValue"></p>
+  <p>Each percentage in the table uses <b>dipole kinetic energy</b> in the cube as its denominator. The first pair of columns measures wavelengths up to ¼ λ₀. The second pair flags a wavelength of three grid cells or less along at least one axis. The bands overlap.</p>
+  <div class="scroll"><table>
+   <thead><tr><th>Run</th><th>≤ ¼ λ₀ · on</th><th>Off</th><th>≤ 3 cells · on</th><th>Off</th></tr></thead>
+   <tbody id="pvModeRows"></tbody>
+  </table></div>
+  <p id="pvModeFinding"></p>
+  <div class="pvControls">
+   <button id="pvSlow">Can a free wave stay this long?</button>
+   <button id="pvModesCSV">Export final-period spectra ↓</button>
+  </div>
+ </details>
+ <details><summary>Where does the energy go?</summary>
+  <p>Energy can flow out of the central cube and travel to the absorbing layer. The bars divide what remains into the electromagnetic fields, the dipoles and the pivot. The on and off runs use the same scale at each instant. The chart shows the history on a common scale. On the grid chart, choose a point to switch to that grid.</p>
+  <p>For the weaker box, the solver searches all pairs of disjoint grid-aligned boxes of side 0.54 λ₀ and maximises the energy in the less energetic one. The boxes can touch. This test can split one lump and does not establish two separate particles.</p>
+  <p id="pvAudit"></p>
+  <button id="pvFollow">Follow the energy to 128 T₀</button>
+ </details>
+</div>
+<div id="pvEscapeInfo" hidden>
+ <details class="pvCompare">
+  <summary>Does the late energy survive on other grids?</summary>
+  <p id="pvEscapeCaption"></p>
+  <div class="scroll"><table>
+   <thead><tr><th>Grid</th><th>Two · on</th><th>Two · off</th><th>One · on</th><th>One · off</th><th>Second pulse · on</th><th>Second pulse · off</th></tr></thead>
+   <tbody id="pvEscapeRows"></tbody>
+  </table></div>
+  <p>The last two columns subtract the one-pulse retention from the two-pulse retention in percentage points. Each run uses its own launch energy. Select a grid to replay it.</p>
+  <p>On the <b>Pivot on − off</b> chart, positive values mean the pivot run retains more. With two pulses selected, <b>Subtract one-pulse change</b> shows how much of that difference remains after subtracting the change seen with one pulse. This equals <b>Second pulse · on</b> minus <b>Second pulse · off</b> above. It includes interference as well as material response.</p>
+  <p><b>Reversal</b> jumps to the first sample after a change of sign for the selected grid. The samples are two periods apart, so the exact crossing time is unknown.</p>
+ </details>
+ <details class="pvCompare">
+  <summary>Which wavelengths remain?</summary>
+  <p id="pvEscapeScale"></p>
+  <div class="scroll"><table>
+   <thead><tr><th>Interval</th><th>Pivot</th><th>Long</th><th>Short</th><th>≤ 3 cells</th></tr></thead>
+   <tbody id="pvEscapeBands"></tbody>
+  </table></div>
+  <p>Long and short divide dipole kinetic energy at ¼ λ₀. Both are fractions of total launch energy. The last column shows the share of kinetic energy with an axial wavelength of three cells or less. That resolution warning can overlap the short band.</p>
+  <button id="pvEscapeCSV">Export kinetic and field samples ↓</button>
+ </details>
+ <details class="pvCompare">
+  <summary>How much of the motion is longitudinal?</summary>
+  <p>In the linear medium with the pivot off, longitudinal dipoles can oscillate in place. For each period below we separate out the part of the electric field and the dipole velocity that a gradient inside the cube can account for.</p>
+  <div class="scroll"><table>
+   <thead><tr><th>Interval</th><th>Pivot</th><th>Of electric</th><th>Of kinetic</th><th>Magnetic / fields</th></tr></thead>
+   <tbody id="pvGradientRows"></tbody>
+  </table></div>
+  <p>The first two percentages are gradient shares of the respective energies. The potential vanishes at the boundary. The remainder can include fields crossing the boundary as well as waves. The last column is magnetic energy divided by combined electric, magnetic and pivot energy. None of these shares tests for an orbit by itself.</p>
+ </details>
+ <details class="pvCompare" id="pvWall">
+  <summary>Does moving the absorber change retention?</summary>
+  <p>Two pulses with matching helicity, regardless of the map selection. Keep the 2.16 λ₀ cube and cell spacing fixed. Compare a 4.32 λ₀ box on 128³ with a 6.48 λ₀ box on 192³. The absorbing layer starts 1.08 λ₀ farther out on each side.</p>
+  <p id="pvWallTime"></p>
+  <div class="scroll"><table>
+   <thead><tr><th>Pivot</th><th>Original</th><th>Wider</th><th>Change</th><th>Largest absolute change</th></tr></thead>
+   <tbody id="pvWallRows"></tbody>
+  </table></div>
+  <p>Move the time slider to compare at another instant. The last column searches all recorded samples from 24 to 128 T₀. Changes are in percentage points of launch energy.</p>
+  <p>Dipole kinetic energy in each box, averaged over the indicated period as a percentage of launch energy. Long waves exceed ¼ λ₀. The short band includes all smaller wavelengths and the cutoff itself.</p>
+  <div class="scroll"><table>
+   <thead><tr><th>Interval</th><th>Pivot</th><th>Long · original</th><th>Long · wider</th><th>Short · original</th><th>Short · wider</th></tr></thead>
+   <tbody id="pvWallBands"></tbody>
+  </table></div>
+  <div class="pvControls">
+   <button id="pvWallCSV">Export both box sizes ↓</button>
+   <button id="pvWallSpectra">Export both spectra ↓</button>
+  </div>
+ </details>
+ <details>
+  <summary>How to read the maps and energy budget</summary>
+  <p>Each map sums the 3D energy through the full depth of the cube along y. Its 32 × 32 tiles use the same logarithmic colour scale in every run. A bright spot can include energy at different depths. The dashed square outlines the inner cube in projection. Its readout uses a 1.08 λ₀ cube in all three dimensions.</p>
+  <p>Whole cube, fields, dipoles and weaker box use the same definitions as in Retention. The weaker box is reselected at every time and can share a face with the other box. Neither the maps nor the box search identify particles.</p>
+  <p id="pvEscapeAudit"></p>
+ </details>
+</div>
+<div id="pvTurnInfo" hidden>
+ <details class="pvCompare" id="pvRepeat">
+  <summary>Can both apparent double turns be reproduced?</summary>
+  <p>In one run, two current directions came close to 720° at the same time. Both were measured in Williamson’s y–z plane from 1.75 to 2.75 T₀, with matching helicity and the pivot enabled. The two boxes touched. We fixed both starting positions from the 128³ run and followed them again without selecting new markers.</p>
+  <div class="pvControls">
+   <select id="pvRepeatGrid" aria-label="Grid for the fixed markers"></select>
+   <select id="pvRate" aria-label="Sampling for the two fixed markers">
+    <option value="native">Every solver step</option><option value="256">256 steps</option>
+    <option value="128">128 steps · original</option><option value="64">64 steps</option>
+   </select>
+   <select id="pvFloor" aria-label="Minimum projected speed for a reliable turn"></select>
+  </div>
+  <div class="pvBox pvDrag">
+   <div class="pvLine"><b id="pvPairDistance"></b><button id="pvPairHome">Reset view</button></div>
+   <canvas id="pvPairCanvas" tabindex="0" aria-label="Both markers at their measured 3D positions. Drag or use the arrow keys to rotate the view."></canvas>
+   <div class="pvCanvasNote">Hollow start · white tip · arrows show velocity × 0.25 T₀</div>
+  </div>
+  <div id="pvPairRange" class="pvControls">
+   <button id="pvPairPlay">▶ Play</button>
+   <input id="pvPairSeek" type="range" aria-label="Time for the two fixed markers" min="0" max="494" value="494">
+   <output id="pvPairTime" for="pvPairSeek"></output>
+  </div>
+  <p>The spheres mark the fixed sampling regions. The distance between markers is measured in 3D. Drag the scene to change the viewpoint. The chart stays in the chosen measurement coordinates.</p>
+  <div class="pvLine">
+   <select id="pvRepeatMetric" aria-label="Compare the two fixed markers">
+    <option value="speed">Projected speed</option><option value="direction">Current direction</option>
+    <option value="position">Position angle</option><option value="twist">Electric twist</option>
+    <option value="gap">3D distance from start</option>
+   </select>
+   <div id="pvRepeatLegend" class="pvLegend"></div>
+  </div>
+  <canvas id="pvRepeatChart" aria-label="Both fixed markers in the y–z plane over one launch period"></canvas>
+  <p id="pvRepeatReadout"></p>
+  <p id="pvRepeatResult"></p>
+  <div class="scroll"><table>
+   <thead><tr><th>Run</th><th>Box</th><th>Steps</th><th>Direction</th><th>Position</th><th>Twist</th><th>Min speed</th><th>Max step</th></tr></thead>
+   <tbody id="pvRepeatRows"></tbody>
+  </table></div>
+  <p>“—” marks an unresolved angle. Projected speed must stay at or above the selected cutoff, including between samples. Direction must change by less than 90° per step. Twist also requires a reliable transverse electric field. A lower cutoff admits turns of nearly stationary currents. The main replay above always uses the original 1% cutoff and 128 steps.</p>
+  <div class="pvControls"><button id="pvOne">Replay original box 1</button><button id="pvTwo">Replay original box 2</button></div>
+  <div class="pvControls"><button id="pvRepeatCSV">Export all results ↓</button><button id="pvPointsCSV">Export both paths on this grid ↓</button></div>
+ </details>
+ <details class="pvCompare"><summary>How many paths qualify?</summary>
+  <p>These counts combine both boxes. All 512 markers start in the inscribed spheres, weighted by local energy. “Local” counts those that stay inside with adequate energy density. “Resolved” counts those with a reliable projected current direction throughout. “Near 720°” means a final absolute directional turn between 684° and 756°. “Also orbit” requires a position angle in that range on the same path.</p>
+  <div class="scroll"><table>
+   <thead><tr><th>Cutoff</th><th>Samples</th><th>Local</th><th>Resolved</th><th>Near 720°</th><th>Also orbit</th><th>Twist resolved</th><th>720° + 360°</th><th>Locked</th></tr></thead>
+   <tbody id="pvTurnRows"></tbody>
+  </table></div>
+  <p id="pvDistance"></p>
+  <p id="pvSummary"></p>
+ </details>
+ <details><summary>Position, momentum and the 720° test</summary>
+  <p>Choose <b>Rotate in 3D</b> and drag either sphere, or focus it and use the arrow keys. The left sphere contains the marker’s physical path. The right shows the direction of energy flow on a unit sphere. The violet arrow is the transverse electric field when its twist is resolved. The camera has no effect on the measured angles. The plane selector chooses the projected measurement and may select another marker.</p>
+  <p>At each start the search freezes two box centres. Each marker follows the interpolated energy velocity S/u for one incident period. The left panel projects its position relative to its centre. The right projects S/u along that same path. The arrow can rotate even when the marker barely moves. Williamson’s 2019 Fig. 1 uses y–z for beams along z. Change the plane to compare other views. Each view selects its own closest example.</p>
+  <p>For position, we exclude segments approaching the axis within half a cell. For direction, the projected speed must stay above a cutoff (normally 1% of c), even on the chord between samples. Steps of 90° or more fail. These checks cannot rule out changes faster than the sampling interval.</p>
+  <p>Twist measures how the electric field rotates about the moving 3D energy current. At each step the reference frame follows the smallest rotation carrying the old direction to the new one. We omit weak transverse fields and large angle steps. “720° + 360°” requires a turn and a twist within 36° of their targets. “Locked” also requires the turn to track twice the twist within 36° throughout, allowing either handedness. Select <b>Turn vs 2 × twist</b> to see that comparison.</p>
+  <p>These are lab tests of the proposed frequency relationship. A projected turn cannot reconstruct Williamson’s full field and momentum space. A stable structure would also need the field to return and the flow to persist. The markers carry no assigned electric charge.</p>
+ </details>
+</div>
+<div id="pvClockInfo" hidden>
+ <details class="pvCompare"><summary>Field return and marker travel</summary>
+  <p id="pvClockLocation"></p>
+  <div class="scroll"><table>
+   <thead><tr><th>Delay</th><th>Field error</th><th>Field cosine</th><th>Dipole error</th><th>Dipole cosine</th></tr></thead>
+   <tbody id="pvClockRows"></tbody>
+  </table></div>
+  <p>A perfect repeat gives zero relative error and cosine +1. A sign reversal gives 200% error and cosine −1. The comparisons use all available pairs in the test interval.</p>
+  <div class="scroll"><table>
+   <thead><tr><th>Start</th><th>Duration</th><th>Local</th><th>Longest path</th><th>Needed for 684°</th><th>Long enough</th></tr></thead>
+   <tbody id="pvCycleRows"></tbody>
+  </table></div>
+  <p id="pvCycleCheck"></p>
+ </details>
+ <details class="pvCompare"><summary>Repeat the test across grids</summary>
+  <p>Each box has its own clock. Select a run to inspect that measurement. All values use the selected helicity.</p>
+  <div class="scroll"><table>
+   <thead><tr><th>Run</th><th>Box</th><th>Period</th><th>Fit</th><th>Prediction gain</th><th>Field error</th></tr></thead>
+   <tbody id="pvForecastRows"></tbody>
+  </table></div>
+ </details>
+ <details><summary>How the prediction works</summary>
+  <p>The two boxes are chosen by energy at 16 T₀ and then fixed. We fit a single frequency between 0.5 and 16 cycles per T₀ to the signed electric, magnetic and pivot fields up to 20 T₀. Each field sample has its own mean, amplitude and phase. The best frequency is a candidate even when the fit is weak.</p>
+  <p>The field traces show a single projection onto the stronger fitted sine or cosine pattern. Scores use the whole field in the box. Fit measures the fraction of variation explained. Prediction gain measures the reduction in squared error over 20–24 T₀ compared with predicting the earlier mean at every location. A negative value means the mean predicted better.</p>
+  <p>Return compares the later fields, without subtracting the mean, at a delay of one fitted period. Dipole error uses polarisation and velocity, scaled by their harmonic energy. This is a distance between states. It excludes the nonlinear potential. The second measurement uses half the sampling rate.</p>
+  <p>Each release follows 256 markers in the fixed sphere for the nearest sampled duration to one fitted period. The half-rate paths start at the same time and end one sample earlier if the step count is odd. The minimum journey is 1.9 π h around a fixed axis staying half a cell away, for grid spacing h. A good fit alone cannot establish circulation or confinement.</p>
+ </details>
+</div>
+<div id="pvPacketInfo" hidden>
+ <details class="pvCompare"><summary>Does the free packet converge?</summary>
+  <p id="pvPacketCaption"></p>
+  <div class="scroll"><table>
+   <thead><tr><th>Cells per wave</th><th>Group speed</th><th>Centre · λ₀</th><th>Inside</th><th>Centre error · λ₀</th><th>Speed error / c</th></tr></thead>
+   <tbody id="pvPacketRows"></tbody>
+  </table></div>
+  <p>The group speed is calculated at the carrier wavelength. Its error compares dispersion directly. The centre tracks the entire packet, whose components travel at slightly different speeds. Centre error compares each run with the continuum at the same nominal time, including the rounding to a solver step. The short wave happens to be closer at 12 cells than at 24. Continue to 48 and 96 cells to see the error decrease again.</p>
+ </details>
+ <details><summary>Why a straight wave can linger</summary>
+  <p>This separate one-dimensional check uses a uniform linear medium with the pivot enabled. A single longitudinal packet starts at the origin. It has no second pulse, nonlinear softening, reflecting wall or path around a centre. It occupies the lower-frequency branch of the coupled field and dipole equations.</p>
+  <p>Short waves on that branch approach the dipole resonance. Their frequency changes very little with spatial frequency, so their group speed is small. The grid also changes that speed. Reduce the spacing while keeping the physical wavelength fixed to distinguish these effects.</p>
+  <p>The short wavelength spans three cells at the lab’s 192³ spacing. The shaded interval matches the limits of the collision cube along one axis. Each curve uses its own launch energy. These straight-wave controls demonstrate a possible reason for retention. They cannot identify which modes the nonlinear collision actually excited.</p>
+ </details>
+</div>
+<details id="pvLaws">
+ <summary>What Williamson proposed and what this lab adds</summary>
+ <p>Williamson calls the additional scalar P, or p-vot. Here it is Π to distinguish it from dipole polarisation p. In vacuum with c = 1, his seven-component equations add a longitudinal mode to Maxwell’s transverse light waves.</p>
+ <div class="pvEq"><span>∂ₜΠ = −∇ · E</span><span>∂ₜE = ∇ × B − ∇Π</span><span>∂ₜB = −∇ × E</span></div>
+ <p>The pivot contributes ½Π² to energy density and Π E to the current. With zero initial Π and divergence-free E, its wave equation keeps Π at zero. The supplied control explicitly starts with two signed Gaussian pulses. A spatially varying absorber can also introduce divergence. The undamped tests use a periodic box.</p>
+ <p><a href="https://quicycle.com/wp-content/uploads/2024/06/WilliamsonBennMercury_QuantumSpinCoherenceInFourDerived3-Spaces_070124.pdf#page=13" target="_blank" rel="noopener">Williamson, Benn and Rudolph, Eq. 3</a> also includes a magnetic counterpart Q. In the isolated equations its initial rate is −∇ · B. It obeys its own free wave equation, so it too stays zero for this transverse launch. The lab evolves Π only.</p>
+ <p>Two equal plane waves travelling in opposite directions can have zero total current everywhere while both continue through each other. <a href="https://quicycle.com/wp-content/uploads/2020/05/PoS5.pdf#page=5" target="_blank" rel="noopener">Williamson discusses this collision near Eq. 2.13</a> and leaves open additional dynamics. A standing pattern alone cannot demonstrate trapping.</p>
+ <p>The <b>experimental coupling</b> keeps ∂ₜΠ and applies the same −∇Π to ∂ₜD, with D = s E + p and s = 0.5. This lets the nonlinear dipoles drive the pivot while retaining the energy balance. The low and high drives use amplitudes 1 and 3. These are model units with no conversion to photon energy in keV. No term inserts a vortex or creates free charges.</p>
+ <p>See <a href="https://eprints.gla.ac.uk/110952/1/110952.pdf#page=6" target="_blank" rel="noopener">Williamson (2015), Eq. 4</a>,
+ <a href="https://eprints.gla.ac.uk/110952/1/110952.pdf#page=9" target="_blank" rel="noopener">Eq. 8 and Fig. 2</a>,
+ and <a href="https://quicycle.com/wp-content/uploads/2020/05/LmIOP3-copy.pdf#page=9" target="_blank" rel="noopener">Williamson (2019), pp. 9–11</a>.</p>
+</details>
+</section>

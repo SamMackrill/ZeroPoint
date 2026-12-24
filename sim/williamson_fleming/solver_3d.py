@@ -10,12 +10,13 @@ Grid staggering on N x N x N cells spanning [-L/2, L/2]^3 (spacing h = L / N):
   Bx               : x-faces (i,       j + 1/2, k + 1/2)
   By               : y-faces (i + 1/2, j,       k + 1/2)
   Bz               : z-faces (i + 1/2, j + 1/2, k      )
-  Pi (linear B17)  : vertices (i,      j,       k      )
+  Pi (pivot)       : vertices (i,      j,       k      )
 
 Units: lambda_0 = T_0 = eps0 = mu0 = c = 1.
 """
 from __future__ import annotations
 
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 import math
 import time
@@ -36,10 +37,27 @@ PI = math.pi
 TAU = 2.0 * PI
 
 
+def sample_times(periods: float, every: float) -> np.ndarray:
+    """0, every, 2 every, ... up to `periods`, and `periods` itself once.
+
+    A last multiple within a twentieth of an interval of the end is replaced by the end.
+    """
+    times = np.arange(math.floor(periods/every+1e-9)+1)*every
+    if len(times) > 1 and periods-times[-1] < .05*every:
+        times[-1] = periods
+        return times
+    return np.append(times, periods) if periods > 0 else times
+
+
+def sample_steps(periods: float, every: float, dt: float) -> np.ndarray:
+    """The solver steps nearest to sample_times(), each once."""
+    return np.unique(np.rint(sample_times(periods, every)/dt).astype(int))
+
+
 @dataclass(frozen=True)
 class Sim3DConfig:
     """Configuration for a 3D Williamson-Fleming experiment (Test A, A2, B, benchmark, or B17)."""
-    experiment: str = "ranada_knot"  # ranada_knot | test_a_curl | test_a2_collision | test_b_torus | b17_pivot
+    experiment: str = "ranada_knot"  # ranada_knot | test_a_curl | test_a2_collision | test_b_torus | b17_pivot | supplied
     n: int = 48                      # grid cells per axis (N^3)
     box_length: float = 2.4          # domain extent L in lambda_0
     absorber_width: float = 0.45     # outer matched conductive buffer width (0 => periodic)
@@ -64,7 +82,7 @@ class Sim3DConfig:
     amplitude: float = 1.0           # field amplitude scale (sets nonlinearity relative to Ps)
     dressed_init: bool = True        # dressed slow-wave dipole start (S9)
     pulse_width: float = 0.30        # d (Test A) or packet width (Test A2 / B17)
-    same_helicity: bool = True       # Test A2: True => E || B twisted standing wave, False => opposite helicity
+    same_helicity: bool = True       # Test A2: handedness relative to each packet's own propagation axis
     torus_beta: float = 0.50         # Test B: b / A (R11 wide default = 0.5)
     torus_width_ratio: float = 0.80  # Test B: w / b (R11 wide default = 0.8)
     torus_k: int = 1                 # Test B: k = +1 (Lk=-1, B16 Fig 1b), 0 (Tw~-1), +2 (Tw~+1) (S1)
@@ -75,6 +93,9 @@ class Sim3DConfig:
     kick_fraction: float = 0.01      # energy fraction for local kick
     mirror_flip: bool = False        # spatial mirror reflection symmetry control
     field_flip: bool = False         # simultaneous (D, B, p, v) -> -(D, B, p, v) sign reversal control
+    packet_distance: float | None = None  # A2 centre to collision plane in lambda_0
+    packet: str = "both"            # A2: both | forward | backward, for superposition controls
+    packet_phase_deg: float = 0.0   # A2: carrier phase at the centre of the backward packet
 
     def g_coupling(self) -> float:
         if self.b17_pivot:
@@ -483,8 +504,46 @@ def _cylindrical_m_spectrum(
     return weights
 
 
-def run_3d_simulation(cfg: Sim3DConfig, record_midplane: bool = False) -> dict[str, object]:
-    """Run a 3D Williamson-Fleming experiment and evaluate the blind closure detector + diagnostics."""
+@dataclass(frozen=True)
+class YeeSample:
+    """Borrowed, simultaneous Yee fields. Copy any arrays retained past the callback."""
+    E: tuple[torch.Tensor, ...]
+    B: tuple[torch.Tensor, ...]
+    p: tuple[torch.Tensor, ...]
+    v: tuple[torch.Tensor, ...]
+    Pi: torch.Tensor | None = None  # vertex scalar, distinct from dipole polarisation p
+
+
+def run_3d_simulation(cfg: Sim3DConfig, record_midplane: bool = False, *,
+                      on_sample: Callable[[FieldSnapshot, YeeSample], None] | None = None,
+                      on_yee: Callable[[float, YeeSample], None] | None = None,
+                      sample_times: Sequence[float] | None = None,
+                      history_stride: int = 1, material_pivot: bool = False,
+                      initial_pivot: np.ndarray | None = None, step_scale: float = 1.,
+                      initial_state: Callable[[Callable, Callable, Callable], dict] | None = None,
+                      native_only: bool = False) -> dict[str, object]:
+    """Run the 3D experiment. Only the detector history is thinned, never on_sample.
+
+    By default callbacks receive every regular snapshot. Optional sample_times
+    select the nearest solver steps for the callbacks only, leaving the time series,
+    whole-box detector cadence and equations of motion unchanged. For frequent
+    measurements confined to a subvolume, on_yee skips building extra whole-box
+    snapshots. As with on_sample, its tensors are borrowed, read-only views.
+    With native_only=True, take only those samples and return the energy audit
+    and run metadata. No volume history, closure detector or midplanes are built.
+
+    b17_pivot on the config selects Williamson's vacuum equations. The separate
+    material_pivot experiment keeps the dipoles and adds the adjoint -grad Pi
+    and -div E terms to D_t and Pi_t. This is a proposed extension of the lab.
+    initial_pivot supplies explicit vertex data. step_scale refines the clock.
+    experiment="supplied" launches initial_state(edges, faces, vertices). Each
+    argument samples a function of (X, Y, Z) on its own Yee points. Return D and B
+    triples, with optional p and v triples and a vertex scalar Pi.
+    """
+    if native_only and (on_yee is None or sample_times is None or on_sample is not None or record_midplane):
+        raise ValueError("native_only requires on_yee and sample_times without snapshot outputs")
+    if not isinstance(history_stride, int) or history_stride < 1:
+        raise ValueError("history_stride must be a positive integer")
     t_wall0 = time.perf_counter()
     tdtype = torch.float64 if cfg.dtype == "float64" else torch.float32
     n = cfg.n
@@ -496,6 +555,13 @@ def run_3d_simulation(cfg: Sim3DConfig, record_midplane: bool = False) -> dict[s
     s = 1.0 if cfg.b17_pivot else cfg.share
     g = cfg.g_coupling()
     has_dipoles = (g > 0.0) and (not cfg.b17_pivot)
+    if material_pivot and not has_dipoles:
+        raise ValueError("The material pivot experiment needs active dipoles")
+    has_pivot = cfg.b17_pivot or material_pivot
+    if initial_pivot is not None and not has_pivot:
+        raise ValueError("Initial pivot data needs a pivot equation")
+    if not 0 < step_scale <= 1:
+        raise ValueError("step_scale must be in (0, 1]")
     m = cfg.groups
     w = 1.0 / m
 
@@ -507,6 +573,17 @@ def run_3d_simulation(cfg: Sim3DConfig, record_midplane: bool = False) -> dict[s
         dt = min(dt_cfl, 0.09 / omega_L, cfg.lifetime / 40.0)
     else:
         dt = dt_cfl
+    dt *= step_scale
+
+    requested = set()
+    if sample_times is not None:
+        if (on_sample is None and on_yee is None) or not len(sample_times):
+            raise ValueError("sample_times needs a callback and at least one time")
+        if any(not 0 <= t <= cfg.periods for t in sample_times):
+            raise ValueError("Callback times must be inside the simulation")
+        requested = {round(t/dt) for t in sample_times}
+        if len(requested) != len(sample_times):
+            raise ValueError("Callback times need distinct solver steps")
 
     # Coordinate arrays: vertices at x_v[i] = -L/2 + i*h, centres at x_c[i] = -L/2 + (i + 0.5)*h
     xv = -0.5 * L + np.arange(n, dtype=np.float64) * h
@@ -671,11 +748,16 @@ def run_3d_simulation(cfg: Sim3DConfig, record_midplane: bool = False) -> dict[s
     elif cfg.experiment == "test_a2_collision":
         # B16 §7 & B17 Fig. 2: two head-on colliding circularly polarised photon packets along +/- z!
         # Packet 1 at z = -z_sep moving +z; Packet 2 at z = +z_sep moving -z.
-        # Same-helicity collision produces a twisted standing wave with E || B (zero Poynting vector)
-        # at the collision centre z = 0!
+        # Ideal equal plane waves give a twisted standing wave. Finite projected packets
+        # can still carry local energy flux through the overlap.
         w_perp = cfg.pulse_width
         w_z = 0.55 * cfg.pulse_width
-        z_sep = 0.35 * (0.5 * L - cfg.absorber_width)
+        interior = 0.5 * L - cfg.absorber_width
+        z_sep = 0.35 * interior if cfg.packet_distance is None else cfg.packet_distance
+        if not 0 < z_sep < interior or cfg.packet not in ("both", "forward", "backward"):
+            raise ValueError("A2 needs a valid packet selection and centres inside the absorber onset")
+        if not math.isfinite(cfg.packet_phase_deg):
+            raise ValueError("The carrier phase needs to be finite")
         k0 = TAU * math.sqrt(eps_slow)
         h2 = +1.0 if cfg.same_helicity else -1.0  # helicity sign of packet 2
 
@@ -684,6 +766,8 @@ def run_3d_simulation(cfg: Sim3DConfig, record_midplane: bool = False) -> dict[s
             n_idx = math.sqrt(eps_slow)
             r2 = X * X + Y * Y
             e1 = np.exp(-r2 / (2.0 * w_perp * w_perp) - (Z + z_sep) ** 2 / (2.0 * w_z * w_z))
+            if cfg.packet == "backward":
+                e1.fill(0)
             ph1 = k0 * (Z + z_sep)
             Ex1, Ey1 = e1 * np.cos(ph1), e1 * np.sin(ph1)
             Bx1, By1 = -n_idx * Ey1, n_idx * Ex1
@@ -691,7 +775,9 @@ def run_3d_simulation(cfg: Sim3DConfig, record_midplane: bool = False) -> dict[s
             # Packet 2 (-z): for same helicity (+1), B = (-z_hat) x E * n => Bx = +n Ey, By = -n Ex,
             # and circular rotation about -z_hat means Ey2 = -h2 * sin(k(-z + z_sep))!
             e2 = np.exp(-r2 / (2.0 * w_perp * w_perp) - (Z - z_sep) ** 2 / (2.0 * w_z * w_z))
-            ph2 = k0 * (-Z + z_sep)
+            if cfg.packet == "forward":
+                e2.fill(0)
+            ph2 = k0 * (-Z + z_sep) + math.radians(cfg.packet_phase_deg)
             Ex2, Ey2 = e2 * np.cos(ph2), -h2 * e2 * np.sin(ph2)
             Bx2, By2 = n_idx * Ey2, -n_idx * Ex2
 
@@ -822,8 +908,30 @@ def run_3d_simulation(cfg: Sim3DConfig, record_midplane: bool = False) -> dict[s
         Dx, Dy, Dz = Ex0 * sc, Ey0 * sc, Ez0 * sc
         Bx, By, Bz = Bx0 * sc, By0 * sc, Bz0 * sc
         seed_meta = {"b17_seeded_Pi": True, "proj_removed_E": round(rem_e, 4), "proj_removed_B": round(rem_b, 4)}
+    elif cfg.experiment == "supplied":
+        if initial_state is None:
+            raise ValueError("The supplied experiment needs an initial_state")
+        def _vertices(fn):
+            return torch.from_numpy(np.array(fn(*np.meshgrid(xv, xv, xv, indexing="ij")), dtype=np.float64)).to(tdtype)
+        state = initial_state(_init_edges_from_func, _init_faces_from_func, _vertices)
+        Dx, Dy, Dz = state["D"]
+        Bx, By, Bz = state["B"]
+        if has_dipoles and "p" in state:
+            for target, value in zip((px, py, pz, vx, vy, vz), (*state["p"], *state["v"])):
+                target[:] = value
+        if "Pi" in state and has_pivot:
+            Pi = state["Pi"]
+        seed_meta = {"supplied_state": True}
     else:
         raise ValueError(f"Unknown experiment: {cfg.experiment}")
+    if initial_state is not None and cfg.experiment != "supplied":
+        raise ValueError("initial_state needs experiment='supplied'")
+
+    if initial_pivot is not None:
+        if initial_pivot.shape != (n, n, n) or not np.isfinite(initial_pivot).all():
+            raise ValueError("Expected a finite 3D scalar on the vertex grid")
+        Pi = torch.tensor(initial_pivot, dtype=tdtype)
+        seed_meta["supplied_pivot"] = True
 
     # Optional symmetry controls (Section 5: field reversal and mirror image)
     if cfg.field_flip:
@@ -842,6 +950,7 @@ def run_3d_simulation(cfg: Sim3DConfig, record_midplane: bool = False) -> dict[s
         Bx = -torch.flip(Bx, dims=(2,))
         By = -torch.flip(By, dims=(2,))
         Bz = torch.roll(torch.flip(Bz, dims=(2,)), 1, dims=2)
+        Pi = torch.roll(torch.flip(Pi, dims=(2,)), 1, dims=2)
         px = torch.roll(torch.flip(px, dims=(3,)), 1, dims=3)
         py = torch.roll(torch.flip(py, dims=(3,)), 1, dims=3)
         pz = -torch.flip(pz, dims=(3,))
@@ -878,10 +987,10 @@ def run_3d_simulation(cfg: Sim3DConfig, record_midplane: bool = False) -> dict[s
         Ex, Ey, Ez = get_E()
         u_e_all = 0.5 * s * float((Ex * Ex + Ey * Ey + Ez * Ez).sum()) * dV
         u_b_all = 0.5 * float((Bx * Bx + By * By + Bz * Bz).sum()) * dV
-        u_pi_all = 0.5 * float((Pi * Pi).sum()) * dV if cfg.b17_pivot else 0.0
+        u_pi_all = 0.5 * float((Pi * Pi).sum()) * dV if has_pivot else 0.0
         u_e_in = 0.5 * s * float(((Ex * Ex)[in_ex].sum() + (Ey * Ey)[in_ey].sum() + (Ez * Ez)[in_ez].sum())) * dV
         u_b_in = 0.5 * float(((Bx * Bx)[in_bx].sum() + (By * By)[in_by].sum() + (Bz * Bz)[in_bz].sum())) * dV
-        u_pi_in = 0.5 * float((Pi * Pi)[in_v].sum()) * dV if cfg.b17_pivot else 0.0
+        u_pi_in = 0.5 * float((Pi * Pi)[in_v].sum()) * dV if has_pivot else 0.0
 
         u_dip = 0.0
         u_dark = 0.0
@@ -937,11 +1046,24 @@ def run_3d_simulation(cfg: Sim3DConfig, record_midplane: bool = False) -> dict[s
             "U_prop": u_e_in + u_b_in + u_pi_in + u_dip_in - u_dark_in,
         }
 
-    in_c = _edges_to_centres(in_ex.to(tdtype), in_ey.to(tdtype), in_ez.to(tdtype)).cpu().numpy().mean(axis=-1) > 0.99
-    _Xg_c, _Yg_c, _Zg_c = np.meshgrid(xc, xc, xc, indexing="ij")
-    _Rvec_c = np.stack([_Xg_c, _Yg_c, _Zg_c], axis=-1)
+    if not native_only:
+        in_c = _edges_to_centres(in_ex.to(tdtype), in_ey.to(tdtype), in_ez.to(tdtype)).cpu().numpy().mean(axis=-1) > 0.99
+        _Rvec_c = np.stack(np.meshgrid(xc, xc, xc, indexing="ij"), axis=-1)
 
-    def capture_snapshot(t_now: float) -> tuple[FieldSnapshot, np.ndarray, dict[str, float]]:
+    def observe(t_now, E, snap=None):
+        native = YeeSample(E, (Bx, By, Bz), (px, py, pz), (vx, vy, vz), Pi if has_pivot else None)
+        if on_yee is not None:
+            on_yee(t_now, native)
+        if on_sample is not None:
+            on_sample(snap, native)
+
+    def capture_requested(t_now, step):
+        if on_sample is None:
+            observe(t_now, get_E())
+        else:
+            capture_snapshot(t_now, step)
+
+    def capture_snapshot(t_now: float, step: int) -> tuple[FieldSnapshot, np.ndarray, dict[str, float]]:
         Ex, Ey, Ez = get_E()
         Ec = _edges_to_centres(Ex, Ey, Ez).cpu().numpy()
         Bc = _faces_to_centres(Bx, By, Bz).cpu().numpy()
@@ -974,7 +1096,7 @@ def run_3d_simulation(cfg: Sim3DConfig, record_midplane: bool = False) -> dict[s
             u_dark_c = np.zeros((n, n, n), dtype=np.float64)
 
         u_em_c = 0.5 * (s * (Ec**2).sum(axis=-1) + (Bc**2).sum(axis=-1))
-        if cfg.b17_pivot:
+        if has_pivot:
             Pic = 0.125 * (
                 Pi + torch.roll(Pi, -1, dims=0) + torch.roll(Pi, -1, dims=1) + torch.roll(Pi, -1, dims=2)
                 + torch.roll(Pi, (-1, -1), dims=(0, 1)) + torch.roll(Pi, (-1, -1), dims=(0, 2))
@@ -1012,6 +1134,8 @@ def run_3d_simulation(cfg: Sim3DConfig, record_midplane: bool = False) -> dict[s
             t=t_now, E=Ec * in_c[..., None], B=Bc * in_c[..., None],
             u_em=u_em_in, u_total=u_tot_in, u_dark=u_dark_in, S=S_in, P=Pc * in_c[..., None],
         )
+        if (on_sample is not None or on_yee is not None) and (sample_times is None or step in requested):
+            observe(t_now, (Ex, Ey, Ez), snap)
         mid_xy = u_tot_in[:, :, n // 2].astype(np.float32)
         mid_xz = u_tot_in[:, n // 2, :].astype(np.float32)
         extra = {
@@ -1028,6 +1152,8 @@ def run_3d_simulation(cfg: Sim3DConfig, record_midplane: bool = False) -> dict[s
     U0 = eb0["U_total"]
     n_steps = max(1, int(round(cfg.periods / dt)))
     snap_interval = max(1, n_steps // max(1, cfg.n_snapshots - 1))
+    # Even short recordings need five samples for the whole-box detector.
+    history_stride = min(history_stride, max(1, n_steps // (4*snap_interval)))
     # Renewal timing stride respecting S12's tau/40 resolution while avoiding redundant per-step scans
     renew_stride = max(1, int(math.floor((cfg.lifetime / 40.0) / dt))) if (has_dipoles and cfg.rule != "none") else 1
 
@@ -1036,12 +1162,15 @@ def run_3d_simulation(cfg: Sim3DConfig, record_midplane: bool = False) -> dict[s
     midplanes_xz: list[list[list[float]]] = []
     time_series: list[dict[str, float]] = []
 
-    snap0, (mid_xy0, mid_xz0), ex0 = capture_snapshot(0.0)
-    snapshots.append(snap0)
-    if record_midplane:
-        midplanes_xy.append(np.round(mid_xy0, 4).tolist())
-        midplanes_xz.append(np.round(mid_xz0, 4).tolist())
-    time_series.append({"t": 0.0, **{k: v / max(U0, 1e-30) for k, v in eb0.items()}, **ex0})
+    if not native_only:
+        snap0, (mid_xy0, mid_xz0), ex0 = capture_snapshot(0.0, 0)
+        snapshots.append(snap0)
+        if record_midplane:
+            midplanes_xy.append(np.round(mid_xy0, 4).tolist())
+            midplanes_xz.append(np.round(mid_xz0, 4).tolist())
+        time_series.append({"t": 0.0, **{k: v / max(U0, 1e-30) for k, v in eb0.items()}, **ex0})
+    elif 0 in requested:
+        capture_requested(0., 0)
 
     W_renew_pos = 0.0
     W_renew_neg = 0.0
@@ -1055,7 +1184,7 @@ def run_3d_simulation(cfg: Sim3DConfig, record_midplane: bool = False) -> dict[s
     if use_gpu:
         from sim.williamson_fleming.gpu_solver3d import Solver3DGPU
         gpu = Solver3DGPU(
-            cfg, dt, h, s, g, has_dipoles,
+            cfg, dt, h, s, g, has_dipoles, has_pivot,
             Dx, Dy, Dz, Bx, By, Bz, Pi, px, py, pz, vx, vy, vz,
             damp_ex, damp_ey, damp_ez, damp_bx, damp_by, damp_bz, damp_v,
             in_ex, in_ey, in_ez, ages, lifetimes, ages_z, lifetimes_z,
@@ -1066,7 +1195,7 @@ def run_3d_simulation(cfg: Sim3DConfig, record_midplane: bool = False) -> dict[s
             st = gpu.download_state()
             Dx, Dy, Dz = st["Dx"], st["Dy"], st["Dz"]
             Bx, By, Bz = st["Bx"], st["By"], st["Bz"]
-            if cfg.b17_pivot:
+            if has_pivot:
                 Pi = st["Pi"]
             if has_dipoles:
                 px, py, pz = st["px"], st["py"], st["pz"]
@@ -1106,15 +1235,21 @@ def run_3d_simulation(cfg: Sim3DConfig, record_midplane: bool = False) -> dict[s
                 else:
                     W_renew_neg += dU
 
-            if (step % snap_interval == 0) or (step == n_steps):
+            if not native_only and (step % snap_interval == 0 or step == n_steps):
                 _sync_from_gpu()
                 eb_now = energy_breakdown()
-                snap_now, (mid_xy_now, mid_xz_now), ex_now = capture_snapshot(t)
-                snapshots.append(snap_now)
+                snap_now, (mid_xy_now, mid_xz_now), ex_now = capture_snapshot(t, step)
+                if step == n_steps or (step // snap_interval) % history_stride == 0:
+                    snapshots.append(snap_now)
                 if record_midplane:
                     midplanes_xy.append(np.round(mid_xy_now, 4).tolist())
                     midplanes_xz.append(np.round(mid_xz_now, 4).tolist())
                 time_series.append({"t": round(t, 4), **{k: v / max(U0, 1e-30) for k, v in eb_now.items()}, **ex_now})
+            elif step in requested:
+                _sync_from_gpu()
+                capture_requested(t, step)
+            elif native_only and step == n_steps:
+                _sync_from_gpu()  # The audit still needs the final state.
 
         U_absorbed, Q_loss = gpu.read_totals()
     else:
@@ -1132,7 +1267,7 @@ def run_3d_simulation(cfg: Sim3DConfig, record_midplane: bool = False) -> dict[s
             Bx = Bx - 0.5 * dt * cEx
             By = By - 0.5 * dt * cEy
             Bz = Bz - 0.5 * dt * cEz
-            if cfg.b17_pivot:
+            if has_pivot:
                 Pi = Pi - 0.5 * dt * _yee_div_E(Ex, Ey, Ez, inv_h)
 
             # Half-step v (in interior)
@@ -1156,7 +1291,7 @@ def run_3d_simulation(cfg: Sim3DConfig, record_midplane: bool = False) -> dict[s
 
             # 2. Full-step D and p
             cBx, cBy, cBz = _yee_curl_B(Bx, By, Bz, inv_h)
-            if cfg.b17_pivot:
+            if has_pivot:
                 gPx, gPy, gPz = _yee_grad_vertex(Pi, inv_h)
                 Dx = Dx + dt * (cBx - gPx)
                 Dy = Dy + dt * (cBy - gPy)
@@ -1177,7 +1312,7 @@ def run_3d_simulation(cfg: Sim3DConfig, record_midplane: bool = False) -> dict[s
             Bx = Bx - 0.5 * dt * cEx
             By = By - 0.5 * dt * cEy
             Bz = Bz - 0.5 * dt * cEz
-            if cfg.b17_pivot:
+            if has_pivot:
                 Pi = Pi - 0.5 * dt * _yee_div_E(Ex, Ey, Ez, inv_h)
 
             if has_dipoles:
@@ -1206,7 +1341,7 @@ def run_3d_simulation(cfg: Sim3DConfig, record_midplane: bool = False) -> dict[s
                     0.5 * s * float((om_ex * Ex * Ex + om_ey * Ey * Ey + om_ez * Ez * Ez).sum())
                     + 0.5 * float((om_bx * Bx * Bx + om_by * By * By + om_bz * Bz * Bz).sum())
                 )
-                if cfg.b17_pivot:
+                if has_pivot:
                     d_abs += 0.5 * float((om_v * Pi * Pi).sum())
                 if has_dipoles:
                     d_abs += (w / (2.0 * g)) * float(
@@ -1221,7 +1356,7 @@ def run_3d_simulation(cfg: Sim3DConfig, record_midplane: bool = False) -> dict[s
                 Bx = Bx * damp_bx
                 By = By * damp_by
                 Bz = Bz * damp_bz
-                if cfg.b17_pivot:
+                if has_pivot:
                     Pi = Pi * damp_v
                 if has_dipoles:
                     px = px * damp_ex
@@ -1365,19 +1500,45 @@ def run_3d_simulation(cfg: Sim3DConfig, record_midplane: bool = False) -> dict[s
                     else:
                         W_renew_neg += dU
 
-            if (step % snap_interval == 0) or (step == n_steps):
+            if not native_only and (step % snap_interval == 0 or step == n_steps):
                 eb_now = energy_breakdown()
-                snap_now, (mid_xy_now, mid_xz_now), ex_now = capture_snapshot(t)
-                snapshots.append(snap_now)
+                snap_now, (mid_xy_now, mid_xz_now), ex_now = capture_snapshot(t, step)
+                if step == n_steps or (step // snap_interval) % history_stride == 0:
+                    snapshots.append(snap_now)
                 if record_midplane:
                     midplanes_xy.append(np.round(mid_xy_now, 4).tolist())
                     midplanes_xz.append(np.round(mid_xz_now, 4).tolist())
                 time_series.append({"t": round(t, 4), **{k: v / max(U0, 1e-30) for k, v in eb_now.items()}, **ex_now})
+            elif step in requested:
+                capture_requested(t, step)
 
     # Final diagnostics & blind closure detector (Section 6, S10)
     eb_end = energy_breakdown()
     W_renew = W_renew_pos + W_renew_neg
     delta_U = abs(eb_end["U_total"] - U0 + U_absorbed + Q_loss - W_renew - W_kick) / max(U0, 1e-30)
+
+    out = {
+        "config": cfg.__dict__,
+        "material_pivot": material_pivot,
+        "step_scale": step_scale,
+        "seed_meta": seed_meta,
+        "dt": dt,
+        "h": h,
+        "n_steps": n_steps,
+        "U0": U0,
+        "U_end_ratio": eb_end["U_total"] / max(U0, 1e-30),
+        "U_interior_ratio": eb_end["U_interior"] / max(U0, 1e-30),
+        "U_dark_ratio": eb_end["U_dark"] / max(U0, 1e-30),
+        "U_prop_ratio": max(eb_end["U_prop"], 0.0) / max(U0, 1e-30),
+        "U_pi_end_ratio": eb_end["U_pi"] / max(U0, 1e-30),
+        "U_absorbed_ratio": U_absorbed / max(U0, 1e-30),
+        "W_renew_pos_ratio": W_renew_pos / max(U0, 1e-30),
+        "W_renew_neg_ratio": W_renew_neg / max(U0, 1e-30),
+        "W_kick_ratio": W_kick / max(U0, 1e-30),
+        "delta_U": delta_U,
+    }
+    if native_only:
+        return {**out, "elapsed_s": round(time.perf_counter() - t_wall0, 2)}
 
     det = analyse_field_history(snapshots, (xc, xc, xc), U0=U0)
     # The score above compares everything with the instant of release, so it can only recognise a
@@ -1409,24 +1570,8 @@ def run_3d_simulation(cfg: Sim3DConfig, record_midplane: bool = False) -> dict[s
     peak_eb_dot = max(row["max_abs_EdotB"] for row in time_series)
     peak_int_eb = max(abs(row["int_EdotB"]) for row in time_series)
 
-    out = {
-        "config": cfg.__dict__,
-        "seed_meta": seed_meta,
-        "dt": dt,
-        "h": h,
-        "n_steps": n_steps,
+    out.update({
         "elapsed_s": round(time.perf_counter() - t_wall0, 2),
-        "U0": U0,
-        "U_end_ratio": eb_end["U_total"] / max(U0, 1e-30),
-        "U_interior_ratio": eb_end["U_interior"] / max(U0, 1e-30),
-        "U_dark_ratio": eb_end["U_dark"] / max(U0, 1e-30),
-        "U_prop_ratio": max(eb_end["U_prop"], 0.0) / max(U0, 1e-30),
-        "U_pi_end_ratio": eb_end["U_pi"] / max(U0, 1e-30),
-        "U_absorbed_ratio": U_absorbed / max(U0, 1e-30),
-        "W_renew_pos_ratio": W_renew_pos / max(U0, 1e-30),
-        "W_renew_neg_ratio": W_renew_neg / max(U0, 1e-30),
-        "W_kick_ratio": W_kick / max(U0, 1e-30),
-        "delta_U": delta_U,
         "divD_rel_end": time_series[-1]["divD_rel"],
         "divB_rel_end": time_series[-1]["divB_rel"],
         "r_rms_end": r_rms_end,
@@ -1437,7 +1582,7 @@ def run_3d_simulation(cfg: Sim3DConfig, record_midplane: bool = False) -> dict[s
         "gauss_fluxes": gauss_fluxes,
         "m_spectrum": m_spectrum,
         "time_series": time_series,
-    }
+    })
     if record_midplane:
         out["midplane_xy"] = midplanes_xy
         out["midplane_xz"] = midplanes_xz

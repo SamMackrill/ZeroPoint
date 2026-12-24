@@ -90,8 +90,11 @@ footer{font:11px var(--mono);color:var(--sub)}
 </head>
 <body>
 <main>
-<nav id="pages" class="seg" aria-label="Lab view"><button data-view="loop">720° loop</button><button data-view="tracers">3D tracers</button><button data-view="long">Long runs</button><button data-view="field">Field lab</button><button data-view="neighbours">Neighbours</button></nav>
+<nav id="pages" class="seg" aria-label="Lab view"><button data-view="ball">Trapped light</button><button data-view="loop">720° loop</button><button data-view="creation">Pair creation</button><button data-view="pivot">Pivot field</button><button data-view="tracers">3D tracers</button><button data-view="long">Long runs</button><button data-view="field">Field lab</button><button data-view="neighbours">Neighbours</button></nav>
+<!--BALL-->
+<!--PIVOT-->
 <!--LOOP-->
+<!--CREATION-->
 <div id="fieldLab" hidden>
 <header><div><div class="eyebrow">Williamson–Fleming · Phase 2d</div><h1>Vortex lab</h1></div>
 <div class="tools"><button id="reset">Reset</button><button id="export">Export CSV ↓</button></div></header>
@@ -446,7 +449,10 @@ $("study").onchange=study;study();setMode(1);choose(0);
 new ResizeObserver(()=>{drawScene();chart()}).observe(scene);
 matchMedia("(prefers-color-scheme: dark)").addEventListener("change",chart);
 document.addEventListener("visibilitychange",()=>{if(document.hidden)stop()});
+/*BALL_SCRIPT*/
 /*LOOP_SCRIPT*/
+/*CREATION_SCRIPT*/
+/*PIVOT_SCRIPT*/
 /*NEIGHBOUR_SCRIPT*/
 /*TRANSPORT_SCRIPT*/
 </script>

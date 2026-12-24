@@ -1,0 +1,409 @@
+const ballLab=(()=>{
+ const root=document.getElementById("ballLab");if(!root)return {draw(){},pause(){}};
+ const $=k=>document.getElementById("bl"+k);
+ const data=/*BALLS*/,rings=/*RINGS*/,pairs=/*PAIRS*/,renew=/*RENEW*/,free=/*FREE*/,torque=/*TORQUE*/,held=/*HELD*/;
+ const {medium:M,family:F,runs}=data,col=Object.fromEntries(data.columns.map((c,i)=>[c,i]));
+ const cpt=M.w0/(2*Math.PI),f0=cpt*M.edges[0],f1=cpt*M.edges[1];
+ const names=["inside","hold","band","pulses","charge","rings","pairs","free"];
+ const pct=(v,d=1)=>(100*v).toFixed(d).replace(/^-(?=0\.?0*$)/,"").replace("-","−")+"%",num=(v,d=2)=>v.toFixed(d).replace("-","−");
+ // Canvas can't parse light-dark(), so let the browser resolve each token.
+ const probe=document.createElement("i");probe.hidden=true;root.append(probe);
+ let tokens={};
+ const css=k=>tokens[k]??=(probe.style.color=`var(${k})`,getComputedStyle(probe).color);
+ let mode=6,pick=F.balls.reduce((a,b,i)=>Math.abs(b.x-1.9)<Math.abs(F.balls[a].x-1.9)?i:a,0);
+ let term="both",paint="energy",phase=0,dots=[],playing=false,last=0,frame=0,film="hold/120",measure="spin",launch="solo",active=false;
+ const decoded=new Map();
+
+ function fit(canvas){
+  const r=canvas.getBoundingClientRect(),q=Math.min(2,devicePixelRatio||1),w=Math.round(r.width*q),h=Math.round(r.height*q);
+  if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}
+  const g=canvas.getContext("2d");g.setTransform(q,0,0,q,0,0);g.clearRect(0,0,r.width,r.height);
+  return [g,r.width,r.height]
+ }
+ const ramp=(stops=>t=>{
+  const i=Math.min(stops.length-2,Math.floor(t*(stops.length-1))),u=t*(stops.length-1)-i;
+  return stops[i].map((a,k)=>a+u*(stops[i+1][k]-a))
+ })([[8,25,40],[23,56,111],[52,110,176],[56,196,200],[243,252,204]]);
+ const signed=t=>{const a=Math.abs(t),c=t>0?[80,229,211]:[255,179,111];return c.map((v,k)=>[8,25,40][k]+a*(v-[8,25,40][k]))};
+
+ // --- The exact solution ---------------------------------------------------
+ const ball=()=>F.balls[pick];
+ function at(b,r){
+  const q=Math.min(r/F.step,F.r.length-1.001),i=Math.floor(q),u=q-i;
+  return ["f_r","slope_r","P_r"].map(k=>b[k][i]+u*(b[k][i+1]-b[k][i]))
+ }
+ function local(b,x,y,angle){
+  const w=2*Math.PI*b.f,r=Math.hypot(x,y),[f,s,P]=at(b,r),fx=x*s,fy=y*s,c=Math.cos(angle),n=Math.sin(angle);
+  const Bz=(fx*c+fy*n)/w,Pi=(fy*c-fx*n)/w,V=M.w0**2/(2*M.g)*((1-M.zeta)*P*P+M.zeta*Math.log1p(P*P));
+  const u=M.share*f*f/2+(r*s)**2/(2*w*w)+w*w*P*P/(2*M.g)+V;
+  const eb=[f*n*Bz,-f*c*Bz],pe=[f*c*Pi,f*n*Pi];
+  return {u,Pi,S:term==="eb"?eb:term==="pi"?pe:[eb[0]+pe[0],eb[1]+pe[1]]}
+ }
+ const REACH=.36;
+ function reseed(){
+  dots=[];for(let ring=0;ring<6;ring++)for(let k=0;k<6+ring*4;k++){
+   const r=.035+.04*ring,a=2*Math.PI*(k/(6+ring*4))+ring*.7;dots.push([r*Math.cos(a),r*Math.sin(a),r,a])
+  }
+ }
+ const raster=document.createElement("canvas");raster.width=raster.height=90;
+ function inside(){
+  const b=ball(),[g,W,H]=fit($("Scene")),R=Math.min(W,H)/2-8,cx=W/2,cy=H/2,k=R/REACH;
+  const image=raster.getContext("2d"),px=image.createImageData(90,90);
+  const top=local(b,0,0,0).u;let peak=0;
+  for(const r of F.r)peak=Math.max(peak,Math.abs(at(b,r)[1]*r)/(2*Math.PI*b.f));
+  for(let j=0;j<90;j++)for(let i=0;i<90;i++){
+   const x=(i+.5)/45*REACH-REACH,y=REACH-(j+.5)/45*REACH,q=local(b,x,y,phase),o=4*(90*j+i);
+   const c=paint==="pivot"?signed(Math.max(-1,Math.min(1,q.Pi/peak))):ramp(Math.sqrt(Math.min(1,q.u/top)));
+   px.data.set([c[0],c[1],c[2],255*Math.min(1,Math.max(0,(REACH*1.02-Math.hypot(x,y))/.03))],o)
+  }
+  image.putImageData(px,0,0);g.imageSmoothingEnabled=true;g.drawImage(raster,cx-R,cy-R,2*R,2*R);
+  // Edge of the transparent core. Outside it the medium reflects this frequency.
+  let wall=0;for(const r of F.r){const [f,,P]=at(b,r);if(M.share*f>P)wall=r}
+  g.setLineDash([5,5]);g.strokeStyle="#ffffffb0";g.lineWidth=1.2;g.beginPath();g.arc(cx,cy,wall*k,0,7);g.stroke();g.setLineDash([]);
+  g.fillStyle="#e6f4fb";g.font="11px system-ui,sans-serif";g.textAlign="left";
+  g.fillText("Dashed ring: clear inside, mirror outside",12,H-12);
+  let Smax=0;for(const r of F.r){const [f,s]=at(b,r);Smax=Math.max(Smax,Math.abs(f*s*r)/(2*Math.PI*b.f))}
+  g.lineWidth=1.6;g.strokeStyle=g.fillStyle="#ffd58f";
+  for(let i=-4;i<=4;i++)for(let j=-4;j<=4;j++){
+   const x=i*.066,y=j*.066;if(Math.hypot(x,y)>.3)continue;
+   const S=local(b,x,y,phase).S,m=Math.hypot(...S)/Smax;if(m<.04)continue;
+   const L=30*Math.sqrt(m),ux=S[0]/Math.hypot(...S),uy=-S[1]/Math.hypot(...S),X=cx+x*k,Y=cy-y*k;
+   arrow(g,X-ux*L/2,Y-uy*L/2,X+ux*L/2,Y+uy*L/2,5)
+  }
+  g.fillStyle="#fff";for(const d of dots){g.beginPath();g.arc(cx+d[0]*k,cy-d[1]*k,2.1,0,7);g.fill()}
+  g.strokeStyle=g.fillStyle="#ff7fa5";g.lineWidth=3.4;const E=44;
+  arrow(g,cx-E*Math.cos(phase)*.6,cy+E*Math.sin(phase)*.6,cx+E*Math.cos(phase),cy-E*Math.sin(phase),10);
+  $("Turn").textContent=num(phase/(2*Math.PI),1)+" field turns · "+num(phase/(2*Math.PI)*b.turns,2)+" energy circuits (mean)"
+ }
+ function arrow(g,x0,y0,x1,y1,h){
+  const a=Math.atan2(y1-y0,x1-x0);g.beginPath();g.moveTo(x0,y0);g.lineTo(x1,y1);g.stroke();
+  g.beginPath();g.moveTo(x1+Math.cos(a)*h*.6,y1+Math.sin(a)*h*.6);g.lineTo(x1+Math.cos(a+2.4)*h,y1+Math.sin(a+2.4)*h);g.lineTo(x1+Math.cos(a-2.4)*h,y1+Math.sin(a-2.4)*h);g.fill()
+ }
+ function advance(turns){
+  const b=ball(),steps=Math.max(1,Math.ceil(turns/.04)),h=turns/steps/b.f;
+  for(let i=0;i<steps;i++){
+   for(const d of dots){
+    const q=local(b,d[0],d[1],phase),mx=d[0]+h/2*q.S[0]/q.u,my=d[1]+h/2*q.S[1]/q.u,m=local(b,mx,my,phase+Math.PI*turns/steps);
+    d[0]+=h*m.S[0]/m.u;d[1]+=h*m.S[1]/m.u
+   }
+   phase+=2*Math.PI*turns/steps
+  }
+ }
+ function readBall(){
+  const b=ball();
+  $("Freq").textContent=num(b.f,2);$("Energy").textContent=num(b.U,b.U<1?3:2);$("Half").textContent=num(b.half,3)+" λ₀";
+  $("Circuit").textContent=num(1/b.turns,0)+" field turns";$("Speed").textContent=num(b.speed,2)+" c";
+  $("Spin").textContent=num(b.spin,2);$("Light").textContent=pct(b.light,0);
+  const s=stability(b.x);$("Fate").textContent=s
+ }
+ const kicks=Object.keys(runs).filter(k=>/^kick\/[\d.]+$/.test(k)).map(k=>({x:+k.slice(5),k})).sort((a,b)=>a.x-b.x);
+ // Broken patches keep energy as ripples two cells wide. Dipole spin averages those out.
+ const spinning=(r,p)=>p[col.spin]/r.rows[0][col.spin];
+ const share=(r,p)=>measure==="spin"?spinning(r,p):p[col.total]/r.U0;
+ const end=r=>spinning(r,r.rows.at(-1));
+ function stability(x){
+  const n=kicks.reduce((a,b)=>Math.abs(b.x-x)<Math.abs(a.x-x)?b:a);
+  if(Math.abs(n.x-x)>.012)return "This one wasn’t pushed in 3D.";
+  const long=runs[n.k+"long"];
+  return "After a 10% random push, "+pct(end(runs[n.k]),1)+" of the spin is left at 100 T₀"+(long?" and "+pct(end(long),1)+" at 400 T₀.":".")
+ }
+
+ // --- Charts ----------------------------------------------------------------
+ function axes(g,W,H,o){
+  const L=46,B=30,T=12,Rr=12,x=v=>L+(v-o.x0)/(o.x1-o.x0)*(W-L-Rr),y=v=>{
+   const u=o.log?(Math.log10(v)-Math.log10(o.y0))/(Math.log10(o.y1)-Math.log10(o.y0)):(v-o.y0)/(o.y1-o.y0);return H-B-u*(H-B-T)};
+  g.font="11px system-ui,sans-serif";g.lineWidth=1;g.fillStyle=css("--sub");g.strokeStyle=css("--line");
+  g.textAlign="right";g.textBaseline="middle";
+  for(const t of o.yt){g.beginPath();g.moveTo(L,y(t));g.lineTo(W-Rr,y(t));g.stroke();g.fillText(o.yf(t),L-6,y(t))}
+  g.textAlign="center";g.textBaseline="top";for(const t of o.xt)g.fillText(o.xf?o.xf(t):t,x(t),H-B+5);
+  g.fillText(o.xl,(L+W-Rr)/2,H-13);g.textBaseline="alphabetic";return {x,y,L,T,bottom:H-B,right:W-Rr}
+ }
+ function line(g,pts,color,width=2,dash=[]){
+  g.strokeStyle=color;g.lineWidth=width;g.setLineDash(dash);g.beginPath();pts.forEach((p,i)=>i?g.lineTo(...p):g.moveTo(...p));g.stroke();g.setLineDash([])
+ }
+ function shade(g,a,labels){
+  g.fillStyle=css("--blband");g.fillRect(a.x(f0),a.T,a.x(f1)-a.x(f0),a.bottom-a.T);
+  if(labels){g.fillStyle=css("--sub");g.font="600 11px system-ui,sans-serif";g.textAlign="center";
+   g.fillText("stop band",(a.x(f0)+a.x(f1))/2,a.T+13)}
+ }
+ function energyMap(){
+  const [g,W,H]=fit($("Map")),a=axes(g,W,H,{x0:0,x1:9,y0:.02,y1:60,log:true,yt:[.1,1,10],yf:v=>v,xt:[0,1,2,3,4,5,6,7,8,9],xl:"Frequency · turns per T₀"});
+  shade(g,a,true);
+  const least=F.balls.reduce((m,b)=>b.U<m.U?b:m);
+  line(g,[[a.L,a.y(least.U)],[a.right,a.y(least.U)]],css("--amber"),1.2,[4,4]);
+  g.textAlign="left";g.fillStyle=css("--amber");g.font="11px system-ui,sans-serif";g.fillText("least energy: "+least.U.toFixed(3),a.x(1)+5,a.y(least.U)-5);
+  line(g,F.balls.map(b=>[a.x(b.f),a.y(b.U)]),css("--sea"),2.4);
+  line(g,[[a.x(1),a.bottom],[a.x(1),a.T+20]],css("--sub"),1.4,[2,3]);g.fillStyle=css("--ink");g.fillText("earlier collisions",a.x(1)+5,a.T+29);
+  const b=ball();g.fillStyle=css("--sea");g.beginPath();g.arc(a.x(b.f),a.y(b.U),6,0,7);g.fill();g.strokeStyle=css("--blpaper");g.lineWidth=2;g.stroke()
+ }
+ const holds=[["hold/120","Exact patch","--sea"],["kick/1.9","Pushed, weaker patch","--blue"],["kick/1.6","Pushed, stronger patch","--lilac"],["hold/nopivot","Pivot off","--amber"],["hold/linear","Ordinary dipoles","--sub"]];
+ const strips={solo:"One strong pulse",weak:"One weak pulse",add:"Two pulses, spins match",cancel:"Two pulses, spins oppose"};
+ const current=()=>mode===1?runs[film]:runs["meet/"+launch+"160"];
+ function frames(r){
+  if(!decoded.has(r))decoded.set(r,Object.fromEntries(["energy","spin"].filter(k=>r.film[k]).map(k=>[k,Uint8Array.from(atob(r.film[k]),c=>c.charCodeAt(0))])));
+  return decoded.get(r)
+ }
+ const seekers=[null,$("Seek"),null,$("PulseSeek"),null,$("RingSeek"),null,$("FreeSeek")];
+ function picture(canvas,r,i,kind){
+  const [g,W,H]=fit(canvas),n=r.film.tiles,a=frames(r)[kind],size=Math.min(W,H);
+  const tile=document.createElement("canvas");tile.width=tile.height=n;const t=tile.getContext("2d"),px=t.createImageData(n,n);
+  const side=r.film.plane==="xz";
+  for(let p=0;p<n;p++)for(let q=0;q<n;q++){
+   // First index is x. Pulses travel along z, drawn left to right.
+   const v=a[i*n*n+p*n+q],c=kind==="spin"?signed(Math.max(-1,Math.min(1,(v-128)/127*1.25))):ramp(Math.min(1,v/255*1.1));
+   const X=side?q:p,Y=n-1-(side?p:q);px.data.set([c[0],c[1],c[2],255],4*(Y*n+X))
+  }
+  t.putImageData(px,0,0);g.imageSmoothingEnabled=true;g.imageSmoothingQuality="high";
+  const w=side?Math.min(W,H*2):size,h=side?w/2:size,L=r.film.width||r.config.length;
+  // The beam view keeps the full length and the central half of the height.
+  if(side)g.drawImage(tile,0,n/4,n,n/2,(W-w)/2,(H-h)/2,w,h);else g.drawImage(tile,(W-w)/2,(H-h)/2,w,h);
+  g.strokeStyle=g.fillStyle="#d8e8f1";g.lineWidth=2;const k=w/L*.5,x=(W-w)/2+12,y=(H+h)/2-12;
+  g.beginPath();g.moveTo(x,y);g.lineTo(x+k,y);g.stroke();g.font="11px system-ui,sans-serif";g.textAlign="left";g.fillText("0.5 λ₀",x,y-6)
+ }
+ function hold(){
+  const r=runs[film],i=+$("Seek").value,row=r.rows[i];picture($("Film"),r,i,"energy");
+  $("Clock").textContent=num(row[0],0)+" T₀";
+  $("Kept").textContent=pct(share(r,row));$("KeptLabel").textContent=measure==="spin"?"Still spinning":"Energy still in the box";
+  $("KeptNote").textContent={"hold/120":"The computed patch, launched with nothing added. The field turns about 670 times in this film.",
+   "kick/1.9":"A weaker patch at a higher frequency, with a 10% random push on every dipole. It sheds a little energy, then settles and keeps turning.",
+   "kick/1.6":"A stronger patch at a lower frequency, with the same push. The disturbance grows until the patch breaks into fine ripples. Much of the energy stays in the box, but it no longer turns together.",
+   "hold/nopivot":"The same launch with the pivot switched off. Almost all the energy stays, but the rotation is gone within 10 T₀. What’s left is dipoles shaking in ripples about two cells wide.",
+   "hold/linear":"The same launch in dipoles that never soften. No clear pocket opens, so the light spreads out and leaves."}[film];
+  const [g,W,H]=fit($("Decay")),a=axes(g,W,H,{x0:0,x1:100,y0:0,y1:1,yt:[0,.25,.5,.75,1],yf:v=>pct(v,0),xt:[0,20,40,60,80,100],xl:"Time · T₀"});
+  for(const [k,,c] of holds){const q=runs[k];line(g,q.rows.map(p=>[a.x(p[0]),a.y(Math.max(0,Math.min(1,share(q,p))))]),css(c),k===film?3.4:1.5)}
+  line(g,[[a.x(row[0]),a.T],[a.x(row[0]),a.bottom]],css("--ink"),1);
+  g.fillStyle=css("--ink");g.beginPath();g.arc(a.x(row[0]),a.y(Math.max(0,Math.min(1,share(r,row)))),4.5,0,7);g.fill()
+ }
+ function band(){
+  const [g,W,H]=fit($("Scan")),a=axes(g,W,H,{x0:0,x1:9.4,y0:0,y1:1.8,yt:[0,.5,1,1.5],yf:v=>pct(v,0),xt:[0,1,2,3,4,5,6,7,8,9],xl:"Launch frequency · turns per T₀"});
+  shade(g,a,true);
+  const scans=Object.keys(runs).filter(k=>k.startsWith("scan/")).map(k=>[+k.slice(5)*cpt,runs[k]]).sort((p,q)=>p[0]-q[0]);
+  for(const [c,value] of [["--lilac",r=>Math.max(0,end(r))],["--sea",r=>r.rows.at(-1)[col.total]/r.U0]]){
+   const pts=scans.map(([f,r])=>[a.x(f),a.y(value(r))]);line(g,pts,css(c),2);
+   g.fillStyle=css(c);for(const p of pts){g.beginPath();g.arc(...p,4.2,0,7);g.fill()}
+  }
+  const [h,w2,h2]=fit($("Kicks")),b=axes(h,w2,h2,{x0:5.6,x1:7.1,y0:0,y1:1,yt:[0,.25,.5,.75,1],yf:v=>pct(v,0),xt:[5.6,5.8,6,6.2,6.4,6.6,6.8,7],xl:"Patch frequency · turns per T₀"});
+  const f=x=>cpt*Math.sqrt(x);
+  line(h,kicks.map(q=>[b.x(f(q.x)),b.y(Math.max(0,end(runs[q.k])))]),css("--blue"),2);
+  for(const q of kicks){h.fillStyle=css("--blue");h.beginPath();h.arc(b.x(f(q.x)),b.y(Math.max(0,end(runs[q.k]))),4.2,0,7);h.fill()}
+  h.lineWidth=2;
+  for(const [tag,c,s] of [["fine","--amber",7],["seed2","--lilac",5],["long","--ink",6]])for(const k of Object.keys(runs).filter(k=>/^kick\/[\d.]+/.test(k)&&k.replace(/^kick\/[\d.]+/,"")===tag)){
+   const X=b.x(f(parseFloat(k.slice(5)))),Y=b.y(Math.max(0,end(runs[k])));h.strokeStyle=css(c);
+   if(tag==="fine")h.strokeRect(X-s,Y-s,2*s,2*s);else if(tag==="long"){h.beginPath();h.moveTo(X,Y-s);h.lineTo(X+s,Y+s);h.lineTo(X-s,Y+s);h.closePath();h.stroke()}else{h.beginPath();h.moveTo(X-s,Y-s);h.lineTo(X+s,Y+s);h.moveTo(X-s,Y+s);h.lineTo(X+s,Y-s);h.stroke()}
+  }
+ }
+ function pulses(){
+  const r=current(),i=+$("PulseSeek").value,row=r.rows[i];
+  picture($("Beam"),r,i,$("BeamPaint").value);
+  $("PulseClock").textContent=num(row[0],2)+" T₀";
+  $("PulseKept").textContent=num(row[col.total],3);$("PulseLeft").textContent=num(row[col.lower],3);$("PulseRight").textContent=num(row[col.upper],3);
+  const spin=v=>(v>0?"+":"")+num(1000*v,2);
+  $("SpinLeft").textContent=spin(row[col.spin_lower]);$("SpinRight").textContent=spin(row[col.spin_upper]);
+  const top=Math.max(...r.rows.map(p=>p[col.total]))*1.05,[g,W,H]=fit($("PulseChart"));
+  const step=top>.4?.1:top>.2?.05:top>.05?.05:.01,ticks=[];for(let t=0;t<=top;t+=step)ticks.push(t);
+  const a=axes(g,W,H,{x0:0,x1:24,y0:0,y1:top,yt:ticks,yf:v=>v.toFixed(2),xt:[0,4,8,12,16,20,24],xl:"Time · T₀"}),least=Math.min(...F.balls.map(b=>b.U));
+  if(least<top)line(g,[[a.L,a.y(least)],[a.right,a.y(least)]],css("--amber"),1.3,[4,4]);
+  for(const [n,c,w] of [["96","--line",1.6],["128","--lilac",1.6],["160","--sea",3]])
+   line(g,runs["meet/"+launch+n].rows.map(p=>[a.x(p[0]),a.y(p[col.total])]),css(c),w);
+  line(g,[[a.x(row[0]),a.T],[a.x(row[0]),a.bottom]],css("--ink"),1)
+ }
+ const PULSE_NOTES={
+  solo:"No patch is inserted and the pivot starts at zero. The pulse sheds about a third of its energy, then the rest travels as one compact spinning patch at roughly 0.3 c. The three grids agree to within 0.006 on the final energy. The patch turns round at the ends because the dipoles there stop softening. That is the edge of the box at work.",
+  weak:"The same pulse at a third of the strength carries 0.030, less than the 0.040 that any patch needs. It spreads out and is gone.",
+  add:"Both pulses turn the same way. After they meet, a patch holding about 0.18 stays at the centre while the rest moves off in both directions.",
+  cancel:"The pulses turn opposite ways. They pass through each other and two patches carry on, with opposite spins and total spin zero. They already existed before they met, so this isn’t a pair being created. After about 16 T₀ they bounce off the ends and meet again, and from there the grids give different answers."};
+ // --- Light round a charge, and free rings -----------------------------------
+ const RC=Object.fromEntries(rings.ring_columns.map((c,i)=>[c,i])),SC=Object.fromEntries(rings.shell_columns.map((c,i)=>[c,i]));
+ const HEADS={patch:[$("Brow").textContent,$("Title").textContent,$("Lead").innerHTML],
+  pairs:["No pivot · no field but the pairs","Light held by the pairs alone","In Fleming’s aether the pairs carry the whole field. The earlier traps failed there, because each needed empty space to carry a share. This one doesn’t. Put a charge in the middle and weak light stays wrapped round it. <strong>The pairs stay put and only the pattern goes round.</strong>"],
+  free:["No charge · no pivot · no field but the pairs","Light that holds itself together","Take the charge away and weak light spreads out. But strong light lines up the pairs it passes through, and pairs can only line up so far. That stiffens them just enough for the light to hold itself together. <strong>It pulses, but it doesn’t drift apart.</strong>"],
+  charge:["No pivot · a charge in Fleming’s dipoles","Light held round a charge","Put a charge in the middle and every nearby pair points at it, as in Fleming’s electron. The charge pulls those pairs open and softens them, which leaves a clear pocket around it. Weak light of the right frequency stays in that pocket for hundreds of turns. <strong>Nothing travels round but the pattern.</strong>"],
+  rings:["Williamson’s pivot in Fleming’s dipoles","Rings of light with an extra twist","Give the trapped light one extra turn round the axis and it opens into a ring. It solves the equations exactly, and it is nearer to Williamson’s torus than the round patch. <strong>But it doesn’t last.</strong> Every ring we pushed split into round patches or ripples."]};
+ const PATTERNS={"11":{l:1,m:1,run:"charge/hold/80",note:"The pairs round the equator tip up and down one after another. One crest goes round for each turn of the field. Near the poles the pairs swing in small circles."},
+  "22":{l:2,m:2,run:"charge/hold/two",note:"Two crests follow each other round, so each takes two field turns to come back to where it started. The light sits a little further out."},
+  "10":{l:1,m:0,run:"charge/hold/plain",note:"Without the twist, every pair rocks sideways along the equator at the same moment. Nothing goes round, and the light has no spin."}};
+ const ROWS=[["hold/60","One crest"],["hold/80","One crest"],["hold/120","One crest"],["hold/two","Two crests"],["hold/twofine","Two crests"],["hold/plain","No twist"],["hold/share0.2","Bare space carries 20%"],["push/none","One crest, followed for longer"],["push/quiet","Half as strong, pushed at random"],["push/80","Pushed at random, 30% as hard as the wave"],["push/112","The same push"],["push/seed2","A different push"],["loud/0.3","Wave 3× stronger"],["loud/0.3fine","Wave 3× stronger"],["loud/0.5","Wave 5× stronger"],["loud/0.5fine","Wave 5× stronger"],["loud/1.0","Wave 10× stronger"],["torque/0.01","Neighbours resist, 0.01 c"],["torque/0.03","Neighbours resist, 0.03 c"],["torque/0.1","Neighbours resist, 0.1 c"],["torque/0.1fine","Neighbours resist, 0.1 c"],["strong/0.1","Wave 5× stronger, neighbours resist, 0.1 c"],["strong/0.3","Wave 5× stronger, neighbours resist, 0.3 c"],["hold/bare","No charge"],["hold/linear","Charge, dipoles never soften"]];
+ const PAIR_ROWS=[["hold/48","Weak light round a charge"],["hold/64","The same"],["hold/96","The same"],["push/none","The same, followed for longer"],["push/64","Pushed at random"],["push/96","The same push"],["push/seed2","A different push"],["loud/0.1","5× stronger"],["loud/0.1fine","5× stronger"],["push/loud","5× stronger, pushed"],["push/loudfine","5× stronger, pushed"],["loud/0.2","10× stronger"],["loud/0.3","15× stronger"],["loud/0.3fine","15× stronger"],["loud/0.1barrier","5× stronger, stiffest law"],["loud/0.3barrier","15× stronger, stiffest law"],["hold/rotor","Another alignment law, stiffer"],["hold/barrier","Another alignment law, stiffest"],["hold/barrierfine","Another alignment law, stiffest"],["hold/short","Torque reaches half as far"],["hold/two","Two crests"],["hold/bare","No charge"],["hold/plain","No limit on alignment"],["hold/soft","Pairs that soften instead"],["hold/notorque","No neighbour torque"]];
+ const RENEW_ROWS=[["exact","Continues the rotation exactly"],["keep/0.99999","Loses 0.001% of it"],["keep/0.9999","Loses 0.01% of it"],["keep/0.9999fine","The same, on a finer grid"],["keep/0.999","Loses 0.1% of it"],["jitter/0.1","Continues it with random errors of 10%"],["near/0.003","Copies neighbours within 0.003 λ₀"],["near/0.01","Copies neighbours within 0.01 λ₀"],["near/slow","Copies neighbours within 0.03 λ₀"],["still/1000","Starts still"],["still/100","Starts still"],["still/10","Starts still"],["still/1","Starts still"]];
+ let pattern="11",spinPhase=0,ringPick="free/clean";
+ const left=r=>r.rows.at(-1)[SC.energy]/r.rows[0][SC.energy],wave=(r,p)=>p[SC.wave]/r.rows[0][SC.wave];
+ const globe=[];
+ for(const [lat,n] of [[0,24],[32,18],[-32,18],[62,9],[-62,9]])for(let i=0;i<n;i++){
+  const a=2*Math.PI*i/n,b=lat*Math.PI/180;globe.push([Math.cos(b)*Math.cos(a),Math.cos(b)*Math.sin(a),Math.sin(b)])
+ }
+ function lean(n,l,m,t){
+  // Re[r x grad Y exp(-it)], the light's direction at unit position n.
+  const [x,y,z]=n,c=Math.cos(t),s=Math.sin(t);let gr,gi;
+  if(m===0){gr=[0,0,1];gi=[0,0,0]}else if(l===1){gr=[1,0,0];gi=[0,1,0]}else{gr=[x,-y,0];gi=[y,x,0]}
+  const g=gr.map((v,k)=>v*c+gi[k]*s);
+  return [y*g[2]-z*g[1],z*g[0]-x*g[2],x*g[1]-y*g[0]]
+ }
+ function globeView(canvas,q){
+  const [g,W,H]=fit(canvas),R=Math.min(W*.36,H*.37),tilt=.42;
+  const view=v=>[W/2+R*v[0],H/2-R*(v[2]*Math.cos(tilt)+v[1]*Math.sin(tilt)),v[1]*Math.cos(tilt)-v[2]*Math.sin(tilt)];
+  g.fillStyle="#081928";g.fillRect(0,0,W,H);
+  const core=()=>{const G=g.createRadialGradient(W/2,H/2,2,W/2,H/2,R*.5);G.addColorStop(0,"#8fb8ff70");G.addColorStop(1,"#8fb8ff00");g.fillStyle=G;g.beginPath();g.arc(W/2,H/2,R*.5,0,7);g.fill();
+   g.fillStyle="#3d7dd8";g.beginPath();g.arc(W/2,H/2,11,0,7);g.fill();g.strokeStyle="#fff";g.lineWidth=2.4;g.beginPath();g.moveTo(W/2-5,H/2);g.lineTo(W/2+5,H/2);g.stroke()};
+  const items=globe.map(n=>{
+   const e=lean(n,q.l,q.m,spinPhase),d=n.map((v,k)=>-v+.62*e[k]),s=.15/Math.hypot(...d);   // positive end inward
+   const up=q.m?e[2]:0;
+   return {n,up,a:view(n.map((v,k)=>v+s*d[k])),b:view(n.map((v,k)=>v-s*d[k])),depth:view(n)[2]}
+  }).sort((a,b)=>b.depth-a.depth);
+  let cored=false;
+  for(const p of items){
+   if(!cored&&p.depth<0){core();cored=true}
+   const near=.5-.5*p.depth,glow=p.n[2]===0?Math.max(0,p.up):0;
+   g.globalAlpha=(p.n[2]===0?.5:.2)+.5*near;
+   if(glow>.02){const c=view(p.n),G=g.createRadialGradient(c[0],c[1],1,c[0],c[1],24);G.addColorStop(0,`rgba(255,224,138,${.75*glow**2})`);G.addColorStop(1,"rgba(255,224,138,0)");g.fillStyle=G;g.beginPath();g.arc(c[0],c[1],24,0,7);g.fill()}
+   g.strokeStyle="#cfe0ea";g.lineWidth=2;g.beginPath();g.moveTo(p.a[0],p.a[1]);g.lineTo(p.b[0],p.b[1]);g.stroke();
+   for(const [e,c] of [[p.a,"#ff8f7d"],[p.b,"#7fc4ff"]]){g.fillStyle=c;g.beginPath();g.arc(e[0],e[1],2.6+2*near,0,7);g.fill()}
+  }
+  if(!cored)core();
+  g.globalAlpha=1
+ }
+ function charge(){
+  const q=PATTERNS[pattern],shell=rings.shells[q.l-1];globeView($("Globe"),q);
+  const turns=spinPhase/(2*Math.PI);$("GlobeTurn").textContent=num(turns,1)+" field turns"+(q.m?" · crest round "+num(turns/q.m,1)+" times":"");
+  $("PatternNote").textContent=q.note;$("ShellFreq").textContent=num(shell.f,2);
+  $("ShellCrest").textContent=q.m?num(2*Math.PI*shell.f*shell.peak/q.m,1)+" c":"none";
+  $("ShellSpeed").textContent=q.m?num(shell.speed,2)+" c":"none round";$("ShellTurns").textContent=q.m?num(1/shell.turns,0)+" field turns":"never";
+  $("ShellSpin").textContent=String(q.m);$("ShellKept").textContent=pct(left(rings.runs[q.run]),2);
+  // Decay
+  const [d,w1,h1]=fit($("ShellDecay")),a=axes(d,w1,h1,{x0:0,x1:400,y0:0,y1:1.05,yt:[0,.25,.5,.75,1],yf:v=>pct(v,0),xt:[0,100,200,300,400],xl:"Time · T₀"});
+  for(const [k,c,dash] of [["push/none","--sea",[]],["push/112","--blue",[]],["hold/bare","--amber",[]],["hold/linear","--lilac",[5,4]]]){const r=rings.runs["charge/"+k];line(d,r.rows.map(p=>[a.x(p[0]),a.y(p[SC.wave]/r.rows[0][SC.wave])]),css(c),2.4,dash)}
+  // Pocket
+  const [e,w2,h2]=fit($("ShellWell")),b=axes(e,w2,h2,{x0:0,x1:.6,y0:0,y1:1.05,yt:[0,.5,1],yf:v=>pct(v,0),xt:[0,.1,.2,.3,.4,.5,.6],xl:"Distance from the charge · λ₀"});
+  const x2=(shell.f/cpt)**2,clear=shell.r.filter((r,i)=>x2>1-M.zeta+M.zeta/(1+shell.p0[i]**2)+(1-M.share)/M.share);
+  if(clear.length){e.fillStyle=css("--blband");e.fillRect(b.x(clear[0]),b.T,b.x(clear.at(-1))-b.x(clear[0]),b.bottom-b.T);e.fillStyle=css("--sub");e.textAlign="center";e.font="600 11px system-ui,sans-serif";e.fillText("clear pocket",(b.x(clear[0])+b.x(clear.at(-1)))/2,b.bottom-8)}
+  line(e,shell.r.map((r,i)=>[b.x(r),b.y(shell.p0[i]/shell.open0)]),css("--blue"),2);line(e,shell.r.map((r,i)=>[b.x(r),b.y(shell.f_r[i]**2)]),css("--sea"),2.6);
+  // Bare share
+  const L=rings.limit,[s,w3,h3]=fit($("Share")),z=axes(s,w3,h3,{x0:0,x1:.55,y0:0,y1:.8,yt:[0,.2,.4,.6,.8],yf:v=>v.toFixed(1),xt:[0,.1,.2,.3,.4,.5],xf:v=>pct(v,0),xl:"Share of the field carried by bare space"});
+  line(s,L.map(q=>[z.x(q.share),z.y(q.radius)]),css("--sea"),2.4);s.fillStyle=css("--sea");for(const q of L){s.beginPath();s.arc(z.x(q.share),z.y(q.radius),4,0,7);s.fill()}
+  s.fillStyle=css("--ink");s.textAlign="left";s.font="11px system-ui,sans-serif";s.fillText("Fleming: 0%",z.x(0)+6,z.bottom-8);s.fillText("this lab",z.x(.5)-18,z.y(L[0].radius)-10);
+  s.fillStyle=css("--sub");s.fillText("How far out the charge must open the pairs · λ₀",z.L+90,z.T+10)
+ }
+ const PC=Object.fromEntries(pairs.columns.map((c,i)=>[c,i])),kept=k=>{const r=pairs.runs[k];return r.rows.at(-1)[PC.energy]/r.rows[0][PC.energy]};
+ function pairsOnly(){
+  const s=pairs.shells[0],turns=spinPhase/(2*Math.PI);globeView($("PairGlobe"),PATTERNS["11"]);
+  $("PairTurn").textContent=num(turns,1)+" field turns · crest round "+num(turns,1)+" times";
+  $("PairTop").textContent=num(pairs.top,2);$("PairFreq").textContent=num(s.f,2);$("PairHalf").textContent=num(s.half,3)+" λ₀";
+  $("PairLast").textContent=`Pushed at random, ${pct(pairs.runs["push/96"].rows.at(-1)[PC.wave]/pairs.runs["push/96"].rows[0][PC.wave],0)} of the trapped wave is left after 400 T₀, about ${num(400*s.f,0)} turns. A fifth of the energy goes at once, as the push itself escapes.`;$("PairNote").textContent="“Broke” means some pairs were pushed past full alignment, where the model stops making sense. Light of 5× or more is less settled: pushed, its pattern was still fading at the end on the finer grid. The stiffest law’s weak pattern drifts only on the coarser grid.";$("PairKept").textContent=pct(kept("hold/96"),2);$("PairBare").textContent=pct(kept("hold/bare"),1);
+  const need=pairs.electron.map(e=>e.needed);$("PairCount").textContent=need.length;$("PairNeed").textContent=num(Math.min(...need),1)+" to "+num(Math.max(...need),0);
+  $("PairMost").textContent=num(Math.max(...Object.entries(pairs.runs).filter(([k,r])=>/^(hold|loud)\//.test(k)&&!r.failed&&kept(k)>.9).map(([,r])=>r.config.amplitude)),1);
+  const [d,w1,h1]=fit($("PairDecay")),a=axes(d,w1,h1,{x0:0,x1:400,y0:0,y1:1.1,yt:[0,.25,.5,.75,1],yf:v=>pct(v,0),xt:[0,100,200,300,400],xl:"Time · T₀"});
+  for(const [k,c,dash] of [["push/none","--sea",[]],["push/96","--blue",[]],["hold/bare","--amber",[]],["hold/plain","--lilac",[5,4]]]){const r=pairs.runs[k];line(d,r.rows.map(p=>[a.x(p[0]),a.y(p[PC.wave]/r.rows[0][PC.wave])]),css(c),2.2,dash)}
+  const [e,w2,h2]=fit($("PairBand")),b=axes(e,w2,h2,{x0:0,x1:60,y0:0,y1:5.2,yt:[0,1,2,3,4,5],yf:v=>v,xt:[0,3,6,9].map(v=>v*2*Math.PI),xf:v=>num(v/(2*Math.PI),0),xl:"Waves per λ₀"});
+  line(e,pairs.band.map(p=>[b.x(p.k),b.y(p.bare)]),css("--line"),2,[5,4]);line(e,pairs.band.map(p=>[b.x(p.k),b.y(p.f)]),css("--blue"),2.4);
+  line(e,[[b.L,b.y(s.f)],[b.right,b.y(s.f)]],css("--sea"),2.4);e.fillStyle=css("--sea");e.textAlign="right";e.font="600 11px system-ui,sans-serif";e.fillText("trapped round the charge",b.right-4,b.y(s.f)-6)
+ }
+ const FC=Object.fromEntries(free.columns.map((c,i)=>[c,i]));
+ const FREE_ROWS=[["coarse/hold","Resting patch"],["coarse/push","Pushed at random"],["coarse/bright","10% stronger"],["coarse/bright1.3","30% stronger"],["coarse/faint","10% weaker"],["coarse/faint0.7","30% weaker"],["coarse/nolimit","No limit on alignment"],["coarse/share","Default alignment law"],["room/hold","Resting patch"],["room/push","Pushed at random"],["room/nolimit","No limit on alignment"]];
+ function freeView(){
+  const i=+$("FreeSeek").value,A=free.runs["coarse/hold"],B=free.runs["coarse/nolimit"];
+  for(const [id,r,out] of [["FreeHold",A,"FreeA"],["FreeLoose",B,"FreeB"]]){picture($(id),r,Math.min(i,r.rows.length-1),"energy");$(out).textContent="Half of the light lies within "+num(r.rows[i][FC.half],2)+" λ₀."}
+  $("FreeClock").textContent=num(A.rows[i][0],0)+" T₀";
+  const [g,W,H]=fit($("FreeChart")),a=axes(g,W,H,{x0:0,x1:200,y0:0,y1:1.6,yt:[0,.4,.8,1.2,1.6],yf:v=>num(v,1),xt:[0,50,100,150,200],xl:"Time · T₀"});
+  for(const [k,c] of [["coarse/nolimit","--amber"],["coarse/faint","--ink"],["coarse/bright","--lilac"],["coarse/push","--blue"],["coarse/hold","--sea"]])line(g,free.runs[k].rows.map(p=>[a.x(p[0]),a.y(p[FC.half])]),css(c),2.2);
+  g.strokeStyle=css("--sub");g.beginPath();g.moveTo(a.x(A.rows[i][0]),a.T);g.lineTo(a.x(A.rows[i][0]),a.bottom);g.stroke();
+  $("FreeTop").textContent=num(free.top,3);$("FreeFreq").textContent=num(A.f,3);$("FreePeak").textContent=num(A.rows[0][FC.peak],2)
+ }
+ function ringFilm(){
+  const r=rings.runs[ringPick],i=+$("RingSeek").value,row=r.rows[i];r.film.plane="xy";
+  picture($("RingFilm"),r,i,"energy");$("RingClock").textContent=num(row[0],0)+" T₀";$("RingKept").textContent=pct(row[RC.twist],0);
+  $("RingNote").textContent={"free/clean":"The exact ring, launched with nothing added. It holds for more than 20 T₀. Then tiny grid errors grow and it splits into two round patches.",
+   "free/1.6":"A stronger ring with a 10% random push on every dipole. It splits within 5 T₀. Most of the energy stays as separate lumps."}[ringPick];
+  const [g,W,H]=fit($("RingChart")),a=axes(g,W,H,{x0:0,x1:60,y0:0,y1:1,yt:[0,.25,.5,.75,1],yf:v=>pct(v,0),xt:[0,10,20,30,40,50,60],xl:"Time · T₀"});
+  for(const [k,c] of [["free/clean","--sea"],["free/1.6","--lilac"]])line(g,rings.runs[k].rows.map(p=>[a.x(p[0]),a.y(p[RC.twist])]),css(c),k===ringPick?3.2:1.5);
+  line(g,[[a.x(row[0]),a.T],[a.x(row[0]),a.bottom]],css("--ink"),1)
+ }
+ const fill=(body,cells)=>{const tr=document.createElement("tr");for(const v of cells){const td=document.createElement("td");td.textContent=v;tr.append(td)}$(body).append(tr)};
+ function ringSetup(){
+  for(const [k,label] of [["free/clean","Exact ring"],["free/1.6","Pushed ring"]]){const b=document.createElement("button");b.textContent=label;b.dataset.k=k;
+   b.onclick=()=>{pause();ringPick=k;press("RingPicks",q=>q===b);$("RingSeek").max=rings.runs[k].rows.length-1;frame=Math.min(frame,+$("RingSeek").max);ringFilm()};$("RingPicks").append(b)}
+  press("RingPicks",b=>b.dataset.k===ringPick);$("RingSeek").max=rings.runs[ringPick].rows.length-1;
+  $("RingSeek").oninput=()=>{frame=+$("RingSeek").value;ringFilm()};
+  [...$("Pattern").children].forEach(b=>b.onclick=()=>{pattern=b.dataset.k;press("Pattern",q=>q===b);charge()});
+  for(const [k,r] of Object.entries(rings.runs))if(k.startsWith("free/")){
+   const c=r.config,s=rings.rings.find(q=>q.m===c.m&&Math.abs(q.x-c.x)<1e-6),b=F.balls.find(q=>Math.abs(q.x-c.x)<1e-6),gone=r.rows.find(p=>p[RC.twist]<.5);
+   const at=r.rows.find(p=>p[0]>39.9);
+   fill("RingRows",[num(s.f,2)+(c.noise?"":", unpushed"),String(c.m*c.handed).replace("-","−"),c.n+"³",num(s.U/b.U,1),gone?num(gone[0],0)+" T₀":"not halved",pct(at[RC.total]/r.rows[0][RC.total],0)])
+  }
+  for(const [k,label] of PAIR_ROWS){const r=pairs.runs[k],z=r.rows.at(-1);fill("PairRows",[label,r.config.n+"³",...(r.failed?[num(r.failed,0),"broke","broke"]:[num(z[0],0),pct(kept(k),2),pct(z[PC.wave]/r.rows[0][PC.wave],1)])])}
+  $("FreeSeek").max=free.runs["coarse/hold"].rows.length-1;$("FreeSeek").oninput=()=>{frame=+$("FreeSeek").value;freeView()};
+  for(const [k,label] of FREE_ROWS){const r=free.runs[k];if(!r)continue;const h=r.rows.map(p=>p[FC.half]),z=r.rows.at(-1),c=r.config;fill("FreeRows",[label,(c.n+2*c.room)+"³",c.run_law?"none":c.law==="share"?"default":"stiffest",num(h[0],2)+" → "+num(h.at(-1),2)+" λ₀",num(Math.min(...h),2)+"–"+num(Math.max(...h),2),num(Math.max(...r.rows.map(p=>p[FC.peak])),2),r.failed?"broke at "+num(r.failed,0)+" T₀":pct(z[FC.energy]/r.rows[0][FC.energy],0)])}
+  for(const k of ["longer/hold","longer/push","longer/fine","longer/finepush","longer/share","longer/nolimit","beta/0.4","strong/0.4","beta/1","window/2","window/2.2","both/fine","both/finepush","share/3","share/fine","share/finepush","both/1.5"]){const r=torque.runs[k],c=r.config,h=r.rows.map(p=>p[2]);
+   fill("TorqueRows",[c.law==="plain"?"no limit":num(c.beta,1),c.law==="plain"?"none":c.law==="share"?"default":"stiffest",num(c.scale,1)+"×"+(c.push?", pushed":""),((c.patch==="room/hold"?80:60)+2*c.room)+"³",num(h[0],2)+" → "+num(Math.max(...h),2)+" λ₀",pct(r.rows.at(-1)[1]/r.rows[0][1],0),r.failed?"broke by "+num(r.failed,0)+" T₀":"to "+num(r.rows.at(-1)[0],0)+" T₀"])}
+  const HC=Object.fromEntries(held.columns.map((c,i)=>[c,i]));
+  for(const k of ["hold/0","hold/0.5","hold/1","hold/1.5","hold/1.75","hold/2","hold/bare","push/1","push/fine","push/1.5","plain/0.2fine","strong/0.2fine","plain/0.2push","strong/0.2push","plain/0.3","strong/0.3","plain/0.3fine","strong/0.3fine"]){
+   const r=held.runs[k],c=r.config,a=r.rows[0],z=r.rows.at(-1);
+   fill("HeldRows",[num(c.beta,2)+(c.bare?", no charge":""),num(c.amplitude,2)+(c.push?", pushed":""),c.n+"³",...(r.failed?["broke by "+num(r.failed,0),"–","–"]:[num(z[0],0),pct(z[HC.energy]/a[HC.energy],0),pct(z[HC.wave]/a[HC.wave],0)])])}
+  for(const [k,label] of RENEW_ROWS){const r=renew.runs[k],z=r.rows.at(-1),life=r.config.renewal.life*r.f;fill("RenewRows",[label,life<.5?"1/"+num(1/life,0)+" turn":num(life,life<10?1:0)+" turns",pct(z[PC.energy]/r.rows[0][PC.energy],1),pct(Math.exp(-r.predicted*z[0]),1)])}
+  for(const [k,label] of ROWS){const r=rings.runs["charge/"+k],z=r.rows.at(-1);fill("ShellRows",[label,r.config.n+"³",num(z[0],0),pct(left(r),2),pct(wave(r,z),1)])}
+ }
+ function render(){if(root.hidden)return;tokens={};[()=>{inside();energyMap()},hold,band,pulses,charge,ringFilm,pairsOnly,freeView][mode]()}
+ function tick(now){
+  if(!playing||root.hidden){playing=false;return}
+  const dt=Math.min(.05,(now-last)/1000);last=now;
+  if(mode===0)advance(dt*Number($("Rate").value));
+  else if(mode===4||mode===6)spinPhase+=2*Math.PI*dt*Number($(mode===4?"GlobeRate":"PairRate").value);
+  else{const s=seekers[mode],n=+s.max;frame+=dt*(mode===1?14:mode===5||mode===7?6:12);if(frame>=n){frame=n;playing=false}s.value=Math.floor(frame);if(!playing)buttons()}
+  render();if(playing)requestAnimationFrame(tick)
+ }
+ function buttons(){for(const b of ["Play","FilmPlay","PulsePlay","GlobePlay","RingPlay","PairPlay","FreePlay"])$(b).textContent=playing?"❚❚ Pause":"▶ Play"}
+ function pause(){playing=false;buttons()}
+ function toggle(){
+  if(playing){pause();return}
+  const s=seekers[mode];if(s){if(+s.value>=+s.max)s.value=0;frame=+s.value}
+  playing=true;last=performance.now();buttons();requestAnimationFrame(tick)
+ }
+ for(const b of ["Play","FilmPlay","PulsePlay","GlobePlay","RingPlay","PairPlay","FreePlay"])$(b).onclick=toggle;
+ const press=(box,on)=>[...$(box).children].forEach(b=>b.setAttribute("aria-pressed",String(on(b))));
+ function setMode(i){
+  pause();mode=i;press("Mode",b=>b.dataset.k===names[i]);
+  const h=HEADS[names[i]]||HEADS.patch;$("Brow").textContent=h[0];$("Title").textContent=h[1];$("Lead").innerHTML=h[2];
+  names.forEach((n,k)=>$("View_"+n).hidden=k!==i);render()
+ }
+ [...$("Mode").children].forEach(b=>b.onclick=()=>setMode(names.indexOf(b.dataset.k)));
+ [...$("Term").children].forEach(b=>b.onclick=()=>{term=b.dataset.k;press("Term",q=>q===b);reseed();
+  $("TermNote").textContent={both:"Added together, the two flows make a steady circle. The white dots follow it round.",
+   eb:"On its own, ordinary light’s flow only sloshes from side to side. The dots go nowhere.",
+   pi:"The pivot’s share of the flow sloshes too, exactly out of step with the light’s."}[term];render()});
+ [...$("Paint").children].forEach(b=>b.onclick=()=>{paint=b.dataset.k;press("Paint",q=>q===b);render()});
+ const slider=$("Pick");slider.max=F.balls.length-1;slider.value=pick;
+ slider.oninput=()=>{pick=+slider.value;reseed();readBall();slider.setAttribute("aria-valuetext",num(ball().f)+" turns per T₀");render()};
+ [...$("Measure").children].forEach(b=>b.onclick=()=>{measure=b.dataset.k;press("Measure",q=>q===b);hold()});
+ for(const [k,label,c] of holds){const b=document.createElement("button");b.textContent=label;b.dataset.k=k;b.style.setProperty("--c",`var(${c})`);
+  b.onclick=()=>{film=k;press("Holds",q=>q===b);$("Seek").max=runs[k].rows.length-1;hold()};$("Holds").append(b)}
+ for(const [k,label] of Object.entries(strips)){const b=document.createElement("button");b.textContent=label;b.dataset.k=k;
+  b.onclick=()=>{pause();launch=k;press("Launch",q=>q===b);$("PulseSeek").max=current().rows.length-1;$("PulseNote").textContent=PULSE_NOTES[k];pulses()};$("Launch").append(b)}
+ $("Seek").oninput=()=>{frame=+$("Seek").value;hold()};$("PulseSeek").oninput=()=>{frame=+$("PulseSeek").value;pulses()};$("BeamPaint").onchange=pulses;
+ for(const [id,seek,span] of [["Decay","Seek",100],["PulseChart","PulseSeek",96],["RingChart","RingSeek",60]])$(id).onpointerdown=e=>{
+  const r=e.target.getBoundingClientRect(),u=(e.clientX-r.left-46)/(r.width-58),s=$(seek);s.value=Math.round(Math.max(0,Math.min(1,u))*span);s.oninput()};
+ // Convergence table
+ for(const k of ["60","80","120","160"]){
+  const r=runs["hold/"+k],z=r.rows.at(-1),tr=document.createElement("tr"),exact=F.balls.find(b=>Math.abs(b.x-1.8)<1e-6);
+  for(const v of [k+"³",(2/k).toFixed(4),pct(r.U0/exact.U-1,3).replace("-","−"),pct(z[col.total]/r.U0,2),pct(spinning(r,z),2),pct(z[col.turning]/exact.f-1,3).replace("-","−")]){const td=document.createElement("td");td.textContent=v;tr.append(td)}
+  $("Rows").append(tr)
+ }
+ $("CSV").onclick=()=>{
+  const rows=[["run",...data.columns].join(",")];for(const [k,r] of Object.entries(runs))for(const p of r.rows)rows.push([k,...p].join(","));
+  for(const [kind,cols] of [["free",rings.ring_columns],["charge",rings.shell_columns]]){rows.push(["run",...cols].join(","));for(const [k,r] of Object.entries(rings.runs))if(k.startsWith(kind))for(const p of r.rows)rows.push([k,...p].join(","))}
+  for(const [kind,set,cols] of [["pairs",pairs,pairs.columns],["renewal",renew,renew.columns],["free light",free,free.columns],["torque",torque,torque.columns],["charge and torque",held,held.columns]]){
+   rows.push(["run",...cols].join(","));for(const [k,r] of Object.entries(set.runs))for(const p of r.rows)rows.push([kind+" "+k,...p].join(","))}
+  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([rows.join("\n")+"\n"],{type:"text/csv"}));a.download="trapped-light.csv";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)
+ };
+ ringSetup();reseed();readBall();$("Holds").children[0].click();$("Launch").children[0].click();buttons();
+ $("Seek").value=0;
+ function init(view){
+  const i=names.indexOf(view);
+  if(!active){active=true;setMode(i<0?6:i);if([0,4,6].includes(mode)&&!matchMedia("(prefers-reduced-motion:reduce)").matches)toggle()}
+  else if(i>=0&&i!==mode)setMode(i)
+ }
+ if(!document.getElementById("pages")){
+  const open=()=>init(location.hash.startsWith("#ball/")?location.hash.slice(6):"pairs");open();window.addEventListener("hashchange",open)
+ }
+ new ResizeObserver(render).observe(root);
+ matchMedia("(prefers-color-scheme: dark)").addEventListener("change",render);
+ document.addEventListener("visibilitychange",()=>{if(document.hidden)pause()});
+ return {pause,draw(view){init(view);render()}}
+})();

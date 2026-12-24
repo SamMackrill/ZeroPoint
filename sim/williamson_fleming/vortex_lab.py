@@ -181,16 +181,68 @@ def loop_recordings(neighbours):
     return clips
 
 
+def offline_view(template, tag, view, script, title, filename):
+    """Share the same component between the full lab and a standalone view."""
+    head = template.partition("<main>")[0].replace("<title>Vortex lab", "<title>"+title)
+    standalone = f'{head}<main>\n{view}</main>\n<script>\n"use strict";\n{script}</script>\n</body>\n</html>\n'
+    (OUT / filename).write_text(standalone, encoding="utf-8", newline="\n")
+    return template.replace(f"<!--{tag}-->", view).replace(f"/*{tag}_SCRIPT*/", script)
+
+
 def loop_view(template, neighbours):
-    """Share the exact same component between the full lab and the small offline view."""
     clips = loop_recordings(neighbours)
     data = json.dumps(clips, separators=(",", ":"), allow_nan=False).replace("<", r"\u003c")
     view = (ROOT / "loop_lab.html.in").read_text(encoding="utf-8")
     script = (ROOT / "loop_lab.js").read_text(encoding="utf-8").replace("/*LOOP_PATHS*/", data)
-    head = template.split("<main>", 1)[0].replace("<title>Vortex lab", "<title>The 720° loop")
-    standalone = f'{head}<main>\n{view}</main>\n<script>\n"use strict";\n{script}</script>\n</body>\n</html>\n'
-    (OUT / "double_loop.html").write_text(standalone, encoding="utf-8", newline="\n")
-    return template.replace("<!--LOOP-->", view).replace("/*LOOP_SCRIPT*/", script)
+    return offline_view(template, "LOOP", view, script, "The 720° loop", "double_loop.html")
+
+
+def collision_view(template):
+    data = (OUT / "collisions.json").read_text(encoding="utf-8").strip().replace("<", r"\u003c")
+    paths = (OUT / "collision_paths.json").read_text(encoding="utf-8").strip().replace("<", r"\u003c")
+    view = (ROOT / "collision_lab.html.in").read_text(encoding="utf-8")
+    modules = ("collision_physics.js", "collision_volume.js")
+    helpers = "".join((ROOT / name).read_text(encoding="utf-8").replace("export const", "const", 1)
+                      for name in modules)
+    script = (ROOT / "collision_lab.js").read_text(encoding="utf-8")
+    script = helpers + script.replace("/*COLLISIONS*/", data).replace("/*MARKER_PATHS*/", paths)
+    return offline_view(template, "CREATION", view, script, "Pair creation", "collision_lab.html")
+
+
+def pivot_view(template):
+    """The field comparison needs no pre-existing field-lab cache."""
+    view = (ROOT / "pivot_lab.html.in").read_text(encoding="utf-8")
+    study = (ROOT / "pivot.md").read_text(encoding="utf-8").encode("utf-8")
+    view = view.replace("{{PIVOT_STUDY}}", base64.b64encode(study).decode("ascii"))
+    script = (ROOT / "pivot_lab.js").read_text(encoding="utf-8")
+    script = script.replace("/*PIVOT_SPACE*/", (ROOT / "pivot_space.js").read_text(encoding="utf-8"))
+    script = script.replace("/*PIVOT_WAVE*/", (ROOT / "pivot_wave.js").read_text(encoding="utf-8"))
+    script = script.replace("/*PIVOT_ESCAPE*/", (ROOT / "pivot_escape.js").read_text(encoding="utf-8"))
+    for label, name in (("PIVOT_RUNS", "pivot.json"), ("PIVOT_TRACKS", "pivot_paths.json"),
+                        ("PIVOT_RETURN", "pivot_return.json"), ("PIVOT_REFINEMENT", "pivot_refinement.json"),
+                        ("PIVOT_PACKET", "pivot_wave.json"), ("PIVOT_TAIL", "pivot_escape.json")):
+        data = (OUT / name).read_text(encoding="utf-8").strip().replace("<", r"\u003c")
+        script = script.replace(f"/*{label}*/", data)
+    return offline_view(template, "PIVOT", view, script, "Williamson’s pivot", "pivot_lab.html")
+
+
+def ball_view(template):
+    view = (ROOT / "ball_lab.html.in").read_text(encoding="utf-8")
+    study = (ROOT / "trapped_light.md").read_text(encoding="utf-8").encode("utf-8")
+    view = view.replace("{{BALL_STUDY}}", base64.b64encode(study).decode("ascii"))
+    data = (OUT / "self_trap.json").read_text(encoding="utf-8").strip().replace("<", r"\u003c")
+    study = (ROOT / "twisted_light.md").read_text(encoding="utf-8").encode("utf-8")
+    view = view.replace("{{RING_STUDY}}", base64.b64encode(study).decode("ascii"))
+    rings = (OUT / "ring_trap.json").read_text(encoding="utf-8").strip().replace("<", r"\u003c")
+    study = (ROOT / "full_aether.md").read_text(encoding="utf-8").encode("utf-8")
+    view = view.replace("{{PAIR_STUDY}}", base64.b64encode(study).decode("ascii"))
+    pairs = (OUT / "full_aether.json").read_text(encoding="utf-8").strip().replace("<", r"\u003c")
+    torque = (OUT / "torque_check.json").read_text(encoding="utf-8").strip().replace("<", r"\u003c")
+    held = (OUT / "charge_torque.json").read_text(encoding="utf-8").strip().replace("<", r"\u003c")
+    free = (OUT / "free_light.json").read_text(encoding="utf-8").strip().replace("<", r"\u003c")
+    renew = (OUT / "renewal_check.json").read_text(encoding="utf-8").strip().replace("<", r"\u003c")
+    script = (ROOT / "ball_lab.js").read_text(encoding="utf-8").replace("/*BALLS*/", data).replace("/*RINGS*/", rings).replace("/*PAIRS*/", pairs).replace("/*RENEW*/", renew).replace("/*FREE*/", free).replace("/*TORQUE*/", torque).replace("/*HELD*/", held)
+    return offline_view(template, "BALL", view, script, "Trapped light", "trapped_light.html")
 
 
 def build(directory):
@@ -209,6 +261,9 @@ def build(directory):
     payload = json.dumps(dict(runs=lab, studies=studies(), side=SIDE, radii=RADII.tolist()),
                          separators=(",", ":"), allow_nan=False)
     template = (ROOT / "vortex_lab.html.in").read_text(encoding="utf-8")
+    template = ball_view(template)
+    template = collision_view(template)
+    template = pivot_view(template)
     recordings = json.dumps(transport_data(), separators=(",", ":"), allow_nan=False).replace("<", r"\u003c")
     transport = (ROOT / "transport_lab.js").read_text(encoding="utf-8").replace("/*RECORDINGS*/", recordings)
     template = template.replace("<!--TRANSPORT-->", (ROOT / "transport_lab.html.in").read_text(encoding="utf-8"))
@@ -231,8 +286,21 @@ def build(directory):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--reuse", action="store_true", help="Rebuild from the previous local capture")
-    parser.add_argument("--loop-only", action="store_true", help="Only build the standalone double-loop view")
+    views = parser.add_mutually_exclusive_group()
+    views.add_argument("--loop-only", action="store_true", help="Only build the standalone double-loop view")
+    views.add_argument("--collision-only", action="store_true", help="Only build the standalone collision view")
+    views.add_argument("--pivot-only", action="store_true", help="Only build the standalone pivot view")
+    views.add_argument("--ball-only", action="store_true", help="Only build the standalone trapped-light view")
     args = parser.parse_args()
+    if args.ball_only:
+        ball_view((ROOT/"vortex_lab.html.in").read_text(encoding="utf-8"))
+        return
+    if args.pivot_only:
+        pivot_view((ROOT/"vortex_lab.html.in").read_text(encoding="utf-8"))
+        return
+    if args.collision_only:
+        collision_view((ROOT/"vortex_lab.html.in").read_text(encoding="utf-8"))
+        return
     if args.loop_only:
         loop_view((ROOT/"vortex_lab.html.in").read_text(encoding="utf-8"),
                   json.loads((OUT/"neighbours.json").read_text(encoding="utf-8")))

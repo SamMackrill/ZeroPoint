@@ -1,9 +1,11 @@
 <style>
 #pages{margin:2px 0 18px}
-@media(max-width:460px){
- #pages{display:grid;grid-template-columns:repeat(6,1fr);margin-bottom:12px}
- #pages button{grid-column:span 2}
- #pages button:nth-child(n+4){grid-column:span 3}
+@media(max-width:860px){
+ #pages{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));margin-bottom:12px}
+ #pages button{grid-column:span 3;padding-inline:1px}
+}
+@media(max-width:389px){
+ #pages button{font-size:11px!important}
 }
 #experiment .stage{grid-template-columns:minmax(0,1.65fr) minmax(215px,1fr)}
 #experiment .scope{min-height:320px}

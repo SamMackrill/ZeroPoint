@@ -1,0 +1,201 @@
+<section id="ballLab" aria-label="Trapped light">
+<style>
+#ballLab{--blband:light-dark(#d9eceb,#16393f);--blpaper:var(--background,light-dark(#fff,#121212))}
+main:not(:has(#pages))>#ballLab{padding-inline:clamp(8px,1.5vw,16px)}
+body:has(#ballLab:not([hidden])){background:var(--background,light-dark(#fff,#121212))}
+#ballLab .blTop{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:12px}
+#ballLab h1{font-size:clamp(25px,3vw,32px)}
+#ballLab .blLead{max-width:78ch;margin:6px 0 0;font-size:14px;line-height:1.5}
+#ballLab .blBar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:10px 0}
+#ballLab .blBar input[type=range]{min-width:120px}
+#ballLab .blPair{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(250px,1fr);gap:24px;align-items:start}
+#ballLab .blBox{background:#081928;border-radius:var(--r);overflow:hidden;color:#e6f4fb}
+#ballLab .blBox canvas{display:block;width:100%;height:clamp(290px,44vw,440px)}
+#ballLab #blBeam{height:clamp(150px,27vw,290px)}
+#ballLab .blPlot{display:block;width:100%;height:230px}
+#ballLab #blDecay,#ballLab #blPulseChart,#ballLab #blRingChart{cursor:pointer}
+#ballLab .blPlot.tall{height:280px}
+#ballLab dl{display:grid;grid-template-columns:1fr auto;gap:7px 14px;margin:0 0 12px;font-size:13px}
+#ballLab dt{font:inherit;letter-spacing:0;text-transform:none;color:var(--ink)}
+#ballLab dd{margin:0;font-family:var(--mono);text-align:right}
+#ballLab .big{font-size:clamp(40px,5vw,58px);letter-spacing:-.05em;font-weight:550;color:var(--sea);line-height:1.1}
+#ballLab p.t{font-size:13px;line-height:1.5;margin:8px 0;max-width:80ch}
+#ballLab h2{margin:4px 0 6px}
+#ballLab .blKey{font-size:12px;color:var(--sub);display:flex;gap:6px 14px;flex-wrap:wrap}
+#ballLab .blKey i{display:inline-block;width:11px;height:11px;margin-right:5px;vertical-align:-1px;border-radius:2px}
+#ballLab .blPicks{display:flex;gap:6px;flex-wrap:wrap}
+#ballLab .blPicks button[aria-pressed=true]{background:#146963;border-color:#146963;color:#fff}
+#ballLab #blHolds button:before{content:"";display:inline-block;width:14px;height:4px;border-radius:2px;margin-right:7px;vertical-align:3px;background:var(--c);outline:1px solid #ffffff60}
+#ballLab .blClock{font:600 13px var(--mono);min-width:64px}
+@media(max-width:760px){#ballLab .blPair{grid-template-columns:minmax(0,1fr);gap:14px}#ballLab #blMode{display:grid;grid-template-columns:1fr 1fr;width:100%}}
+</style>
+<div class="blTop"><div><div class="eyebrow" id="blBrow">Williamson’s pivot in Fleming’s dipoles</div><h1 id="blTitle">Light that holds itself in</h1>
+<p class="blLead" id="blLead">Light at the right frequency can’t travel through these dipoles, so it reflects. Make it strong enough and it softens the dipoles where it is strongest and opens a clear pocket. The light is then shut inside a mirror it made itself. The result is a small round <strong>patch of trapped light</strong>. It is a pattern in the fields and dipoles, with nothing solid at its centre.</p></div>
+<div class="seg" id="blMode" role="group" aria-label="Trapped light view"><button data-k="pairs">Pairs only</button><button data-k="free">No charge</button><button data-k="charge">Softened pocket</button><button data-k="rings">Free rings</button><button data-k="inside">Inside the patch</button><button data-k="hold">Does it last?</button><button data-k="band">Which light?</button><button data-k="pulses">From pulses</button></div></div>
+
+<div id="blView_pairs" hidden>
+ <div class="blPair">
+  <div><div class="blBox"><canvas id="blPairGlobe" role="img" aria-label="Dipole pairs on a sphere round a negative charge. Every pair points at the charge and stays where it is while a wave of tipping runs round them."></canvas></div>
+   <div class="blBar"><button id="blPairPlay">▶ Play</button><output id="blPairTurn" class="note"></output><select id="blPairRate" class="speed" aria-label="Field turns per second"><option value=".15">0.15 turns/s</option><option value=".35" selected>0.35 turns/s</option><option value="1">1 turn/s</option></select></div>
+   <div class="blKey"><span><i style="background:#ff8f7d"></i>Positive end</span><span><i style="background:#7fc4ff"></i>Negative end</span><span><i style="background:#ffe08a"></i>Tipped furthest up</span></div>
+   <p class="t">The tilt is drawn much larger than in the simulation.</p>
+  </div>
+  <div>
+   <h2>Two things from Fleming make the trap</h2>
+   <p class="t"><strong>Pairs can only line up so far.</strong> A charge turns a percentage of the pairs towards it (<cite>The Zero-Point Universe</cite>, ch. 6). Once most are in line, they are stiffer, so they vibrate faster.</p>
+   <p class="t"><strong>Neighbours resist turning at different rates.</strong> Pairs “have inertia, so they resist rotation” and “the resistance to rotation is the van der Waals torque” (<cite>Fine Structure Constant</cite>, p. 2). That puts a ceiling on the frequency of any wave in open space.</p>
+   <p class="t">Near the charge the stiffer pairs can go above that ceiling. Light up there has nowhere else to go.</p>
+   <dl><dt>Share of the field carried by the pairs</dt><dd>100%</dd><dt>Ceiling in open space, turns per T₀</dt><dd id="blPairTop"></dd><dt>Trapped light, turns per T₀</dt><dd id="blPairFreq"></dd><dt>Radius holding half of it</dt><dd id="blPairHalf"></dd><dt>Energy left after 100 T₀ in 3D</dt><dd id="blPairKept"></dd><dt>Same light with no charge</dt><dd id="blPairBare"></dd></dl>
+   <p class="t">Fleming gives both ideas in words. The formulas for them are this lab’s.</p>
+  </div>
+ </div>
+ <div class="blPair" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));margin-top:18px">
+  <div><h2>Does it last?</h2><canvas id="blPairDecay" class="blPlot tall" role="img" aria-label="Trapped wave left against time, with and without the charge"></canvas>
+   <div class="blKey"><span><i style="background:var(--sea)"></i>With the charge</span><span><i style="background:var(--blue)"></i>With the charge, pushed at random</span><span><i style="background:var(--amber)"></i>No charge</span><span><i style="background:var(--lilac)"></i>Charge, no limit on alignment</span></div>
+   <p class="t" id="blPairLast"></p></div>
+  <div><h2>The ceiling</h2><canvas id="blPairBand" class="blPlot tall" role="img" aria-label="Frequency of waves in open space against how tightly they are packed, with and without the neighbour torque"></canvas>
+   <div class="blKey"><span><i style="background:var(--blue)"></i>Waves in open space</span><span><i style="background:var(--line)"></i>Without the torque</span><span><i style="background:var(--sea)"></i>Trapped light</span></div>
+   <p class="t">Without the torque, finely packed waves reach 5 turns per T₀. The torque bends the curve over, and that opens the gap.</p></div>
+ </div>
+ <h2>Which resistance grows? An open question</h2>
+ <p class="t">The trap needs pairs that get harder to line up any further, which makes them swing faster. That part is our addition. Fleming’s van der Waals torque resists turning, and he says more of it makes frequencies lower (<cite>The Zero-Point Universe</cite>, ch. 23). If only that grew, there would be no trap. So we let both grow in 3D.</p>
+ <div class="scroll"><table><thead><tr><th>Growth of turning ÷ lining up</th><th>Tilt of the light</th><th>Grid</th><th>Time, T₀</th><th>Energy left</th><th>Pattern left</th></tr></thead><tbody id="blHeldRows"></tbody></table></div>
+ <p class="t">If both grow at the same rate, the charge still holds its light, pushed or not. When turning gets harder 1.5 times as fast the light leaks, and beyond that it leaves. In the last eight rows, extra resistance to turning lets stronger light last longer, though it still breaks at a tilt of 0.3. Without a charge the light is not secure: see “No charge”.</p>
+ <h2>What if the pairs come and go?</h2>
+ <p class="t">These pairs are permanent, but Fleming’s flash in and out of existence. He says that when a rotating zepton dies, a new one takes its place “conserving angular momentum by continuing the rotation” (<cite>The Zero-Point Universe</cite>, ch. 6). If that handover is exact, permanent pairs give the same answer. So we spoiled it on purpose, for about 100 turns of the light.</p>
+ <div class="scroll"><table><thead><tr><th>What a new pair does</th><th>Pair lifetime</th><th>Energy left</th><th>Predicted</th></tr></thead><tbody id="blRenewRows"></tbody></table></div>
+ <p class="t">The handover has to be nearly perfect. With 79 lifetimes to a turn, losing just 0.007% of the rotation each time would cost a tenth of the light in 100 turns. That lifetime is our estimate from the uncertainty principle. Copying the neighbours isn’t enough: the new pair must continue the rotation of the one it replaces. The model always passes on the pairs’ alignment, so it can’t test losing that.</p>
+ <h2>Is it an electron? No</h2>
+ <p class="t">Fleming gives the electron a radius of half its Compton wavelength, 1.21 pm, and 3.93 × 10¹⁹ turns a second (<cite>Electron and proton radii</cite>, pp. 2–3). Its rim then moves at the speed of light. We scanned the trap for settings where the crest does the same, then asked how strong one quantum of light would have to be, given an electron’s charge.</p>
+ <dl><dt>Settings scanned within 25% of that speed</dt><dd id="blPairCount"></dd><dt>Tilt one quantum would need, where 1 is fully in line</dt><dd id="blPairNeed"></dd><dt>Strongest light still held in 3D</dt><dd id="blPairMost"></dd></dl>
+ <p class="t">So at these settings the trap can hold weak light, but not a whole quantum. A smaller charge barely holds its light, so the light spreads out and needs less tilt. One quantum would then need a tilt of 0.3, but half of it would lie beyond about nine times the electron’s radius. We haven’t tested that in 3D. And one quantum at that speed would carry only about a third of the electron’s energy.</p>
+ <h2>How it was tested</h2>
+ <div class="scroll"><table><thead><tr><th>3D run</th><th>Grid</th><th>Time, T₀</th><th>Energy left</th><th>Trapped wave left</th></tr></thead><tbody id="blPairRows"></tbody></table></div>
+ <p class="t" id="blPairNote"></p>
+</div>
+
+<div id="blView_free" hidden>
+ <div class="blBar"><button id="blFreePlay">▶ Play</button><input id="blFreeSeek" type="range" min="0" value="0" aria-label="Simulation time"><output class="blClock" id="blFreeClock"></output></div>
+ <div class="blPair" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))">
+  <div><h2>Pairs can only line up so far</h2><div class="blBox"><canvas id="blFreeHold" role="img" aria-label="Strength of the light on a slice through the middle. The patch swells and pulls itself back in."></canvas></div><p class="t" id="blFreeA"></p></div>
+  <div><h2>No limit</h2><div class="blBox"><canvas id="blFreeLoose" role="img" aria-label="The same light with no limit on alignment. It spreads out."></canvas></div><p class="t" id="blFreeB"></p></div>
+ </div>
+ <div class="blPair" style="margin-top:18px">
+  <div><h2>How far out half the light reaches</h2><canvas id="blFreeChart" class="blPlot tall" role="img" aria-label="Radius holding half the light against time for each run"></canvas>
+   <div class="blKey"><span><i style="background:var(--sea)"></i>Resting patch</span><span><i style="background:var(--blue)"></i>Pushed at random</span><span><i style="background:var(--lilac)"></i>10% stronger</span><span><i style="background:var(--ink)"></i>10% weaker</span><span><i style="background:var(--amber)"></i>No limit on alignment</span></div></div>
+  <div><h2>Why it holds</h2>
+   <p class="t">Strong light turns the pairs further. As they near the limit they stiffen and vibrate faster, so the light’s frequency rises just above the ceiling for weak waves in open space. The light outside can’t keep up, and the patch stays together.</p>
+   <dl><dt>Ceiling in open space, turns per T₀</dt><dd id="blFreeTop"></dd><dt>This patch, turns per T₀</dt><dd id="blFreeFreq"></dd><dt>Largest tilt of the pairs at launch, where 1 is fully in line</dt><dd id="blFreePeak"></dd></dl>
+   <p class="t">It has no charge, so it isn’t an electron. The patches come in a continuous range of strength, so nothing here picks out one energy.</p></div>
+ </div>
+ <h2>What if turning gets harder too?</h2>
+ <p class="t">The patch needs pairs that get harder to line up any further. That is our addition. Fleming’s van der Waals torque resists turning, which slows the pairs and works against the patch. So we let both grow, and raised the light’s strength to make up for it.</p>
+ <div class="scroll"><table><thead><tr><th>Growth of turning ÷ lining up</th><th>Law</th><th>Strength</th><th>Grid</th><th>Half radius, start → widest</th><th>Energy left</th><th>Outcome</th></tr></thead><tbody id="blTorqueRows"></tbody></table></div>
+ <p class="t">When both grow equally, weak patches spread and leak, and strong ones hold for a while and then break. None was both tight and lasting. So light holds itself together securely only if lining up gets harder faster than turning does. Fleming’s words don’t settle that. Strength is the field compared with the resting patch under the stiffest law.</p>
+ <h2>Every run without the extra torque</h2>
+ <div class="scroll"><table><thead><tr><th>3D run</th><th>Grid</th><th>Law</th><th>Half radius, start → end</th><th>Range</th><th>Largest tilt</th><th>Energy left</th></tr></thead><tbody id="blFreeRows"></tbody></table></div>
+ <p class="t" id="blFreeNote">“Stronger” means the field is stronger, so the pairs tilt further. It is the light’s field where it sits, not how much light arrives anywhere. The 30% stronger run is not settled: it shrinks to about two grid cells, and a second solver breaks it up.</p>
+</div>
+
+<div id="blView_charge" hidden>
+ <div class="blPair">
+  <div><div class="blBox"><canvas id="blGlobe" role="img" aria-label="Dipole pairs on a sphere round a negative charge. Every pair points at the charge and stays where it is. Each tips in turn, so a crest runs round the ring."></canvas></div>
+   <div class="blBar"><button id="blGlobePlay">▶ Play</button><output id="blGlobeTurn" class="note"></output><select id="blGlobeRate" class="speed" aria-label="Field turns per second"><option value=".15">0.15 turns/s</option><option value=".35" selected>0.35 turns/s</option><option value="1">1 turn/s</option></select></div>
+   <div class="blKey"><span><i style="background:#ff8f7d"></i>Positive end</span><span><i style="background:#7fc4ff"></i>Negative end</span><span><i style="background:#ffe08a"></i>Tipped furthest up</span></div>
+   <p class="t">The tilt is drawn about 18 times larger than in the simulation. The sphere drawn is where the light is strongest, 0.15 λ₀ from the charge.</p>
+  </div>
+  <div>
+   <h2>The pairs stay put. The pattern goes round.</h2>
+   <div class="seg" id="blPattern" role="group" aria-label="Pattern"><button data-k="11" aria-pressed="true">One crest</button><button data-k="22" aria-pressed="false">Two crests</button><button data-k="10" aria-pressed="false">No twist</button></div>
+   <p class="t" id="blPatternNote"></p>
+   <dl><dt>Frequency, turns per T₀</dt><dd id="blShellFreq"></dd><dt>Crest speed round the equator</dt><dd id="blShellCrest"></dd><dt>Fastest energy flow</dt><dd id="blShellSpeed"></dd><dt>Energy once round, mean</dt><dd id="blShellTurns"></dd><dt>Spin × frequency ÷ energy</dt><dd id="blShellSpin"></dd><dt>Energy left after 100 T₀ in 3D</dt><dd id="blShellKept"></dd></dl>
+   <p class="t">Fleming says the pairs round an electron only look as if they rotate together. He compares it to a string of lights switched on in turn, where “the lights are not moving at all” (<cite>Electron Properties</cite>, p. 5). This wave behaves that way. The match is our reading, not his derivation.</p>
+  </div>
+ </div>
+ <div class="blPair" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));margin-top:18px">
+  <div><h2>Take the charge away and the light leaves</h2><canvas id="blShellDecay" class="blPlot tall" role="img" aria-label="Trapped wave left against time with the charge, without it and with ordinary dipoles"></canvas>
+   <div class="blKey"><span><i style="background:var(--sea)"></i>With the charge</span><span><i style="background:var(--blue)"></i>With the charge, pushed at random</span><span><i style="background:var(--amber)"></i>No charge</span><span><i style="background:var(--lilac)"></i>Charge, but dipoles that never soften</span></div>
+   <p class="t">The chart shows how much of the trapped wave is left. Without the charge it goes almost at once. With it, a weak wave is intact at 100 T₀, over 600 field turns. After that, fine ripples slowly take its energy. How fast they do so still depends on the grid.</p></div>
+  <div><h2>Why it stays</h2><canvas id="blShellWell" class="blPlot tall" role="img" aria-label="How far the charge opens the pairs, and how strong the light is, against distance"></canvas>
+   <div class="blKey"><span><i style="background:var(--blue)"></i>How far the charge opens the pairs</span><span><i style="background:var(--sea)"></i>Strength of the light</span></div>
+   <p class="t">The charge pulls the nearby pairs open, which softens them. That makes a clear pocket (shaded). Further out the pairs are stiff and reflect this frequency.</p></div>
+ </div>
+ <h2>How it was tested</h2>
+ <div class="scroll"><table><thead><tr><th>3D run, pivot off</th><th>Grid</th><th>Time, T₀</th><th>Energy left</th><th>Trapped wave left</th></tr></thead><tbody id="blShellRows"></tbody></table></div>
+ <p class="t">Stronger waves break up sooner. Fleming’s van der Waals torque makes neighbours resist turning, and a simple spring stands in for it here. It does weak light no harm, but it doesn’t save strong light. The random push is 30% as hard as the wave’s own motion.</p>
+ <h2>How close is this to Fleming’s aether?</h2>
+ <canvas id="blShare" class="blPlot" role="img" aria-label="Smallest charge that can hold light, against the share of the field that belongs to bare space"></canvas>
+ <p class="t">In Fleming’s aether the pairs carry the whole field, so bare space has no share. This lab gives bare space half. As that share shrinks, the charge has to open the pairs further and further out. At exactly zero, this trap is gone. So the pictures agree, but the trap itself needs something Fleming doesn’t have.</p>
+</div>
+
+<div id="blView_rings" hidden>
+ <div class="blPicks" id="blRingPicks"></div>
+ <div class="blBar"><button id="blRingPlay">▶ Play</button><input id="blRingSeek" type="range" min="0" value="0" aria-label="Simulation time"><output class="blClock" id="blRingClock"></output></div>
+ <div class="blPair"><div class="blBox"><canvas id="blRingFilm" role="img" aria-label="Energy of the ring in the 3D simulation, seen along its axis"></canvas></div>
+  <div><div class="eyebrow">Still a twisted ring</div><div class="big" id="blRingKept"></div><p class="t" id="blRingNote"></p><canvas id="blRingChart" class="blPlot tall" role="img" aria-label="Share of the dipoles still carrying the ring’s twist, against time. Click to jump to a time."></canvas></div></div>
+ <h2>Every pushed ring broke</h2>
+ <div class="scroll"><table><thead><tr><th>Turns per T₀</th><th>Extra turns</th><th>Grid</th><th>Ring energy ÷ round patch</th><th>Twist halved by</th><th>Energy left at 40 T₀</th></tr></thead><tbody id="blRingRows"></tbody></table></div>
+ <p class="t">The rings are exact solutions, but unstable ones. They need Williamson’s pivot. Each unit of light carries a whole number of units of spin: none with the twist one way, two with it the other way. A single ring like this can never give an electron’s ½.</p>
+</div>
+
+<div id="blView_inside" hidden>
+ <div class="blPair">
+  <div><div class="blBox"><canvas id="blScene" role="img" aria-label="Slice through the middle of the patch. The electric field turns while energy circulates around the centre."></canvas></div>
+   <div class="blBar"><button id="blPlay">▶ Play</button><output id="blTurn" class="note"></output><select id="blRate" class="speed" aria-label="Field turns per second"><option value=".25">0.25 turns/s</option><option value=".7" selected>0.7 turns/s</option><option value="2">2 turns/s</option></select></div>
+   <div class="blKey"><span><i style="background:#ff7fa5"></i>Electric field at the centre</span><span><i style="background:#ffd58f"></i>Energy flow</span><span><i style="background:#fff;outline:1px solid #8aa"></i>Energy carried round</span></div>
+  </div>
+  <div>
+   <h2>Where the energy goes</h2>
+   <div class="seg" id="blTerm" role="group" aria-label="Which part of the energy flow"><button data-k="eb" aria-pressed="false">Light E × B</button><button data-k="pi" aria-pressed="false">Pivot ΠE</button><button data-k="both" aria-pressed="true">Both</button></div>
+   <p class="t" id="blTermNote">Added together, the two flows make a steady circle. The white dots follow it round.</p>
+   <div class="seg" id="blPaint" role="group" aria-label="Background colour"><button data-k="energy" aria-pressed="true">Colour by energy</button><button data-k="pivot" aria-pressed="false">Colour by pivot</button></div>
+   <div class="blBar"><label for="blPick">Choose a patch</label><input id="blPick" type="range" min="0" value="0" step="1"></div>
+   <dl><dt>Frequency, turns per T₀</dt><dd id="blFreq"></dd><dt>Energy</dt><dd id="blEnergy"></dd><dt>Radius holding half the energy</dt><dd id="blHalf"></dd><dt>Once round, energy-weighted mean</dt><dd id="blCircuit"></dd><dt>Fastest energy flow</dt><dd id="blSpeed"></dd><dt>Spin × frequency ÷ energy</dt><dd id="blSpin"></dd><dt>Share of energy in E and B</dt><dd id="blLight"></dd></dl>
+   <p class="t" id="blFate"></p>
+  </div>
+ </div>
+ <h2>Every patch on this curve is a solution of the full equations</h2>
+ <canvas id="blMap" class="blPlot" role="img" aria-label="Energy of the trapped patch against frequency. Solutions exist only inside the stop band."></canvas>
+ <p class="t">Waves can’t travel through the medium between 5 and 7.07 turns per T₀. The lab’s earlier collisions used light at 1 turn per T₀, where the medium is clear, so it always had a way out.</p>
+</div>
+
+<div id="blView_hold" hidden>
+ <div class="blPicks" id="blHolds"></div>
+ <div class="blBar"><button id="blFilmPlay">▶ Play</button><input id="blSeek" type="range" min="0" max="100" value="0" aria-label="Simulation time"><output class="blClock" id="blClock"></output></div>
+ <div class="blPair"><div class="blBox"><canvas id="blFilm" role="img" aria-label="Energy in the 3D simulation, summed along the spin axis"></canvas></div>
+  <div><div class="seg" id="blMeasure" role="group" aria-label="Measure"><button data-k="spin" aria-pressed="true">Spin left</button><button data-k="energy" aria-pressed="false">Energy left</button></div><div class="eyebrow" id="blKeptLabel" style="margin-top:12px"></div><div class="big" id="blKept"></div><p class="t" id="blKeptNote"></p>
+   <canvas id="blDecay" class="blPlot tall" role="img" aria-label="Spin or energy remaining against time for five launches. Click to jump to a time."></canvas></div></div>
+ <h2>Does a finer grid change the answer?</h2>
+ <div class="scroll"><table><thead><tr><th>Grid</th><th>Cell, λ₀</th><th>Launch energy error</th><th>Energy left at 100 T₀</th><th>Spin left at 100 T₀</th><th>Frequency error</th></tr></thead><tbody id="blRows"></tbody></table></div>
+ <p class="t" id="blGridNote">The patch frequency here is 6.71 turns per T₀. The launch energy and the energy left settle on the finest grids. The frequency is read from one instant, so it wobbles by about 0.1% as the patch breathes.</p>
+</div>
+
+<div id="blView_band" hidden>
+ <div class="blPair" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr))">
+  <div><h2>The same lump, launched at 16 frequencies</h2><canvas id="blScan" class="blPlot tall" role="img" aria-label="Dipole spin left after 20 periods against launch frequency"></canvas>
+   <p class="t"><span class="blKey" style="margin-bottom:6px"><span><i style="background:var(--sea)"></i>Energy left at 20 T₀</span><span><i style="background:var(--lilac)"></i>Dipole spin left at 20 T₀</span></span>Every lump starts with the same shape and energy (0.15). At 1 and 2 turns per T₀ almost everything leaves. Just below the stop band energy stays, but mostly as fine ripples with little spin. From the stop band upwards it settles into a turning patch. Strong lumps launched above the band do too, by sliding down in frequency. Their dipoles pick up spin from the fields, so that line can pass 100%.</p></div>
+  <div><h2>Which patches survive a push?</h2><canvas id="blKicks" class="blPlot tall" role="img" aria-label="Dipole spin left 100 periods after a 10 percent random push, against patch frequency"></canvas>
+   <div class="blKey"><span><i style="background:var(--blue);border-radius:50%"></i>80³</span><span><i style="border:2px solid var(--amber);background:none"></i>112³, same push</span><span style="color:var(--lilac)"><b>×</b> 80³, a different push</span><span><b>△</b> 80³, first push, at 400 T₀</span></div>
+   <p class="t">Stronger, lower-frequency patches break into ripples. The survivors are the weaker ones near the top of the band. The patch at 6.71 is on the edge. On 80³ it looks safe at 100 T₀ but has broken up by 400 T₀. On 112³ it is already breaking at 100 T₀. Those at 6.80 and 6.89 still have over 99% of their spin. At 6.98, close to the least possible energy, the spin slowly drains.</p></div>
+ </div>
+</div>
+
+<div id="blView_pulses" hidden>
+ <div class="blPicks" id="blLaunch"></div>
+ <div class="blBar"><button id="blPulsePlay">▶ Play</button><input id="blPulseSeek" type="range" min="0" value="0" aria-label="Simulation time"><output class="blClock" id="blPulseClock"></output><select id="blBeamPaint" aria-label="Colour the film by"><option value="energy">Colour by energy</option><option value="spin">Colour by spin</option></select></div>
+ <div class="blBox"><canvas id="blBeam" role="img" aria-label="Side view of the pulses, summed through the depth of the box"></canvas></div>
+ <p class="t" id="blPulseNote"></p>
+ <div class="blPair"><div><h2>Energy still in the box</h2><canvas id="blPulseChart" class="blPlot" role="img" aria-label="Energy remaining against time on three grids. Click to jump to a time."></canvas>
+  <div class="blKey"><span><i style="background:var(--sea)"></i>160³</span><span><i style="background:var(--lilac)"></i>128³</span><span><i style="background:var(--line)"></i>96³</span><span><i style="background:var(--amber)"></i>Least energy a patch can have</span></div></div>
+  <dl style="margin-top:28px"><dt>Energy in the box</dt><dd id="blPulseKept"></dd><dt>Left half</dt><dd id="blPulseLeft"></dd><dt>Right half</dt><dd id="blPulseRight"></dd><dt>Dipole spin, left half × 1000</dt><dd id="blSpinLeft"></dd><dt>Dipole spin, right half × 1000</dt><dd id="blSpinRight"></dd></dl></div>
+</div>
+
+<details><summary>What this does and doesn’t show</summary>
+<p><strong>Round a charge, the wave is small and the charge is put in by hand.</strong> The lab doesn’t explain where the charge comes from. Strong light round the charge breaks up.</p>
+<p><strong>A free patch is round, with no double loop.</strong> Energy near the middle takes about 11 or more field turns to go round once. Williamson’s loop needs two circuits in a single turn.</p>
+<p><strong>A free patch behaves more like a photon at rest than an electron.</strong> Spin × frequency ÷ energy is 0.96 to 0.99 for these patches. A photon has 1 and an electron would need ½. The pivot forms two equal and opposite pools, so the net charge is zero. Patches come in a continuous range of energies, so nothing here picks out one mass.</p>
+<p><strong>The medium is this lab’s assumption.</strong> Neither Fleming nor Williamson gives softening dipoles or their link to the pivot. The strength of the softening (0.85) sets which frequencies can be held.</p>
+<p><strong>Broken patches still aren’t resolved.</strong> They end as ripples about two cells wide on every grid tested. That is also why the earlier collision results kept changing with the grid.</p>
+<p><a download="trapped-light.md" href="data:text/markdown;charset=utf-8;base64,{{BALL_STUDY}}">Download the study (.md) ↓</a> · <a download="full-aether.md" href="data:text/markdown;charset=utf-8;base64,{{PAIR_STUDY}}">Download the pairs-only study (.md) ↓</a> · <a download="twisted-light.md" href="data:text/markdown;charset=utf-8;base64,{{RING_STUDY}}">Download the ring and charge study (.md) ↓</a> · <button id="blCSV">Export every measurement (CSV) ↓</button></p>
+</details>
+</section>
