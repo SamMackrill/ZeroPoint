@@ -22,9 +22,11 @@ RADII = np.arange(21, 70, 3) / 100
 
 
 def archive(name):
-    """A packed result, ready to sit inside a script. It must parse, so a damaged file stops the build."""
+    """A packed result, ready to sit inside a script. A damaged file, or one with no runs, stops the build."""
     text = (OUT / name).read_text(encoding="utf-8").strip()
-    json.loads(text)
+    runs = json.loads(text).get("runs")
+    if not runs or not all(isinstance(r, dict) for r in runs.values()):
+        raise ValueError(f"{name} holds no runs")
     return text.replace("<", r"\u003c")
 
 
@@ -247,9 +249,10 @@ def ball_view(template):
     torque = archive("torque_check.json")
     held = archive("charge_torque.json")
     one = archive("quantum_charge.json")
+    moving = archive("moving_light.json")
     free = archive("free_light.json")
     renew = archive("renewal_check.json")
-    script = (ROOT / "ball_lab.js").read_text(encoding="utf-8").replace("/*BALLS*/", data).replace("/*RINGS*/", rings).replace("/*PAIRS*/", pairs).replace("/*RENEW*/", renew).replace("/*FREE*/", free).replace("/*TORQUE*/", torque).replace("/*HELD*/", held).replace("/*ONE*/", one)
+    script = (ROOT / "ball_lab.js").read_text(encoding="utf-8").replace("/*BALLS*/", data).replace("/*RINGS*/", rings).replace("/*PAIRS*/", pairs).replace("/*RENEW*/", renew).replace("/*FREE*/", free).replace("/*TORQUE*/", torque).replace("/*HELD*/", held).replace("/*ONE*/", one).replace("/*MOVING*/", moving)
     return offline_view(template, "BALL", view, script, "Trapped light", "trapped_light.html")
 
 
