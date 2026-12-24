@@ -21,12 +21,18 @@ TARGET = 5.3
 RADII = np.arange(21, 70, 3) / 100
 
 
-def archive(name):
-    """A packed result, ready to sit inside a script. A damaged file, or one with no runs, stops the build."""
+def archive(name, trade=()):
+    """A packed result, ready to sit inside a script. A damaged file, or one with no runs, stops the build.
+
+    `trade` lists the (law, alignment) pairs the lab looks up in the table of top speeds and longest steps."""
     text = (OUT / name).read_text(encoding="utf-8").strip()
-    runs = json.loads(text).get("runs")
+    data = json.loads(text)
+    runs = data.get("runs")
     if not runs or not all(isinstance(r, dict) for r in runs.values()):
         raise ValueError(f"{name} holds no runs")
+    rows = data.get("trade") or []
+    if trade and (sorted(tuple(r[:2]) for r in rows) != sorted(trade) or any(len(r) != 4 for r in rows)):
+        raise ValueError(f"{name} needs one full row of top speed and longest step for each law and alignment")
     return text.replace("<", r"\u003c")
 
 
@@ -250,9 +256,10 @@ def ball_view(template):
     held = archive("charge_torque.json")
     one = archive("quantum_charge.json")
     moving = archive("moving_light.json")
+    handover = archive("handover.json", [(law, a) for law in ("share", "barrier") for a in (.3, .5, .6, .7, .8, .9, .95)])
     free = archive("free_light.json")
     renew = archive("renewal_check.json")
-    script = (ROOT / "ball_lab.js").read_text(encoding="utf-8").replace("/*BALLS*/", data).replace("/*RINGS*/", rings).replace("/*PAIRS*/", pairs).replace("/*RENEW*/", renew).replace("/*FREE*/", free).replace("/*TORQUE*/", torque).replace("/*HELD*/", held).replace("/*ONE*/", one).replace("/*MOVING*/", moving)
+    script = (ROOT / "ball_lab.js").read_text(encoding="utf-8").replace("/*BALLS*/", data).replace("/*RINGS*/", rings).replace("/*PAIRS*/", pairs).replace("/*RENEW*/", renew).replace("/*FREE*/", free).replace("/*TORQUE*/", torque).replace("/*HELD*/", held).replace("/*ONE*/", one).replace("/*MOVING*/", moving).replace("/*HANDOVER*/", handover)
     return offline_view(template, "BALL", view, script, "Trapped light", "trapped_light.html")
 
 

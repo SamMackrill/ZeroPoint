@@ -101,6 +101,17 @@ class ReuseTests(unittest.TestCase):
                                  (dict(config=asdict(c), solver=tc.SOLVER), True)):
                 file.write_text(json.dumps(record), encoding="utf-8")
                 self.assertEqual(tc.finished(file, c), good)
+            file.write_text(file.read_text(encoding="utf-8")[:-5], encoding="utf-8")
+            self.assertFalse(tc.finished(file, c))
+
+    def test_saving_leaves_another_writers_draft_alone(self):
+        with TemporaryDirectory() as folder:
+            file, draft = Path(folder)/"run.json", Path(folder)/"run.part"
+            draft.write_text("half", encoding="utf-8")
+            tc.fr.save(file, dict(a=1))
+            self.assertEqual(json.loads(file.read_text(encoding="utf-8")), dict(a=1))
+            self.assertEqual(sorted(x.name for x in Path(folder).iterdir()), ["run.json", "run.part"])
+            self.assertEqual(draft.read_text(encoding="utf-8"), "half")
 
 
 class ArchiveTests(unittest.TestCase):

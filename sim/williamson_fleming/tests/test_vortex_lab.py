@@ -32,6 +32,14 @@ class VortexLabTests(unittest.TestCase):
                     vortex_lab.archive(file.name)
             file.write_text('{"runs": {"<a>": {}}}', encoding="utf-8")
             self.assertEqual(vortex_lab.archive(file.name), r'{"runs": {"\u003ca>": {}}}')
+            pairs, share, barrier = [("share", .3), ("barrier", .3)], ["share", .3, 1, 1], ["barrier", .3, 1, 1]
+            for trade in (None, [share], [share, share], [share, barrier[:3]], [share, barrier[:3], barrier],
+                          [share, barrier, share]):
+                file.write_text(json.dumps(dict(runs=dict(a={}), trade=trade)), encoding="utf-8")
+                with self.assertRaises(ValueError):
+                    vortex_lab.archive(file.name, pairs)
+            file.write_text(json.dumps(dict(runs=dict(a={}), trade=[share, barrier])), encoding="utf-8")
+            self.assertEqual(vortex_lab.archive(file.name, pairs), file.read_text(encoding="utf-8"))
 
     def test_capture_matches_native_core_sums_and_clock(self):
         cfg = replace(next(runs()), periods=0.5, n=24, box=1.44, absorber=0.15)

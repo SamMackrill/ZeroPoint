@@ -7,6 +7,7 @@ from __future__ import annotations
 import argparse
 from concurrent.futures import ProcessPoolExecutor, as_completed
 import json
+import os
 from pathlib import Path
 
 import numpy as np
@@ -56,8 +57,8 @@ def cases():
 
 
 def save(file, data):
-    """Write JSON in one move, so an interruption cannot spoil the file already there."""
-    part = file.with_suffix(".part")
+    """Write JSON in one move, so an interruption cannot spoil the file already there. Each process has its own draft."""
+    part = file.with_name(f"{file.stem}.{os.getpid()}.part")
     part.write_text(json.dumps(data, separators=(",", ":"), allow_nan=False)+"\n", encoding="utf-8", newline="\n")
     part.replace(file)
 

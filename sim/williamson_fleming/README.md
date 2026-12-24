@@ -26,6 +26,7 @@ lasts longer (`charge_torque.py`). But one electron's charge is far too weak to 
 it takes between 30 and 60 (`quantum_charge.py`).
 Light that holds itself could not be set moving. Shapes that do move shrink and break, or spread (`moving_light.py`).
 The main case is now that lining up and turning get harder equally.
+A charge can hand its light on from place to place, but only slowly, below about 3.6% of light speed in the main case, and in tiny steps (`handover.py`).
 Permanent pairs stand in fairly for ones that come and go if each new pair carries on the old one's rotation.
 See [Pairs only](full_aether.md), `full_aether.py`, `full_aether_runs.py`,
 `free_light.py`, `free_light_runs.py` and `renewal_check.py`.
