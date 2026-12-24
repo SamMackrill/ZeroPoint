@@ -31,7 +31,7 @@ import torch
 from sim.williamson_fleming import free_light as fl, free_light_runs as fr, full_aether as fa
 from sim.williamson_fleming.gpu_backend import gpu_available
 from sim.williamson_fleming.gpu_torque import HeavyGPU
-from sim.williamson_fleming.solver_3d import _yee_curl_B, _yee_curl_E, sample_times
+from sim.williamson_fleming.solver_3d import _yee_curl_B, _yee_curl_E, sample_steps
 
 OUT = fr.ROOT/"output"/"torque_check.json"
 COLUMNS = ("t", "energy", "half", "peak")
@@ -318,7 +318,7 @@ def simulate(c: Torque, log=True, keep=None):
         p, Pi, rows, done, spent = saved
         start -= spent
         sim.B = None
-    for target in np.rint(sample_times(c.periods, c.every)/c.step).astype(int):
+    for target in sample_steps(c.periods, c.every, c.step):
         if target <= done:
             continue
         try:

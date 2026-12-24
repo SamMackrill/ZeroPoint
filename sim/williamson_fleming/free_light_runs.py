@@ -13,7 +13,7 @@ import torch
 
 from sim.williamson_fleming import free_light as fl, full_aether as fa
 from sim.williamson_fleming.full_aether_runs import CACHE, ROOT
-from sim.williamson_fleming.solver_3d import _edge_p2_components, _yee_curl_B, _yee_curl_E, sample_times
+from sim.williamson_fleming.solver_3d import _edge_p2_components, _yee_curl_B, _yee_curl_E, sample_steps
 
 OUT = ROOT/"output"/"free_light.json"
 COLUMNS = ("t", "energy", "near", "half", "peak")
@@ -121,7 +121,7 @@ def simulate(q: Free):
     radius = np.concatenate([np.sqrt(sum(c*c for c in np.meshgrid(*p, indexing="ij"))).ravel() for p in sim.edges()])
     order = np.argsort(radius)
     rows, done, failed, film = [], 0, None, []
-    for target in np.rint(sample_times(q.periods, q.every)/sim.dt).astype(int):
+    for target in sample_steps(q.periods, q.every, sim.dt):
         try:
             sim.advance(int(target-done))
         except FloatingPointError:

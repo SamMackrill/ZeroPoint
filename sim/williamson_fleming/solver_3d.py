@@ -40,14 +40,18 @@ TAU = 2.0 * PI
 def sample_times(periods: float, every: float) -> np.ndarray:
     """0, every, 2 every, ... up to `periods`, and `periods` itself once.
 
-    A last multiple within a twentieth of an interval of the end is replaced by the end, so the two
-    never fall on one solver step.
+    A last multiple within a twentieth of an interval of the end is replaced by the end.
     """
     times = np.arange(math.floor(periods/every+1e-9)+1)*every
     if len(times) > 1 and periods-times[-1] < .05*every:
         times[-1] = periods
         return times
     return np.append(times, periods) if periods > 0 else times
+
+
+def sample_steps(periods: float, every: float, dt: float) -> np.ndarray:
+    """The solver steps nearest to sample_times(), each once."""
+    return np.unique(np.rint(sample_times(periods, every)/dt).astype(int))
 
 
 @dataclass(frozen=True)

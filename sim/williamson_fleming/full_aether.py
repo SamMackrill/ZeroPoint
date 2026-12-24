@@ -27,7 +27,7 @@ import torch
 
 from sim.williamson_fleming.ring_trap import enclosed, tangential
 from sim.williamson_fleming.solver_3d import (_edge_mix_avg, _edge_p2_components, _yee_curl_B, _yee_curl_E,
-                                              _yee_div_E, _yee_grad_vertex, sample_times)
+                                              _yee_div_E, _yee_grad_vertex, sample_steps)
 
 W0 = 10*math.pi
 LAWS = ("share", "rotor", "barrier", "plain", "soft")
@@ -269,7 +269,7 @@ def simulate(run: Run, engine=None):
     faces = (sim.xv, sim.xc, sim.xc), (sim.xc, sim.xv, sim.xc), (sim.xc, sim.xc, sim.xv)
     face_in = [torch.from_numpy(np.sum(np.array(np.meshgrid(*p, indexing="ij"))**2, 0) < .45**2) for p in faces]
     rows, done, failed = [], 0, None
-    for target in np.rint(sample_times(run.periods, run.every)/sim.dt).astype(int):
+    for target in sample_steps(run.periods, run.every, sim.dt):
         try:
             sim.advance(int(target-done))
         except FloatingPointError:

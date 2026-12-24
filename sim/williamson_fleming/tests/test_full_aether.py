@@ -12,7 +12,7 @@ import torch
 from sim.williamson_fleming import full_aether as fa
 from sim.williamson_fleming import full_aether_runs as runs
 from sim.williamson_fleming.full_aether_runs import cases
-from sim.williamson_fleming.solver_3d import _yee_div_E, sample_times
+from sim.williamson_fleming.solver_3d import _yee_div_E, sample_steps, sample_times
 
 ARCHIVE = Path(__file__).resolve().parents[1]/"output"/"full_aether.json"
 
@@ -126,8 +126,10 @@ class SolverTests(unittest.TestCase):
         self.assertEqual(sample_times(4., 2.).tolist(), [0., 2., 4.])
         self.assertEqual(sample_times(1., 2.).tolist(), [0., 1.])
         self.assertEqual(sample_times(0., 2.).tolist(), [0.])
-        for end in (1.9999999999, 2.0000000001, 2.001):     # never past the end, nor twice in one solver step
+        for end in (1.9999999999, 2.0000000001, 2.001):     # never past the end
             self.assertEqual(sample_times(end, 2.).tolist(), [0., end])
+        self.assertEqual(sample_steps(3., 2., .5).tolist(), [0, 4, 6])
+        self.assertEqual(sample_steps(2.12, 2., 1.).tolist(), [0, 2])
 
 
 class PackTests(unittest.TestCase):

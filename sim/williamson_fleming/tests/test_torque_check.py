@@ -56,12 +56,13 @@ class TorqueTests(unittest.TestCase):
     @unittest.skipUnless(gpu_available("float64"), "needs a graphics card")
     def test_planned_solve_is_enough_close_to_full_alignment(self):
         sim = tc.Heavy(24, 1.2, 1., dt=.002)
-        p, B = self.start(sim, .5)
-        p = [.97/float(sim.q(p).max())**.5*x for x in p]
-        Pi = sim.momentum([.02*x for x in B], fa.stiffness(sim.q(p), "barrier"))
-        planned, more = HeavyGPU(sim).advance(p, Pi, 2)[0], HeavyGPU(sim, rounds=600).advance(p, Pi, 2)[0]
-        self.assertGreater(float(sim.q(more).max())**.5, .95)
-        self.assertLess(max(float((a-b).abs().max()) for a, b in zip(planned, more)), 1e-7)
+        shape, B = self.start(sim, .5)
+        for top in (.97, .99):
+            p = [top/float(sim.q(shape).max())**.5*x for x in shape]
+            Pi = sim.momentum([.02*x for x in B], fa.stiffness(sim.q(p), "barrier"))
+            planned, more = HeavyGPU(sim).advance(p, Pi, 2)[0], HeavyGPU(sim, rounds=600).advance(p, Pi, 2)[0]
+            self.assertGreater(float(sim.q(more).max())**.5, top-.02)
+            self.assertLess(max(float((a-b).abs().max()) for a, b in zip(planned, more)), 1e-7)
 
     def test_circular_wave_frequency_follows_the_estimate(self):
         """A circular wave has steady |p|, so its frequency can be read from a short run."""

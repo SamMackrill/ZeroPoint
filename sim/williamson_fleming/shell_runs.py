@@ -9,7 +9,7 @@ import numpy as np
 import torch
 
 from sim.williamson_fleming import ring_trap as rt, self_trap as st
-from sim.williamson_fleming.solver_3d import _yee_curl_E, _yee_helmholtz_project_edges, sample_times
+from sim.williamson_fleming.solver_3d import _yee_curl_E, _yee_helmholtz_project_edges, sample_steps
 from sim.williamson_fleming.trapped_states import TrapConfig, TrapSim
 
 # wave: size of the trapped wave. onward: the part still travelling the way it was launched.
@@ -107,7 +107,7 @@ def simulate_shell(run: ShellRun):
     sim.p = [a+b for a, b in zip(base_p, p)]
     sim.v, sim.B = v, B
     norm = [sum(float((a*a).sum()) for a in q) for q in P]
-    steps = np.rint(sample_times(run.periods, run.every)/sim.dt).astype(int)
+    steps = sample_steps(run.periods, run.every, sim.dt)
     rows, done = [], 0
     for step in steps:
         sim.advance(int(step-done))
