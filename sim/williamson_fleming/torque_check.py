@@ -31,7 +31,7 @@ import torch
 from sim.williamson_fleming import free_light as fl, free_light_runs as fr, full_aether as fa
 from sim.williamson_fleming.gpu_backend import gpu_available
 from sim.williamson_fleming.gpu_torque import HeavyGPU
-from sim.williamson_fleming.solver_3d import _yee_curl_B, _yee_curl_E
+from sim.williamson_fleming.solver_3d import _yee_curl_B, _yee_curl_E, sample_times
 
 OUT = fr.ROOT/"output"/"torque_check.json"
 COLUMNS = ("t", "energy", "half", "peak")
@@ -110,6 +110,9 @@ def cases():
     yield "longer/finepush", Torque(0., push=.1, room=24, patch="room/hold", **long0)
     yield "longer/share", Torque(0., scale=3**.5, law="share", room=18, **long0)
     yield "longer/nolimit", Torque(0., law="plain", room=18, **long0)
+    # The time stepping itself loses a little energy. These two show how much.
+    yield "longer/step", Torque(0., step=.0075, room=18, **long0)
+    yield "longer/nolimitstep", Torque(0., law="plain", step=.0075, room=18, **long0)
     yield "both/1.5", Torque(1.5, **long)
     yield "both/nolimit", Torque(0., law="plain", **long)
 
@@ -237,7 +240,36 @@ class Heavy:
         return sum(float(x.sum()) for x in pair+face+[store])*self.h**3, density, float(q.max())**.5
 
 
-def simulate(c: Torque, log=True):
+class Checkpoint:
+    """The state of a long run, saved every few minutes so that a stopped run can carry on."""
+
+    def __init__(self, file, config, every=300.):
+        self.file, self.config, self.every, self.last = file, json.dumps(asdict(config)), every, time.perf_counter()
+
+    def load(self):
+        if self.file is None or not self.file.exists():
+            return None
+        with np.load(self.file) as z:
+            if str(z["config"]) != self.config:
+                return None
+            split = lambda x: [torch.from_numpy(y.copy()) for y in x]
+            return split(z["p"]), split(z["Pi"]), z["rows"].tolist(), int(z["done"]), float(z["seconds"])
+
+    def save(self, p, Pi, rows, done, seconds):
+        if self.file is None or time.perf_counter()-self.last < self.every:
+            return
+        part = self.file.with_suffix(".part.npz")
+        np.savez(part, config=self.config, p=torch.stack(list(p)).numpy(), Pi=torch.stack(list(Pi)).numpy(),
+                 rows=np.array(rows), done=int(done), seconds=seconds)
+        part.replace(self.file)
+        self.last = time.perf_counter()
+
+    def clear(self):
+        if self.file is not None:
+            self.file.unlink(missing_ok=True)
+
+
+def simulate(c: Torque, log=True, keep=None):
     start = time.perf_counter()
     q = dict(fr.cases())[c.patch]
     P, history = fr.state(q)
@@ -267,10 +299,18 @@ def simulate(c: Torque, log=True):
     Pi = sim.momentum(B, fa.stiffness(sim.q(p), c.law)**c.beta)
     radius = np.concatenate([np.sqrt(sum(z*z for z in np.meshgrid(*e, indexing="ij"))).ravel() for e in sim.base.edges()])
     order = np.argsort(radius)
-    rows, failed, done = [], None, 0
-    for target in np.rint(np.arange(round(c.periods/c.every)+1)*c.every/c.step).astype(int):
+    rows, failed, done = [], None, -1
+    checkpoint = Checkpoint(keep, c)
+    saved = checkpoint.load()
+    if saved:
+        p, Pi, rows, done, spent = saved
+        start -= spent
+        sim.B = None
+    for target in np.rint(sample_times(c.periods, c.every)/c.step).astype(int):
+        if target <= done:
+            continue
         try:
-            p, Pi = engine.advance(p, Pi, int(target-done))
+            p, Pi = engine.advance(p, Pi, int(target-max(done, 0)))
         except FloatingPointError:
             failed = round(int(target)*c.step, 3)
             break
@@ -280,6 +320,8 @@ def simulate(c: Torque, log=True):
         rows.append([target*c.step, total, float(radius[order][np.searchsorted(s, s[-1]/2)]), peak])
         if log:
             print("   ", *(round(float(y), 5) for y in rows[-1]), sim.rounds, f"{time.perf_counter()-start:.0f}s", flush=True)
+        checkpoint.save(p, Pi, rows, done, time.perf_counter()-start)
+    checkpoint.clear()
     return dict(config=asdict(c), failed=failed, seconds=time.perf_counter()-start, rows=np.round(rows, 10).tolist())
 
 
@@ -292,13 +334,14 @@ def main():
     parser.add_argument("--reuse", action="store_true")
     parser.add_argument("--only", nargs="+", help="run names or groups; does not pack")
     args = parser.parse_args()
+    fr.CACHE.mkdir(parents=True, exist_ok=True)
     for name, c in cases():
         if args.only and name not in args.only and name.split("/")[0] not in args.only:
             continue
         if args.reuse and path(name).exists() and json.loads(path(name).read_text())["config"] == asdict(c):
             continue
         print(name, flush=True)
-        r = simulate(c)
+        r = simulate(c, keep=path(name).with_suffix(".npz"))
         path(name).write_text(json.dumps(r, separators=(",", ":"), allow_nan=False), encoding="utf-8")
     if not args.only:
         runs = {name: json.loads(path(name).read_text(encoding="utf-8")) for name, _ in cases()}

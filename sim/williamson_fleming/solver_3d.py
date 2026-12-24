@@ -37,6 +37,12 @@ PI = math.pi
 TAU = 2.0 * PI
 
 
+def sample_times(periods: float, every: float) -> np.ndarray:
+    """0, every, 2 every, ... up to `periods`, and `periods` itself once."""
+    times = np.arange(math.floor(periods/every+1e-9)+1)*every
+    return times if periods-times[-1] < 1e-9*max(1., periods) else np.append(times, periods)
+
+
 @dataclass(frozen=True)
 class Sim3DConfig:
     """Configuration for a 3D Williamson-Fleming experiment (Test A, A2, B, benchmark, or B17)."""

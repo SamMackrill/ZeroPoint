@@ -1023,6 +1023,7 @@ test('trapped light opens first and replays the recorded patches and pulses offl
     await page.locator('#blMode').getByText('No charge').click();
     await expect(page.locator('#blFreeRows tr')).toHaveCount(11);
     await expect(page.locator('#blTorqueRows tr')).toHaveCount(17);
+    await expect(page.locator('#blHeldRows tr')).toHaveCount(18);
     await page.locator('#blFreeSeek').press('End');
     await expect(page.locator('#blFreeClock')).toHaveText('200 T₀');
     await page.locator('#blMode').getByText('Softened pocket').click();
@@ -1063,6 +1064,12 @@ test('trapped light opens first and replays the recorded patches and pulses offl
     }
     await page.setViewportSize({ width: 1280, height: 720 });
   }
+  await page.locator('#ballLab summary').filter({ hasText: 'What this does' }).click();
+  const download = page.waitForEvent('download');
+  await page.locator('#blCSV').click();
+  const csv = await readFile(await (await download).path(), 'utf8');
+  for (const run of ['pairs hold/64', 'renewal exact', 'free light coarse/hold', 'torque longer/hold', 'charge and torque hold/1'])
+    expect(csv).toContain(`\n${run},0,`);
   await page.goto(lab.href + '#ball/pulses');
   await expect(page.locator('#blBeam')).toBeVisible();
   await page.locator('#pages').getByText('720° loop').click();

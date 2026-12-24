@@ -42,9 +42,14 @@ class TorqueTests(unittest.TestCase):
                 sim = tc.Heavy(n, n/20, beta, dt=.01, law=law)
                 p, B = self.start(sim, .4)
                 Pi = sim.momentum(B, fa.stiffness(sim.q(p), law)**beta)
-                for x, y in zip(sim.advance(p, Pi, 10), HeavyGPU(sim).advance(p, Pi, 10)):
+                k2 = sim.k2.clone()
+                k2[0, 0, 0] = 1
+                # Rounding leaves some divergence in the momentum, which moves nothing. Compare the rest.
+                part = lambda x: sim.base._inverse(list(_yee_curl_E(*_yee_curl_B(*x, 1/sim.h), 1/sim.h)), k2)
+                (p1, Pi1), (p2, Pi2) = sim.advance(p, Pi, 10), HeavyGPU(sim).advance(p, Pi, 10)
+                for x, y in ((p1, p2), (part(Pi1), part(Pi2))):
                     size = max(float(a.abs().max()) for a in x)
-                    self.assertLess(max(float((a-b).abs().max()) for a, b in zip(x, y)), 2e-5*size)
+                    self.assertLess(max(float((a-b).abs().max()) for a, b in zip(x, y)), 1e-6*size)
 
     def test_circular_wave_frequency_follows_the_estimate(self):
         """A circular wave has steady |p|, so its frequency can be read from a short run."""

@@ -1,14 +1,17 @@
+from concurrent.futures import Future
 import json
 import math
 from pathlib import Path
 import unittest
+from unittest import mock
 
 import numpy as np
 import torch
 
 from sim.williamson_fleming import full_aether as fa
+from sim.williamson_fleming import full_aether_runs as runs
 from sim.williamson_fleming.full_aether_runs import cases
-from sim.williamson_fleming.solver_3d import _yee_div_E
+from sim.williamson_fleming.solver_3d import _yee_div_E, sample_times
 
 ARCHIVE = Path(__file__).resolve().parents[1]/"output"/"full_aether.json"
 
@@ -98,6 +101,38 @@ class SolverTests(unittest.TestCase):
         self.assertGreater(core(), .98)
         self.assertLess(core(bare=True), .5)
         self.assertLess(core(law="plain"), .5)
+
+
+    def test_every_bounded_law_stops_at_full_alignment(self):
+        for law in fa.BOUNDED:
+            sim = fa.Aether(fa.Run(law=law, bare=True, n=16, length=1.))
+            x = torch.arange(16, dtype=torch.float64)*2*math.pi/16
+            sim.p[1] = .97*torch.cos(x)[:, None, None].expand(16, 16, 16).clone()
+            sim.B[2] = -40*torch.sin(x)[:, None, None].expand(16, 16, 16).clone()     # drives p past 1 in one step
+            with self.assertRaises(FloatingPointError):
+                sim.advance(1)
+
+    def test_samples_stay_within_the_run_and_end_on_it(self):
+        self.assertEqual(sample_times(3., 2.).tolist(), [0., 2., 3.])
+        self.assertEqual(sample_times(4., 2.).tolist(), [0., 2., 4.])
+        self.assertEqual(sample_times(1., 2.).tolist(), [0., 1.])
+
+
+class PackTests(unittest.TestCase):
+    def test_a_failed_rerun_is_not_packed_from_an_older_recording(self):
+        class Pool:
+            def __init__(self, workers): pass
+            def __enter__(self): return self
+            def __exit__(self, *error): return False
+            def submit(self, work, *job):
+                done = Future()
+                done.set_exception(ValueError("Out of range float values are not JSON compliant"))
+                return done
+        with mock.patch.object(runs, "ProcessPoolExecutor", Pool), mock.patch.object(runs, "pack") as pack, \
+                mock.patch.object(runs, "cases", lambda: [("hold/64", fa.Run())]), mock.patch("sys.argv", ["runs"]):
+            with self.assertRaises(SystemExit):
+                runs.main()
+        pack.assert_not_called()
 
 
 class ArchiveTests(unittest.TestCase):

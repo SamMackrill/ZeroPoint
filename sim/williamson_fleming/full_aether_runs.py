@@ -124,6 +124,7 @@ def main():
         jobs.append((name, run))
     jobs.sort(key=lambda j: -j[1].periods*j[1].n**3/j[1].step)
     threads = max(1, (torch.get_num_threads()-1)//args.workers)
+    broken = []
     with ProcessPoolExecutor(args.workers) as pool:
         waiting = {pool.submit(work, name, run, threads): name for name, run in jobs}
         for done in as_completed(waiting):
@@ -131,10 +132,13 @@ def main():
                 r = done.result()
             except ValueError as error:
                 print(f"{waiting[done]:16s} FAILED: {error}", flush=True)
+                broken.append(waiting[done])
                 continue
             a, z = r["rows"][0], r["rows"][-1]
             print(f"{waiting[done]:16s} energy {z[1]/a[1]:.5f} core {z[2]/a[1]:.5f} wave {z[3]:.4f} "
                   f"onward {z[4]:.4f} peak {z[5]:.4f} {r['seconds']:.0f}s failed {r['failed']}", flush=True)
+    if broken:      # their cached files, if any, are from an earlier attempt
+        raise SystemExit(f"Not packed. These runs gave no result: {', '.join(sorted(broken))}")
     if not args.only:
         pack()
 

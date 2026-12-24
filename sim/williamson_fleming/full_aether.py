@@ -27,10 +27,11 @@ import torch
 
 from sim.williamson_fleming.ring_trap import enclosed, tangential
 from sim.williamson_fleming.solver_3d import (_edge_mix_avg, _edge_p2_components, _yee_curl_B, _yee_curl_E,
-                                              _yee_div_E, _yee_grad_vertex)
+                                              _yee_div_E, _yee_grad_vertex, sample_times)
 
 W0 = 10*math.pi
 LAWS = ("share", "rotor", "barrier", "plain", "soft")
+BOUNDED = LAWS[:3]
 
 
 def stiffness(q, law):
@@ -207,12 +208,13 @@ class Aether:
         self.kick(self.dt/2)
         for i in range(steps):
             self.p = [x+self.dt*v for x, v in zip(self.p, _yee_curl_B(*self.B, 1/self.h))]
+            # Stop before the bounded laws are used past their limit, where they have no meaning.
+            if self.run.law in BOUNDED and not max(float(q.max()) for q in _edge_p2_components(*self.p)) < 1:
+                raise FloatingPointError("The pairs passed full alignment")
             self.kick(self.dt if i < steps-1 else self.dt/2)
         self.t += steps*self.dt
-        # `share` turns to NaN past the limit. The other bounded laws can only pass it through too coarse a step.
-        over = self.run.law in ("rotor", "barrier") and max(float(q.max()) for q in _edge_p2_components(*self.p)) >= 1
-        if over or not all(torch.isfinite(x).all() for x in self.p):
-            raise FloatingPointError("The pairs passed full alignment")
+        if not all(torch.isfinite(x).all() for x in self.p+self.B):
+            raise FloatingPointError("The fields are no longer finite")
 
     def velocity(self):
         return _yee_curl_B(*self.B, 1/self.h)
@@ -264,7 +266,7 @@ def simulate(run: Run, engine=None):
     faces = (sim.xv, sim.xc, sim.xc), (sim.xc, sim.xv, sim.xc), (sim.xc, sim.xc, sim.xv)
     face_in = [torch.from_numpy(np.sum(np.array(np.meshgrid(*p, indexing="ij"))**2, 0) < .45**2) for p in faces]
     rows, done, failed = [], 0, None
-    for target in np.rint(np.arange(round(run.periods/run.every)+1)*run.every/sim.dt).astype(int):
+    for target in np.rint(sample_times(run.periods, run.every)/sim.dt).astype(int):
         try:
             sim.advance(int(target-done))
         except FloatingPointError:
@@ -310,12 +312,17 @@ def electron_test(a, width, law="share", align=.9, points=640, span=None):
                 quantum=hbar*w/mass, needed=math.sqrt(hbar*w/unit), light=unit/static)
 
 
-def heavier_mode(beta, law="share", align=.9, width=.12, a=.06, l=1, span=1.6, points=640, neighbours=True):
+def heavier_mode(*args, **kwargs):
+    """(f, half radius, trapped?) of heavier_shape()."""
+    return heavier_shape(*args, **kwargs)[:3]
+
+
+def heavier_shape(beta, law="share", align=.9, width=.12, a=.06, l=1, span=1.6, points=640, neighbours=True):
     """Highest frequency of light round a charge if turned pairs also resist turning more, and its half radius.
 
     The resistance to turning is multiplied by F^beta, where F is the growth of the resistance to further
     alignment. beta = 0 is the model above. With `neighbours` the torque between neighbours grows too.
-    Returns (f, half radius, trapped?).
+    Returns (f, half radius, trapped?, r, p along the shells with unit peak).
     """
     h = span/points
     r = (np.arange(points)+1)*h
@@ -333,5 +340,6 @@ def heavier_mode(beta, law="share", align=.9, width=.12, a=.06, l=1, span=1.6, p
     K = np.linalg.solve(L, np.linalg.solve(L, np.diag(F)).T)
     x, V = np.linalg.eigh((K+K.T)/2)
     u = np.linalg.solve(L.T, V[:, -1])
-    c = np.cumsum(u*u)
-    return W0/math.tau*math.sqrt(x[-1]), float(np.interp(.5, c/c[-1], r)), bool(x[-1] > 1.001/(1+2*a*W0))
+    c, p = np.cumsum(u*u), u/r
+    p = p/p[abs(p).argmax()]
+    return W0/math.tau*math.sqrt(x[-1]), float(np.interp(.5, c/c[-1], r)), bool(x[-1] > 1.001/(1+2*a*W0)), r, p

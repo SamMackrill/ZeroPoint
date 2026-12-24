@@ -238,9 +238,10 @@ def ball_view(template):
     view = view.replace("{{PAIR_STUDY}}", base64.b64encode(study).decode("ascii"))
     pairs = (OUT / "full_aether.json").read_text(encoding="utf-8").strip().replace("<", r"\u003c")
     torque = (OUT / "torque_check.json").read_text(encoding="utf-8").strip().replace("<", r"\u003c")
+    held = (OUT / "charge_torque.json").read_text(encoding="utf-8").strip().replace("<", r"\u003c")
     free = (OUT / "free_light.json").read_text(encoding="utf-8").strip().replace("<", r"\u003c")
     renew = (OUT / "renewal_check.json").read_text(encoding="utf-8").strip().replace("<", r"\u003c")
-    script = (ROOT / "ball_lab.js").read_text(encoding="utf-8").replace("/*BALLS*/", data).replace("/*RINGS*/", rings).replace("/*PAIRS*/", pairs).replace("/*RENEW*/", renew).replace("/*FREE*/", free).replace("/*TORQUE*/", torque)
+    script = (ROOT / "ball_lab.js").read_text(encoding="utf-8").replace("/*BALLS*/", data).replace("/*RINGS*/", rings).replace("/*PAIRS*/", pairs).replace("/*RENEW*/", renew).replace("/*FREE*/", free).replace("/*TORQUE*/", torque).replace("/*HELD*/", held)
     return offline_view(template, "BALL", view, script, "Trapped light", "trapped_light.html")
 
 

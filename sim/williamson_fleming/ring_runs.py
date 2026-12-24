@@ -17,7 +17,7 @@ import numpy as np
 from sim.williamson_fleming import ring_trap as rt, self_trap as st, shell_runs
 from sim.williamson_fleming.self_trap_runs import TILES, _code, _vertices_to_centres, noisy, tiles
 from sim.williamson_fleming.solver_3d import (Sim3DConfig, _edge_p2_components, _edges_to_centres,
-                                              _faces_to_centres, _potential_V_1d, run_3d_simulation)
+                                              _faces_to_centres, _potential_V_1d, run_3d_simulation, sample_times)
 
 CACHE = Path(__file__).resolve().parent/"__pycache__"/"ring_trap"
 OUT = Path(__file__).resolve().parent/"output"/"ring_trap.json"
@@ -90,7 +90,7 @@ def simulate_ring(run: RingRun):
         rows.append([t, total*h**3, spin.sum()*h**3, kept, *(float(abs((u*w).sum())/total) for w in waves), float(u.max())])
         if run.film:
             films.append(tiles(u.sum(2)*h**3, run.n))
-    out = run_3d_simulation(cfg, on_yee=read, sample_times=np.arange(round(run.periods/run.every)+1)*run.every,
+    out = run_3d_simulation(cfg, on_yee=read, sample_times=sample_times(run.periods, run.every),
                             native_only=True, material_pivot=run.pivot, initial_state=state)
     if not out["delta_U"] < .002:
         raise ValueError(f"Energy audit failed: {out['delta_U']}")

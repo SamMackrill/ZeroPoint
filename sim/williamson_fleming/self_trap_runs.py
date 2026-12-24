@@ -20,7 +20,7 @@ import numpy as np
 
 from sim.williamson_fleming import self_trap as st
 from sim.williamson_fleming.solver_3d import (Sim3DConfig, _edge_p2_components, _edges_to_centres,
-                                              _faces_to_centres, _potential_V_1d, run_3d_simulation)
+                                              _faces_to_centres, _potential_V_1d, run_3d_simulation, sample_times)
 
 ROOT = Path(__file__).resolve().parent
 CACHE = ROOT/"__pycache__"/"self_trap"
@@ -202,7 +202,7 @@ def simulate(run: Run):
         if run.film:
             axis = 2 if run.film == "xy" else 1
             films.append((tiles(u.sum(axis)*dV, run.n), tiles(spin.sum(axis)*dV, run.n)))
-    times = np.arange(round(run.periods/run.every)+1)*run.every
+    times = sample_times(run.periods, run.every)
     r = run_3d_simulation(cfg, on_yee=read, sample_times=times, native_only=True, material_pivot=run.pivot,
                           initial_state=state, step_scale=run.step)
     if not r["delta_U"] < .002:

@@ -1,5 +1,8 @@
 """torque_check.Heavy on an OpenCL graphics card: the same equations, grid and time step, in double precision.
 
+The inner solve measures what is left in double precision and corrects it in single, which halves the work of
+the transforms without costing accuracy. It starts from B extrapolated along the last steps.
+
 Vectors are stored as [3][n][n][n]. A filter in k is applied to two real fields at once, packed as the real
 and imaginary parts of one complex field, which works because every filter here is real and even.
 """
@@ -36,10 +39,10 @@ static inline void face(global const real *G, int i, int j, int k, real *f) {
   int I=UP(i), J=UP(j), K=UP(k); real a=G[ID(i,j,k)], x=G[ID(I,j,k)], y=G[ID(i,J,k)], z=G[ID(i,j,K)];
   f[0]=(a+y+z+G[ID(i,J,K)])/4; f[1]=(a+x+z+G[ID(I,j,K)])/4; f[2]=(a+x+y+G[ID(I,J,k)])/4; }
 
-/* F, G = F^beta and D = (dF/dq)/F at the vertices. over[0] is raised if any pair passes full alignment. */
+/* F, G = F^beta and D = (dF/dq)/F at the vertices. over[0] collects the largest q, as float bits. */
 kernel void align(global const real *p, global real *F, global real *G, global real *D, global int *over) { WHERE VEC(p)
   real q=(p[c]*p[c]+p[im]*p[im]+py[c]*py[c]+py[jm]*py[jm]+pz[c]*pz[c]+pz[km]*pz[km])/2;
-  if(!(q<1)) { over[0]=1; q=0; }
+  atomic_max(over, q<1 ? as_int((float)q) : as_int(2.0f)); if(!(q<1)) q=0;
 #if LAW==0
   real f=1/(1-q), d=f;
 #elif LAW==1
@@ -80,8 +83,6 @@ kernel void slope(global const real *f, global const real *sig, global const rea
   real t[3]; curl_e(f,c,ip,jp,kp,t); for(int d=0;d<3;d++) o[c+d*N3]=-t[d]-sig[c+d*N3]*B[c+d*N3]; }
 kernel void axpy(global const real *x, global const real *y, real s, global real *o) {
   int c=get_global_id(0); if(c<3*N3) o[c]=x[c]+s*y[c]; }
-kernel void gauge(global const real *x, global int *o) {        /* largest |x|, as float bits */
-  int c=get_global_id(0); if(c<3*N3) atomic_max(o, as_int((float)fabs(x[c]))); }
 
 LINE
 kernel void pack(global const real *v, global double2 *x) { int c=get_global_id(0); if(c>=N3) return;
@@ -89,9 +90,22 @@ kernel void pack(global const real *v, global double2 *x) { int c=get_global_id(
 kernel void sift(global double2 *x, global const real *K, double mean) { int c=get_global_id(0); if(c>=N3) return;
   int i=c/(N*N), j=(c/N)%N, k=c%N; double q=K[i]+K[j]+K[k];
   double s=c==0?0:1/(q*(1+mean*(q+A2*q*q)/GG))/(double)N3; x[c]*=s; x[c+N3]*=s; }
-kernel void unpack(global const double2 *x, global real *B, int fresh) { int c=get_global_id(0); if(c>=N3) return;
-  if(fresh) { B[c]=x[c].x; B[c+N3]=x[c].y; B[c+2*N3]=x[c+N3].x; }
-  else { B[c]+=x[c].x; B[c+N3]+=x[c].y; B[c+2*N3]+=x[c+N3].x; } }
+kernel void unpack(global const double2 *x, global real *B) { int c=get_global_id(0); if(c>=N3) return;
+  B[c]=x[c].x; B[c+N3]=x[c].y; B[c+2*N3]=x[c+N3].x; }
+/* The same in single precision, for corrections. */
+kernel void packS(global const real *v, global float2 *x) { int c=get_global_id(0); if(c>=N3) return;
+  x[c]=(float2)((float)v[c],(float)v[c+N3]); x[c+N3]=(float2)((float)v[c+2*N3],0); }
+kernel void siftS(global float2 *x, global const real *K, double mean) { int c=get_global_id(0); if(c>=N3) return;
+  int i=c/(N*N), j=(c/N)%N, k=c%N; double q=K[i]+K[j]+K[k];
+  float s=c==0?0:(float)(1/(q*(1+mean*(q+A2*q*q)/GG))/(double)N3); x[c]*=s; x[c+N3]*=s; }
+/* One Chebyshev step: d = keep d + gain x, then B += d. */
+kernel void improve(global const float2 *x, global float *d, global real *B, double keep, double gain) {
+  int c=get_global_id(0); if(c>=N3) return; float t[3]={x[c].x,x[c].y,x[c+N3].x};
+  for(int a=0;a<3;a++) { int i=c+a*N3; d[i]=(keep==0?0:(float)keep*d[i])+(float)gain*t[a]; B[i]+=d[i]; } }
+/* Carry B half a step on, along the parabola through its last three half steps. The full parabola would
+   let rounding errors in the divergence of B, which no correction can reach, grow. advance() also clears them. */
+kernel void leap(global real *B, global const real *half1, global real *half2) {
+  int c=get_global_id(0); if(c>=3*N3) return; real b=B[c]; B[c]=b+0.98*(2*b-3*half1[c]+half2[c]); half2[c]=b; }
 """
 
 
@@ -109,9 +123,10 @@ def factors(n):
     return out
 
 
-def line_source(n, width):
+def line_source(n, width, single=False):
     """Fourier transform along one axis, unrolled for this n. Work-groups of `width` items share one line."""
-    lit = lambda x: f"({float(x)!r})"
+    f = "f" if single else ""
+    lit = lambda x: f"({float(x)!r}{f})"
     code = """
 #define MUL(a,b) ((double2)((a).x*(b).x-(a).y*(b).y,(a).x*(b).y+(a).y*(b).x))
 #define TURN90(a) ((double2)(-(a).y,(a).x)*SIGN)
@@ -153,9 +168,11 @@ kernel void lineNAME(global double2 *x, constant double2 *tw, int stride, local 
         code += "  }\n  barrier(CLK_LOCAL_MEM_FENCE);\n"
         source, target, m = target, source, m*r
     code += f"  for(int a=me;a<N;a+=W) z[a*stride]={source}[a];\n}}\n"
-    return "".join(f"#define SIGN ({sign}.0)\n"+code.replace("NAME", name).replace("#define MUL", "#undef MUL\n#define MUL")
+    if single:
+        code = code.replace("double2", "float2")
+    return "".join(f"#define SIGN ({sign}.0{f})\n"+code.replace("NAME", name).replace("#define MUL", "#undef MUL\n#define MUL")
                    .replace("#define TURN90", "#undef TURN90\n#define TURN90")+"#undef SIGN\n"
-                   for name, sign in (("F", -1), ("B", 1)))
+                   for name, sign in ((("FS", -1), ("BS", 1)) if single else (("F", -1), ("B", 1))))
 
 
 class HeavyGPU:
@@ -170,23 +187,24 @@ class HeavyGPU:
         n = cpu.n
         self.cpu, self.ctx, self.n, self.n3, self.dt = cpu, ctx, n, n**3, cpu.dt
         self.queue = ctx.queue()
-        self.rounds = rounds or (1 if cpu.beta == 0 else 3)
+        self.fixed = rounds
         lit = lambda x: f"({float(x)!r})"
         head = "".join(f"#define {k} {v}\n" for k, v in dict(
             N=n, IH=lit(1/cpu.h), A2=lit(cpu.a**2), GG=lit(cpu.g), BETA=lit(cpu.beta), LAW=self.LAWS[cpu.law], W=WIDTH,
             TURN=int(cpu.beta != 0)).items())
-        self.program = ctx.get_program(f"torque {head}", head+SOURCE.replace("LINE\n", line_source(n, WIDTH)), "float64")
+        self.program = ctx.get_program(f"torque {head}", head+SOURCE.replace("LINE\n", line_source(n, WIDTH)+line_source(n, WIDTH, True)), "float64")
         size = 24*self.n3
-        self.buffers = {k: ctx.empty(size) for k in ("p", "Pi", "ps", "Pis", "pt", "Pit", "B", "v", "w", "s", "r", "dPi")}
+        self.buffers = {k: ctx.empty(size) for k in ("p", "Pi", "ps", "Pis", "pt", "Pit", "B", "v", "w", "s", "r", "dPi", "half", "whole")}
         self.buffers |= {k: ctx.empty(size//3) for k in ("F", "G", "D", "pull")}
-        self.buffers["x"] = ctx.empty(32*self.n3)
+        self.buffers |= {"x": ctx.empty(32*self.n3), "xS": ctx.empty(16*self.n3), "d": ctx.empty(size//2)}
         sigma = np.zeros((3, n, n, n)) if cpu.sigma is None else np.stack([x.expand(n, n, n).numpy() for x in cpu.sigma])
         self.buffers["sigma"] = ctx.from_numpy(sigma)
         t = np.exp(2j*np.pi*np.arange(n)/n)
         self.buffers["tw"] = ctx.from_numpy(np.stack([t.real, t.imag], -1))
+        self.buffers["twS"] = ctx.from_numpy(np.stack([t.real, t.imag], -1).astype(np.float32))
         self.buffers["K"] = ctx.from_numpy((2*np.sin(np.pi*np.arange(n)/n)/cpu.h)**2)
         self.buffers["flag"] = ctx.from_numpy(np.zeros(1, np.int32))
-        self.kernels, self.fresh = {}, True
+        self.kernels, self.fresh, self.steps = {}, True, 0
 
     def run(self, name, *args, items=None, local=64):
         """Each distinct call keeps its own kernel object, so its arguments are bound once."""
@@ -203,34 +221,56 @@ class HeavyGPU:
                     k.set_f64(i, a)
             if name.startswith("line"):
                 for i in (3, 4):
-                    self.ctx.cl.clSetKernelArg(k._kernel, i, 16*self.n, None)
+                    self.ctx.cl.clSetKernelArg(k._kernel, i, (8 if name.endswith("S") else 16)*self.n, None)
         k.launch_1d(self.queue, items or self.n3, local)
 
-    def solve(self, source, fresh):
-        """B = (or +=) the inverse of the average momentum operator on `source`, without its divergence."""
+    def solve(self, source, step=None):
+        """Apply the inverse of the average momentum operator to `source`, without its divergence. The answer
+        becomes B, or with step = (keep, gain) one Chebyshev correction to it."""
         self.run("curlB", source, "s")
         self.run("curlE", "s", "r")
-        self.run("pack", "r", "x")
+        if step:
+            self.run("packS", "r", "xS")
+            self.filter("S")
+            self.run("improve", "xS", "d", "B", *step)
+        else:
+            self.run("pack", "r", "x")
+            self.filter("")
+            self.run("unpack", "x", "B")
+
+    def filter(self, s):
         for name in ("lineF", "lineB"):
             for stride in (1, self.n, self.n*self.n):
-                self.run(name, "x", "tw", stride, items=2*self.n*self.n*WIDTH, local=WIDTH)
+                self.run(name+s, "x"+s, "tw"+s, stride, items=2*self.n*self.n*WIDTH, local=WIDTH)
             if name == "lineF":
-                self.run("sift", "x", "K", self.mean)
-        self.run("unpack", "x", "B", int(fresh))
+                self.run("sift"+s, "x"+s, "K", self.mean)
 
-    def rates(self, p, Pi):
+    def guess(self, stage):
+        """A first guess at B for this stage. The stages fall at 0, 1/2, 1/2 and 1 of the step, so only the second
+        and last move on in time. `whole` and `half` hold B at the start and middle of the latest step."""
+        if stage in (1, 3):
+            late, early = ("half", "whole") if stage == 1 else ("whole", "half")
+            if self.steps:
+                self.run("leap", "B", late, early, items=3*self.n3)
+            else:
+                self.buffers["B"].copy_to(self.queue, self.buffers[early])
+        self.steps += stage == 3
+
+    def rates(self, p, Pi, stage):
         self.run("align", p, "F", "G", "D", "flag")
         if self.fresh:
-            self.solve(Pi, True)
-            self.fresh = False
-        for _ in range(self.rounds if self.cpu.beta else 0):
+            self.solve(Pi)
+            self.fresh, self.steps = False, 0
+        elif self.cpu.beta:
+            self.guess(stage)
+        for step in self.plan[:self.rounds[stage > 0 if self.steps else 2]] if self.cpu.beta else ():
             self.run("curlB", "B", "v")
             self.run("weigh", "v", "G", "w")
             self.run("turning", "v", "w", "G", "s")
             self.run("residual", Pi, "B", "s", "r")
-            self.solve("r", False)
+            self.solve("r", step)
         if not self.cpu.beta:
-            self.solve(Pi, True)
+            self.solve(Pi)
         self.run("curlB", "B", "v")
         if self.cpu.beta:
             self.run("curlE", "v", "w")
@@ -241,20 +281,35 @@ class HeavyGPU:
     def add(self, x, y, s, out):
         self.run("axpy", x, y, float(s), out, items=3*self.n3)
 
+    def tune(self, top):
+        """Plan the inner solve. After the average operator is inverted what is left lies within 1 -/+ s for the
+        largest G, so Chebyshev steps shrink the error by about c a round."""
+        self.buffers["flag"].write(self.queue, np.zeros(1, np.int32))
+        G = float(fa.stiffness(torch.tensor([min(1.1*top, .999)], dtype=torch.float64), self.cpu.law)[0])**self.cpu.beta
+        self.mean = math.ceil(50+50*G)/100
+        s = max((self.mean-1)/self.mean, 1e-3)
+        c = (1-math.sqrt(1-s*s))/s
+        # The first guess is good to about 1e-3 at the start of a step and 1e-2 within it, or 1e-1 with no history.
+        self.rounds = [self.fixed or max(2, min(60, math.ceil(math.log(x)/math.log(c)))) for x in (5e-5, 5e-6, 5e-7)]
+        self.plan, rho = [(0., 1.)], s
+        for _ in range(max(self.rounds)-1):
+            new = 1/(2/s-rho)
+            self.plan.append((new*rho, 2*new/s))
+            rho = new
+
     def advance(self, p, Pi, steps):
         if steps == 0:
             return p, Pi
         b, q, dt = self.buffers, self.queue, self.dt
         b["p"].write(q, torch.stack(list(p)).numpy())
         b["Pi"].write(q, torch.stack(list(Pi)).numpy())
-        G = fa.stiffness(self.cpu.q(p), self.cpu.law)**self.cpu.beta
-        self.mean = round(float(G.min()+G.max())/2, 3)
-        b["flag"].write(q, np.zeros(1, np.int32))
+        self.tune(float(self.cpu.q(p).max()))
+        self.fresh = True       # solve once from scratch, which drops any divergence that rounding has left in B
         for step in range(steps):
             b["p"].copy_to(q, b["pt"])
             b["Pi"].copy_to(q, b["Pit"])
             for i, (share, reach) in enumerate(((1/6, .5), (1/3, .5), (1/3, 1.), (1/6, 0.))):
-                self.rates("ps" if i else "p", "Pis" if i else "Pi")
+                self.rates("ps" if i else "p", "Pis" if i else "Pi", i)
                 self.add("pt", "v", share*dt, "pt")
                 self.add("Pit", "dPi", share*dt, "Pit")
                 if reach:
@@ -262,10 +317,11 @@ class HeavyGPU:
                     self.add("Pi", "dPi", reach*dt, "Pis")
             b["pt"].copy_to(q, b["p"])
             b["Pit"].copy_to(q, b["Pi"])
-            if step % 20 == 19:
-                self.ctx.finish(q)
-        over = b["flag"].read(q, np.zeros(1, np.int32))
+            top = float(b["flag"].read(q, np.zeros(1, np.int32)).view(np.float32)[0])
+            if top >= 1:
+                raise FloatingPointError("The pairs passed full alignment")
+            self.tune(top)
         out = [b[k].read(q, np.empty((3,)+(self.n,)*3)) for k in ("p", "Pi")]
-        if over[0] or not np.isfinite(out[0]).all():
+        if not np.isfinite(out[0]).all():
             raise FloatingPointError("The pairs passed full alignment")
         return tuple(list(torch.from_numpy(x.copy())) for x in out)

@@ -10,6 +10,7 @@ Fleming's aether has none of these either. Earlier traps in this suite all neede
 - It is not an electron. One quantum of light would need a tilt of about 1 or more.
 - Strong light can hold itself together with no charge, for the 400 T₀ tested. It behaves like a photon at rest.
 - That is not secure if pairs get harder to turn as fast as they get harder to line up. It then spreads or breaks.
+- A charge still holds its light in that case, in 3D, and holds strong light for longer.
 - Permanent pairs are a fair stand-in for pairs that come and go, but only if each new pair carries on
   the rotation of the one it replaces almost exactly.
 
@@ -55,7 +56,7 @@ light's frequency round a charge, in turns per T₀. The ceiling is 2.289.
 | 2 | not trapped | not trapped | not trapped |
 
 If the torque grows as one thing (β = 1) the trap is weaker but still there. This is the weak-light radial equation
-only, for light round a charge. No 3D run has checked it. Light without a charge has been run in 3D, below.
+only, for light round a charge. 3D runs below confirm it, and test light without a charge.
 
 ## Does it last?
 
@@ -177,22 +178,22 @@ For the shape of the found patch the limit is **β = 1.17**. Below it, stronger 
 | Law | Ratio β | Strength | Grid | Pushed | Half radius, start → widest | Energy left | Outcome |
 |---|---:|---:|---:|---|---:|---:|---|
 | `barrier` | 1 | 2× | 96³ |  | 0.30 → 0.65 | 88% | to 200 T₀ |
-| `barrier` | 1 | 2.2× | 96³ |  | 0.30 → 0.63 | 89% | broke by 160 T₀ |
-| `barrier` | 1 | 2.2× | 96³ | yes | 0.30 → 0.63 | 87% | broke by 140 T₀ |
-| `barrier` | 1 | 2.5× | 96³ |  | 0.30 → 0.33 | 100% | broke by 30 T₀ |
-| `barrier` | 1 | 2.5× | 96³ | yes | 0.30 → 0.35 | 100% | broke by 25 T₀ |
-| `barrier` | 1 | 2.5× | 96³ |  | 0.30 → 0.33 | 100% | broke by 30 T₀ |
-| `barrier` | 1 | 2.5× | 128³ |  | 0.38 → 0.57 | 90% | broke by 170 T₀ |
-| `barrier` | 1 | 2.5× | 128³ | yes | 0.38 → 0.58 | 89% | broke by 125 T₀ |
-| `barrier` | 1 | 2.8× | 128³ |  | 0.38 → 0.40 | 99% | broke by 50 T₀ |
+| `barrier` | 1 | 2.2× | 96³ |  | 0.30 → 0.63 | 88% | broke by 165 T₀ |
+| `barrier` | 1 | 2.2× | 96³ | yes | 0.30 → 0.64 | 87% | broke by 140 T₀ |
+| `barrier` | 1 | 2.5× | 96³ |  | 0.30 → 0.33 | 99% | broke by 30 T₀ |
+| `barrier` | 1 | 2.5× | 96³ | yes | 0.30 → 0.37 | 97% | broke by 30 T₀ |
+| `barrier` | 1 | 2.5× | 96³ |  | 0.30 → 0.33 | 99% | broke by 30 T₀ |
+| `barrier` | 1 | 2.5× | 128³ |  | 0.38 → 0.57 | 89% | broke by 180 T₀ |
+| `barrier` | 1 | 2.5× | 128³ | yes | 0.38 → 0.58 | 88% | broke by 130 T₀ |
+| `barrier` | 1 | 2.8× | 128³ |  | 0.38 → 0.39 | 97% | broke by 55 T₀ |
 | `share` | 1 | 3× | 96³ |  | 0.30 → 1.07 | 77% | to 400 T₀ |
 | `share` | 1 | 3× | 96³ | yes | 0.30 → 1.08 | 74% | to 400 T₀ |
-| `share` | 1 | 3.6× | 96³ |  | 0.30 → 0.56 | 86% | broke by 230 T₀ |
-| `share` | 1 | 3.6× | 96³ | yes | 0.30 → 0.56 | 84% | broke by 200 T₀ |
+| `share` | 1 | 3.6× | 96³ |  | 0.30 → 0.56 | 86% | broke by 240 T₀ |
+| `share` | 1 | 3.6× | 96³ | yes | 0.30 → 0.56 | 84% | broke by 210 T₀ |
 | `share` | 1 | 4× | 96³ |  | 0.30 → 0.37 | 100% | broke by 30 T₀ |
 | `share` | 1 | 3.6× | 128³ |  | 0.38 → 0.92 | 79% | to 400 T₀ |
 | `share` | 1 | 3.6× | 128³ | yes | 0.39 → 0.92 | 77% | to 400 T₀ |
-| `barrier` | 1.5 | 2.5× | 96³ |  | 0.29 → 1.49 | 65% | to 200 T₀ |
+| `barrier` | 1.5 | 2.5× | 96³ |  | 0.29 → 1.50 | 65% | to 200 T₀ |
 | none | – | 2.5× | 96³ |  | 0.31 → 1.48 | 77% | to 200 T₀ |
 
 Weaker patches swell widely and leak, though less than the control. Stronger ones hold tightly for a while, then some pairs are driven to full alignment
@@ -207,15 +208,71 @@ and the model breaks. No run at β = 1 was both tight and lasting. At β = 1.5 l
 | `barrier` | 0 | 1× | 128³ |  | 0.39 → 0.51 | 90% | to 400 T₀ |
 | `barrier` | 0 | 1× | 128³ | yes | 0.39 → 0.52 | 87% | to 400 T₀ |
 | `share` | 0 | 1.73× | 96³ |  | 0.31 → 0.35 | 94% | to 400 T₀ |
+| `barrier` | 0 | 1× | 96³ | step ½ | 0.31 → 0.34 | 98% | to 400 T₀ |
 | none | – | 1× | 96³ |  | 0.31 → 1.48 | 64% | to 400 T₀ |
+| none | – | 1× | 96³ | step ½ | 0.31 → 1.48 | 67% | to 400 T₀ |
 | `barrier` | 0 | 1.3× | 80³ |  | 0.30 → 0.73 | 65% | to 100 T₀ |
+
+The rows marked ½ use half the time step. The patch then keeps 98% of its energy, not 94%, so most of the loss in these rows is the time stepping.
 
 The 30% stronger patch broke up in this solver, though it lasted 200 T₀ in the first one. It shrinks to about two cells and is not resolved in either.
 
 **So** light with no charge holds itself together securely only if lining up gets harder faster than turning does. Fleming's words do not settle that.
 The strength factors for `share` are relative to the `barrier` patch. `share` stiffens a third as fast, so 1.73× is its equal.
 
-Strengths count the field, and so the tilt. The solver runs on a graphics card, 10 to 20 times faster than the processor, and matches it.
+Strengths count the field, and so the tilt. The solver runs on a graphics card, one job at a time. In tests of ten steps it matches
+the processor to better than 1 part in a million. An earlier version stopped its inner solve too soon at large tilt. Every run with β > 0 was made again
+with the corrected one. All ended the same way, and breaks moved by 10 T₀ at most.
+
+## Round a charge, when the resistance to turning grows too
+
+`charge_torque.py` runs the same model round the charge. The radial equation gives the light to launch and predicts
+a trap that weakens as β grows and is gone by about β = 1.75.
+
+| β | Tilt of the light | Grid | Pushed | Time, T₀ | Energy left | Pattern left |
+|---:|---:|---:|---|---:|---:|---:|
+| 0 | 0.02 | 64³ |  | 100 | 99.6% | 99% |
+| 0.5 | 0.02 | 64³ |  | 100 | 99.6% | 99% |
+| 1 | 0.02 | 64³ |  | 100 | 98.7% | 99% |
+| 1 | 0.02 | 96³ |  | 100 | 98.5% | 99% |
+| 1, `barrier` | 0.02 | 64³ |  | 100 | 98.4% | 98% |
+| 1.5 | 0.02 | 64³ |  | 100 | 79% | 88% |
+| 1.75 | 0.02 | 64³ |  | 100 | 15% | 33% |
+| 2 | 0.02 | 64³ |  | 100 | 0% | 0% |
+| 1, no charge | 0.02 | 64³ |  | 100 | 13% | 20% |
+
+**It survives equal growth (β = 1).** At β = 1.5 it leaks steadily. At 1.75 and 2 it leaves, as it does with no charge.
+
+**It also stands a push** with 30% of the light's own speed. The push itself carries off about a quarter of the energy at the start.
+
+| β | Tilt of the light | Grid | Pushed | Time, T₀ | Energy left | Pattern left |
+|---:|---:|---:|---|---:|---:|---:|
+| 1 | 0.02 | 64³ | yes | 400 | 74% | 94% |
+| 1 | 0.02 | 96³ | yes | 400 | 73% | 96% |
+| 1 | 0.02 | 64³ | yes | 200 | 71% | 98% |
+| 1.5 | 0.02 | 64³ | yes | 400 | 35% | 62% |
+| 2 | 0.02 | 64³ | yes | 100 | 4% | 0% |
+
+**Growing resistance to turning helps with strong light.** Each pair of runs differs only in β, and in the light that fits it.
+
+| β | Tilt of the light | Grid | Pushed | Time, T₀ | Energy left | Pattern left |
+|---:|---:|---:|---|---:|---:|---:|
+| 0 | 0.1 | 64³ |  | 200 | 99.3% | 99% |
+| 1 | 0.1 | 64³ |  | 200 | 97.6% | 89% |
+| 0 | 0.2 | 64³ |  | 200 | 99.1% | 88% |
+| 1 | 0.2 | 64³ |  | 200 | 97.8% | 92% |
+| 0 | 0.2 | 96³ |  | broke by 80 | – | – |
+| 1 | 0.2 | 96³ |  | 200 | 97.5% | 93% |
+| 0 | 0.2 | 64³ | yes | broke by 165 | – | – |
+| 1 | 0.2 | 64³ | yes | 200 | 69% | 52% |
+| 0 | 0.3 | 64³ |  | broke by 40 | – | – |
+| 1 | 0.3 | 64³ |  | broke by 100 | – | – |
+| 0 | 0.3 | 96³ |  | broke by 25 | – | – |
+| 1 | 0.3 | 96³ |  | broke by 40 | – | – |
+
+In all four pairs where a run broke, the light lasted longer at β = 1. It pays with a slightly faster leak, and at tilt 0.1 the pattern
+drifts more. It still breaks at tilt 0.3, and sooner on the finer grid, so those times are not settled. One quantum of light would need a tilt of about 1.
+
 
 ## Are permanent pairs a fair approximation?
 
@@ -254,7 +311,7 @@ forms pointing at random is outside this model. Nor does the model say how the h
 ## Limits
 
 - The charge is put in by hand and smeared over 0.12 λ₀. An equal opposite charge is spread thinly through the box.
-- The three laws, the form of the torque and its reach are this lab's choices. The resistance to turning grows with tilt only in `torque_check.py`.
+- The three laws, the form of the torque and its reach are this lab's choices. The resistance to turning grows with tilt only in `torque_check.py` and `charge_torque.py`.
 - Only frequencies near one resonance are modelled. Fleming's pairs have a wide range of wavelengths.
 
 ## Reproduce
@@ -264,6 +321,7 @@ python -m sim.williamson_fleming.full_aether_runs --reuse --workers 1
 python -m sim.williamson_fleming.renewal_check --reuse
 python -m sim.williamson_fleming.free_light_runs --reuse
 python -m sim.williamson_fleming.torque_check --reuse
+python -m sim.williamson_fleming.charge_torque --reuse
 python -m sim.williamson_fleming.vortex_lab --ball-only
-python -m unittest sim.williamson_fleming.tests.test_full_aether sim.williamson_fleming.tests.test_renewal_check sim.williamson_fleming.tests.test_free_light sim.williamson_fleming.tests.test_torque_check
+python -m unittest sim.williamson_fleming.tests.test_full_aether sim.williamson_fleming.tests.test_renewal_check sim.williamson_fleming.tests.test_free_light sim.williamson_fleming.tests.test_torque_check sim.williamson_fleming.tests.test_charge_torque
 ```
