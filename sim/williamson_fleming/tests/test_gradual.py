@@ -1,4 +1,3 @@
-from dataclasses import asdict
 import json
 import math
 import unittest
@@ -30,6 +29,13 @@ class ScheduleTests(unittest.TestCase):
                     self.assertEqual(m[3], b if gone+m[2]/2 > .5-1e-9 else a)
                     gone += m[2]
 
+    def test_a_step_that_does_not_fit_the_solver_is_refused(self):
+        for c in (gr.Relay(.2, .105, 20), gr.Relay(.2, .004), gr.Relay(.2, 0.)):
+            with self.assertRaises(ValueError):
+                gr.moves(c)
+        for _, c in gr.cases():
+            self.assertAlmostEqual(sum(m[2] for m in gr.moves(c).values()), c.hops)
+
     def test_instalments_come_too_fast_to_feed_the_light(self):
         """Anything handed on f times a T0 can pump up two swings whose rates add up to f."""
         for law, fastest in (("share", 3.4), ("barrier", 6.3)):
@@ -46,6 +52,11 @@ class ScheduleTests(unittest.TestCase):
             p = charge.step(p, a, b, share)
         q = charge.step(p0, 0., .2)
         self.assertLess(max(float((x-y).abs().max()) for x, y in zip(p, q)), 1e-12)
+
+    def test_pairs_that_break_at_once_leave_no_light_to_judge(self):
+        c = gr.Relay(.2, .01, after=.05, n=24)
+        r = ho.simulate(c, log=False, moves={0: (0., .2, 1., .2)}, judge=lambda *_: self.fail("There is no light yet"))
+        self.assertEqual((r["failed"], r["held"], r["rows"]), (0., None, []))
 
 
 class HeldLightTests(unittest.TestCase):
@@ -100,11 +111,19 @@ class ArchiveTests(unittest.TestCase):
         cls.mixed = {k for k, v in cls.held.items() if v > 1.01*cls.left[k]}
 
     def test_archive_matches_the_code(self):
-        self.assertEqual({k: r["config"] for k, r in self.runs.items()}, {k: asdict(c) for k, c in gr.cases()})
+        gr.check(self.data)
         self.assertEqual({r["solver"] for r in self.runs.values()}, {SOLVER})
-        self.assertEqual(tuple(self.data["columns"]), ho.COLUMNS)
-        self.assertEqual([tuple(row[:4]) for row in self.data["halfway"]], list(gr.SPLITS))
         self.assertAlmostEqual(self.data["ceiling"], fa.band_top(.06))
+
+    def test_results_the_lab_cannot_use_are_refused(self):
+        run = self.runs["one/0.1/10"]
+        part = lambda **change: dict(self.runs, **{"one/0.1/10": dict(run, **change)})
+        for change in (dict(columns=None), dict(columns=ho.COLUMNS[1:]), dict(ceiling=None), dict(halfway=None),
+                       dict(halfway=self.data["halfway"][1:]), dict(halfway=[row[:7] for row in self.data["halfway"]]),
+                       dict(runs={k: r for k, r in self.runs.items() if r is not run}), dict(runs=part(held=None)),
+                       dict(runs=part(rough=None)), dict(runs=part(rows=[])), dict(runs=part(config=dict(run["config"], fade=11.)))):
+            with self.assertRaises(ValueError):
+                gr.check(dict(self.data, **change))
 
     def test_only_steps_taken_in_one_period_break_the_pairs(self):
         self.assertEqual({k: r["failed"] for k, r in self.runs.items() if r["failed"]}, {"one/0.2/1": 22., "one/0.3/1": 2.})

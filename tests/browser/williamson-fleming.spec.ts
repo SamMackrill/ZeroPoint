@@ -1096,6 +1096,9 @@ test('trapped light opens first and replays the recorded patches and pulses offl
   const csv = await readFile(await (await download).path(), 'utf8');
   for (const run of ['pairs hold/64', 'renewal exact', 'free light coarse/hold', 'torque longer/hold', 'charge and torque hold/1', 'one quantum both/1', 'moving kick/1', 'handover glide/0.01', 'gradual one/0.1/10'])
     expect(csv).toContain(`\n${run},0,`);
+  const slow = gradual.runs['one/0.1/10'];
+  expect(csv).toContain(`\ngradual one/0.1/10,${slow.held},${slow.rough},\n`);
+  expect(csv).toContain(`\n${gradual.halfway[0].join(',')},${gradual.ceiling}\n`);
   await page.goto(lab.href + '#ball/pulses');
   await expect(page.locator('#blBeam')).toBeVisible();
   await page.locator('#pages').getByText('720° loop').click();

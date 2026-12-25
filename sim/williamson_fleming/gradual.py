@@ -10,7 +10,7 @@ wavelength of the pair that forms (Quantum jumps, p. 2).
 from __future__ import annotations
 
 import argparse
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 import json
 import math
 
@@ -55,6 +55,8 @@ def moves(c):
     per T0 at most under the default law and 6.3 under the stiffest, where ten a T0 fed the light until it had five times
     its energy. Twenty and fifty a T0 agree."""
     whole = round(c.fade/c.step)
+    if whole < 1 or not math.isclose(whole*c.step, c.fade):
+        raise ValueError("A step must take a whole number of solver steps")
     tick = min(5 if c.law == "barrier" else 10, max(1, int(FINEST*whole/(1.5*c.jump))))
     ends = [*range(0, whole, tick), whole]
     grown = lambda i: (i/whole)**2*(3-2*i/whole)
@@ -197,6 +199,21 @@ def splits(file, reuse=True):
     return [next(row for row in done if row[:4] == list(q)) for q in SPLITS]
 
 
+def check(data):
+    """Stop if packed results lack anything the lab shows, or were made with other settings."""
+    runs, width = data.get("runs") or {}, len(ho.COLUMNS)
+    number = lambda x: isinstance(x, (int, float)) and math.isfinite(x)
+    whole = lambda r: r.get("rows") and all(len(row) == width for row in r["rows"]) and "failed" in r and (
+        r["failed"] is not None or number(r.get("held")) and number(r.get("rough")))
+    if list(data.get("columns") or []) != list(ho.COLUMNS):
+        raise ValueError("The gradual results have the wrong columns")
+    if {k: r.get("config") for k, r in runs.items()} != {k: asdict(c) for k, c in cases()} or not all(map(whole, runs.values())):
+        raise ValueError("The gradual results lack a finished run, or hold one with other settings")
+    half = data.get("halfway") or []
+    if [tuple(row[:4]) for row in half] != list(SPLITS) or not all(len(row) == 8 and all(map(number, row[4:])) for row in half) or not number(data.get("ceiling")):
+        raise ValueError("The gradual results lack a rate halfway through a step")
+
+
 def path(name):
     return fr.CACHE/f"gradual_{name.replace('/', '_')}.json"
 
@@ -214,6 +231,9 @@ def main():
             continue
         r = ho.simulate(c, log=False, moves=moves(c), judge=held)
         fr.save(path(name), r)
+        if not r["rows"]:
+            print(f"{name:14s} broke at once", flush=True)
+            continue
         a, z = r["rows"][0], r["rows"][-1]
         print(f"{name:14s} charge at {z[1]:.3f}  light at {z[2]:.3f}  pattern {z[3]/a[3]:.3f}  near {z[4]:.3f}  held {(r['held'] or 0)/(a[5]-a[7]):.3f}  shaking "
               f"{z[7]/(a[5]-a[7]):.3g}  top {r['top']:.3f}  broke {r['failed']}  {r['seconds']:.0f}s", flush=True)
