@@ -1007,6 +1007,7 @@ test('trapped light opens first and replays the recorded patches and pulses offl
   const total = archive.columns.indexOf('total');
   const pairs = JSON.parse(await readFile(new URL('full_aether.json', lab), 'utf8'));
   const handover = JSON.parse(await readFile(new URL('handover.json', lab), 'utf8'));
+  const gradual = JSON.parse(await readFile(new URL('gradual.json', lab), 'utf8'));
   const moving = JSON.parse(await readFile(new URL('moving_light.json', lab), 'utf8'));
   const left = (key: string) => {
     const run = archive.runs[key];
@@ -1029,6 +1030,16 @@ test('trapped light opens first and replays the recorded patches and pulses offl
     const near = handover.columns.indexOf('near');
     await expect(page.locator('#blCarryRows tr').nth(3).locator('td').nth(4)).toHaveText(
       (100 * end[near] / begin[near]).toFixed(0) + '%');
+    await expect(page.locator('#blFadeRows tr')).toHaveCount(gradual.halfway.length);
+    await expect(page.locator('#blWalkRows tr')).toHaveCount(6);
+    const fade = (row: number, cell: number) => page.locator('#blFadeRows tr').nth(row).locator('td').nth(cell);
+    const [launched] = gradual.runs['one/0.2/20'].rows, energy = (name: string) => gradual.columns.indexOf(name);
+    await expect(fade(2, 5)).toHaveText(
+      (100 * gradual.runs['one/0.2/20'].held / (launched[energy('energy')] - launched[energy('bare_energy')])).toFixed(0) + '%');
+    await expect(fade(2, 1)).toHaveText('pairs broke');
+    await expect(fade(4, 5)).toHaveText('can’t tell');
+    await expect(fade(6, 1)).toHaveText('mixed up');
+    await expect(fade(5, 8)).toHaveText('over 500, to cross');
     await page.locator('#blMode').getByText('No charge').click();
     await expect(page.locator('#blFreeRows tr')).toHaveCount(11);
     await expect(page.locator('#blTorqueRows tr')).toHaveCount(17);
@@ -1083,7 +1094,7 @@ test('trapped light opens first and replays the recorded patches and pulses offl
   const download = page.waitForEvent('download');
   await page.locator('#blCSV').click();
   const csv = await readFile(await (await download).path(), 'utf8');
-  for (const run of ['pairs hold/64', 'renewal exact', 'free light coarse/hold', 'torque longer/hold', 'charge and torque hold/1', 'one quantum both/1', 'moving kick/1', 'handover glide/0.01'])
+  for (const run of ['pairs hold/64', 'renewal exact', 'free light coarse/hold', 'torque longer/hold', 'charge and torque hold/1', 'one quantum both/1', 'moving kick/1', 'handover glide/0.01', 'gradual one/0.1/10'])
     expect(csv).toContain(`\n${run},0,`);
   await page.goto(lab.href + '#ball/pulses');
   await expect(page.locator('#blBeam')).toBeVisible();

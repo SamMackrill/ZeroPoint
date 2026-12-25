@@ -78,24 +78,26 @@ def cases():
     yield "plain/0.2push", Held(0., amplitude=.2, push=.3, **long)
 
 
-def settle(sim, c):
-    """The charge's own alignment: fixed div p, with curl(F p) relaxed to zero under this solver's own averaging."""
-    run = fa.Run(law=c.law, align=c.align, width=c.width, n=c.n, length=c.length, bare=c.bare)
-    p = fa.Aether(run).p0
-    if c.bare:
-        return p, 0.
-    a = np.linspace(0, c.align, 2001)
-    stiff = float(np.gradient(fa.stiffness(a*a, c.law)*a, a).max())
+def relax(sim, p, align):
+    """p with curl(F p) brought to zero, which leaves div p alone. No pair may be lined up by more than about `align`."""
+    a = np.linspace(0, align, 2001)
+    stiff = float(np.gradient(fa.stiffness(a*a, sim.law)*a, a).max())
     k2 = sim.k2.clone()
     k2[0, 0, 0] = 1
     for _ in range(4000):
-        F = sim.edges(fa.stiffness(sim.q(p), c.law))
+        F = sim.edges(fa.stiffness(sim.q(p), sim.law))
         t = _yee_curl_B(*sim.base._inverse(list(_yee_curl_E(*(x*y for x, y in zip(F, p)), 1/sim.h)), k2), 1/sim.h)
         p = [x-1.2/stiff*y for x, y in zip(p, t)]
         left = max(float(y.abs().max()) for y in t)
         if left < 1e-13:
             break
     return p, left
+
+
+def settle(sim, c):
+    """The charge's own alignment: fixed div p, with curl(F p) relaxed to zero under this solver's own averaging."""
+    p = fa.Aether(fa.Run(law=c.law, align=c.align, width=c.width, n=c.n, length=c.length, bare=c.bare)).p0
+    return (p, 0.) if c.bare else relax(sim, p, c.align)
 
 
 def start(sim, c):

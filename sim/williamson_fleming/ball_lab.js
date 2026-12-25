@@ -1,7 +1,7 @@
 const ballLab=(()=>{
  const root=document.getElementById("ballLab");if(!root)return {draw(){},pause(){}};
  const $=k=>document.getElementById("bl"+k);
- const data=/*BALLS*/,rings=/*RINGS*/,pairs=/*PAIRS*/,renew=/*RENEW*/,free=/*FREE*/,torque=/*TORQUE*/,held=/*HELD*/,one=/*ONE*/,moving=/*MOVING*/,handover=/*HANDOVER*/;
+ const data=/*BALLS*/,rings=/*RINGS*/,pairs=/*PAIRS*/,renew=/*RENEW*/,free=/*FREE*/,torque=/*TORQUE*/,held=/*HELD*/,one=/*ONE*/,moving=/*MOVING*/,handover=/*HANDOVER*/,gradual=/*GRADUAL*/;
  const {medium:M,family:F,runs}=data,col=Object.fromEntries(data.columns.map((c,i)=>[c,i]));
  const cpt=M.w0/(2*Math.PI),f0=cpt*M.edges[0],f1=cpt*M.edges[1];
  const names=["inside","hold","band","pulses","charge","rings","pairs","free"];
@@ -350,6 +350,13 @@ const ballLab=(()=>{
    fill("CarryRows",[(c.beta?"Both grow, ":"Only lining up grows, ")+law+(c.align<.9?", weaker charge":"")+(c.ramp>10?", gentler start":"")+(c.step<.01?", half step":"")+(c.length>2?", wider box":"")+(c.axis?", along its spin":"")+(c.amplitude>.02?", 5× stronger light":"")+(c.part==="x"?", half swinging about the line of motion":c.part==="y"?", half swinging about an axis across it":""),
     num(100*c.speed,1)+"%",num(c.speed/r.limit,2),c.n+"³",pct(z[CC.near]/a[CC.near],0),(back>0?"+":"")+num(back,2)])}
   for(const align of [.3,.5,.6,.7,.8,.9,.95]){const of=law=>handover.trade.find(q=>q[0]===law&&q[1]===align);fill("TradeRows",[pct(align,0),pct(of("share")[2],1),pct(of("barrier")[2],1),String(Number(of("share")[3].toPrecision(2)))])}
+  // The light's own share can't be told where shaking has traded energy with it, or where the answer hasn't settled.
+  const stays=name=>{const r=gradual.runs[name];if(!r)return"–";if(r.failed)return"pairs broke";
+   const own=p=>p[CC.energy]-p[CC.bare_energy],a=r.rows[0],z=r.rows.at(-1);return r.held>1.01*own(z)?"mixed up":Math.abs(r.held-r.rough)>.05*own(a)?"can’t tell":pct(r.held/own(a),0)};
+  for(const [law,jump,,,...rates] of gradual.halfway)fill("FadeRows",[num(jump,jump<.1?2:1)+(law==="share"?"":", stiffest law"),
+   ...[1,2,5,10,20,40,80].map(t=>stays((law!=="share"?"stiff":jump>.4?"far":"one")+"/"+jump+"/"+t)),jump>.9?"over "+100*Math.floor(.005/Math.max(...[0,1].map(i=>Math.abs(rates[i]-rates[i+2]))))+", to cross":num(1/(Math.min(rates[0],rates[1])-gradual.ceiling),0)]);
+  for(const [speed,...names] of [["0.5%","glide/0.0005","","walk/0.1/20","walk/0.2/40"],["1%","glide/0.001","walk/0.05/5","walk/0.1/10","walk/0.2/20"],["2%","glide/0.002","walk/0.05/2.5","walk/0.1/5",""],["3%","glide/0.003","","",""],
+   ["2%, stiffest law","","","firm/0.1/5","firm/0.2/10"],["4%, stiffest law","firm/0.0008/0.02","","firm/0.1/2.5","firm/0.2/5"]])fill("WalkRows",[speed,...names.map(stays)]);
   const HC=Object.fromEntries(held.columns.map((c,i)=>[c,i]));
   for(const k of ["hold/0","hold/0.5","hold/1","hold/1.5","hold/1.75","hold/2","hold/bare","push/1","push/fine","push/1.5","plain/0.2fine","strong/0.2fine","plain/0.2push","strong/0.2push","plain/0.3","strong/0.3","plain/0.3fine","strong/0.3fine"]){
    const r=held.runs[k],c=r.config,a=r.rows[0],z=r.rows.at(-1);
@@ -405,7 +412,7 @@ const ballLab=(()=>{
  $("CSV").onclick=()=>{
   const rows=[["run",...data.columns].join(",")];for(const [k,r] of Object.entries(runs))for(const p of r.rows)rows.push([k,...p].join(","));
   for(const [kind,cols] of [["free",rings.ring_columns],["charge",rings.shell_columns]]){rows.push(["run",...cols].join(","));for(const [k,r] of Object.entries(rings.runs))if(k.startsWith(kind))for(const p of r.rows)rows.push([k,...p].join(","))}
-  for(const [kind,set,cols] of [["pairs",pairs,pairs.columns],["renewal",renew,renew.columns],["free light",free,free.columns],["torque",torque,torque.columns],["charge and torque",held,held.columns],["one quantum",one,one.columns],["moving",moving,moving.columns],["handover",handover,handover.columns]]){
+  for(const [kind,set,cols] of [["pairs",pairs,pairs.columns],["renewal",renew,renew.columns],["free light",free,free.columns],["torque",torque,torque.columns],["charge and torque",held,held.columns],["one quantum",one,one.columns],["moving",moving,moving.columns],["handover",handover,handover.columns],["gradual",gradual,gradual.columns]]){
    rows.push(["run",...cols].join(","));for(const [k,r] of Object.entries(set.runs))for(const p of r.rows)rows.push([kind+" "+k,...p].join(","))}
   const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([rows.join("\n")+"\n"],{type:"text/csv"}));a.download="trapped-light.csv";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)
  };

@@ -257,9 +257,10 @@ def ball_view(template):
     one = archive("quantum_charge.json")
     moving = archive("moving_light.json")
     handover = archive("handover.json", [(law, a) for law in ("share", "barrier") for a in (.3, .5, .6, .7, .8, .9, .95)])
+    gradual = archive("gradual.json")
     free = archive("free_light.json")
     renew = archive("renewal_check.json")
-    script = (ROOT / "ball_lab.js").read_text(encoding="utf-8").replace("/*BALLS*/", data).replace("/*RINGS*/", rings).replace("/*PAIRS*/", pairs).replace("/*RENEW*/", renew).replace("/*FREE*/", free).replace("/*TORQUE*/", torque).replace("/*HELD*/", held).replace("/*ONE*/", one).replace("/*MOVING*/", moving).replace("/*HANDOVER*/", handover)
+    script = (ROOT / "ball_lab.js").read_text(encoding="utf-8").replace("/*BALLS*/", data).replace("/*RINGS*/", rings).replace("/*PAIRS*/", pairs).replace("/*RENEW*/", renew).replace("/*FREE*/", free).replace("/*TORQUE*/", torque).replace("/*HELD*/", held).replace("/*ONE*/", one).replace("/*MOVING*/", moving).replace("/*HANDOVER*/", handover).replace("/*GRADUAL*/", gradual)
     return offline_view(template, "BALL", view, script, "Trapped light", "trapped_light.html")
 
 

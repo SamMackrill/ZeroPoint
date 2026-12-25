@@ -1,0 +1,155 @@
+from dataclasses import asdict
+import json
+import math
+import unittest
+
+import numpy as np
+import torch
+
+from sim.williamson_fleming import charge_torque as ct, full_aether as fa, gradual as gr, handover as ho
+from sim.williamson_fleming.solver_3d import _yee_curl_B
+from sim.williamson_fleming.torque_check import SOLVER, Heavy
+
+
+class ScheduleTests(unittest.TestCase):
+    def test_each_step_is_handed_on_whole_and_in_small_instalments(self):
+        for c in (gr.Relay(.2, 5., 3), gr.Relay(.3, 1.), gr.Relay(.0005, .1, 4), gr.Relay(.2, 5., step=.005)):
+            moves = gr.moves(c)
+            self.assertEqual(list(moves), sorted(moves))
+            self.assertLess(max(moves)*c.step, c.hops*c.fade)
+            for hop in range(c.hops):
+                a, b = hop*c.jump, (hop+1)*c.jump
+                mine = {i: m for i, m in moves.items() if m[:2] == (a, b)}
+                self.assertAlmostEqual(sum(m[2] for m in mine.values()), 1)
+                quickest = 1.5*c.jump*c.step/c.fade          # what a single solver step hands on, midway
+                self.assertTrue(all(0 < m[2]*c.jump <= max(gr.FINEST, quickest)*1.001 for m in mine.values()))
+                self.assertTrue(all(hop*c.fade <= i*c.step <= (hop+1)*c.fade for i in mine))
+                # It counts as being at the new place from the instalment that brings it halfway.
+                gone = 0.
+                for m in mine.values():
+                    self.assertEqual(m[3], b if gone+m[2]/2 > .5-1e-9 else a)
+                    gone += m[2]
+
+    def test_instalments_come_too_fast_to_feed_the_light(self):
+        """Anything handed on f times a T0 can pump up two swings whose rates add up to f."""
+        for law, fastest in (("share", 3.4), ("barrier", 6.3)):
+            for c in (gr.Relay(.2, 10., 2, law=law), gr.Relay(.05, 40., law=law), gr.Relay(.001, .1, 50, law=law)):
+                steps = list(gr.moves(c))
+                self.assertGreater(1/(max(np.diff(steps))*c.step), 2*fastest)
+
+    def test_instalments_add_up_to_the_sudden_step(self):
+        sim = Heavy(24, 2., 1., law="share")
+        p0, _ = ct.settle(sim, ct.Held(1., n=24, align=.5))
+        charge = ho.Charge(p0, sim.h, 0)
+        p = p0
+        for a, b, share, _ in gr.moves(gr.Relay(.1, 1., 2)).values():
+            p = charge.step(p, a, b, share)
+        q = charge.step(p0, 0., .2)
+        self.assertLess(max(float((x-y).abs().max()) for x, y in zip(p, q)), 1e-12)
+
+
+class HeldLightTests(unittest.TestCase):
+    """The share of light that turns faster than any wave in open space can."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.sim = Heavy(32, 2., 1., law="share")
+        cls.p0, _, P, cls.f, _, B = ct.start(cls.sim, ct.Held(1., n=32))
+        cls.light = P[0], [math.tau*cls.f*x for x in P[1]]
+        cls.sim.B = [torch.zeros_like(x) for x in cls.p0]
+        rest = cls.sim.energy(cls.p0, cls.sim.B)[0]
+        cls.sim.B = None
+        p = [a+b for a, b in zip(cls.p0, P[0])]
+        cls.energy = cls.sim.energy(p, cls.sim.momentum(B, fa.stiffness(cls.sim.q(p), "share")))[0]-rest
+        cls.sim.B = None
+
+    def test_launched_light_is_held(self):
+        self.assertAlmostEqual(gr.held(self.sim, self.p0, *self.light)["held"]/self.energy, 1, delta=.02)
+
+    def test_nothing_is_held_without_a_charge(self):
+        self.assertEqual(gr.held(self.sim, [torch.zeros_like(x) for x in self.p0], *self.light)["held"], 0)
+
+    def test_a_ripple_away_from_the_charge_is_not_held(self):
+        loop = []
+        for i, e in enumerate(self.sim.base.edges()):
+            x, y, z = np.meshgrid(*e, indexing="ij")
+            loop.append(torch.from_numpy((i+1)*np.cos(20*x)*np.exp(-((x-.8)**2+(y-.8)**2+(z-.8)**2)/(2*.1**2))))
+        ripple = _yee_curl_B(*loop, 1/self.sim.h)
+        most = max(float(x.abs().max()) for x in ripple)
+        ripple = [.01/most*x for x in ripple]
+        self.sim.B = still = [torch.zeros_like(x) for x in ripple]
+        energy = self.sim.energy(ripple, still)[0]
+        self.sim.B = None
+        self.assertLess(gr.held(self.sim, self.p0, ripple, [1e-9*x for x in ripple])["held"], .02*energy)
+
+    def test_light_turns_more_slowly_with_the_charge_split(self):
+        alike = gr.halfway(.1, n=32)[:2]
+        self.assertGreater(min(alike), fa.band_top(self.sim.a))
+        self.assertLess(max(alike), self.f)
+
+
+class ArchiveTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.data = json.loads(gr.OUT.read_text(encoding="utf-8"))
+        cls.runs = cls.data["runs"]
+        at = {c: i for i, c in enumerate(ho.COLUMNS)}
+        own = lambda row: row[at["energy"]]-row[at["bare_energy"]]
+        cls.left = {k: own(r["rows"][-1])/own(r["rows"][0]) for k, r in cls.runs.items()}
+        cls.held, cls.rough = ({k: r[x]/own(r["rows"][0]) for k, r in cls.runs.items() if not r["failed"]} for x in ("held", "rough"))
+        cls.mixed = {k for k, v in cls.held.items() if v > 1.01*cls.left[k]}
+
+    def test_archive_matches_the_code(self):
+        self.assertEqual({k: r["config"] for k, r in self.runs.items()}, {k: asdict(c) for k, c in gr.cases()})
+        self.assertEqual({r["solver"] for r in self.runs.values()}, {SOLVER})
+        self.assertEqual(tuple(self.data["columns"]), ho.COLUMNS)
+        self.assertEqual([tuple(row[:4]) for row in self.data["halfway"]], list(gr.SPLITS))
+        self.assertAlmostEqual(self.data["ceiling"], fa.band_top(.06))
+
+    def test_only_steps_taken_in_one_period_break_the_pairs(self):
+        self.assertEqual({k: r["failed"] for k, r in self.runs.items() if r["failed"]}, {"one/0.2/1": 22., "one/0.3/1": 2.})
+
+    def test_which_answers_cannot_be_trusted(self):
+        self.assertEqual(self.mixed, {"stiff/0.2/1", "firm/0.0008/0.02", "firm/0.2/5"})
+        self.assertEqual({k for k in self.held if abs(self.held[k]-self.rough[k]) > .05}, {"far/0.5/20", "far/0.5/80", "check/far"})
+        # Handing on the charge must not feed the light.
+        self.assertEqual({k for k, v in self.left.items() if v > 1}, {"firm/0.0008/0.02"})
+
+    def test_taking_longer_keeps_more(self):
+        for group, step in (("one", .05), ("one", .1), ("one", .2), ("one", .3), ("stiff", .2), ("stiff", .3)):
+            runs = sorted((r["config"]["fade"], self.held[k]) for k, r in self.runs.items()
+                          if k.startswith(f"{group}/{step}/") and k in self.held and k not in self.mixed)
+            self.assertGreater(len(runs), 1)
+            for (_, a), (_, b) in zip(runs, runs[1:]):
+                self.assertGreater(b, a-.01)
+
+    def test_the_guess_marks_where_most_light_stays_for_short_steps(self):
+        needed = {(law, d): 1/(min(f[:2])-self.data["ceiling"]) for law, d, _, _, *f in self.data["halfway"]}
+        for k, r in self.runs.items():
+            c = r["config"]
+            if k.startswith("one/") and c["jump"] < .3 and c["fade"] >= needed["share", c["jump"]]:
+                self.assertGreater(self.held[k], .94)
+        self.assertGreater(20*1.25, needed["share", .3])
+        self.assertLess(self.held["one/0.3/40"], .9)
+
+    def test_light_is_left_behind_over_a_whole_wavelength(self):
+        for fade in (2, 20, 80):
+            self.assertLess(self.held[f"far/1/{fade}"], .08)
+        a, b, c, d = next(row[4:] for row in self.data["halfway"] if row[1] == 1)
+        self.assertLess(max(abs(a-c), abs(b-d)), .001)
+
+    def test_shorter_steps_keep_more_at_the_same_speed(self):
+        for names in (("glide/0.0005", "walk/0.1/20", "walk/0.2/40"), ("glide/0.001", "walk/0.05/5", "walk/0.1/10", "walk/0.2/20"),
+                      ("glide/0.002", "walk/0.05/2.5", "walk/0.1/5"), ("firm/0.1/5", "firm/0.2/10")):
+            kept = [self.held[k] for k in names]
+            self.assertEqual(kept, sorted(kept, reverse=True))
+
+    def test_checks_agree(self):
+        for name, same in (("stay", "one/0.2/10"), ("narrow", "one/0.2/20"), ("fine", "check/narrow"), ("step", "check/narrow"),
+                           ("along", "check/narrow"), ("wide2", "one/0.2/40"), ("narrow3", "one/0.3/40"), ("stiff", "stiff/0.3/10"),
+                           ("walk1", "walk/0.1/10"), ("walk2", "walk/0.2/20")):
+            self.assertAlmostEqual(self.held[f"check/{name}"], self.held[same], delta=.031, msg=name)
+
+
+if __name__ == "__main__":
+    unittest.main()

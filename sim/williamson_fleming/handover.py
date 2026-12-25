@@ -84,6 +84,7 @@ class Charge:
         shape[axis] = len(self.k)
         self.k = self.k.reshape(shape)
         self.wave = torch.fft.rfft(self.divergence(p0), dim=axis)
+        self.last = None, None
 
     def divergence(self, p):
         return sum(x-torch.roll(x, 1, i) for i, x in enumerate(p))/self.h
@@ -91,14 +92,19 @@ class Charge:
     def at(self, x):
         return torch.fft.irfft(self.wave*torch.exp(-1j*self.k*x), self.n, dim=self.axis)
 
-    def step(self, p, a, b):
-        """p after the charge has gone from a to b. Only the field along the step, between the two places, changes.
+    def dipole(self, a, b):
+        """The field of the pair that takes the charge from a to b. It lies along the step, between the two places.
 
         The box also holds an equal opposite charge, spread evenly. It must go along, or a uniform field would build
         up across the box as the distance grows. That is what taking off the average does."""
         change = self.h*torch.cumsum(self.at(b)-self.at(a), self.axis)
-        change = change-change.mean()
-        return [x+change if i == self.axis else x for i, x in enumerate(p)]
+        return change-change.mean()
+
+    def step(self, p, a, b, share=1.):
+        """p after a share of the charge has gone from a to b."""
+        if (a, b) != self.last[0]:
+            self.last = (a, b), self.dipole(a, b)
+        return [x+share*self.last[1] if i == self.axis else x for i, x in enumerate(p)]
 
 
 def momentum(p, Pi, axis, h):
@@ -117,7 +123,10 @@ def shifted(x, distance, h, axis):
     return torch.fft.irfft(torch.fft.rfft(x, dim=axis)*torch.exp(-1j*k.reshape(shape)*distance), n, dim=axis)
 
 
-def simulate(c: Carry, log=True):
+def simulate(c, log=True, moves=None, judge=None):
+    """`moves` gives {solver step: (from, to, share of the charge, where it now counts as being)}. Without it the
+    charge goes all at once from each of places(c) to the next. `judge` is asked about the light at the end, given
+    the solver, the settled field round the charge, the light and how fast the light is changing."""
     began = time.perf_counter()
     held = ct.Held(c.beta, n=c.n, law=c.law, align=c.align, width=c.width, amplitude=c.amplitude, step=c.step, length=c.length)
     sims = [Heavy(c.n, c.length, c.beta, dt=c.step, law=c.law) for _ in range(2)]
@@ -141,21 +150,25 @@ def simulate(c: Carry, log=True):
         s.B = zero
     rest = sims[1].energy(p0, zero)[0]
     steps = sample_steps(c.periods, c.every, c.step)
-    jumps = places(c, int(steps[-1]))
-    rows, failed, done, at, gone, first = [], None, 0, 0., 0, None
-    marks = sorted({int(x) for x in steps} | {i for i, _ in jumps})
-    jumps = dict(jumps)
+    if moves is None:
+        moves, last = {}, 0.
+        for i, x in places(c, int(steps[-1])):
+            moves[i] = last, x, 1., x
+            last = x
+    rows, failed, done, at, gone, first, top = [], None, 0, 0., 0, None, 0.
+    marks = sorted({int(x) for x in steps} | set(moves))
     sampled = {int(x) for x in steps}
     for target in marks:
         try:
             if target > done:
                 states = [e.advance(*s, target-done) for e, s in zip(engines, states)]
-            if target in jumps:
-                new = jumps[target]
-                states = [(charge.step(q, at-gone*h, new-gone*h), Pi) for q, Pi in states]
-                at = new
-                if any(not float(s.q(q).max()) < 1 for s, (q, _) in zip(sims, states)):
+            if target in moves:
+                a, b, share, at = moves[target]
+                states = [(charge.step(q, a-gone*h, b-gone*h, share), Pi) for q, Pi in states]
+                full = [float(s.q(q).max()) for s, (q, _) in zip(sims, states)]
+                if not max(full) < 1:
                     raise FloatingPointError("The step needs more than full alignment")
+                top = max(top, math.sqrt(full[1]))
         except FloatingPointError:
             failed = round(target*c.step, 3)
             break
@@ -179,6 +192,7 @@ def simulate(c: Carry, log=True):
         dot = lambda a, q, k: sum(float((u*v).sum()) for u, v in zip(a, q))/k
         a, b = [dot(light, q, k) for q, k in zip(Q, norm)], [dot(moving, q, k*w) for q, k in zip(Q, norm)]
         first = first or size
+        last = here, light, moving
         rows.append([target*c.step, at, x+gone*h, math.sqrt((a[0]**2+a[1]**2+b[0]**2+b[1]**2)/2), close/first,
                      total-rest, push[0], bare-rest, push[1], float(torch.sqrt(sum(back(y*y, i) for i, y in enumerate(light))).max())])
         if log:
@@ -187,7 +201,11 @@ def simulate(c: Carry, log=True):
         if cells:               # the box follows the charge
             states = [tuple([torch.roll(y, -cells, c.axis) for y in z] for z in s) for s in states]
             gone += cells
-    return dict(config=asdict(c), solver=SOLVER, f=f, half=half, settle=left, rest=rest, failed=failed,
+    extra = {}
+    if judge:
+        here, *light = last
+        extra = dict(held=None) if failed else judge(sim, [shifted(y, here, h, c.axis) for y in p0], *light)
+    return dict(config=asdict(c), solver=SOLVER, f=f, half=half, settle=left, rest=rest, failed=failed, top=top, **extra,
                 seconds=time.perf_counter()-began, rows=[[float(f"{z:.9g}") for z in r] for r in rows])
 
 
