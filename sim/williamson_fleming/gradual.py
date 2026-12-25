@@ -17,7 +17,7 @@ import math
 import numpy as np
 
 from sim.williamson_fleming import charge_torque as ct, free_light_runs as fr, full_aether as fa, handover as ho
-from sim.williamson_fleming.solver_3d import _yee_curl_B, _yee_curl_E
+from sim.williamson_fleming.solver_3d import _yee_curl_B, _yee_curl_E, sample_steps
 from sim.williamson_fleming.torque_check import SOLVER, Heavy, finished, recorded
 
 OUT = fr.ROOT/"output"/"gradual.json"
@@ -201,14 +201,26 @@ def splits(file, reuse=True):
 
 def check(data):
     """Stop if packed results lack anything the lab shows, or were made with other settings."""
-    runs, width = data.get("runs") or {}, len(ho.COLUMNS)
+    runs, wanted = data.get("runs") or {}, dict(cases())
     number = lambda x: isinstance(x, (int, float)) and math.isfinite(x)
-    whole = lambda r: r.get("rows") and all(len(row) == width for row in r["rows"]) and "failed" in r and (
-        r["failed"] is not None or number(r.get("held")) and number(r.get("rough")))
+
+    def sound(r, c):
+        """Made with these settings by the present solver, and sampled right up to the end, or to when the pairs broke."""
+        if r.get("config") != asdict(c) or r.get("solver") != SOLVER or "failed" not in r:
+            return False
+        times = sample_steps(c.periods, c.every, c.step)*c.step
+        if r["failed"] is not None:
+            times = times[times < r["failed"]-c.step/2]
+        elif not (number(r.get("held")) and number(r.get("rough"))):
+            return False
+        rows = r.get("rows") or []
+        return len(rows) == len(times) and all(
+            len(row) == len(ho.COLUMNS) and all(map(number, row)) and math.isclose(row[0], t, abs_tol=1e-6) for row, t in zip(rows, times))
+
     if list(data.get("columns") or []) != list(ho.COLUMNS):
         raise ValueError("The gradual results have the wrong columns")
-    if {k: r.get("config") for k, r in runs.items()} != {k: asdict(c) for k, c in cases()} or not all(map(whole, runs.values())):
-        raise ValueError("The gradual results lack a finished run, or hold one with other settings")
+    if set(runs) != set(wanted) or not all(sound(runs[k], c) for k, c in wanted.items()):
+        raise ValueError("The gradual results lack a finished run, or hold one made with other settings or an older solver")
     half = data.get("halfway") or []
     if [tuple(row[:4]) for row in half] != list(SPLITS) or not all(len(row) == 8 and all(map(number, row[4:])) for row in half) or not number(data.get("ceiling")):
         raise ValueError("The gradual results lack a rate halfway through a step")

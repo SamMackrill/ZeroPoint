@@ -112,16 +112,17 @@ class ArchiveTests(unittest.TestCase):
 
     def test_archive_matches_the_code(self):
         gr.check(self.data)
-        self.assertEqual({r["solver"] for r in self.runs.values()}, {SOLVER})
         self.assertAlmostEqual(self.data["ceiling"], fa.band_top(.06))
 
     def test_results_the_lab_cannot_use_are_refused(self):
-        run = self.runs["one/0.1/10"]
-        part = lambda **change: dict(self.runs, **{"one/0.1/10": dict(run, **change)})
+        run, broken = self.runs["one/0.1/10"], self.runs["one/0.2/1"]
+        part = lambda name="one/0.1/10", **change: dict(self.runs, **{name: dict(self.runs[name], **change)})
         for change in (dict(columns=None), dict(columns=ho.COLUMNS[1:]), dict(ceiling=None), dict(halfway=None),
                        dict(halfway=self.data["halfway"][1:]), dict(halfway=[row[:7] for row in self.data["halfway"]]),
                        dict(runs={k: r for k, r in self.runs.items() if r is not run}), dict(runs=part(held=None)),
-                       dict(runs=part(rough=None)), dict(runs=part(rows=[])), dict(runs=part(config=dict(run["config"], fade=11.)))):
+                       dict(runs=part(rough=None)), dict(runs=part(rows=[])),
+                       dict(runs=part(rows=run["rows"][:-1])), dict(runs=part(rows=run["rows"][1:])), dict(runs=part(solver=SOLVER-1)),
+                       dict(runs=part("one/0.2/1", rows=broken["rows"][:-1])), dict(runs=part(config=dict(run["config"], fade=11.)))):
             with self.assertRaises(ValueError):
                 gr.check(dict(self.data, **change))
 
