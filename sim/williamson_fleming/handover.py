@@ -75,10 +75,11 @@ def places(c, steps):
 
 
 class Charge:
-    """A charge that can be handed on along one axis. `density` is div p round its own place."""
+    """A charge that can be handed on along one axis. If `whole`, the pair that takes over arrives with the settled
+    field of both its halves. If not, only with a line of dipoles between them, and the rest has to spread from there."""
 
-    def __init__(self, p0, h, axis):
-        self.h, self.axis, self.n = h, axis, p0[0].shape[axis]
+    def __init__(self, p0, h, axis, whole=False):
+        self.h, self.axis, self.n, self.settled = h, axis, p0[0].shape[axis], p0 if whole else None
         self.k = math.tau*torch.fft.rfftfreq(self.n, h, dtype=torch.float64)
         shape = [1, 1, 1]
         shape[axis] = len(self.k)
@@ -103,8 +104,11 @@ class Charge:
     def step(self, p, a, b, share=1.):
         """p after a share of the charge has gone from a to b."""
         if (a, b) != self.last[0]:
-            self.last = (a, b), self.dipole(a, b)
-        return [x+share*self.last[1] if i == self.axis else x for i, x in enumerate(p)]
+            if self.settled:
+                self.last = (a, b), {i: shifted(x, b, self.h, self.axis)-shifted(x, a, self.h, self.axis) for i, x in enumerate(self.settled)}
+            else:
+                self.last = (a, b), {self.axis: self.dipole(a, b)}
+        return [x+share*self.last[1][i] if i in self.last[1] else x for i, x in enumerate(p)]
 
 
 def momentum(p, Pi, axis, h):
@@ -123,10 +127,12 @@ def shifted(x, distance, h, axis):
     return torch.fft.irfft(torch.fft.rfft(x, dim=axis)*torch.exp(-1j*k.reshape(shape)*distance), n, dim=axis)
 
 
-def simulate(c, log=True, moves=None, judge=None):
+def simulate(c, log=True, moves=None, judge=None, bring=None):
     """`moves` gives {solver step: (from, to, share of the charge, where it now counts as being)}. Without it the
     charge goes all at once from each of places(c) to the next. `judge` is asked about the light at the end, given
-    the solver, the settled field round the charge, the light and how fast the light is changing."""
+    the solver, the settled field round the charge, the light and how fast the light is changing. `bring` lets each
+    new pair bring light of its own: given the solver, the light's two patterns and its angular rate, it returns what
+    to call after each move, with (solver step, from, to, share, both states before it, lit state after), for the lit state."""
     began = time.perf_counter()
     held = ct.Held(c.beta, n=c.n, law=c.law, align=c.align, width=c.width, amplitude=c.amplitude, step=c.step, length=c.length)
     sims = [Heavy(c.n, c.length, c.beta, dt=c.step, law=c.law) for _ in range(2)]
@@ -134,7 +140,7 @@ def simulate(c, log=True, moves=None, judge=None):
     p0, left, P, f, half, B = ct.start(sim, held)
     w, h = math.tau*f, sim.h
     engines = [HeavyGPU(s) if gpu_available("float64") else s for s in sims]
-    charge = Charge(p0, h, c.axis)
+    charge = Charge(p0, h, c.axis, getattr(c, "whole", False))
     if c.part != "both":        # a half swings to and fro, so it starts at full tilt and at rest
         P = [P["xy".index(c.part)]]*2
         B = [torch.zeros_like(x) for x in B]
@@ -155,6 +161,7 @@ def simulate(c, log=True, moves=None, judge=None):
         for i, x in places(c, int(steps[-1])):
             moves[i] = last, x, 1., x
             last = x
+    newborn = bring(sim, P, w) if bring else None
     rows, failed, done, at, gone, first, top = [], None, 0, 0., 0, None, 0.
     marks = sorted({int(x) for x in steps} | set(moves))
     sampled = {int(x) for x in steps}
@@ -164,7 +171,10 @@ def simulate(c, log=True, moves=None, judge=None):
                 states = [e.advance(*s, target-done) for e, s in zip(engines, states)]
             if target in moves:
                 a, b, share, at = moves[target]
+                before = states
                 states = [(charge.step(q, a-gone*h, b-gone*h, share), Pi) for q, Pi in states]
+                if newborn:
+                    states[0] = newborn(target, a-gone*h, b-gone*h, share, before, states[0])
                 full = [float(s.q(q).max()) for s, (q, _) in zip(sims, states)]
                 if not max(full) < 1:
                     raise FloatingPointError("The step needs more than full alignment")

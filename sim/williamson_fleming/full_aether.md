@@ -528,10 +528,74 @@ Long steps need wide boxes, because halfway the light spreads out. The instalmen
 the light until it had five times its energy. Twenty and fifty agree, so those runs use at least twenty.
 
 **So** a gradual handover removes the limit on how far one step can go, but not the cost in light. Fleming's own kind of jump is quick and about a wavelength long.
-Given 2 T₀ the pairs survive that, but the light stays behind. That need not count against him. His new electron is "a different electron", so it may bring its own light,
-and this test only asks whether the old light can be passed on.
+Given 2 T₀ the pairs survive that, but the light stays behind. That need not count against him. His new electron is "a different electron", so it may bring its own light.
+This test only asks whether the old light can be passed on. The next section tries the other.
 
 Limits: steps are evenly timed and all go one way. The light is weak, and only one charge was tried: 90% of the pairs lined up, smeared over 0.12 λ₀.
+
+## What if the new pair brings its own light?
+
+Fleming's new electron is "a different electron", which "must have the same energy and momentum" as the old one, "or the excess energy must be emitted
+in some other way" (*Quantum jumps*, p. 2). So in `own_light.py` the new pair's electron arrives already holding light. Its positron is the same thing
+with every field reversed, so it brings the opposite light and cancels what the old electron held. Fleming doesn't say either of these. They are our additions.
+Both are put in by hand, so this doesn't ask where the energy comes from.
+
+**All at once.** First the pair arrives in one go, with the whole settled field of both its halves, 1 λ₀ apart. If the new light is in step with the old, everything
+simply appears further on. That is built in, and it checks the code. We then put the new light out of step.
+Before the runs we expected the new light to arrive in full anyway, and the energy to rise by up to 4 sin²(π × turns out of step) times what the light began with.
+
+| Out of step by, turns | Light with the charge 30 T₀ later | Light energy just after, × the start | 30 T₀ later | Most we expected just after |
+|---:|---:|---:|---:|---:|
+| 0 | 99% | 1.0 | 1.0 | 1.0 |
+| 1/16 | 99% | 1.1 | 1.0 | 1.2 |
+| 1/8 | 99% | 1.6 | 1.2 | 1.6 |
+| 1/4 | 99% | 2.9 | 1.6 | 3.0 |
+| 1/2 | 99% | 4.8 | 2.3 | 5.0 |
+| 3/4 | 99% | 2.9 | 1.7 | 3.0 |
+
+- The new light arrives in full whatever its timing. What suffers is the old light. It isn't cancelled, and with its charge gone it drifts off.
+- A quarter of a turn out, the jump throws off about twice the energy the electron's light holds. Fleming's electron "can jump from place to place without absorbing or
+  emitting photons" (*Quantum jumps*, p. 2). In this model that needs the new electron to be in step with the old.
+
+**Over a set time.** Next the pair builds up as in the last section, with only a line of dipoles between its halves, so the rest of the field has to spread from there.
+The new light builds up with it. It either turns at the rate of settled light, or falls in with the light already at its place, which turns more slowly while the charge is split.
+
+| Step, λ₀ | Law | Time, T₀ | Old light passed on | New light, settled rate | New light that falls in step | Shaking seen after the step, ÷ the charge's own field energy |
+|---:|---|---:|---:|---:|---:|---:|
+| 1 | `share` | 1 | – | pairs broke | – | – |
+| 1 | `share` | 1.5 | – | 78% | 85% | 47% |
+| 1 | `share` | 2 | 5% | 72% | 83% | 20% |
+| 1 | `share` | 3 | – | 57% | 77% | 3.1% |
+| 1 | `share` | 5 | – | 36% | 71% | 0.4% |
+| 1 | `share` | 10 | – | – | 63% | under 0.1% |
+| 0.5 | `share` | 2 | 37% | – | 82% | 5.2% |
+| 0.3 | `share` | 2 | 73% | – | 87% | 1.8% |
+| 1 | `barrier` | 2 | – | – | mixed up | 15% |
+| 1 | `barrier` | 5 | – | – | 38% | 0.3% |
+
+- **Quicker is now better**, the reverse of the last section. Old light needs time to cross. New light doesn't, and a slow step leaves both places short of charge for longer.
+- Quick steps cost something else. The charge's own field has to rearrange itself, and that leaves it shaking. The table's figures are for a 3 λ₀ box, whose edge soaks up
+  some of it during the step. In 4 and 5 λ₀ boxes a 2 T₀ step leaves about 30%, not 20%. This light is so weak that even 20% is about 2,000 times its energy. Nearly all of the
+  shaking leaves within 20 T₀. There is none if the pair arrives with its field in place, as in the first table.
+- Under the stiffest law less is held: 38% over 5 T₀, against 71%.
+- Half a turn out of step over 2 T₀, light energy is 3.6 times the start just after the step, and too much of it turns near the ceiling to say what is held.
+
+**One jump after another.** Four steps of 1 λ₀, one every 5 T₀, average 20% of c. The top speed for light passed on in tiny steps was 3.6%.
+
+- Steps of 2 T₀, with new light that falls in step: 84% is held at the end, against 83% after one step. The losses don't add up, because each new electron brings a full share.
+- Steps all at once, each out of step by a random amount (0.51, 0.95, 0.14 and 0.95 turns): the light with the charge ends at 100% of its first strength.
+  But each jump leaves some behind, and light energy reaches 4.8 times the start. If the timing really is random, a jump should throw off about twice the energy the light
+  holds, on average.
+
+**Checks.** For the 1 λ₀ step in 2 T₀, a finer grid, a wider box, half the time step and a step along the light's spin each give 82% to 84%, against 83%.
+The walks use a box 5 λ₀ long. In a first try with a 3 λ₀ box, the charge came round to the light it had left at the start and picked it up again, so we threw those runs out.
+
+**So** the limits on step length and speed came from asking old light to follow. A new electron with its own light can appear a whole wavelength away and carry on.
+What replaces those limits is a matter of timing: the new light has to be in step with the old. Out by 1/16 of a turn, a jump throws off 15% of the energy the light holds.
+Out by half a turn, it throws off nearly four times as much as the light holds.
+
+Limits: the new light is made to order, always with the full pattern and strength. Nothing here says how a passing pair would come to hold light, or be in step.
+A pair that arrives whole sets up its field everywhere at once, which nothing in the model could do by itself. The light is weak, and the charge isn't an electron's.
 
 ## Are permanent pairs a fair approximation?
 
@@ -570,7 +634,7 @@ forms pointing at random is outside this model. Nor does the model say how the h
 ## Limits
 
 - The charge is put in by hand and smeared over 0.12 λ₀. An equal opposite charge is spread thinly through the box.
-- The three laws, the form of the torque and its reach are this lab's choices. The resistance to turning grows with tilt only in `torque_check.py`, `charge_torque.py`, `quantum_charge.py`, `handover.py`, `gradual.py` and two runs of `moving_light.py`.
+- The three laws, the form of the torque and its reach are this lab's choices. The resistance to turning grows with tilt only in `torque_check.py`, `charge_torque.py`, `quantum_charge.py`, `handover.py`, `gradual.py`, `own_light.py` and two runs of `moving_light.py`.
 - Only frequencies near one resonance are modelled. Fleming's pairs have a wide range of wavelengths.
 
 ## Reproduce
@@ -585,6 +649,7 @@ python -m sim.williamson_fleming.quantum_charge --reuse
 python -m sim.williamson_fleming.moving_light --reuse
 python -m sim.williamson_fleming.handover --reuse
 python -m sim.williamson_fleming.gradual --reuse
+python -m sim.williamson_fleming.own_light --reuse
 python -m sim.williamson_fleming.vortex_lab --ball-only
-python -m unittest sim.williamson_fleming.tests.test_full_aether sim.williamson_fleming.tests.test_renewal_check sim.williamson_fleming.tests.test_free_light sim.williamson_fleming.tests.test_torque_check sim.williamson_fleming.tests.test_charge_torque sim.williamson_fleming.tests.test_quantum_charge sim.williamson_fleming.tests.test_moving_light sim.williamson_fleming.tests.test_handover sim.williamson_fleming.tests.test_gradual
+python -m unittest sim.williamson_fleming.tests.test_full_aether sim.williamson_fleming.tests.test_renewal_check sim.williamson_fleming.tests.test_free_light sim.williamson_fleming.tests.test_torque_check sim.williamson_fleming.tests.test_charge_torque sim.williamson_fleming.tests.test_quantum_charge sim.williamson_fleming.tests.test_moving_light sim.williamson_fleming.tests.test_handover sim.williamson_fleming.tests.test_gradual sim.williamson_fleming.tests.test_own_light
 ```
