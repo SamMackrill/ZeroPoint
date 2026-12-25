@@ -199,49 +199,60 @@ def splits(file, reuse=True):
     return [next(row for row in done if row[:4] == list(q)) for q in SPLITS]
 
 
+def sound(r, c):
+    """Made with these settings by the present solver, and sampled right up to the end, or to when the pairs broke."""
+    if r.get("config") != asdict(c) or r.get("solver") != SOLVER or "failed" not in r or not number(r.get("rest")):
+        return False
+    times = sample_steps(c.periods, c.every, c.step)*c.step
+    if r["failed"] is not None:
+        times = times[times < r["failed"]-c.step/2]
+    elif not (number(r.get("held")) and number(r.get("rough"))):
+        return False
+    rows = r.get("rows") or []
+    return len(rows) == len(times) and all(
+        len(row) == len(ho.COLUMNS) and all(map(number, row)) and math.isclose(row[0], t, abs_tol=1e-6) for row, t in zip(rows, times))
+
+
+def number(x):
+    return isinstance(x, (int, float)) and math.isfinite(x)
+
+
+def check_runs(data, cases):
+    runs, wanted = data.get("runs") or {}, dict(cases)
+    if list(data.get("columns") or []) != list(ho.COLUMNS):
+        raise ValueError("The results have the wrong columns")
+    if set(runs) != set(wanted) or not all(sound(runs[k], c) for k, c in wanted.items()):
+        raise ValueError("The results lack a finished run, or hold one made with other settings or an older solver")
+
+
 def check(data):
     """Stop if packed results lack anything the lab shows, or were made with other settings."""
-    runs, wanted = data.get("runs") or {}, dict(cases())
-    number = lambda x: isinstance(x, (int, float)) and math.isfinite(x)
-
-    def sound(r, c):
-        """Made with these settings by the present solver, and sampled right up to the end, or to when the pairs broke."""
-        if r.get("config") != asdict(c) or r.get("solver") != SOLVER or "failed" not in r:
-            return False
-        times = sample_steps(c.periods, c.every, c.step)*c.step
-        if r["failed"] is not None:
-            times = times[times < r["failed"]-c.step/2]
-        elif not (number(r.get("held")) and number(r.get("rough"))):
-            return False
-        rows = r.get("rows") or []
-        return len(rows) == len(times) and all(
-            len(row) == len(ho.COLUMNS) and all(map(number, row)) and math.isclose(row[0], t, abs_tol=1e-6) for row, t in zip(rows, times))
-
-    if list(data.get("columns") or []) != list(ho.COLUMNS):
-        raise ValueError("The gradual results have the wrong columns")
-    if set(runs) != set(wanted) or not all(sound(runs[k], c) for k, c in wanted.items()):
-        raise ValueError("The gradual results lack a finished run, or hold one made with other settings or an older solver")
+    check_runs(data, cases())
     half = data.get("halfway") or []
     if [tuple(row[:4]) for row in half] != list(SPLITS) or not all(len(row) == 8 and all(map(number, row[4:])) for row in half) or not number(data.get("ceiling")):
-        raise ValueError("The gradual results lack a rate halfway through a step")
+        raise ValueError("The results lack a rate halfway through a step")
 
 
 def path(name):
     return fr.CACHE/f"gradual_{name.replace('/', '_')}.json"
 
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+def arguments(about):
+    parser = argparse.ArgumentParser(description=about, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--reuse", action="store_true")
     parser.add_argument("--only", nargs="+", help="run names or groups; does not pack")
-    args = parser.parse_args()
+    return parser.parse_args()
+
+
+def record(cases, path, simulate, args):
+    """Run every case asked for, save each and print how it went."""
     fr.CACHE.mkdir(parents=True, exist_ok=True)
-    for name, c in cases():
+    for name, c in cases:
         if args.only and not any(name == x or name.startswith(x+"/") for x in args.only):
             continue
         if args.reuse and finished(path(name), c):
             continue
-        r = ho.simulate(c, log=False, moves=moves(c), judge=held)
+        r = simulate(c)
         fr.save(path(name), r)
         if not r["rows"]:
             print(f"{name:14s} broke at once", flush=True)
@@ -249,14 +260,28 @@ def main():
         a, z = r["rows"][0], r["rows"][-1]
         print(f"{name:14s} charge at {z[1]:.3f}  light at {z[2]:.3f}  pattern {z[3]/a[3]:.3f}  near {z[4]:.3f}  held {(r['held'] or 0)/(a[5]-a[7]):.3f}  shaking "
               f"{z[7]/(a[5]-a[7]):.3g}  top {r['top']:.3f}  broke {r['failed']}  {r['seconds']:.0f}s", flush=True)
+
+
+def collect(cases, path):
+    """Every case's recording, ready to pack."""
+    runs = {name: recorded(path(name), c) for name, c in cases}
+    if None in runs.values():
+        raise SystemExit("Nothing was packed. No finished run with these settings: "+", ".join(k for k, r in runs.items() if r is None))
+    return runs
+
+
+def pack(file, data, check):
+    """Save results only if they pass the lab's own check."""
+    check(data)
+    fr.save(file, data)
+
+
+def main():
+    args = arguments(__doc__)
+    record(cases(), path, lambda c: ho.simulate(c, log=False, moves=moves(c), judge=held), args)
     if not args.only:
-        runs = {}
-        for name, c in cases():
-            runs[name] = recorded(path(name), c)
-            if runs[name] is None:
-                raise SystemExit(f"{name} has no finished run with these settings, so nothing was packed")
         half = splits(fr.CACHE/f"gradual{SOLVER}_halfway.json", args.reuse)
-        fr.save(OUT, dict(columns=ho.COLUMNS, ceiling=fa.band_top(.06), halfway=half, runs=runs))
+        pack(OUT, dict(columns=ho.COLUMNS, ceiling=fa.band_top(.06), halfway=half, runs=collect(cases(), path)), check)
 
 
 if __name__ == "__main__":

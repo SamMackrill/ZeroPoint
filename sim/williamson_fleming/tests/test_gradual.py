@@ -1,5 +1,7 @@
 import json
 import math
+import pathlib
+import tempfile
 import unittest
 
 import numpy as np
@@ -125,6 +127,13 @@ class ArchiveTests(unittest.TestCase):
                        dict(runs=part("one/0.2/1", rows=broken["rows"][:-1])), dict(runs=part(config=dict(run["config"], fade=11.)))):
             with self.assertRaises(ValueError):
                 gr.check(dict(self.data, **change))
+        with tempfile.TemporaryDirectory() as folder:
+            file = pathlib.Path(folder)/"packed.json"
+            with self.assertRaises(ValueError):
+                gr.pack(file, dict(self.data, runs=part(rows=[])), gr.check)
+            self.assertFalse(file.exists())
+            gr.pack(file, self.data, gr.check)
+            self.assertEqual(json.loads(file.read_text(encoding="utf-8")), self.data)
 
     def test_only_steps_taken_in_one_period_break_the_pairs(self):
         self.assertEqual({k: r["failed"] for k, r in self.runs.items() if r["failed"]}, {"one/0.2/1": 22., "one/0.3/1": 2.})
