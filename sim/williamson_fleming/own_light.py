@@ -47,6 +47,8 @@ def moves(c):
     """As in gradual.py, with a wait before the first step and rests between them."""
     if c.follow and (c.late or c.seed):
         raise ValueError("New light cannot both fall in with the light that is there and be out of step with it")
+    if c.part != "both":
+        raise ValueError("New light is made of both of the held light's patterns, so it cannot match a half")
     whole, rest, before = (round(x/c.step) for x in (c.fade, c.rest, c.before))
     return {before+i+i//whole*rest: m for i, m in gr.moves(c).items()}
 
@@ -148,7 +150,7 @@ def main():
     args = gr.arguments(__doc__)
     gr.record(cases(), path, simulate, args)
     if not args.only:
-        fr.save(OUT, dict(columns=ho.COLUMNS, runs=gr.collect(cases(), path)))
+        gr.pack(OUT, dict(columns=ho.COLUMNS, runs=gr.collect(cases(), path)), check)
 
 
 if __name__ == "__main__":

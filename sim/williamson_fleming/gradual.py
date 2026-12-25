@@ -270,12 +270,18 @@ def collect(cases, path):
     return runs
 
 
+def pack(file, data, check):
+    """Save results only if they pass the lab's own check."""
+    check(data)
+    fr.save(file, data)
+
+
 def main():
     args = arguments(__doc__)
     record(cases(), path, lambda c: ho.simulate(c, log=False, moves=moves(c), judge=held), args)
     if not args.only:
         half = splits(fr.CACHE/f"gradual{SOLVER}_halfway.json", args.reuse)
-        fr.save(OUT, dict(columns=ho.COLUMNS, ceiling=fa.band_top(.06), halfway=half, runs=collect(cases(), path)))
+        pack(OUT, dict(columns=ho.COLUMNS, ceiling=fa.band_top(.06), halfway=half, runs=collect(cases(), path)), check)
 
 
 if __name__ == "__main__":

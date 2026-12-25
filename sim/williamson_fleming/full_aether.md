@@ -562,7 +562,7 @@ The new light builds up with it. It either turns at the rate of settled light, o
 
 | Step, λ₀ | Law | Time, T₀ | Old light passed on | New light, settled rate | New light that falls in step | Shaking seen after the step, ÷ the charge's own field energy |
 |---:|---|---:|---:|---:|---:|---:|
-| 1 | `share` | 1 | – | pairs broke | – | – |
+| 1 | `share` | 1 | – | pairs broke 2 to 3 T₀ after it | – | – |
 | 1 | `share` | 1.5 | – | 78% | 85% | 47% |
 | 1 | `share` | 2 | 5% | 72% | 83% | 20% |
 | 1 | `share` | 3 | – | 57% | 77% | 3.1% |

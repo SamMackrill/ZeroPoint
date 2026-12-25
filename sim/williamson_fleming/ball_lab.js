@@ -364,7 +364,8 @@ const ballLab=(()=>{
    const r=born.runs[follow||steady],shaking=Math.max(...r.rows.filter(p=>p[0]>=over(r)).map(p=>p[GC.bare_energy]))/r.rest;
    fill("BornRows",[step,stays(old),stays(steady,born),stays(follow,born),r.failed!==null?"–":shaking<.001?"under 0.1%":pct(shaking,shaking<.1?1:0)])}
   for(const [k,label] of [["0","In step"],["0.0625","1/16 turn"],["0.125","1/8 turn"],["0.25","1/4 turn"],["0.5","1/2 turn"],["0.75","3/4 turn"]]){
-   const r=born.runs["whole/"+k],a=r.rows[0],z=r.rows.at(-1),next=r.rows.find(p=>p[GC.charge]>0);fill("LateRows",[label,pct(z[GC.kept]/a[GC.kept],0),num(lit(next)/lit(a),1)+"×",num(lit(z)/lit(a),1)+"×"])}
+   const r=born.runs["whole/"+k];if(r.failed!==null){fill("LateRows",[label,"pairs broke","–","–"]);continue}
+   const a=r.rows[0],z=r.rows.at(-1),next=r.rows.find(p=>p[GC.charge]>0);fill("LateRows",[label,pct(z[GC.kept]/a[GC.kept],0),num(lit(next)/lit(a),1)+"×",num(lit(z)/lit(a),1)+"×"])}
   const HC=Object.fromEntries(held.columns.map((c,i)=>[c,i]));
   for(const k of ["hold/0","hold/0.5","hold/1","hold/1.5","hold/1.75","hold/2","hold/bare","push/1","push/fine","push/1.5","plain/0.2fine","strong/0.2fine","plain/0.2push","strong/0.2push","plain/0.3","strong/0.3","plain/0.3fine","strong/0.3fine"]){
    const r=held.runs[k],c=r.config,a=r.rows[0],z=r.rows.at(-1);

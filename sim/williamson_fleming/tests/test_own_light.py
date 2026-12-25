@@ -35,6 +35,11 @@ class ScheduleTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 ol.moves(ol.Birth(1., 2., follow=True, **change))
 
+    def test_new_light_cannot_match_a_half(self):
+        for part in "xy":
+            with self.assertRaises(ValueError):
+                ol.moves(ol.Birth(1., 2., part=part))
+
     def test_random_steps_can_be_repeated(self):
         c = ol.Birth(1., 2., hops=5, seed=1)
         self.assertEqual(list(ol.lateness(c)), list(ol.lateness(c)))
