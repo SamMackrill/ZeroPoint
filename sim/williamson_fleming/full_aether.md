@@ -474,8 +474,64 @@ The light does not. At 1% of c or less its momentum is 7 to 40 times its energy 
 
 **So** a charge can hand its light on, but only slowly and in tiny steps. Electrons can move at nearly c, so this is not how an electron holds together.
 
-Limits: every step is sudden and evenly timed. A gradual or irregular handover might do better. The light is weak. If it were one quantum, the charge would be
+Limits: every step is sudden and evenly timed. The next section makes them gradual. An irregular handover might also do better. The light is weak. If it were one quantum, the charge would be
 thousands of electron charges. One electron's charge lines up so few pairs that long steps should be easy for it, but it can't hold light. The predicted limit leaves out waves shorter than about 0.1 λ₀.
+
+## What if the charge is handed over gradually?
+
+In `handover.py` each new pair's dipole appears all at once. In `gradual.py` it grows from nothing over a set time, so the charge drains from one place
+as it builds up at the next. The pairs still never move. This is our variation. Fleming has the electron "appear to move almost instantaneously", by about
+the wavelength of the pair that forms (*Quantum jumps*, p. 2).
+
+**A gradual step doesn't break the pairs.** In 2 T₀ the charge can go a whole λ₀, about 100 times the longest sudden step.
+Steps of 0.2 and 0.3 λ₀ taken in 1 T₀ do break them.
+
+**Keeping the light takes longer.** Halfway, each place has half the charge, so it holds the light less firmly and the light turns more slowly. Before the runs
+we guessed that a step must last at least one full turn of the difference between that rate and the ceiling for waves in open space.
+Light counts as held if it turns faster than that ceiling, so that it can't leave. The table gives the share still held 30 T₀ after the step, at β = 1.
+
+| Step, λ₀ | Law | 1 T₀ | 2 T₀ | 5 T₀ | 10 T₀ | 20 T₀ | 40 T₀ | 80 T₀ | Shortest we expected, T₀ |
+|---:|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| 0.05 | `share` | 97% | – | 99% | 100% | 99% | 99% | – | 8 |
+| 0.1 | `share` | 91% | – | 94% | 99% | 99% | 99% | – | 10 |
+| 0.2 | `share` | pairs broke | – | 85% | 88% | 95% | 99% | 99% | 18 |
+| 0.3 | `share` | pairs broke | 73% | 76% | 78% | 83% | 89% | 96% | 24 |
+| 0.5 | `share` | – | 37% | – | – | can't tell | – | can't tell | 65 |
+| 1 | `share` | – | 5% | – | – | 2% | – | 7% | over 500, to cross |
+| 0.2 | `barrier` | mixed up | 76% | 86% | 93% | – | – | – | 5 |
+| 0.3 | `barrier` | – | – | 70% | 77% | – | – | – | 8 |
+
+- Up to 0.2 λ₀ the guess is about right: given that long, 95% or more stays. At 0.3 λ₀ it is too short. Even 40 T₀ keeps only 89%.
+- Under the stiffest law a 0.2 λ₀ step takes about half as long for the same share.
+- **Over a whole λ₀ the charge arrives without its light.** We expected that. Halfway, light that is alike at both places and light that is opposite at the two
+  turn at the same rate, to within 0.001 turns per T₀. So light would need 500 T₀ or more to cross.
+- Over half a λ₀ we expected to lose most of it, because one of the light's two swings would need nearly 200 T₀ to cross. At 2 T₀, 37% is held.
+  "Can't tell" means much of the light turns too close to the ceiling to call. There, a rougher estimate from half the work differs by more than 5 points.
+- "Mixed up" means shaking pairs traded energy with the light. What looks held is then more than all the light there is.
+
+**One step after another, the losses add up.** Each run covers 1 λ₀, or 2 λ₀ at 2% and 4% of c and 3 λ₀ at 3%.
+
+| Average speed, of c | Law | Tiny steps | 0.05 λ₀ | 0.1 λ₀ | 0.2 λ₀ |
+|---:|---|---:|---:|---:|---:|
+| 0.5% | `share` | 97% | – | 96% | 86% |
+| 1% | `share` | 98% | 92% | 84% | 77% |
+| 2% | `share` | 95% | 90% | 61% | – |
+| 3% | `share` | 49% | – | – | – |
+| 2% | `barrier` | – | – | 67% | 50% |
+| 4% | `barrier` | mixed up | – | 49% | mixed up |
+
+- At each speed, the shorter the steps the more light stays.
+- The stiffest law helps a little: 67% against 61% for 0.1 λ₀ steps at 2% of c.
+
+**Checks.** A wider box, a finer grid, half the time step, steps along the light's spin and 120 T₀ of waiting instead of 30 each change the share by 3 points or less.
+Long steps need wide boxes, because halfway the light spreads out. The instalments must also come often enough. Under the stiffest law, ten in each T₀ fed
+the light until it had five times its energy. Twenty and fifty agree, so those runs use at least twenty.
+
+**So** a gradual handover removes the limit on how far one step can go, but not the cost in light. Fleming's own kind of jump is quick and about a wavelength long.
+Given 2 T₀ the pairs survive that, but the light stays behind. That need not count against him. His new electron is "a different electron", so it may bring its own light,
+and this test only asks whether the old light can be passed on.
+
+Limits: steps are evenly timed and all go one way. The light is weak, and only one charge was tried: 90% of the pairs lined up, smeared over 0.12 λ₀.
 
 ## Are permanent pairs a fair approximation?
 
@@ -514,7 +570,7 @@ forms pointing at random is outside this model. Nor does the model say how the h
 ## Limits
 
 - The charge is put in by hand and smeared over 0.12 λ₀. An equal opposite charge is spread thinly through the box.
-- The three laws, the form of the torque and its reach are this lab's choices. The resistance to turning grows with tilt only in `torque_check.py`, `charge_torque.py`, `quantum_charge.py`, `handover.py` and two runs of `moving_light.py`.
+- The three laws, the form of the torque and its reach are this lab's choices. The resistance to turning grows with tilt only in `torque_check.py`, `charge_torque.py`, `quantum_charge.py`, `handover.py`, `gradual.py` and two runs of `moving_light.py`.
 - Only frequencies near one resonance are modelled. Fleming's pairs have a wide range of wavelengths.
 
 ## Reproduce
@@ -528,6 +584,7 @@ python -m sim.williamson_fleming.charge_torque --reuse
 python -m sim.williamson_fleming.quantum_charge --reuse
 python -m sim.williamson_fleming.moving_light --reuse
 python -m sim.williamson_fleming.handover --reuse
+python -m sim.williamson_fleming.gradual --reuse
 python -m sim.williamson_fleming.vortex_lab --ball-only
-python -m unittest sim.williamson_fleming.tests.test_full_aether sim.williamson_fleming.tests.test_renewal_check sim.williamson_fleming.tests.test_free_light sim.williamson_fleming.tests.test_torque_check sim.williamson_fleming.tests.test_charge_torque sim.williamson_fleming.tests.test_quantum_charge sim.williamson_fleming.tests.test_moving_light sim.williamson_fleming.tests.test_handover
+python -m unittest sim.williamson_fleming.tests.test_full_aether sim.williamson_fleming.tests.test_renewal_check sim.williamson_fleming.tests.test_free_light sim.williamson_fleming.tests.test_torque_check sim.williamson_fleming.tests.test_charge_torque sim.williamson_fleming.tests.test_quantum_charge sim.williamson_fleming.tests.test_moving_light sim.williamson_fleming.tests.test_handover sim.williamson_fleming.tests.test_gradual
 ```

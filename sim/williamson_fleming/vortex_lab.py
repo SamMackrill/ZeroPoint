@@ -11,6 +11,7 @@ from pathlib import Path
 import numpy as np
 import torch
 
+from sim.williamson_fleming import gradual
 from sim.williamson_fleming.run_phase2d import STATE
 from sim.williamson_fleming.trapped_states import TrapConfig, run_trap
 
@@ -21,10 +22,11 @@ TARGET = 5.3
 RADII = np.arange(21, 70, 3) / 100
 
 
-def archive(name, trade=()):
+def archive(name, trade=(), check=None):
     """A packed result, ready to sit inside a script. A damaged file, or one with no runs, stops the build.
 
-    `trade` lists the (law, alignment) pairs the lab looks up in the table of top speeds and longest steps."""
+    `trade` lists the (law, alignment) pairs the lab looks up in the table of top speeds and longest steps. `check` is
+    given the results and raises ValueError if the lab can't use them."""
     text = (OUT / name).read_text(encoding="utf-8").strip()
     data = json.loads(text)
     runs = data.get("runs")
@@ -33,6 +35,8 @@ def archive(name, trade=()):
     rows = data.get("trade") or []
     if trade and (sorted(tuple(r[:2]) for r in rows) != sorted(trade) or any(len(r) != 4 for r in rows)):
         raise ValueError(f"{name} needs one full row of top speed and longest step for each law and alignment")
+    if check:
+        check(data)
     return text.replace("<", r"\u003c")
 
 
@@ -257,9 +261,10 @@ def ball_view(template):
     one = archive("quantum_charge.json")
     moving = archive("moving_light.json")
     handover = archive("handover.json", [(law, a) for law in ("share", "barrier") for a in (.3, .5, .6, .7, .8, .9, .95)])
+    slow = archive("gradual.json", check=gradual.check)
     free = archive("free_light.json")
     renew = archive("renewal_check.json")
-    script = (ROOT / "ball_lab.js").read_text(encoding="utf-8").replace("/*BALLS*/", data).replace("/*RINGS*/", rings).replace("/*PAIRS*/", pairs).replace("/*RENEW*/", renew).replace("/*FREE*/", free).replace("/*TORQUE*/", torque).replace("/*HELD*/", held).replace("/*ONE*/", one).replace("/*MOVING*/", moving).replace("/*HANDOVER*/", handover)
+    script = (ROOT / "ball_lab.js").read_text(encoding="utf-8").replace("/*BALLS*/", data).replace("/*RINGS*/", rings).replace("/*PAIRS*/", pairs).replace("/*RENEW*/", renew).replace("/*FREE*/", free).replace("/*TORQUE*/", torque).replace("/*HELD*/", held).replace("/*ONE*/", one).replace("/*MOVING*/", moving).replace("/*HANDOVER*/", handover).replace("/*GRADUAL*/", slow)
     return offline_view(template, "BALL", view, script, "Trapped light", "trapped_light.html")
 
 
