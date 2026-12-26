@@ -1,0 +1,21 @@
+<div id="blView_williamson" hidden>
+ <div class="blBar"><div class="seg" id="blLoopHeart" role="group" aria-label="What is in the middle"><button data-k="none">No charge</button><button data-k="charge">A charge in the middle</button><button data-k="own">The loop’s own charge</button></div>
+  <label>Launch <select id="blLoopLight"><option value="3">their loop</option><option value="2">a smaller loop</option><option value="1">one smaller than the torque’s reach</option><option value="strong">their loop, with strong light</option><option value="back">their loop, twisted the other way</option><option value="held">light that fits the charge</option></select></label></div>
+ <div class="blPair blStage">
+  <div><div class="blBox"><canvas id="blLoopStage" tabindex="0" role="img" aria-label="Two sheets through the loop, showing where the light is. Drag, or use the arrow keys, to look from another side."></canvas></div>
+   <div class="blBar"><button id="blLoopPlay">▶ Play</button><input id="blLoopSeek" type="range" min="0" max="1000" value="0" aria-label="Time"><output id="blLoopClock" class="blClock"></output></div>
+   <div class="blKey"><span><i style="background:#ffd36b"></i>Energy of the light</span><span><i style="background:#fff"></i>Where their light would be</span><span><i style="background:#ff8f7d"></i>Positive end</span><span><i style="background:#7fc4ff"></i>Negative end</span></div>
+   <div class="blBar"><label><input type="checkbox" id="blLoopPath" checked> Their path</label><label><input type="checkbox" id="blLoopPairs" checked> Pairs</label></div>
+  </div>
+  <div>
+   <div class="eyebrow">Light still round the loop</div><div class="big" id="blLoopKept"></div>
+   <p class="t" id="blLoopSay" aria-live="polite"></p>
+   <canvas id="blLoopChart" class="blPlot" role="img" aria-label="Light still round the loop against time"></canvas>
+   <div class="blKey"><span><i style="background:var(--sea)"></i>This run</span><span><i style="background:var(--lilac)"></i>Light that fits a charge</span></div>
+   <p class="t" id="blLoopWhy"></p>
+  </div>
+ </div>
+ <details><summary>Every loop we launched</summary>
+  <div class="scroll"><table><thead><tr><th>Launched</th><th>No charge, after 2 turns</th><th>With a charge, after 4 turns</th></tr></thead><tbody id="blLoopRows"></tbody></table></div>
+  <p id="blLoopNote"></p></details>
+</div>

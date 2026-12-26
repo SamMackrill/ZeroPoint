@@ -4,7 +4,7 @@ const ballLab=(()=>{
  const data=/*BALLS*/,rings=/*RINGS*/,pairs=/*PAIRS*/,renew=/*RENEW*/,free=/*FREE*/,torque=/*TORQUE*/,held=/*HELD*/,one=/*ONE*/,moving=/*MOVING*/,handover=/*HANDOVER*/,gradual=/*GRADUAL*/,born=/*OWN*/,mixed=/*MIXED*/,oneWay=/*ONEWAY*/;
  const {medium:M,family:F,runs}=data,col=Object.fromEntries(data.columns.map((c,i)=>[c,i]));
  const cpt=M.w0/(2*Math.PI),f0=cpt*M.edges[0],f1=cpt*M.edges[1];
- const names=["inside","hold","band","pulses","charge","rings","pairs","free","turn","move","story","live"];
+ const names=["inside","hold","band","pulses","charge","rings","pairs","free","turn","move","story","live","williamson"];
  const pct=(v,d=1)=>(100*v).toFixed(d).replace(/^-(?=0\.?0*$)/,"").replace("-","−")+"%",num=(v,d=2)=>v.toFixed(d).replace("-","−");
  // Canvas can't parse light-dark(), so let the browser resolve each token.
  const probe=document.createElement("i");probe.hidden=true;root.append(probe);
@@ -218,6 +218,7 @@ const ballLab=(()=>{
   pairs:["No pivot · no field but the pairs","Light held by the pairs alone","In Fleming’s aether the pairs carry the whole field. The earlier traps failed there, because each needed empty space to carry a share. This one doesn’t. Put a charge in the middle and weak light stays wrapped round it. <strong>The pairs stay put and only the pattern goes round.</strong>"],
   move:["An electron on the move","Nothing slides. The pattern forms again further on","Hand a charge from one place to the next and no pair has to leave its own. Each one only turns to face the charge’s new place, as Fleming has his electron jump “from place to place” (<cite>Quantum jumps</cite>). <strong>Choose how the charge goes on, and see whether the light it holds comes too.</strong>"],
   live:["Live · worked out as you watch","Carry a charge about. Does its light keep up?","This one is no recording. Your browser is working out a flat world of dipole pairs right now, so you can try things we never ran. <strong>Drag the charge slowly, then quickly.</strong> Jump it, bring up a second one, or take it away."],
+  williamson:["Williamson and van der Mark’s electron","Does their loop keep its light in?","/*WILLIAMSON_LEAD*/"],
   story:["Light, charges and pairs","What have we found so far?","We are trying to build an electron out of light, in an aether close to Fleming’s: space full of dipole pairs that carry the whole field. <strong>Light can be held. But we don’t have an electron yet.</strong> Pick a question to see the runs behind the answer."],
   turn:["Fleming’s electron · how would it start to spin?","Do the pairs all turn one way?","Fleming says an electron’s spin isn’t in the electron. Pairs form round its charge pointing at random, swing into line and vanish, over and over. Neighbours find it easier to turn the same way, so in his picture they “preferentially rotate in one direction” (<cite>Particle Spin</cite>, p. 3). <strong>We let them try, and they don’t.</strong> At any moment about as many turn one way as the other."],
   free:["No charge · no pivot · no field but the pairs","Light that holds itself together","Take the charge away and weak light spreads out. But strong light lines up the pairs it passes through, and pairs can only line up so far. That stiffens them just enough for the light to hold itself together. <strong>It pulses, but it doesn’t drift apart.</strong>"],
@@ -400,7 +401,7 @@ const ballLab=(()=>{
  }
  const flatWorld=/*FLAT*/;
 /*MOVE_SCRIPT*//*STORY_SCRIPT*/
-/*LIVE_SCRIPT*/ const FC=Object.fromEntries(free.columns.map((c,i)=>[c,i]));
+/*LIVE_SCRIPT*//*WILLIAMSON_SCRIPT*/ const FC=Object.fromEntries(free.columns.map((c,i)=>[c,i]));
  const FREE_ROWS=[["coarse/hold","Resting patch"],["coarse/push","Pushed at random"],["coarse/bright","10% stronger"],["coarse/bright1.3","30% stronger"],["coarse/faint","10% weaker"],["coarse/faint0.7","30% weaker"],["coarse/nolimit","No limit on alignment"],["coarse/share","Default alignment law"],["room/hold","Resting patch"],["room/push","Pushed at random"],["room/nolimit","No limit on alignment"]];
  // Charges inside one quantum of light: recorded sizes, drawn as a sketch.
  const CHARGES=[0,1,30,60,100,300];
@@ -508,27 +509,28 @@ const ballLab=(()=>{
   for(const [k,label] of RENEW_ROWS){const r=renew.runs[k],z=r.rows.at(-1),life=r.config.renewal.life*r.f;fill("RenewRows",[label,life<.5?"1/"+num(1/life,0)+" turn":num(life,life<10?1:0)+" turns",pct(z[PC.energy]/r.rows[0][PC.energy],1),pct(Math.exp(-r.predicted*z[0]),1)])}
   for(const [k,label] of ROWS){const r=rings.runs["charge/"+k],z=r.rows.at(-1);fill("ShellRows",[label,r.config.n+"³",num(z[0],0),pct(left(r),2),pct(wave(r,z),1)])}
  }
- function render(){if(root.hidden)return;tokens={};[()=>{inside();energyMap()},hold,band,pulses,charge,ringFilm,pairsOnly,freeView,turnView,move.draw,story.draw,live.draw][mode]()}
+ function render(){if(root.hidden)return;tokens={};[()=>{inside();energyMap()},hold,band,pulses,charge,ringFilm,pairsOnly,freeView,turnView,move.draw,story.draw,live.draw,williamson.draw][mode]()}
  function tick(now){
   if(!playing||root.hidden){playing=false;return}
   const dt=Math.min(.05,(now-last)/1000);last=now;
   if(mode===0)advance(dt*Number($("Rate").value));
   else if(mode===4||mode===6)spinPhase+=2*Math.PI*dt*Number($(mode===4?"GlobeRate":"PairRate").value);
   else if(mode===8)ringStep(Math.max(.02,2*dt));
-  else if(mode>8){if(![move,story,live][mode-9].tick(dt)){playing=false;buttons()}if(playing)requestAnimationFrame(tick);return}
+  else if(mode>8){if(![move,story,live,williamson][mode-9].tick(dt)){playing=false;buttons()}if(playing)requestAnimationFrame(tick);return}
   else{const s=seekers[mode],n=+s.max;frame+=dt*(mode===1?14:mode===5||mode===7?6:12);if(frame>=n){frame=n;playing=false}s.value=Math.floor(frame);if(!playing)buttons()}
   render();if(playing)requestAnimationFrame(tick)
  }
- function buttons(){for(const b of ["Play","FilmPlay","PulsePlay","GlobePlay","RingPlay","PairPlay","FreePlay","TurnPlay","MovePlay","StoryPlay","OnePlay","LivePlay"])$(b).textContent=playing?"❚❚ Pause":"▶ Play"}
+ function buttons(){for(const b of ["Play","FilmPlay","PulsePlay","GlobePlay","RingPlay","PairPlay","FreePlay","TurnPlay","MovePlay","StoryPlay","OnePlay","LivePlay","LoopPlay"])$(b).textContent=playing?"❚❚ Pause":"▶ Play"}
  function pause(){playing=false;buttons();if(mode===11)live.stop()}
  function toggle(){
   if(playing){pause();return}
   const s=seekers[mode];if(s){if(+s.value>=+s.max)s.value=0;frame=+s.value}
   if(mode===9)move.start();
   if(mode===11)live.start();
+  if(mode===12)williamson.start();
   playing=true;last=performance.now();buttons();requestAnimationFrame(tick)
  }
- for(const b of ["Play","FilmPlay","PulsePlay","GlobePlay","RingPlay","PairPlay","FreePlay","TurnPlay","MovePlay","StoryPlay","OnePlay","LivePlay"])$(b).onclick=toggle;
+ for(const b of ["Play","FilmPlay","PulsePlay","GlobePlay","RingPlay","PairPlay","FreePlay","TurnPlay","MovePlay","StoryPlay","OnePlay","LivePlay","LoopPlay"])$(b).onclick=toggle;
  const press=(box,on)=>[...$(box).children].forEach(b=>b.setAttribute("aria-pressed",String(on(b))));
  function setMode(i){
   pause();mode=i;press("Mode",b=>b.dataset.k===names[i]);
@@ -574,13 +576,13 @@ const ballLab=(()=>{
    "spread,life_in_own_turns,spin_kept_lost_per_turn,spin_kept_shaking_gained_per_turn,energy_kept_lost_per_turn",...mixed.brief.map(q=>q.join(",")),"law,torque_within_one_kind,spread,turns_per_T0,energy_after_400",...mixed.apart.map(q=>q.join(",")));
   const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([rows.join("\n")+"\n"],{type:"text/csv"}));a.download="trapped-light.csv";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)
  };
- ringSetup();turnSetup();move.setup();story.setup();live.setup();quantaSetup();reseed();readBall();$("Holds").children[0].click();$("Launch").children[0].click();buttons();
+ ringSetup();turnSetup();move.setup();story.setup();live.setup();williamson.setup();quantaSetup();reseed();readBall();$("Holds").children[0].click();$("Launch").children[0].click();buttons();
  $("Seek").value=0;
  function init(view){
   // A link may name a part of a view too: "pairs/mix"
   const [name,part]=(view||"").split("/"),i=names.indexOf(name);
-  if(part&&i>=0){active=true;if(i!==mode||$("View_"+name).hidden)setMode(i);if(name==="move")move.show(part);else if(name==="live")live.show(part);else document.getElementById("ball_"+part)?.scrollIntoView();return}
-  if(!active){active=true;setMode(i<0?10:i);if([0,4,6,8,9,10,11].includes(mode)&&!matchMedia("(prefers-reduced-motion:reduce)").matches)toggle()}
+  if(part&&i>=0){active=true;if(i!==mode||$("View_"+name).hidden)setMode(i);if(name==="move")move.show(part);else if(name==="live")live.show(part);else if(name==="williamson")williamson.show(part);else document.getElementById("ball_"+part)?.scrollIntoView();return}
+  if(!active){active=true;setMode(i<0?10:i);if([0,4,6,8,9,10,11,12].includes(mode)&&!matchMedia("(prefers-reduced-motion:reduce)").matches)toggle()}
   else if(i>=0&&i!==mode)setMode(i)
  }
  if(!document.getElementById("pages")){
