@@ -1,0 +1,10 @@
+<div id="blView_story" hidden>
+ <div class="blBar"><button id="blStoryPlay">▶ Play</button><a class="blGo" href="#ball/live">Try it live →</a><span class="note">These are drawings to show the idea. Each one opens the lab with the runs behind it.</span></div>
+ <div id="blCards"></div>
+ <h2>Where is Williamson’s electron in this?</h2>
+ <p class="t">In 1997 John Williamson and Martin van der Mark proposed that an electron is one wavelength of light going twice round a loop (<a href="https://fondationlouisdebroglie.org/AFLB-222/MARK.TEX2.pdf"><cite>Is the electron a photon with toroidal topology?</cite></a>). That is the electron this lab set out to build, and we haven’t built it. Light held by a charge is as near as we have come.</p>
+ <div class="scroll"><table class="blWords"><thead><tr><th></th><th>Their electron</th><th>Light held by a charge, here</th></tr></thead><tbody id="blWilliamson"></tbody></table></div>
+ <p class="t">In our equations charge can move, but it can never appear where there was none. So light here can’t make its own charge, as theirs has to. That would need something more, and Fleming’s pairs that come and go may offer it. Here λ is the wavelength the light would have in empty space. <a href="double_loop.html">See their loop turn</a>.</p>
+ <h2>What is Fleming’s, and what is ours?</h2>
+ <p class="t">From Fleming: space is full of dipole pairs that carry the field, a charge turns some of them towards it, neighbours resist turning at different rates, and an electron goes on by being replaced. The formulas are ours, and so is one idea that everything here leans on: the more fully pairs are lined up, the harder they are to line up any further. A real electron isn’t explained yet.</p>
+</div>

@@ -394,6 +394,9 @@ charge can line pairs up fully only within about 0.02 λ₀, too small for these
 
 ## Does held light go with its charge?
 
+The lab's **On the move** view replays the runs in this section and the next two as films. `move_films.py` made each run again and kept the sheet of pairs the charge moves in.
+Every reading agrees with the first recording to within half a percent of the largest that reading gets. The two films of four jumps stop 12 T₀ after the last one.
+
 Fleming's electron does not slide. A pair forms beside it, the pair's positron annihilates with it, and the pair's electron is left in its place,
 about a wavelength further on (*Quantum jumps*, sections 3 and 4). `handover.py` copies this. Each step adds one pair's dipole, which closes the charge
 where it was and opens it at the new place. Only the field along the step changes, and the pairs stay where they are. He gives no rule for when a step
@@ -747,6 +750,28 @@ kinds can turn against each other in short waves, which carry the light off. Wit
 after 400 T₀ for `share` and 4% for `barrier`. At ± 10% it is 76% and none. With β below 1 the light's shape would change with the mix, and we haven't tried that.
 The light is weak, the charge stays put, and every pair lines up equally with the charge's own field.
 
+## A flat world to try
+
+**Try it live** in the lab works these equations out in the browser while you watch. To make that quick enough, nothing in it changes along z, so a charge is a long rod seen end on.
+The light then tips the pairs along z and the charge's own field lies in the plane, so it is easy to say how much light a charge has kept. `flat_light.py` is the careful solver and
+`flat_light.js` the quick one in the lab. They share only the equations, and `tests/flat-light.test.ts` holds them to each other.
+
+| Beside a charge that lines up 90% of the pairs | Flat | 3D |
+|---|---:|---:|
+| Turns of the held light in each T₀ | 2.38 | 2.42 |
+| Ceiling for waves in open space | 2.29 | 2.29 |
+| Speed limit, share of light speed | 2.5% | 3.6% |
+
+Two things in it are new. We have tried neither in 3D.
+
+- **Light crosses between like charges.** Put two charges 0.6 λ₀ apart, each lining up 60% of the pairs, with light round one. At first 9% of the light is nearer the second charge. After 60 T₀ it is 49%, and 44% is still round the first.
+  Nothing carries it. It fits either charge equally well, and the two are close enough for it to leak across.
+- **Opposite charges let their light go when they meet.** Bring a pair that each line up 60% together from 1.2 λ₀ at 5% of light speed. They cancel at 12 T₀. By then 23% of the light is still near, and by 30 T₀ it is 6%. The rest is spreading out through open space.
+
+**What to trust.** At 2% of light speed, the light left after 1.2 λ₀ changes by less than 2 parts in 100 with a finer grid, a shorter step or a bigger box.
+With no edge to soak anything up, light at rest gains 0.6% of its energy in 50 T₀. Light of strength 0.3 or more takes half the step, because at the usual one it drifts by 3%.
+Charges so close that the pairs between them are almost all lined up are least certain. In the jump, light that comes out of step leaves more energy behind than there was, and nothing here says where that would come from.
+
 ## Limits
 
 - The charge is put in by hand and smeared over 0.12 λ₀. An equal opposite charge is spread thinly through the box.
@@ -768,7 +793,9 @@ python -m sim.williamson_fleming.moving_light --reuse
 python -m sim.williamson_fleming.handover --reuse
 python -m sim.williamson_fleming.gradual --reuse
 python -m sim.williamson_fleming.own_light --reuse
+python -m sim.williamson_fleming.move_films --reuse
 python -m sim.williamson_fleming.mixed_pairs
+python -m sim.williamson_fleming.flat_light
 python -m sim.williamson_fleming.vortex_lab --ball-only
-python -m unittest sim.williamson_fleming.tests.test_full_aether sim.williamson_fleming.tests.test_renewal_check sim.williamson_fleming.tests.test_free_light sim.williamson_fleming.tests.test_torque_check sim.williamson_fleming.tests.test_charge_torque sim.williamson_fleming.tests.test_quantum_charge sim.williamson_fleming.tests.test_moving_light sim.williamson_fleming.tests.test_handover sim.williamson_fleming.tests.test_gradual sim.williamson_fleming.tests.test_own_light sim.williamson_fleming.tests.test_mixed_pairs
+python -m unittest sim.williamson_fleming.tests.test_full_aether sim.williamson_fleming.tests.test_renewal_check sim.williamson_fleming.tests.test_free_light sim.williamson_fleming.tests.test_torque_check sim.williamson_fleming.tests.test_charge_torque sim.williamson_fleming.tests.test_quantum_charge sim.williamson_fleming.tests.test_moving_light sim.williamson_fleming.tests.test_handover sim.williamson_fleming.tests.test_gradual sim.williamson_fleming.tests.test_own_light sim.williamson_fleming.tests.test_move_films sim.williamson_fleming.tests.test_mixed_pairs sim.williamson_fleming.tests.test_flat_light
 ```

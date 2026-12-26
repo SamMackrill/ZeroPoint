@@ -16,7 +16,11 @@ of its energy for 400 T₀ on two grids. It is a single round patch with photon-
 double loop. See [the study](trapped_light.md) or [the standalone page](output/trapped_light.html).
 Rebuild it with `python -m sim.williamson_fleming.vortex_lab --ball-only`.
 
-**Pairs only** is the tab's first view and the current direction. The pairs carry the whole field (s = 0),
+**What we've found** is the tab's first view. It puts eleven questions, each with a short answer, a small drawing and a link to the runs behind it. It also sets Williamson and van der Mark's electron beside the light that a charge holds here.
+
+**Try it live** is not a recording. The browser works out a flat world of pairs as you watch (`flat_light.js`, checked against `flat_light.py`), so you can drag a charge about, make it jump, bring up a second one or let opposite charges meet.
+
+**Pairs only** is the current direction. The pairs carry the whole field (s = 0),
 as in Fleming's aether, with no pivot. A limit on alignment and a reach for the van der Waals torque let a
 charge hold weak light for 400 T₀. Strong light breaks it, and one quantum at the electron's rate of turning has a third of its energy and twice its spin.
 Without a charge, strong light holds itself together for the 400 T₀ tested, like a photon at rest (**No charge**).
@@ -29,6 +33,7 @@ The main case is now that lining up and turning get harder equally.
 A charge can hand its light on from place to place, but only slowly, below about 3.6% of light speed in the main case, and in tiny steps (`handover.py`).
 If the charge drains from one place as it builds up at the next, longer steps work too, but they lose more light, and at some even timings they break the pairs (`gradual.py`).
 If the new pair brings light of its own, in step with the old, the charge can go a whole wavelength in one step and keep most or all of it (`own_light.py`).
+**On the move** in the same tab replays these runs as films (`move_films.py`), with sliders for why there is a speed limit, which timings break the pairs, and why new light must be in step.
 Permanent pairs stand in fairly for ones that come and go if each new pair carries on the old one's rotation.
 Pairs of mixed rates still let a charge hold its light, as long as none is as slow as the light (`mixed_pairs.py`).
 **Which way?** in the same tab asks whether a bare charge sets the pairs round it turning one way, as Fleming says. Here it doesn't
@@ -42,7 +47,8 @@ more, while the pairs stay where they are. It slowly breaks up by 400 T₀, and 
 space to carry part of the field, which Fleming's aether does not allow.
 See [Twisted light](twisted_light.md), `ring_trap.py`, `ring_runs.py` and `shell_runs.py`.
 
-Open [Vortex lab](output/vortex_lab.html) directly in a modern browser.
+The lab is [on the website](https://saffron-solace-dyj7.here.now/vortex-lab/), with a page that links to every part.
+Or open [Vortex lab](output/vortex_lab.html) directly in a modern browser.
 It needs no server, network or Python installation for playback.
 Open **Research handover** at the top of the page for the measured
 retention, three replay shortcuts and the next experiment. The [same

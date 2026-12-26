@@ -1021,6 +1021,8 @@ test('trapped light opens first and replays the recorded patches and pulses offl
   for (const edition of [lab, new URL('trapped_light.html', lab)]) {
     await page.goto(edition.href);
     await expect(page.locator('#ballLab')).toBeVisible();
+    await expect(page.locator('#blTitle')).toHaveText('What have we found so far?');
+    await page.locator('#blMode').getByText('Pairs only').click();
     await expect(page.locator('#blTitle')).toHaveText('Light held by the pairs alone');
     await expect(page.locator('#blPairFreq')).toHaveText(pairs.shells[0].f.toFixed(2));
     await expect(page.locator('#blPairRows')).toContainText('broke');
@@ -1100,7 +1102,7 @@ test('trapped light opens first and replays the recorded patches and pulses offl
     await page.locator('#blLaunch').getByText('One weak pulse').click();
     await page.locator('#blPulseSeek').press('End');
     await expect(page.locator('#blPulseKept')).toHaveText(archive.runs['meet/weak160'].rows.at(-1)[total].toFixed(3));
-    for (const width of [1100, 360]) {
+    for (const width of [1100, 900, 360]) {
       await page.setViewportSize({ width, height: 800 });
       for (const button of await page.locator('#blMode button').all()) {
         await button.click();
@@ -1128,6 +1130,236 @@ test('trapped light opens first and replays the recorded patches and pulses offl
   await expect(page.locator('#blBeam')).toBeVisible();
   await page.locator('#pages').getByText('720° loop').click();
   await expect(page.locator('#ballLab')).toBeHidden();
+  expect(errors).toEqual([]);
+});
+
+test('the overview answers each question and opens the lab behind it', async ({ page, context }) => {
+  const one = JSON.parse(await readFile(new URL('quantum_charge.json', lab), 'utf8'));
+  const { films } = JSON.parse(await readFile(new URL('move_films.json', lab), 'utf8'));
+  const errors: string[] = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await context.setOffline(true);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  for (const edition of [lab, new URL('trapped_light.html', lab)]) {
+    await page.goto(edition.href);
+    await expect(page.locator('#blTitle')).toHaveText('What have we found so far?');
+    const cards = page.locator('.blCard');
+    await expect(cards).toHaveCount(11);
+    await expect(page.locator('#blWilliamson tr')).toHaveCount(5);
+    await expect(page.locator('#blStoryPlay')).toHaveText(/Play/);
+    await expect(cards.nth(1)).toContainText(`${(100 * films['tiny/2'].light.at(-1)[1]).toFixed(0)}% is still there after 100 T₀`);
+    const looks = (card: number) => cards.nth(card).locator('canvas').evaluate((c: HTMLCanvasElement) => c.toDataURL());
+    const still = await looks(0);
+    await page.locator('#blStoryPlay').click();
+    await expect.poll(() => looks(0)).not.toBe(still);
+    for (let i = 0; i < 11; i++) {
+      await page.goto(edition.href + '#ball/story');
+      const target = (await cards.nth(i).getAttribute('href'))!.slice('#ball/'.length), [view, part] = target.split('/');
+      await cards.nth(i).click();
+      await expect(page.locator('#blView_' + view)).toBeVisible();
+      await expect(page.locator('#blView_story')).toBeHidden();
+      if (target === 'move/jump') {
+        await expect(page.locator('#blMoveLight')).toHaveValue('new');
+        await expect(page.locator('#blMoveVerdict')).toContainText('exactly in step');
+      } else if (view === 'live') await expect(page.locator(`#blLiveKind [data-k=${part}]`)).toHaveAttribute('aria-pressed', 'true');
+      else if (part) await expect(page.locator('#ball_' + part)).toBeInViewport();
+    }
+    // Go back with the button, not the browser. The same card still opens the same view.
+    await page.goto(edition.href + '#ball/pairs');
+    await page.locator('#blMode [data-k=story]').click();
+    await cards.nth(0).click();
+    await expect(page.locator('#blView_pairs')).toBeVisible();
+  }
+  // How many electron charges it takes to hold one quantum of light
+  await page.goto(new URL('trapped_light.html', lab).href + '#ball/free/quantum');
+  const charge = page.locator('#blOneCharge'), note = page.locator('#blOneNote');
+  for (const [beta, kind] of [['1', 'both'], ['0', 'alone']]) {
+    await page.locator('#blOneBeta').selectOption(beta);
+    for (const [i, z] of [0, 1, 30, 60, 100, 300].entries()) {
+      await charge.fill(String(i));
+      await expect(page.locator('#blOneChargeOut')).toHaveText(String(z));
+      const run = one.runs[`${kind}/${z}`];
+      if (!run) {
+        await expect(note).toContainText('didn’t run 60');
+        expect(await page.locator('#blOneChart').evaluate((c: HTMLCanvasElement) => c.getContext('2d')!.getImageData(0, 0, c.width, c.height).data.some(v => v > 0))).toBe(false);
+        continue;
+      }
+      await expect(note).toContainText(`reached ${Math.max(...run.rows.map((row: number[]) => row[2])).toFixed(2)} λ₀`);
+    }
+  }
+  await page.locator('#blFreeSeek').press('Home');
+  await page.locator('#blOnePlay').click();
+  await expect.poll(async () => parseFloat(await page.locator('#blOneClock').innerText())).toBeGreaterThan(5);
+  await page.setViewportSize({ width: 360, height: 780 });
+  await page.addStyleTag({ content: '#ballLab *{font-family:monospace!important}' });   // some systems' fonts are wider
+  for (const view of ['#ball/free', '#ball/story']) {
+    await page.goto(new URL('trapped_light.html', lab).href + view);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+  }
+  expect(errors).toEqual([]);
+});
+
+test('the live world answers to its controls', async ({ page, context }) => {
+  test.setTimeout(120_000);
+  const errors: string[] = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await context.setOffline(true);
+  const kept = async () => parseFloat(await page.locator('#blLiveKept').innerText());
+  const clock = async () => parseFloat(await page.locator('#blLiveClock').innerText());
+  const say = page.locator('#blLiveSay'), kind = (k: string) => page.locator(`#blLiveKind [data-k=${k}]`);
+  for (const edition of [lab, new URL('trapped_light.html', lab)]) {
+    await page.goto(edition.href + '#ball/live');
+    await page.locator('#blLivePace').selectOption('50');
+    await expect.poll(clock, { timeout: 30_000 }).toBeGreaterThan(2);
+    // Carried slowly, the light keeps up. The charge has gone somewhere, and the page says how fast.
+    await expect(say).toContainText('of light speed');
+    expect(await kept()).toBeGreaterThan(85);
+    // A jump asked for before the new world has been seen would start from the old one's charge, so it is ignored.
+    const was = await clock();
+    await page.evaluate(() => { for (const id of ['blLiveAgain', 'blLiveJump']) document.getElementById(id)!.click(); });
+    await expect(page.locator('#blLiveAuto')).toHaveAttribute('aria-pressed', 'true');
+    await page.waitForFunction(t => parseFloat(document.getElementById('blLiveClock')!.textContent!) < t, was);
+    // It jumps with light of its own, then without.
+    await page.locator('#blLiveJump').click();
+    await expect(say).toContainText('brought its own light');
+    await expect.poll(kept).toBeGreaterThan(75);
+    await page.locator('#blLiveLate').selectOption('none');
+    await page.locator('#blLiveJump').click();
+    await expect(say).toContainText('arrived bare');
+    await expect.poll(kept).toBeLessThan(25);
+  }
+  await kind('unlike').click();
+  await expect(page.locator('#blLiveAuto')).toBeHidden();
+  await page.locator('#blLiveCap').fill('8');
+  await page.locator('#blLiveMeet').click();
+  await expect(say).toContainText('have met', { timeout: 40_000 });
+  // Pairs that line up 95% of the way round two charges this close can't also take the other's pull.
+  await kind('alike').click();
+  await expect(page.locator('#blLiveTwoKey')).toBeVisible();
+  await expect(page.locator('#blLiveAlignOut')).toHaveText('60%');
+  await page.locator('#blLiveAlign').fill('6');
+  await expect(say).toContainText('past full alignment');
+  await page.locator('#blLiveAgain').click();
+  await kind('none').click();
+  await expect(page.locator('#blLiveAlignBar')).toBeHidden();
+  await expect.poll(kept, { timeout: 20_000 }).toBeLessThan(60);
+  // Arrow keys send a charge off, and time can be stopped.
+  await kind('one').click();
+  await page.locator('#blLiveStage').focus();
+  await page.keyboard.press('ArrowRight');
+  await expect(page.locator('#blLiveAuto')).toHaveAttribute('aria-pressed', 'false');
+  await expect(say).toContainText('of light speed. ');
+  await page.locator('#blLivePlay').click();
+  await page.waitForTimeout(400);     // a picture may still be on its way
+  const at = await clock();
+  await page.waitForTimeout(400);
+  expect(await clock()).toBe(at);
+  await page.setViewportSize({ width: 360, height: 780 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+  expect(errors).toEqual([]);
+});
+
+test('films of a moving charge show each recorded run, and the reasons agree with the solver', async ({ page, context }) => {
+  const read = async (name: string) => JSON.parse(await readFile(new URL(name, lab), 'utf8'));
+  const { films } = await read('move_films.json');
+  const errors: string[] = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await context.setOffline(true);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto(new URL('trapped_light.html', lab).href + '#ball/pairs');
+  await page.locator('#blToMove').click();
+  await expect(page.locator('#blTitle')).toHaveText('Nothing slides. The pattern forms again further on');
+  const kept = page.locator('#blMoveKept'), seek = page.locator('#blMoveSeek'), verdict = page.locator('#blMoveVerdict');
+  const way = (name: string) => page.locator('#blMoveWay').getByText(name, { exact: true }).click();
+  const shown = () => page.locator('#blMoveStage').evaluate((canvas: HTMLCanvasElement) => {
+    const { data } = canvas.getContext('2d')!.getImageData(0, 0, canvas.width, canvas.height);
+    let lit = 0, sum = 0;
+    for (let i = 0; i < data.length; i += 4) if (data[i] > 120) { lit++; sum += (i / 4) % canvas.width; }
+    return { lit, across: sum / lit / canvas.width };
+  });
+  const ends = async (name: string) => {
+    const last = films[name].light.at(-1);
+    await seek.press('End');
+    await expect(kept).toHaveText(last[1] > 1.08 ? 'can’t tell' : (100 * last[1]).toFixed(0) + '%');
+    await expect(page.locator('#blMoveClock')).toHaveText(last[0].toFixed(1) + ' T₀');
+    await expect.poll(async () => (await shown()).lit).toBeGreaterThan(500);
+  };
+  for (const [i, speed] of [.5, 1, 2, 3, 4, 6].entries()) {
+    await page.locator('#blMoveSpeed').fill(String(i));
+    await expect(page.locator('#blMoveSpeedOut')).toHaveText(speed + '% of light speed');
+    await ends('tiny/' + speed);
+  }
+  await expect(verdict).toContainText('Too fast. Above 3.6% of light speed');
+  await way('Longer steps');
+  for (const [step, pace] of [['0.05', '1'], ['0.1', '1'], ['0.2', '1'], ['0.1', '2'], ['0.05', '2']]) {
+    await page.locator('#blMovePace').selectOption('1');
+    await page.locator('#blMoveStep').selectOption(step);
+    await page.locator('#blMovePace').selectOption(pace);
+    await ends(`long/${step}/${pace}`);
+  }
+  await expect(verdict).toContainText('After 91 T₀ some pairs are pushed past full alignment');
+  await page.locator('#blMoveStep').selectOption('0.2');
+  await expect(page.locator('#blMovePace')).toHaveValue('1');
+  await way('One jump');
+  await ends('jump/old');
+  await expect(verdict).toContainText('arrives without its light');
+  await page.locator('#blMoveLight').selectOption('follow');
+  await seek.press('Home');
+  const before = await shown();
+  await ends('jump/follow');
+  await expect(verdict).toContainText((100 * films['jump/follow'].light.at(-1)[1]).toFixed(0) + '% is there at the end');
+  expect((await shown()).across).toBeGreaterThan(before.across + .1);        // the light has gone to the right with the charge
+  await page.locator('#blMoveLight').selectOption('new');
+  for (const [i, late] of [0, .0625, .125, .25, .5, .75].entries()) {
+    await page.locator('#blMoveLate').fill(String(i));
+    await ends('jump/' + late);
+  }
+  await page.locator('#blMoveLate').fill('0');
+  // This charge goes over in a single step at 1 T₀, so just before that it is all still in the old place.
+  await seek.fill('0.9');
+  await expect(page.locator('#blMoveGone')).toHaveText('0.00 λ₀');
+  await seek.fill('1');
+  await expect(page.locator('#blMoveGone')).toHaveText('1.00 λ₀');
+  await way('Four jumps');
+  await ends('four/follow');
+  await expect(page.locator('#blMoveGone')).toHaveText('4.00 λ₀');
+  await page.locator('#blMoveOrder').selectOption('random');
+  await ends('four/random');
+  await way('Tiny steps');
+  await seek.press('Home');
+  await page.locator('#blMovePlay').click();
+  await expect.poll(async () => parseFloat(await page.locator('#blMoveClock').innerText())).toBeGreaterThan(2);
+  await page.locator('#blMovePlay').click();
+  await page.locator('#blMoveSide').click();
+  await expect(page.locator('#blMoveSide')).toHaveText('At an angle');
+
+  // The speed limit is where the light's line first meets the curve of waves in open space.
+  const { trade } = await read('handover.json');
+  for (const [law, align, limit] of trade) {
+    await page.locator('#blLimitLaw').selectOption(law);
+    await page.locator('#blLimitAlign').selectOption(String(align));
+    await page.locator('#blLimitSpeed').fill(String(Math.ceil(1000 * limit + 1) / 10));
+    await expect(page.locator('#blLimitNote')).toContainText(`Above the limit of ${(100 * limit).toFixed(1)}%`);
+    await page.locator('#blLimitSpeed').fill(String(Math.max(0, Math.floor(1000 * limit - 1) / 10)));
+    await expect(page.locator('#blLimitNote')).toContainText('no way out');
+  }
+  // The most ringing that builds_up() in gradual.py expects, in units of the light's energy.
+  for (const [time, most] of [[2.3, 'under 0.01'], [2.46, 'at most 15'], [2.5, 'at most 7.9'], [2.87, 'at most 28'], [2.9, 'at most 0.5']]) {
+    await page.locator('#blBeatTime').fill(String(time));
+    await expect(page.locator('#blBeatNote')).toContainText(`${most}× the light’s energy`);
+  }
+  await page.locator('#blBeatRandom').check();
+  await expect(page.locator('#blBeatNote')).toContainText('no swing is fed for long');
+  await page.locator('#blStepLate').fill('0.5');
+  await expect(page.locator('#blStepNote')).toContainText('4.0× the energy');
+  await page.locator('#blStepLate').fill('0');
+  await expect(page.locator('#blStepNote')).toContainText('Nothing is left behind');
+  await page.setViewportSize({ width: 360, height: 780 });
+  await page.addStyleTag({ content: '#ballLab *{font-family:monospace!important}' });   // some systems' fonts are wider
+  for (const name of ['Tiny steps', 'Longer steps', 'One jump', 'Four jumps']) {
+    await way(name);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+  }
   expect(errors).toEqual([]);
 });
 

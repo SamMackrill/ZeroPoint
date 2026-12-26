@@ -127,12 +127,14 @@ def shifted(x, distance, h, axis):
     return torch.fft.irfft(torch.fft.rfft(x, dim=axis)*torch.exp(-1j*k.reshape(shape)*distance), n, dim=axis)
 
 
-def simulate(c, log=True, moves=None, judge=None, bring=None):
+def simulate(c, log=True, moves=None, judge=None, bring=None, watch=None):
     """`moves` gives {solver step: (from, to, share of the charge, where it now counts as being)}. Without it the
     charge goes all at once from each of places(c) to the next. `judge` is asked about the light at the end, given
     the solver, the settled field round the charge, the light and how fast the light is changing. `bring` lets each
     new pair bring light of its own: given the solver, the light's two patterns and its angular rate, it returns what
-    to call after each move, with (solver step, from, to, share, both states before it, lit state after), for the lit state."""
+    to call after each move, with (solver step, from, to, share, both states before it, lit state after), for the lit state.
+    `watch` is called at each sample with (solver step, cells the box has gone, the charge's own field, the light, how
+    fast the light is changing, its angular rate)."""
     began = time.perf_counter()
     held = ct.Held(c.beta, n=c.n, law=c.law, align=c.align, width=c.width, amplitude=c.amplitude, step=c.step, length=c.length)
     sims = [Heavy(c.n, c.length, c.beta, dt=c.step, law=c.law) for _ in range(2)]
@@ -203,6 +205,8 @@ def simulate(c, log=True, moves=None, judge=None, bring=None):
         a, b = [dot(light, q, k) for q, k in zip(Q, norm)], [dot(moving, q, k*w) for q, k in zip(Q, norm)]
         first = first or size
         last = here, light, moving
+        if watch:
+            watch(target, gone, states[1][0], light, moving, w)
         rows.append([target*c.step, at, x+gone*h, math.sqrt((a[0]**2+a[1]**2+b[0]**2+b[1]**2)/2), close/first,
                      total-rest, push[0], bare-rest, push[1], float(torch.sqrt(sum(back(y*y, i) for i, y in enumerate(light))).max())])
         if log:

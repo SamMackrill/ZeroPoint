@@ -95,6 +95,8 @@ export interface PlannedExperiment { id: string; title: string; summary: string;
 export interface RailProps {
   experiments: readonly RailExperiment[];
   planned: readonly PlannedExperiment[];
+  /** A lab on a page of its own, linked above the planned experiments. */
+  elsewhere?: { title: string; note: string; href: string };
   experiment: string;
   scenario?: string;
   onExperiment(id: string): void;
@@ -110,7 +112,7 @@ const ICONS: Record<string, typeof Waves> = { medium: Waves, light: Lightbulb, '
  * The switcher rail (§05 B): experiments, with the active one expanded to its scenarios, then greyed planned
  * experiments. Collapses to a 44 px icon rail (Ctrl B).
  */
-export function Rail({ experiments, planned, experiment, scenario, onExperiment, onScenario, collapsed = false, onCollapsedChange }: RailProps) {
+export function Rail({ experiments, planned, elsewhere, experiment, scenario, onExperiment, onScenario, collapsed = false, onCollapsedChange }: RailProps) {
   return (
     <nav className={`workbench-rail${collapsed ? ' is-collapsed' : ''}`} aria-label="Experiments">
       <div className="rail-head">
@@ -142,6 +144,7 @@ export function Rail({ experiments, planned, experiment, scenario, onExperiment,
       </ul>
       {!collapsed && planned.length > 0 && (
         <div className="rail-planned">
+          {elsewhere && <a className="rail-planned-item rail-elsewhere" href={elsewhere.href}>{elsewhere.title}<small>{elsewhere.note}</small></a>}
           <span className="rail-planned-head">Planned</span>
           <ul>
             {planned.map(p => (

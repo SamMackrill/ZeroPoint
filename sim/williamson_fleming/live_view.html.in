@@ -1,0 +1,28 @@
+<div id="blView_live" hidden>
+ <div class="blBar"><div class="seg" id="blLiveKind" role="group" aria-label="What is in the world"><button data-k="one">One charge</button><button data-k="alike">Two alike</button><button data-k="unlike">Two opposite</button><button data-k="none">No charge</button></div>
+  <button id="blLiveAgain">↺ Start again</button></div>
+ <div class="blPair blStage">
+  <div><div class="blBox"><canvas id="blLiveStage" tabindex="0" role="img" aria-label="The flat world, seen at an angle. Press or drag to send the charge somewhere, or use the arrow keys. With two charges, Enter swaps which one moves."></canvas></div>
+   <div class="blBar"><button id="blLivePlay">▶ Play</button><output id="blLiveClock" class="blClock"></output><select id="blLivePace" class="speed" aria-label="How fast time runs"><option value="0.5">½ T₀ a second</option><option value="2">2 T₀ a second</option><option value="5" selected>5 T₀ a second</option><option value="50">As fast as it can</option></select><button id="blLiveSide">From above</button><label><input type="checkbox" id="blLivePairs" checked> Pairs</label><label><input type="checkbox" id="blLiveGlow" checked> Light</label></div>
+   <div class="blKey"><span><i style="background:#ff8f7d"></i>Positive end</span><span><i style="background:#7fc4ff"></i>Negative end</span><span><i style="background:#ffd36b"></i>Tipped up by the light</span><span><i style="background:#a68cff"></i>Tipped down</span></div>
+  </div>
+  <div>
+   <div class="eyebrow" id="blLiveLabel">Light still with the charge</div><div class="big" id="blLiveKept"></div>
+   <div class="blMeter" role="img" aria-label="Light with the charge, and light elsewhere, compared with the light at the start"><i id="blLiveWith"></i><i id="blLiveTwo"></i><i id="blLiveElse"></i></div>
+   <div class="blKey"><span><i style="background:var(--sea)"></i><span id="blLiveWithKey">With the charge</span></span><span id="blLiveTwoKey" hidden><i style="background:var(--lilac)"></i>Round the second</span><span><i style="background:var(--amber)"></i>Elsewhere</span></div>
+   <p class="t" id="blLiveSay" aria-live="polite"></p>
+   <canvas id="blLiveChart" class="blPlot" role="img" aria-label="Light still with the charge against time"></canvas>
+   <div id="blLiveCarry"><div class="blBar"><button id="blLiveAuto" aria-pressed="false">Carry it along</button><button id="blLiveMeet">Bring them together</button><label for="blLiveCap" id="blLiveCapLabel">at up to</label><span class="blMarked"><input id="blLiveCap" type="range" min="0" max="8" step="1" value="2"><small id="blLiveMark"></small></span><output id="blLiveCapOut" class="blClock"></output></div>
+    <div class="blBar" id="blLiveJumpBar"><button id="blLiveJump">Jump 1 λ₀</button><label>and its light <select id="blLiveLate"><option value="none">must follow</option><option value="0" selected>is new, in step</option><option value="0.25">is new, ¼ turn late</option><option value="0.5">is new, ½ turn late</option></select></label></div></div>
+   <div class="blBar" id="blLiveAlignBar"><label for="blLiveAlign">Pairs lined up</label><input id="blLiveAlign" type="range" min="0" max="6" step="1" value="5"><output id="blLiveAlignOut" class="blClock"></output></div>
+   <div class="blBar"><label for="blLiveSize">Strength of the light</label><input id="blLiveSize" type="range" min="0" max="6" step="1" value="0"><output id="blLiveSizeOut" class="blClock"></output></div>
+   <div class="blBar"><label>The light <select id="blLiveTurn"><option value="1">goes round, one crest</option><option value="2">goes round, two crests</option><option value="0">bobs, with no crest</option></select></label></div>
+  </div>
+ </div>
+ <p class="t" id="blLiveHonest"></p>
+ <details><summary>How close is this to the 3D runs?</summary>
+  <p>The equations are the same, with one difference. Nothing here changes along the third direction, so every charge is a long rod seen end on. That keeps the work small enough to do as you watch.</p>
+  <div class="scroll"><table><thead><tr><th>Beside a charge that lines up 90% of the pairs</th><th>Flat, live</th><th>3D, recorded</th></tr></thead><tbody id="blLiveRows"></tbody></table></div>
+  <p>Light at the ceiling or below it can travel through open space. Held light has to turn faster than that. The speed limit is where some wave in open space can first keep pace with the light and carry it off. Near the limit much of the light goes, and above it the light goes faster.</p>
+  <p>The step in time is 0.02 T₀ and the grid is 64 × 64, 4 λ₀ across. A finer grid, shorter steps or a bigger box each change the light left after 1.2 λ₀ at 2% of light speed by less than 2 parts in 100. It is least sure of light above 30% strength, and of charges so close that the pairs are almost all lined up. A band round the edge soaks up what reaches it.</p></details>
+</div>
