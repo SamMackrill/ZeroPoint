@@ -75,6 +75,9 @@ def cases():
     yield "fine", Loop(n=180)
     yield "fine/charge", Loop(align=.9, turns=4., n=180)
     yield "fine/own", Loop(align=.9, kind="own", turns=4., n=180)
+    yield "wide", Loop(length=4.8)
+    yield "wide/charge", Loop(align=.9, turns=4., length=4.8)
+    yield "wide/own", Loop(align=.9, kind="own", turns=4., length=4.8)
 
 
 def samples(c):
@@ -299,8 +302,33 @@ def simulate(c: Loop, log=True, camera=False):
     return dict(out, film=film.pack()) if film else out
 
 
+def leftover(c, listen=10., every=.05):
+    """What a charge still holds once the rest has gone: [turns of the light so far, share near, turns per T0 it swings at].
+
+    The rate comes from the pairs at 200 places near the middle, followed for `listen` T0 after the run."""
+    from sim.williamson_fleming.gpu_torque import HeavyGPU
+    from sim.williamson_fleming.gpu_backend import gpu_available
+    sim, p0, P, f, B = launch(c)
+    p = [a+b for a, b in zip(p0, P[0])]
+    Pi = sim.momentum(B, fa.stiffness(sim.q(p), c.law)**c.beta)
+    judge, engine = Judge(sim, p0), HeavyGPU(sim) if gpu_available("float64") else sim
+    near = torch.from_numpy(judge.r < NEAR*radius(c.wavelength))
+    first = float(judge.density(p, Pi).sum())
+    pick = np.random.default_rng(1).choice(np.flatnonzero((judge.r < .45).ravel()), 200, replace=False)
+    p, Pi = engine.advance(p, Pi, round(c.turns*c.wavelength/c.step))
+    heard = []
+    for _ in range(round(listen/every)):
+        heard.append(np.concatenate([(a-b).numpy().ravel()[pick] for a, b in zip(p, p0)]))
+        p, Pi = engine.advance(p, Pi, round(every/c.step))
+    heard = np.array(heard)-np.mean(heard, axis=0)
+    power = (abs(np.fft.rfft(heard*np.hanning(len(heard))[:, None], n=20*len(heard), axis=0))**2).sum(1)
+    sim.B = None
+    return [c.turns+listen/c.wavelength, float(judge.density(p, Pi)[near].sum())/first, float(np.fft.rfftfreq(20*len(heard), every)[power.argmax()])]
+
+
 COLUMNS = ("t", "energy", "near", "half", "onward", "turning", "peak")
 SHOWN = ("free/3", "charge/3", "free/2", "charge/2", "free/1", "charge/1", "strong", "strong/charge", "back", "back/charge", "own", "own/strong", "held")  # those with a film
+LEFT = ("charge/3", "own")      # and those whose leftover light is followed for longer
 
 
 def check(data):
@@ -318,6 +346,8 @@ def check(data):
             raise ValueError(f"{name} didn't finish, or holds numbers that aren't")
         if name in SHOWN and len((r.get("film") or {}).get("t") or []) != len(rows):
             raise ValueError(f"{name} has no film, or one of a different length")
+    if set(data.get("left") or {}) != set(LEFT) or [q[0] for q in data.get("spin") or []] != [1, -1, 2]:
+        raise ValueError("The loop results lack what is left at the end, or the loops' spin")
     if set(runs) != set(wanted):
         raise ValueError("The loop results hold a run the lab doesn't know")
 
@@ -337,21 +367,30 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--reuse", action="store_true", help="keep runs already in the cache")
     parser.add_argument("--only", nargs="*", help="names of the runs to do")
+    parser.add_argument("--left", nargs="*", default=[], help="names of the runs to follow for longer, to hear what stays")
     args = parser.parse_args()
     todo = dict(cases())
-    for name in args.only or todo:
+    for name in args.left:
+        fr.save(path("left_"+name), dict(solver=SOLVER, config=asdict(todo[name]), left=leftover(todo[name])))
+    for name in [] if args.left else args.only or todo:
         if args.reuse and fresh(name, todo[name]):
             continue
         print(name, flush=True)
         r = simulate(todo[name], camera=True)
         fr.save(path(name), r)
         print(f"{name}: {r['rows'][-1][2]/r['rows'][0][1]:.4f} of the light still near, turning {r['rows'][0][5]*math.tau*r['f']/r['rows'][0][1]:.3f}, shape {r['overlap']:.5f}, {r['seconds']:.0f} s", flush=True)
-    if not args.only:
+    if not args.only and not args.left:
         runs = {name: json.loads(path(name).read_text(encoding="utf-8")) for name in todo}
         for name in set(runs)-set(SHOWN):
             runs[name].pop("film", None)
         spins = [[twist, *(float(f"{x:.6g}") for x in spin(twist=twist))] for twist in (1, -1, 2)]
-        data = dict(columns=COLUMNS, near=NEAR, spin=spins, runs=runs)
+        left = {}
+        for name in LEFT:
+            r = json.loads(path("left_"+name).read_text(encoding="utf-8"))
+            if r["solver"] != SOLVER or r["config"] != asdict(todo[name]):
+                raise SystemExit(f"What is left of {name} was heard with other settings. Run again with --left {name}.")
+            left[name] = [float(f"{x:.6g}") for x in r["left"]]
+        data = dict(columns=COLUMNS, near=NEAR, spin=spins, left=left, runs=runs)
         check(data)
         fr.save(OUT, data)
 

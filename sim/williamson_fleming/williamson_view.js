@@ -1,5 +1,5 @@
  // --- Williamson's loop: his double loop launched among the pairs -------------------------------------------------
- const {runs:loops,near:loopNear,spin:loopSpin}=/*LOOPS*/;
+ const {runs:loops,spin:loopSpin,left:loopLeft}=/*LOOPS*/;
  const williamson=(()=>{
   const TAU=2*Math.PI,LC={t:0,energy:1,near:2},clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),ready=new Map(),waiting=new Set();
   let heart="none",clock=0,yaw=-.5,pitch=.72,held=false;
@@ -16,7 +16,7 @@
   // One sheet of one frame as a small picture. Thin light is drawn stronger than it is, or it couldn't be seen.
   function sheet(film,got,which,i){
    const key=which+"/"+i;let c=got.images.get(key);if(c)return c;const n=film.fine;c=document.createElement("canvas");c.width=c.height=n;const g=c.getContext("2d"),p=g.createImageData(n,n),o=(which*film.t.length+i)*n*n,scale=film.top[i]/Math.max(...film.top);
-   for(let x=0;x<n;x++)for(let y=0;y<n;y++){const v=(got.light[o+x*n+y]/255)**2*scale,s=v**.33,q=4*(y*n+x);p.data[q]=255;p.data[q+1]=150+95*s;p.data[q+2]=60+150*s*s;p.data[q+3]=255*Math.min(1,s*1.05)}
+   for(let x=0;x<n;x++)for(let y=0;y<n;y++){const v=(got.light[o+x*n+y]/255)**2*scale,s=v**.4,q=4*(y*n+x);p.data[q]=255;p.data[q+1]=140+90*s*s;p.data[q+2]=45+120*s**5;p.data[q+3]=235*s}
    g.putImageData(p,0,0);got.images.set(key,c);return c
   }
   const curve=r=>{const A=r.radius,b=A/2,out=[];let s=0,last=null;for(let i=0;i<=240;i++){const u=TAU*i/240,R=A+b*Math.cos(u),p=[R*Math.cos(2*u),R*Math.sin(2*u),b*Math.sin(u)];if(last)s+=Math.hypot(...p.map((v,k)=>v-last[k]));out.push([...p,s]);last=p}return out};
@@ -28,7 +28,7 @@
    const [i,u]=at(film.t.map(t=>[t]),clock),n=film.fine,d=2*span/(n-1);
    const plane=(which,a,b)=>{      // a and b are the directions of a picture's columns and rows
     const o=see(...a.map((v,k)=>-(span+d/2)*(v+b[k]))),z=see(0,0,0),p=see(...a),q=see(...b);
-    for(const [k,w] of [[i,1-u],[Math.min(i+1,film.t.length-1),u]]){if(w<.01)continue;g.save();g.globalAlpha=w*(which?.75:.95);g.globalCompositeOperation="lighter";g.transform((p[0]-z[0])*d,(p[1]-z[1])*d,(q[0]-z[0])*d,(q[1]-z[1])*d,o[0],o[1]);g.imageSmoothingEnabled=true;g.imageSmoothingQuality="high";g.drawImage(sheet(film,got,which,k),0,0);g.restore()}
+    for(const [k,w] of [[i,1-u],[Math.min(i+1,film.t.length-1),u]]){if(w<.01)continue;g.save();g.globalAlpha=w*(which?.3:.95);g.globalCompositeOperation="lighter";g.transform((p[0]-z[0])*d,(p[1]-z[1])*d,(q[0]-z[0])*d,(q[1]-z[1])*d,o[0],o[1]);g.imageSmoothingEnabled=true;g.imageSmoothingQuality="high";g.drawImage(sheet(film,got,which,k),0,0);g.restore()}
     const e=[[-1,-1],[1,-1],[1,1],[-1,1],[-1,-1]].map(([s,t])=>see(...a.map((v,k)=>span*(s*v+t*b[k]))).slice(0,2));line(g,e,"#ffffff20",1)};
    plane(1,[1,0,0],[0,0,1]);
    if($("LoopPairs").checked){
@@ -54,7 +54,30 @@
    const [g,W,H]=fit($("LoopChart")),last=end(r)/turn(r),a=axes(g,W,H,{x0:0,x1:last,y0:0,y1:1.05,yt:[0,.25,.5,.75,1],yf:q=>pct(q,0),xt:Array.from({length:Math.floor(last)+1},(_,k)=>k),xl:"Turns of the light"}),plot=(q,color,w,dash)=>line(g,q.rows.filter(p=>p[0]<=last*turn(q)+1e-6).map(p=>[a.x(p[0]/turn(q)),a.y(share(q,p))]),color,w,dash);
    if(r!==loops.held)plot(loops.held,css("--lilac"),2,[5,4]);plot(r,css("--sea"),2.6);g.fillStyle=css("--ink");g.beginPath();g.arc(a.x(clock/turn(r)),a.y(v),4.5,0,7);g.fill()
   }
-  /*SAY*/
+  const COMMON="Waves in open space can turn at any rate up to "+num(flatWorld.ceiling,2)+" times in each T₀";
+  function say(r){
+   const u=clock/turn(r),v=value(r,clock),gone=pct(clamp(1-v,0,1),0),done=clock>=end(r)-1e-6;
+   if(r.config.kind==="held")return "This light was shaped to fit the charge. It has nowhere to go, so it stays.";
+   if(r.failed!==null&&done)return "The light pushed some pairs past full alignment, and the model stops making sense there.";
+   if(u<.02)return "The light is on their path, heading round it. The white dot shows where it would be if it stayed on.";
+   const round=`The dot has been round ${num(2*u,1)} times, and ${gone} of the light has gone.`;
+   if(u<1.6)return round;
+   const back=value(r,clock-.5*turn(r))-v;return round+(back<.01?" What is left is staying.":" What is left is still draining away.")
+  }
+  function why(r){
+   const f=num(r.f,2),a=pct(r.config.align,0);
+   if(r.config.kind==="held")return `${COMMON}. This light turns ${f} times, which is faster, so no wave out there can carry it off. It isn’t their loop. It goes round the charge once in each turn.`;
+   const loop=`Their light turns ${f} times in each T₀. ${COMMON}, so there are always some that can carry it off.`;
+   if(heart==="none")return loop+" Nothing about the path itself holds it.";
+   const left=loopLeft[name()]?` What stays turns ${num(loopLeft[name()][2],2)} times in each T₀, not ${f}. It is light that suits the lined-up pairs, and no longer their loop.`:"";
+   return (heart==="own"?`In their picture the electric field starts and ends on the loop, and that is its charge. Here the charge is put back, and lines up the pairs along the path by up to ${a}. It doesn’t hold the light on the path. `:"")+loop+left
+  }
+  function table(){
+   const at=(key,turns)=>{const r=loops[key];return !r?"–":r.failed!==null?`broke after ${num(r.failed,1)} T₀`:pct(value(r,Math.min(end(r),turns*turn(r))),0)},both=key=>loops[key]?.failed===null?at(key,2)+" → "+at(key,4):at(key,2);
+   for(const [label,a,b,c] of [["Their loop","free/3","charge/3","own"],["Two thirds the size","free/2","charge/2"],["A third the size","free/1","charge/1"],["15× stronger light","strong","strong/charge","own/strong"],["Twisted the other way","back","back/charge"],["Twisted twice as much","double","double/charge"],
+    ["Set off as a wave of its length","wave","wave/charge"],["Pairs no harder to turn as they line up (β = 0)","light","light/charge"],["Their loop, on a finer grid","fine","fine/charge","fine/own"],["Their loop, in a wider box","wide","wide/charge","wide/own"]])fill("LoopRows",[label,at(a,2),both(b),c?both(c):"–"]);
+   const [whole,bare]=loopSpin.find(q=>q[0]===1).slice(1);$("LoopSpin").textContent=`Their loop carries ${num(whole,2)} ħ for each quantum of light, close to the ½ they wanted. Take its charge out, so that no field line starts or ends on it, and ${num(Math.abs(bare),2)} ħ is left. In this model the loop owes its spin to its charge.`
+  }
   function controls(){press("LoopHeart",b=>b.dataset.k===heart);$("LoopWhy").textContent=why(now())}
   function choose(){clock=0;controls();draw();if(!playing)toggle()}
   function tick(dt){const r=now(),T=turn(r);clock+=dt*T*(clock<T?.16:.5);if(clock>=end(r)){clock=end(r);draw();return false}draw();return true}

@@ -4,18 +4,21 @@
  <div class="blPair blStage">
   <div><div class="blBox"><canvas id="blLoopStage" tabindex="0" role="img" aria-label="Two sheets through the loop, showing where the light is. Drag, or use the arrow keys, to look from another side."></canvas></div>
    <div class="blBar"><button id="blLoopPlay">▶ Play</button><input id="blLoopSeek" type="range" min="0" max="1000" value="0" aria-label="Time"><output id="blLoopClock" class="blClock"></output></div>
-   <div class="blKey"><span><i style="background:#ffd36b"></i>Energy of the light</span><span><i style="background:#fff"></i>Where their light would be</span><span><i style="background:#ff8f7d"></i>Positive end</span><span><i style="background:#7fc4ff"></i>Negative end</span></div>
+   <div class="blKey"><span><i style="background:#ffd36b"></i>Energy of the light</span><span><i style="background:#fff;box-sizing:border-box;border:1.5px solid currentColor;border-radius:50%"></i>Where their light would be</span><span><i style="background:#ff8f7d"></i>Positive end</span><span><i style="background:#7fc4ff"></i>Negative end</span></div>
    <div class="blBar"><label><input type="checkbox" id="blLoopPath" checked> Their path</label><label><input type="checkbox" id="blLoopPairs" checked> Pairs</label></div>
   </div>
   <div>
-   <div class="eyebrow">Light still round the loop</div><div class="big" id="blLoopKept"></div>
+   <div class="eyebrow">Light still near</div><div class="big" id="blLoopKept"></div>
    <p class="t" id="blLoopSay" aria-live="polite"></p>
-   <canvas id="blLoopChart" class="blPlot" role="img" aria-label="Light still round the loop against time"></canvas>
+   <canvas id="blLoopChart" class="blPlot" role="img" aria-label="Light still near the loop against time"></canvas>
    <div class="blKey"><span><i style="background:var(--sea)"></i>This run</span><span><i style="background:var(--lilac)"></i>Light that fits a charge</span></div>
    <p class="t" id="blLoopWhy"></p>
   </div>
  </div>
  <details><summary>Every loop we launched</summary>
-  <div class="scroll"><table><thead><tr><th>Launched</th><th>No charge, after 2 turns</th><th>With a charge, after 4 turns</th></tr></thead><tbody id="blLoopRows"></tbody></table></div>
-  <p id="blLoopNote"></p></details>
+  <div class="scroll"><table><thead><tr><th>Launched</th><th>No charge</th><th>A charge in the middle</th><th>The loop’s own charge</th></tr></thead><tbody id="blLoopRows"></tbody></table></div>
+  <p>The share of the light still within four loop radii of the middle after 2 turns of the light, which is four times round the loop. With a charge, the second figure is after 4 turns.</p></details>
+ <h2>Where does its spin come from?</h2>
+ <p class="t" id="blLoopSpin"></p>
+ <p class="t">The start is our reading of <cite>Is the electron a photon with toroidal topology?</cite>, which doesn’t give the field at every place. The light is a soft tube along the path. Its electric field turns once on the way round, and its magnetic field is as strong and square to it. The paper takes it as given that the light stays in, so letting it go is our test, not theirs. In 2015 Williamson added an extra field, the pivot, to hold it. We tried that <a href="pivot_lab.html">in empty space</a>, but not here.</p>
 </div>

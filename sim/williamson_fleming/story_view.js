@@ -50,6 +50,11 @@
    {q:"Can light hold itself, with no charge?",chip:"Not securely",tone:"part",to:"free",
     text:()=>"Weak light spreads out. Strong light stiffens the pairs it passes through, which can shut it in: it lasted all 400 T₀ we ran. But if lined-up pairs also get harder to turn, our main case, it swells or breaks.",
     draw(g,W,H,s){const u=s/6%1;light(g,W*.27,H*.46,H*.3*(1+.08*Math.sin(s*3)),s*2,1);label(g,"strong",W*.27,H-9);light(g,W*.73,H*.46,H*(.24+.75*u),s*2,.75*(1-u)**1.5);label(g,"weak",W*.73,H-9)}},
+   {q:"Does Williamson’s loop keep its light in?",chip:"No",tone:"no",to:"williamson",
+    text:()=>{const r=loops["free/3"],z=r.rows.at(-1);return `He and van der Mark pictured an electron as light going twice round a loop, and took it as given that it stays there. Launched among the pairs, ${pct(1-z[2]/r.rows[0][1],0)} of it has gone by the time it should have been round ${num(2*z[0]/r.config.wavelength,0)} times.`},
+    draw(g,W,H,s){const t=s%6,u=Math.min(1,t/5),R=H*.24,at=a=>{const q=R*(1+.45*Math.cos(a/2));return [W/2+1.5*q*Math.cos(a),H*.5+q*Math.sin(a)]};
+     g.globalCompositeOperation="lighter";for(let k=0;k<14;k++){const a=t*2.6-k*.45,[x,y]=at(a),far=1+2.6*u*(k%3+1)/3,X=W/2+(x-W/2)*far,Y=H/2+(y-H/2)*far,r=H*(.1+.22*u),G=g.createRadialGradient(X,Y,0,X,Y,r);G.addColorStop(0,`rgba(255,205,95,${.5*(1-u)**1.2})`);G.addColorStop(1,"rgba(255,205,95,0)");g.fillStyle=G;g.beginPath();g.arc(X,Y,r,0,7);g.fill()}
+     g.globalCompositeOperation="source-over";line(g,Array.from({length:121},(_,i)=>at(TAU*i/60)),"#ffffffa0",1.5);const [x,y]=at(t*2.6);g.fillStyle="#fff";g.beginPath();g.arc(x,y,4,0,7);g.fill()}},
    {q:"Could one electron’s charge hold one quantum?",chip:"No, far too weak",tone:"no",to:"free/quantum",
     text:()=>"One electron’s charge lines up at most 0.3% of the pairs inside a quantum of this light. When turning gets harder as fast as lining up, it takes between 30 and 60 such charges to stop the light swelling.",
     draw(g,W,H,s){const u=ease((s%6)/4.5);
