@@ -78,6 +78,12 @@ kernel void turn2(global const real *v, global const real *G, global real *s) { 
 static inline void remains(global const real *Pi, global const real *B, global const real *s, int c, float *o) { CELL(N*N,N)
   global const real *x=s, *y=s+N3, *z=s+2*N3; real t[3]={CX(c,jp,kp),CY(c,kp,ip),CZ(c,ip,jp)};
   for(int d=0;d<3;d++) o[d]=Pi[c+d*N3]-B[c+d*N3]-t[d]*IH; }
+/* The same in double precision, and the largest number in a field. */
+kernel void rest(global const real *Pi, global const real *B, global const real *s, global real *o) { WHERE
+  global const real *x=s, *y=s+N3, *z=s+2*N3; real t[3]={CX(c,jp,kp),CY(c,kp,ip),CZ(c,ip,jp)};
+  for(int d=0;d<3;d++) o[c+d*N3]=Pi[c+d*N3]-B[c+d*N3]-t[d]*IH; }
+kernel void largest(global const real *x, volatile global int *top) { int c=get_global_id(0); if(c>=3*N3) return;
+  float a=fabs(x[c]); int bits=as_int(isfinite(a)?a:INFINITY); if(bits>*top) atomic_max(top, bits); }
 
 /* Add the correction to B. A large one comes as a potential, whose curl is taken in double precision. Then rounding gives B no
    divergence, which the loss would pass on to Pi and no later correction could take out again. */
@@ -160,6 +166,7 @@ static inline void chebyshev(float2 *x, float2 *y, float2 *z, int i, int at, con
 """
 
 
+MISS = 1e-4         # warn when Runge-Kutta steps leave this much of the momentum. They are planned to leave a few 1e-6
 OCTAVES = 26        # how near to full alignment the tables go: 1-q = 2^-26
 
 
@@ -371,7 +378,7 @@ class HeavyGPU:
         t, pair = np.exp(2j*np.pi*np.arange(n)/n), lambda z: ctx.from_numpy(np.stack([z.real, z.imag], -1).astype(np.float32))
         self.buffers["tw"], self.buffers["D"] = pair(t), pair((t-1)/cpu.h)
         self.buffers |= zip(("f", "g", "y"), map(ctx.from_numpy, law_table(cpu.law, cpu.beta, cpu.g)))
-        self.buffers["top"] = ctx.from_numpy(np.zeros(1, np.int32))
+        self.buffers |= {k: ctx.from_numpy(np.zeros(1, np.int32)) for k in ("top", "rest", "size")}
         self.none = np.zeros(1, np.int32)
         self.kernels = {}
 
@@ -412,6 +419,27 @@ class HeavyGPU:
             self.run("acrossB", "X", "tw")
         self.run("back", "X", "V", "tw")
         self.run("add", "V", "B", int(more))
+
+    def measure(self, Pi, spare):
+        """Work out what B leaves of the momentum Pi, for missed()."""
+        for x, name in ((Pi, "size"), ("B", "rest")):
+            self.run("curl", x, "v")
+            if x == "B":
+                self.run("turn2", "v", "G", "s")
+                self.run("rest", Pi, "B", "s", spare)
+                self.run("curl", spare, "v")
+            self.run("largest", "v", name, items=3*self.n3)
+
+    def missed(self):
+        """The largest curl of what was left since the last time, as a share of that of the momentum itself."""
+        rest, size = self.taken("rest"), self.taken("size")
+        return rest/size if size else 0.
+
+    def taken(self, name):
+        """Read one of the largest numbers and set it back to nothing."""
+        x = float(self.buffers[name].read(self.queue, np.empty(1, np.float32))[0])
+        self.buffers[name].write(self.queue, self.none)
+        return x
 
     def guess(self, stage):
         """A first guess at B for this stage. The stages fall at 0, 1/2, 1/2 and 1 of the step, so only the second
@@ -530,18 +558,33 @@ class HeavyGPU:
         self.fresh = True       # solve once from scratch, which drops any divergence that rounding has left in B
         for _ in range(steps):
             top = [self.stage(i, dt) for i in range(4)][-1]
+            self.measure("Pi3", "p1")
             self.tune(top)
         self.top = None
+        left = self.missed()
+        if not left < MISS:
+            warnings.warn(f"Runge-Kutta steps of {dt:g} left {left:.0e} of the momentum unsolved", RuntimeWarning, stacklevel=2)
 
     def solved(self):
-        """B now, as closely as single-precision corrections can bring it."""
+        """B now, solved closely from nothing."""
         self.tune(self.highest())
         self.align("p")
         self.run("zero", "B", items=3*self.n3)
-        for more in (True, True, True, False):
-            self.correct("Pi", len(self.plan), more)
+        self.find("Pi", "p1")
         self.most()
         return list(torch.from_numpy(self.buffers["B"].read(self.queue, np.empty((3,)+(self.n,)*3))))
+
+    def find(self, Pi, spare, close=1e-9, enough=1e-5):
+        """Correct B until next to nothing is left of the momentum Pi, or no less than before. The part of Pi with divergence, which
+        only the edge makes, can keep single precision from going further. That is no harm if it is `enough`."""
+        left, last = 1., math.inf
+        while close < left < .5*last:
+            for _ in range(2):
+                self.correct(Pi, len(self.plan), more=True)
+            self.measure(Pi, spare)
+            left, last = self.missed(), left
+        if not left < enough:
+            raise RuntimeError(f"The field was not found: {left:.0e} of the momentum is left")
 
     # Stages and handover.simulate() keep the state on the card between moves.
 

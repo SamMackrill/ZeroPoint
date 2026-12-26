@@ -24,6 +24,7 @@ from dataclasses import asdict, dataclass
 import json
 import math
 import time
+import warnings
 
 import numpy as np
 import torch
@@ -180,12 +181,14 @@ class Heavy:
         def solve(x):
             return self.base._inverse(list(_yee_curl_E(*_yee_curl_B(*x, 1/self.h), 1/self.h)), symbol)
         B = self.B if self.B is not None else solve(Pi)
-        for self.rounds in range(1, 60):
+        for self.rounds in range(1, 500):
             change = solve([x-y for x, y in zip(Pi, self.momentum(B, G))])
             B = [b+x for b, x in zip(B, change)]
-            size = max(float(b.abs().max()) for b in B)
-            if max(float(x.abs().max()) for x in change) < tolerance*size:
+            size, last = (max(float(b.abs().max()) for b in y) for y in (B, change))
+            if last <= tolerance*size:
                 break
+        else:
+            warnings.warn(f"The field still changed by {last/size:.0e} after {self.rounds} rounds", RuntimeWarning, stacklevel=2)
         self.B = B
         return B
 

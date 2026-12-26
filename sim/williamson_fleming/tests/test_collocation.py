@@ -4,7 +4,7 @@ from unittest import mock
 
 import numpy as np
 
-from sim.williamson_fleming import collocation as co, full_aether as fa, gradual as gr, handover as ho
+from sim.williamson_fleming import collocation as co, full_aether as fa, gpu_spectrum, gradual as gr, handover as ho
 from sim.williamson_fleming.gpu_backend import gpu_available
 from sim.williamson_fleming.gpu_torque import HeavyGPU
 from sim.williamson_fleming.tests import test_torque_check
@@ -74,6 +74,29 @@ class SolverTests(unittest.TestCase):
             self.assertGreater(b[-1, 1], 2/24)
             for x, y, name in zip(a.T, b.T, ho.COLUMNS):
                 self.assertLess(abs(x-y).max(), 2e-5*abs(y).max()+1e-12, name)
+
+    @unittest.skipUnless(gpu_available("float64"), "needs a graphics card")
+    def test_the_spectrum_of_weak_light_comes_out_the_same_on_the_card(self):
+        for law, beta in (("share", 1.), ("barrier", 1.), ("barrier", .5)):
+            sim = Heavy(24, 1.2, beta, law=law)
+            p, B = test_torque_check.TorqueTests().start(sim, .8)
+            (size, *card), (right, *plain) = (f(sim, p, B, 12) for f in (gpu_spectrum.lanczos, gr.lanczos))
+            self.assertAlmostEqual(size/right, 1, delta=1e-12)
+            for x, y in zip(card, plain):
+                np.testing.assert_allclose(x, y, rtol=1e-6)
+
+    def test_an_inner_solve_never_stops_short_in_silence(self):
+        sim = Heavy(16, .8, 1., dt=.01)
+        p, B = test_torque_check.TorqueTests().start(sim, .9)
+        G = fa.stiffness(sim.q(p), sim.law)
+        Pi = sim.momentum(B, G)
+        self.assertWarns(RuntimeWarning, sim.field, Pi, G, tolerance=0.)
+        if gpu_available("float64"):
+            card = HeavyGPU(sim, rounds=2)
+            self.assertWarns(RuntimeWarning, card.advance, p, Pi, 1)
+            card.plan = card.plan[:1]
+            with mock.patch.object(card, "tune"):
+                self.assertRaises(RuntimeError, card.solved)
 
 
 if __name__ == "__main__":
