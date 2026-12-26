@@ -1166,3 +1166,33 @@ test('mixed pairs worked out in the page agree with the recorded results', async
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
   expect(errors).toEqual([]);
 });
+
+test('pairs round a bare charge keep no shared direction, whatever the settings', async ({ page, context }) => {
+  const ways = JSON.parse(await readFile(new URL('one_way.json', lab), 'utf8'));
+  const errors: string[] = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await context.setOffline(true);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto(new URL('trapped_light.html', lab).href + '#ball/turn');
+  await expect(page.locator('#blTitle')).toHaveText('Do the pairs all turn one way?');
+  await expect(page.locator('#blTurnRows tr')).toHaveCount(ways.dragged.length);
+  await expect(page.locator('#blTurnRows tr').first().locator('td').nth(1)).toHaveText((100 * ways.dragged[0][1][0]).toFixed(1) + '%');
+  await expect(page.locator('#blTurnJoin tr')).toHaveCount(ways.joined.length);
+  await expect(page.locator('#blTurnSizes tr')).toHaveCount(ways.sizes.length);
+  const count = page.locator('#blTurnCount'), turning = async () => (await count.innerText()).split('·').map(Number);
+  const [right, left] = await turning();
+  // Of 60 pairs, a few may have formed this instant and not be turning yet.
+  expect(right + left).toBeLessThanOrEqual(60);
+  expect(Math.min(right, left)).toBeGreaterThan(5);
+  await expect(page.locator('#blTurnPlay')).toHaveText(/Play/);
+  // All of them start clockwise. Pairs that come and go soon stop agreeing.
+  await page.locator('#blTurnStart').click();
+  await expect(page.locator('#blTurnPlay')).toHaveText(/Pause/);
+  await expect.poll(async () => (await turning())[1], { timeout: 15000 }).toBeGreaterThan(14);
+  await page.locator('#blTurnPlay').click();
+  await page.locator('#blTurnPush').fill('5');
+  await expect(page.locator('#blTurnPushOut')).toHaveText('5.0');
+  await page.setViewportSize({ width: 360, height: 780 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+  expect(errors).toEqual([]);
+});

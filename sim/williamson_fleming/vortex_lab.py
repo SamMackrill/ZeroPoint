@@ -11,7 +11,7 @@ from pathlib import Path
 import numpy as np
 import torch
 
-from sim.williamson_fleming import gradual, mixed_pairs, own_light
+from sim.williamson_fleming import gradual, mixed_pairs, one_way, own_light
 from sim.williamson_fleming.run_phase2d import STATE
 from sim.williamson_fleming.trapped_states import TrapConfig, run_trap
 
@@ -264,9 +264,12 @@ def ball_view(template):
     slow = archive("gradual.json", check=gradual.check)
     own = archive("own_light.json", check=own_light.check)
     mixed = archive("mixed_pairs.json", check=mixed_pairs.check, recorded=False)
+    ways = archive("one_way.json", check=one_way.check, recorded=False)
+    study = (ROOT / "one_way.md").read_text(encoding="utf-8").encode("utf-8")
+    view = view.replace("{{TURN_STUDY}}", base64.b64encode(study).decode("ascii"))
     free = archive("free_light.json")
     renew = archive("renewal_check.json")
-    script = (ROOT / "ball_lab.js").read_text(encoding="utf-8").replace("/*BALLS*/", data).replace("/*RINGS*/", rings).replace("/*PAIRS*/", pairs).replace("/*RENEW*/", renew).replace("/*FREE*/", free).replace("/*TORQUE*/", torque).replace("/*HELD*/", held).replace("/*ONE*/", one).replace("/*MOVING*/", moving).replace("/*HANDOVER*/", handover).replace("/*GRADUAL*/", slow).replace("/*OWN*/", own).replace("/*MIXED*/", mixed)
+    script = (ROOT / "ball_lab.js").read_text(encoding="utf-8").replace("/*BALLS*/", data).replace("/*RINGS*/", rings).replace("/*PAIRS*/", pairs).replace("/*RENEW*/", renew).replace("/*FREE*/", free).replace("/*TORQUE*/", torque).replace("/*HELD*/", held).replace("/*ONE*/", one).replace("/*MOVING*/", moving).replace("/*HANDOVER*/", handover).replace("/*GRADUAL*/", slow).replace("/*OWN*/", own).replace("/*MIXED*/", mixed).replace("/*ONEWAY*/", ways)
     return offline_view(template, "BALL", view, script, "Trapped light", "trapped_light.html")
 
 
