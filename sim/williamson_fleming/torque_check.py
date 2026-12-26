@@ -227,10 +227,43 @@ class Heavy:
             Pi = [x+dt/6*(k+2*l+2*m+n) for x, k, l, m, n in zip(Pi, b1, b2, b3, b4)]
         return p, Pi
 
-    def energy(self, p, Pi):
+    # HeavyGPU can be driven in these ways too, with its state on the graphics card.
+
+    def load(self, p, Pi):
+        self.now = p, Pi
+
+    def state(self):
+        return self.now
+
+    def go(self, steps):
+        self.now = self.advance(*self.now, steps)
+
+    def solved(self):
+        """B now."""
+        self.B = None
+        return self.field(self.now[1], fa.stiffness(self.q(self.now[0]), self.law)**self.beta)
+
+    def hand(self, change, share):
+        """Add a share of a change {axis: field} to p. Returns the largest q after it."""
+        p = [x+share*change[i] if i in change else x for i, x in enumerate(self.now[0])]
+        self.now = p, self.now[1]
+        return float(self.q(p).max())
+
+    def roll(self, cells, axis):
+        """Move the box on by whole cells."""
+        self.now = tuple([torch.roll(x, -cells, axis) for x in y] for y in self.now)
+        self.B = None
+
+    def follow(self, twin):
+        """HeavyGPU can start from the answer of a copy that differs only by some light. Here it changes nothing."""
+
+    def energy(self, p, Pi, B=None):
+        """Total, density at the edges and largest |p|. B can be given if it has been solved for already."""
         q = self.q(p)
         G = fa.stiffness(q, self.law)**self.beta
-        B = self.field(Pi, G)
+        if B is None:
+            B = self.field(Pi, G)
+        self.B = B
         v = _yee_curl_B(*B, 1/self.h)
         w = _yee_curl_E(*v, 1/self.h)
         pair = [x*x*y/(2*self.g) for x, y in zip(v, self.edges(G))]

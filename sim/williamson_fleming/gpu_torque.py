@@ -15,6 +15,7 @@ import torch
 
 from sim.williamson_fleming import full_aether as fa
 from sim.williamson_fleming.gpu_backend import get_gpu_context
+from sim.williamson_fleming.gpu_stages import Stages
 
 SOURCE = r"""
 #define N3 (N*N*N)
@@ -187,14 +188,16 @@ class HeavyGPU:
         n = cpu.n
         self.cpu, self.ctx, self.n, self.n3, self.dt = cpu, ctx, n, n**3, cpu.dt
         self.queue = ctx.queue()
-        self.fixed = rounds
+        self.fixed, self.change, self.top = rounds, None, None
         lit = lambda x: f"({float(x)!r})"
         head = "".join(f"#define {k} {v}\n" for k, v in dict(
             N=n, IH=lit(1/cpu.h), A2=lit(cpu.a**2), GG=lit(cpu.g), BETA=lit(cpu.beta), LAW=self.LAWS[cpu.law], W=WIDTH,
             TURN=int(cpu.beta != 0)).items())
-        self.program = ctx.get_program(f"torque {head}", head+SOURCE.replace("LINE\n", line_source(n, WIDTH)+line_source(n, WIDTH, True)), "float64")
+        self.head, self.width = head, WIDTH
+        self.source = SOURCE.replace("LINE\n", line_source(n, WIDTH)+line_source(n, WIDTH, True))
+        self.program = ctx.get_program(f"torque {head}", head+self.source, "float64")
         size = 24*self.n3
-        self.buffers = {k: ctx.empty(size) for k in ("p", "Pi", "ps", "Pis", "pt", "Pit", "B", "v", "w", "s", "r", "dPi", "half", "whole")}
+        self.buffers = {k: ctx.empty(size) for k in ("p", "Pi", "ps", "Pis", "pt", "Pit", "B", "v", "w", "s", "r", "dPi", "half", "whole", "change")}
         self.buffers |= {k: ctx.empty(size//3) for k in ("F", "G", "D", "pull")}
         self.buffers |= {"x": ctx.empty(32*self.n3), "xS": ctx.empty(16*self.n3), "d": ctx.empty(size//2)}
         sigma = np.zeros((3, n, n, n)) if cpu.sigma is None else np.stack([x.expand(n, n, n).numpy() for x in cpu.sigma])
@@ -204,14 +207,14 @@ class HeavyGPU:
         self.buffers["twS"] = ctx.from_numpy(np.stack([t.real, t.imag], -1).astype(np.float32))
         self.buffers["K"] = ctx.from_numpy((2*np.sin(np.pi*np.arange(n)/n)/cpu.h)**2)
         self.buffers["flag"] = ctx.from_numpy(np.zeros(1, np.int32))
-        self.kernels, self.fresh, self.steps = {}, True, 0
+        self.kernels, self.fresh, self.steps, self.stages = {}, True, 0, None
 
-    def run(self, name, *args, items=None, local=64):
+    def run(self, name, *args, items=None, local=64, program=None):
         """Each distinct call keeps its own kernel object, so its arguments are bound once."""
         key = (name, args)
         k = self.kernels.get(key)
         if k is None:
-            k = self.kernels[key] = self.ctx.kernel(self.program, name)
+            k = self.kernels[key] = self.ctx.kernel(program or self.program, name)
             for i, a in enumerate(args):
                 if isinstance(a, str):
                     k.set_buf(i, self.buffers[a])
@@ -281,7 +284,7 @@ class HeavyGPU:
     def add(self, x, y, s, out):
         self.run("axpy", x, y, float(s), out, items=3*self.n3)
 
-    def tune(self, top):
+    def tune(self, top, close=5e-7):
         """Plan the inner solve. After the average operator is inverted what is left lies within 1 -/+ s for the
         largest G, so Chebyshev steps shrink the error by about c a round."""
         self.buffers["flag"].write(self.queue, np.zeros(1, np.int32))
@@ -290,7 +293,7 @@ class HeavyGPU:
         s = max((self.mean-1)/self.mean, 1e-3)
         c = (1-math.sqrt(1-s*s))/s
         # The first guess is good to about 1e-3 at the start of a step and 1e-2 within it, or 1e-1 with no history.
-        self.rounds = [self.fixed or max(2, math.ceil(math.log(x)/math.log(c))) for x in (5e-5, 5e-6, 5e-7)]
+        self.rounds = [self.fixed or max(2, math.ceil(math.log(x)/math.log(c))) for x in (5e-5, 5e-6, close)]
         self.plan, rho = [(0., 1.)], s
         for _ in range(max(self.rounds)-1):
             new = 1/(2/s-rho)
@@ -300,10 +303,75 @@ class HeavyGPU:
     def advance(self, p, Pi, steps):
         if steps == 0:
             return p, Pi
-        b, q, dt = self.buffers, self.queue, self.dt
-        b["p"].write(q, torch.stack(list(p)).numpy())
-        b["Pi"].write(q, torch.stack(list(Pi)).numpy())
-        self.tune(float(self.cpu.q(p).max()))
+        self.load(p, Pi)
+        self.go(steps)
+        return self.state()
+
+    def load(self, p, Pi):
+        for k, x in (("p", p), ("Pi", Pi)):
+            self.buffers[k].write(self.queue, torch.stack(list(x)).numpy())
+        self.top = None
+
+    def state(self):
+        p, Pi = (self.buffers[k].read(self.queue, np.empty((3,)+(self.n,)*3)) for k in ("p", "Pi"))
+        if not np.isfinite(p).all():
+            raise FloatingPointError("The pairs passed full alignment")
+        return tuple(list(torch.from_numpy(x)) for x in (p, Pi))
+
+    def highest(self):
+        """The largest q now."""
+        if self.top is None:
+            self.buffers["flag"].write(self.queue, np.zeros(1, np.int32))
+            self.run("align", "p", "F", "G", "D", "flag")
+            self.top = float(self.buffers["flag"].read(self.queue, np.zeros(1, np.int32)).view(np.float32)[0])
+        return self.top
+
+    def solved(self):
+        """B now."""
+        self.tune(self.highest(), 1e-8)
+        self.fresh = True
+        self.rates("p", "Pi", 0)
+        self.fresh = True
+        return list(torch.from_numpy(self.buffers["B"].read(self.queue, np.empty((3,)+(self.n,)*3))))
+
+    def hand(self, change, share):
+        """Add a share of a change {axis: field} to p. Returns the largest q after it."""
+        if change is not self.change:
+            self.change = change
+            x = np.zeros((3,)+(self.n,)*3)
+            for i, y in change.items():
+                x[i] = y.numpy()
+            self.buffers["change"].write(self.queue, x)
+        self.add("p", "change", share, "p")
+        self.top = None
+        return self.highest()
+
+    def roll(self, cells, axis):
+        """Move the box on by whole cells."""
+        for k in ("p", "Pi"):
+            x = self.buffers[k].read(self.queue, np.empty((3,)+(self.n,)*3))
+            self.buffers[k].write(self.queue, np.roll(x, -cells, axis+1))
+        if self.stages:
+            self.stages.gone[axis] += cells
+
+    def follow(self, twin):
+        """See Stages.follow()."""
+        for x in (self, twin):
+            x.stages = x.stages or Stages(x)
+        self.stages.follow(twin.stages)
+
+    def go(self, steps):
+        self.stages = self.stages or (None if self.fixed else Stages(self))
+        if self.stages:
+            self.stages.go(steps)
+        else:
+            self.march(steps, self.dt)
+        self.top = None
+
+    def march(self, steps, dt):
+        """Runge-Kutta steps, for when the pairs are so near full alignment that nothing longer will do."""
+        b, q = self.buffers, self.queue
+        self.tune(self.highest())
         self.fresh = True       # solve once from scratch, which drops any divergence that rounding has left in B
         for step in range(steps):
             b["p"].copy_to(q, b["pt"])
@@ -321,7 +389,3 @@ class HeavyGPU:
             if top >= 1:
                 raise FloatingPointError("The pairs passed full alignment")
             self.tune(top)
-        out = [b[k].read(q, np.empty((3,)+(self.n,)*3)) for k in ("p", "Pi")]
-        if not np.isfinite(out[0]).all():
-            raise FloatingPointError("The pairs passed full alignment")
-        return tuple(list(torch.from_numpy(x.copy())) for x in out)
