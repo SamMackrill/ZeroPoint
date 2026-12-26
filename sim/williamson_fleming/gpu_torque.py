@@ -1,7 +1,8 @@
 """torque_check.Heavy on an OpenCL graphics card: the same equations, grid and time step, in double precision.
 
-The inner solve measures what is left in double precision and corrects it in single, which halves the work of
-the transforms without costing accuracy. It starts from B extrapolated along the last steps.
+Long intervals are solved at once by gpu_stages.Stages. march() has the plain Runge-Kutta steps, for when that will not do and to
+check it against. There the inner solve measures what is left in double precision and corrects it in single, which halves the
+work of the transforms without costing accuracy. It starts from B extrapolated along the last steps.
 
 Vectors are stored as [3][n][n][n]. A filter in k is applied to two real fields at once, packed as the real
 and imaginary parts of one complex field, which works because every filter here is real and even.
@@ -177,11 +178,12 @@ kernel void lineNAME(global double2 *x, constant double2 *tw, int stride, local 
 
 
 class HeavyGPU:
-    """advance() for Heavy. Everything else (energy, starting state) stays with the CPU class."""
+    """Carries the state of a Heavy on. Everything else (energy, starting state) stays with the CPU class."""
 
     LAWS = {"barrier": 0, "share": 1, "plain": 2}
 
     def __init__(self, cpu, rounds=None):
+        """With `rounds` given, every step is by Runge-Kutta with that many rounds in each inner solve."""
         ctx = get_gpu_context("float64")
         if ctx is None:
             raise RuntimeError("No graphics card with double precision")
@@ -369,7 +371,7 @@ class HeavyGPU:
         self.top = None
 
     def march(self, steps, dt):
-        """Runge-Kutta steps, for when the pairs are so near full alignment that nothing longer will do."""
+        """Runge-Kutta steps."""
         b, q = self.buffers, self.queue
         self.tune(self.highest())
         self.fresh = True       # solve once from scratch, which drops any divergence that rounding has left in B

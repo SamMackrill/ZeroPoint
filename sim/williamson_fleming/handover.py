@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import argparse
 from dataclasses import asdict, dataclass
+import gc
 import math
 import time
 
@@ -225,6 +226,8 @@ def simulate(c, log=True, moves=None, judge=None, bring=None):
         extra = dict(held=None)
         if failed is None:      # it can be 0, and then there is no light to ask about
             here, *light = last
+            engines = e = None      # their room on the graphics card is needed
+            gc.collect()
             extra = judge(sim, [shifted(y, here, h, c.axis) for y in p0], *light)
     return dict(config=asdict(c), solver=SOLVER, f=f, half=half, settle=left, rest=rest, failed=failed, top=top, **extra,
                 seconds=time.perf_counter()-began, rows=[[float(f"{z:.9g}") for z in r] for r in rows])

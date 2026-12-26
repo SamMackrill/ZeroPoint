@@ -28,7 +28,7 @@ import time
 import numpy as np
 import torch
 
-from sim.williamson_fleming import free_light as fl, free_light_runs as fr, full_aether as fa
+from sim.williamson_fleming import collocation as co, free_light as fl, free_light_runs as fr, full_aether as fa
 from sim.williamson_fleming.gpu_backend import gpu_available
 from sim.williamson_fleming.gpu_torque import HeavyGPU
 from sim.williamson_fleming.solver_3d import _yee_curl_B, _yee_curl_E, sample_steps
@@ -145,7 +145,7 @@ class Heavy:
         base = fa.Aether(fa.Run(n=n, length=length, bare=True, law="barrier", reach=a))
         self.k2, self.base = base.k2, base
         self.sigma = [x/self.g for x in base.loss] if loss else None
-        self.B = None
+        self.B, self.pace = None, co.Pace(self)
 
     def q(self, p):
         return sum((x*x+back(x*x, i))/2 for i, x in enumerate(p))
@@ -205,7 +205,9 @@ class Heavy:
             raise FloatingPointError("The pairs passed full alignment")
         F = fa.stiffness(q, self.law)
         G = F**self.beta
-        B = self.field(Pi, G)
+        return self.moves(p, self.field(Pi, G), q, F, G)
+
+    def moves(self, p, B, q, F, G):
         v = _yee_curl_B(*B, 1/self.h)
         T = self.turning_energy(v)
         # dV/dq = F/2 and dG/dq = beta G growth.
@@ -216,7 +218,64 @@ class Heavy:
         return v, [-x for x in push]
 
     def advance(self, p, Pi, steps):
-        dt = self.dt
+        """Move on by a number of solver steps, in intervals as long as is safe. See collocation.py."""
+        def solve(m):
+            nonlocal p, Pi
+            p, Pi = self.interval(p, Pi, m*self.dt)
+
+        def march(m):
+            nonlocal p, Pi
+            p, Pi = self.march(p, Pi, 1, m*self.dt)
+        if steps:
+            co.cover(steps, self.pace.parts(float(self.q(p).max()), steps), solve, march)
+        return p, Pi
+
+    def interval(self, p, Pi, H, tolerance=1e-9, sweeps=40):
+        """One interval, solved plainly and tightly. HeavyGPU reaches the same answer with a better guess and inverse."""
+        s, n = co.STAGES, self.n
+        c, b, A = co.gauss(s)
+        l, V = np.linalg.eig(A)
+        U, V = (torch.from_numpy(x.astype(complex)) for x in (np.linalg.inv(V), V))
+        A, b, l = torch.from_numpy(H*A), torch.from_numpy(H*b), torch.from_numpy(l.astype(complex))[:, None, None, None, None]
+        mix = lambda W, x: torch.tensordot(W, x, 1)
+        k = (2*torch.sin(math.pi*torch.arange(n, dtype=torch.float64)/n)/self.h)**2
+        k2 = k[:, None, None]+k[None, :, None]+k[None, None, :]
+        k2[0, 0, 0] = 1
+        p, Pi = torch.stack(list(p)), torch.stack(list(Pi))
+        F = fa.stiffness(self.q(p), self.law)
+        B = torch.stack(self.field(Pi, F**self.beta)).expand(s, 3, n, n, n).clone()
+        found, M, sizes, shares = [], np.zeros((sweeps,)*2), [], []
+        for k in range(sweeps):
+            v = torch.stack([torch.stack(_yee_curl_B(*x, 1/self.h)) for x in B])
+            P, R, left, sway = p+mix(A, v), [], [], []
+            for x, y in zip(P, B):
+                q = self.q(x)
+                if not float(q.max()) < 1:
+                    raise co.Stuck
+                F = fa.stiffness(q, self.law)
+                G = F**self.beta
+                R.append(torch.stack(self.moves(x, y, q, F, G)[1]))
+                left.append(-torch.stack(self.momentum(y, G)))
+                sway.append(torch.log(1-q))
+            R = torch.stack(R)
+            left = Pi+mix(A, R)+torch.stack(left)
+            if sizes and sizes[-1] < tolerance*float(B.norm()):
+                self.pace.check(float((sway[-1]-sway[0]).abs().max()), H)
+                self.B = list(B[-1])
+                return tuple(list(x+mix(b, y)) for x, y in ((p, v), (Pi, R)))
+            left = torch.stack([torch.stack(_yee_curl_E(*_yee_curl_B(*x, 1/self.h), 1/self.h)) for x in left])
+            symbol = k2*(1+float(G.min()+G.max())/2*(k2+self.a**2*k2**2)/self.g+(H*l)**2*k2)
+            found.append(mix(V, torch.fft.ifftn(torch.fft.fftn(mix(U, left+0j), dim=(2, 3, 4))/symbol, dim=(2, 3, 4))).real)
+            M[k, :k+1] = M[:k+1, k] = [float((x*found[-1]).sum()) for x in found]
+            sizes.append(math.sqrt(M[k, k]))
+            if not math.isfinite(sizes[-1]) or k > 12 and sizes[-1] > .5*sizes[-9]:
+                raise co.Stuck
+            shares.append(co.mixed(M, shares))
+            B = B+sum(float(w)*x for w, x in zip(shares[-1], found))
+        raise co.Stuck
+
+    def march(self, p, Pi, steps, dt):
+        """The same by Runge-Kutta steps."""
         add = lambda a, b, c: [x+c*y for x, y in zip(a, b)]
         for _ in range(steps):
             a1, b1 = self.rates(p, Pi)
