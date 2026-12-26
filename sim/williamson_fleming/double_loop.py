@@ -1,7 +1,7 @@
 """Williamson and van der Mark's double loop, launched among pairs that carry the whole field.
 
 Their electron (1997) is one wavelength of circularly polarised light that goes twice round a loop before it closes.
-The light twists once on the way, so its electric field always points the same way relative to the loop. They take it
+The light twists once on the way, so its electric field always points inward, or always outward. They take it
 as given that the light stays in. Here we launch it and see whether pairs that carry the whole field keep it in, with
 and without a charge in the middle. The equations are those of torque_check.py.
 
@@ -11,12 +11,14 @@ that the energy flows along the path. The electric part is how far the pairs lin
 divergence: in these equations div p can never change, so light that starts with no charge can't gain one. A second kind
 of start ("wave") lets the pattern move off at the rate of a wave of that length, whatever magnetic field that takes.
 
-Taking out the divergence takes out the loop's own charge, since in the paper the electric field starts and ends on the
-loop. The runs called "own" put that charge back. It lines up the pairs along the path, and like any charge here it
-stays where it is. In "own/strong" light and charge are as strong as each other, as in the paper.
+The paper's light looks charged from outside, because its electric field always points inward, or always outward.
+Light can't do that here without a charge for the field to end on. So the runs called "ring" spread a charge along the path,
+which lines up the pairs all round it. The runs called "own" put back just the ends that were taken out of the start. There are as many
+of each sign, so from far off they look like no charge. In "own/strong" they are as strong beside the light as in the start as drawn.
+Like any charge here, these stay where they are put.
 
     python -m sim.williamson_fleming.double_loop            all runs, on the graphics card if there is one
-    python -m sim.williamson_fleming.double_loop --left charge/3 own    and --slow: two sets it needs first
+    python -m sim.williamson_fleming.double_loop --left charge/3 ring   and --slow: two sets it needs first
     python -m sim.williamson_fleming.double_loop --reuse    from the cache
 """
 from __future__ import annotations
@@ -57,7 +59,7 @@ class Loop:
     turns: float = 2.       # how long to run, in turns of light with this wavelength in empty space
     step: float = .01
     law: str = "share"
-    kind: str = "loop"      # or "wave" (see above), "held" for the light that a charge can hold, or "own" for the loop's own charge
+    kind: str = "loop"      # or "wave", "ring" or "own" (see above), or "held" for the light that a charge can hold
 
 
 def cases():
@@ -67,6 +69,8 @@ def cases():
         yield f"charge/{w:g}", Loop(w, align=.9, length=length, turns=4.)
     yield "strong", Loop(amplitude=.3)
     yield "strong/charge", Loop(amplitude=.3, align=.6, turns=4.)
+    yield "ring", Loop(align=.9, kind="ring", turns=4.)
+    yield "ring/strong", Loop(amplitude=.3, align=.6, kind="ring", turns=4.)
     yield "own", Loop(align=.9, kind="own", turns=4.)
     yield "own/strong", Loop(amplitude=0., align=.2, kind="own", turns=4.)      # amplitude 0: whatever goes with that charge
     yield "held", Loop(2., align=.9, kind="held", length=2.4, turns=4.)
@@ -75,10 +79,10 @@ def cases():
         yield f"{name}/charge", Loop(align=.9, turns=4., **change)
     yield "fine", Loop(n=180)
     yield "fine/charge", Loop(align=.9, turns=4., n=180)
-    yield "fine/own", Loop(align=.9, kind="own", turns=4., n=180)
+    yield "fine/ring", Loop(align=.9, kind="ring", turns=4., n=180)
     yield "wide", Loop(length=4.8)
     yield "wide/charge", Loop(align=.9, turns=4., length=4.8)
-    yield "wide/own", Loop(align=.9, kind="own", turns=4., length=4.8)
+    yield "wide/ring", Loop(align=.9, kind="ring", turns=4., length=4.8)
 
 
 def samples(c):
@@ -115,6 +119,21 @@ def tube(points, c, magnetic=False):
                 part[some] = np.exp(-d2/(2*width**2))@field[:, i]*curve.wavelength/len(field)/(math.sqrt(math.tau)*width)
             parts.append(torch.from_numpy(part.reshape((len(pts[0]),)*3)))
         out.append(parts)
+    return out
+
+
+def along_the_path(points, c):
+    """The field of a charge spread evenly along the path, as soft as the light's tube. Its size is arbitrary."""
+    curve = build_torus_curve(beta=TUBE, wavelength=c.wavelength, n=600, uniform_arclength=True)
+    width, x = WALL*curve.tube_radius, np.linspace(1e-3, 40, 40001)
+    pull = np.concatenate([[0], np.cumsum((x[1:]**2*np.exp(-x[1:]**2/2)+x[:-1]**2*np.exp(-x[:-1]**2/2))/2*np.diff(x))])/x**3
+    out = []
+    for i, pts in enumerate(points):
+        P, part = np.stack(np.meshgrid(*pts, indexing="ij"), -1).reshape(-1, 3), []
+        for some in np.array_split(P, len(P)//20000+1):
+            d = some[:, None]-curve.X[None, ::4]
+            part.append((d[:, :, i]*np.interp(np.sqrt((d**2).sum(2))/width, x, pull)).mean(1))
+        out.append(torch.from_numpy(np.concatenate(part).reshape((len(pts[0]),)*3)))
     return out
 
 
@@ -167,7 +186,7 @@ class Judge:
 def launch(c: Loop):
     """The solver, the settled field, the light as two patterns a quarter turn apart, its turns per T0, and B."""
     sim = Heavy(c.n, c.length, c.beta, dt=c.step, law=c.law)
-    if c.kind == "own":
+    if c.kind in ("own", "ring"):
         p0 = None
     elif c.align:
         held = ct.Held(c.beta, n=c.n, law=c.law, align=c.align, amplitude=c.amplitude, step=c.step, length=c.length)
@@ -188,6 +207,10 @@ def launch(c: Loop):
             much = c.align/math.sqrt(float(sim.q(charge).max()))
             p0, _ = ct.relax(sim, [much*x for x in charge], c.align)
             size = size or much
+        elif c.kind == "ring":
+            charge = along_the_path(sim.base.edges(), c)
+            much = c.align/math.sqrt(float(sim.q(charge).max()))
+            p0, _ = ct.relax(sim, [much*x for x in charge], c.align)
         P, f = [[size*x for x in q] for q in P], rate(c.wavelength)
         faces = (sim.base.xv, sim.base.xc, sim.base.xc), (sim.base.xc, sim.base.xv, sim.base.xc), (sim.base.xc, sim.base.xc, sim.base.xv)
         if c.kind != "wave":        # a field free of divergence at the faces is the curl of one at the edges
@@ -201,12 +224,15 @@ def launch(c: Loop):
 def spin(wavelength=3., twist=1, n=128):
     """The loop's angular momentum in units of its energy over 2 pi times its frequency, as launched and in empty space.
 
-    First with the electric field as the paper has it, then with the part that needs a charge taken out."""
+    First as drawn, then with a magnetic field that has no ends, and then with an electric field that has none either."""
     c = Loop(wavelength, twist=twist, n=n)
     sim, p0, P, _, B = launch(c)
     faces = (sim.base.xv, sim.base.xc, sim.base.xc), (sim.base.xc, sim.base.xv, sim.base.xc), (sim.base.xc, sim.base.xc, sim.base.xv)
     judge, out = Judge(sim, p0), []
-    for p, b in ((tube(sim.base.edges(), c)[0], tube(faces, c, True)[0]), (P[0], B)):
+    drawn, magnetic = tube(sim.base.edges(), c)[0], tube(faces, c, True)[0]
+    # How much smaller than the drawing the launched light is. P is the drawing with a part square to it taken out.
+    size = sum(float((x*x).sum()) for x in P[0])/sum(float((x*y).sum()) for x, y in zip(P[0], drawn))
+    for p, b in ((drawn, magnetic), (drawn, [x/size for x in B]), (P[0], B)):
         energy = sum(float((x*x).sum()) for x in [*p, *b])/2*sim.h**3
         out.append(judge.turning(p, b)*math.tau/wavelength/energy)
     return out
@@ -303,10 +329,12 @@ def simulate(c: Loop, log=True, camera=False):
     return dict(out, film=film.pack()) if film else out
 
 
-def leftover(c, listen=10., every=.05):
-    """What a charge still holds once the rest has gone: [turns of the light so far, share near, turns per T0 it swings at].
+def leftover(c, listen=20., every=.05):
+    """What is still near once the rest has gone: [turns of the light so far, share near, turns per T0, share above the ceiling].
 
-    The rate comes from the pairs at 200 places near the middle, followed for `listen` T0 after the run."""
+    The pairs at 200 places near the middle are followed for `listen` T0 after the run. The rate is where their swinging, summed
+    over the places, has its strongest peak. The last number is the share of that swinging, by its size squared, at rates no wave
+    in open space can have."""
     from sim.williamson_fleming.gpu_torque import HeavyGPU
     from sim.williamson_fleming.gpu_backend import gpu_available
     sim, p0, P, f, B = launch(c)
@@ -323,44 +351,53 @@ def leftover(c, listen=10., every=.05):
         p, Pi = engine.advance(p, Pi, round(every/c.step))
     heard = np.array(heard)-np.mean(heard, axis=0)
     power = (abs(np.fft.rfft(heard*np.hanning(len(heard))[:, None], n=20*len(heard), axis=0))**2).sum(1)
+    rates = np.fft.rfftfreq(20*len(heard), every)
     sim.B = None
-    return [c.turns+listen/c.wavelength, float(judge.density(p, Pi)[near].sum())/first, float(np.fft.rfftfreq(20*len(heard), every)[power.argmax()])]
+    share = float(judge.density(p, Pi)[near].sum())/first
+    return [c.turns+listen/c.wavelength, share, float(rates[power.argmax()]), float(power[rates > fa.band_top(sim.a)].sum()/power.sum())]
 
 
-def guided(slow, turns=6, n=128, length=3.2):
+def guided(slow, both=True, turns=6, n=96, length=3.2):
     """Share of the light still near after 0, 1, 2... turns if light goes `slow` times slower along the path than elsewhere.
 
-    This is a path drawn by hand, to see what it would take. The pairs there line up slow**2 times more easily, and nothing
-    here says why they would. Their weight is left out, since this light turns far below the ceiling."""
+    This is a path drawn by hand, to see what it would take. Nothing here says why pairs would do it. Either the electric and
+    the magnetic constant both rise there, by `slow`, or only the electric one does, by its square. The pairs' weight is left
+    out, since this light turns far below the ceiling."""
     c = Loop(n=n, length=length)
     sim, _, P, _, B = launch(c)
-    h, tube_radius, soft = sim.h, TUBE*radius(c.wavelength), []
-    for points in sim.base.edges():
+    h, thick = sim.h, TUBE*radius(c.wavelength)
+
+    def ease(points, k):
         x = np.meshgrid(*points, indexing="ij")
-        d = np.hypot(np.hypot(x[0], x[1])-tube_radius/TUBE, x[2])
-        soft.append(torch.from_numpy(1/(1+(slow**2-1)/(1+np.exp((d/tube_radius-1.5)/.15)))))
-    # The same wave lines up softer pairs more. That puts ends on the field lines where the softness changes, so they are taken out.
-    k2 = sim.k2.clone()
-    k2[0, 0, 0] = 1
-    p = list(_yee_curl_B(*sim.base._inverse(list(_yee_curl_E(*(x/torch.sqrt(k) for x, k in zip(P[0], soft)), 1/h)), k2), 1/h))
-    pull = lambda p: _yee_curl_E(*(k*x for k, x in zip(soft, p)), 1/h)
+        d = np.hypot(np.hypot(x[0], x[1])-thick/TUBE, x[2])
+        return torch.from_numpy(1/(1+(k-1)/(1+np.exp((d/thick-1.5)/.15))))
+    faces = (sim.base.xv, sim.base.xc, sim.base.xc), (sim.base.xc, sim.base.xv, sim.base.xc), (sim.base.xc, sim.base.xc, sim.base.xv)
+    F = [ease(e, slow if both else slow**2) for e in sim.base.edges()]
+    M = [ease(e, slow if both else 1) for e in faces]
+    p = P[0]
+    if not both:    # the same wave lines up softer pairs more, and the ends that puts on the field lines are taken out
+        k2 = sim.k2.clone()
+        k2[0, 0, 0] = 1
+        p = list(_yee_curl_B(*sim.base._inverse(list(_yee_curl_E(*(x/torch.sqrt(k) for x, k in zip(p, F)), 1/h)), k2), 1/h))
+    pull = lambda p: _yee_curl_E(*(k*x for k, x in zip(F, p)), 1/h)
+    push = lambda B: _yee_curl_B(*(k*x for k, x in zip(M, B)), 1/h)
     dt, per = .5*h, round(slow*c.wavelength/(.5*h))
     edge = [np.stack([abs(x) for x in np.meshgrid(*points, indexing="ij")]).max(0) for points in sim.base.edges()]
     keep = [torch.from_numpy(np.exp(-12*dt*np.clip((x-.78*length/2)/(.22*length/2), 0, 1)**2)) for x in edge]
     near = torch.from_numpy(np.sqrt(sum(x*x for x in np.meshgrid(*(sim.base.xv,)*3, indexing="ij"))) < NEAR*radius(c.wavelength))
-    corner = lambda x, i: (x+back(x, i))/2
 
     def share(p, B):
-        d = sum(corner(k*x*x, i) for i, (x, k) in enumerate(zip(p, soft)))
-        for i, b in enumerate(B):
-            j, k = [d for d in range(3) if d != i]
-            d = d+corner(corner(b*b, j), k)
+        corner = lambda x, i: (x+back(x, i))/2
+        d = sum(corner(k*x*x, i) for i, (x, k) in enumerate(zip(p, F)))
+        for i, (b, m) in enumerate(zip(B, M)):
+            j, k = [e for e in range(3) if e != i]
+            d = d+corner(corner(m*b*b, j), k)
         return float(d.sum()), float(d[near].sum())
     first, inside = share(p, B)
     out = [inside/first]
     B = [b-dt/2*x for b, x in zip(B, pull(p))]
     for step in range(1, turns*per+1):
-        p = [(x+dt*y)*k for x, y, k in zip(p, _yee_curl_B(*B, 1/h), keep)]
+        p = [(x+dt*y)*k for x, y, k in zip(p, push(B), keep)]
         new = [b-dt*x for b, x in zip(B, pull(p))]
         if step % per == 0:
             out.append(share(p, [(x+y)/2 for x, y in zip(B, new)])[1]/first)
@@ -369,33 +406,51 @@ def guided(slow, turns=6, n=128, length=3.2):
 
 
 COLUMNS = ("t", "energy", "near", "half", "onward", "turning", "peak")
-SHOWN = ("free/3", "charge/3", "free/2", "charge/2", "free/1", "charge/1", "strong", "strong/charge", "back", "back/charge", "own", "own/strong", "held")  # those with a film
-LEFT = ("charge/3", "own")      # and those whose leftover light is followed for longer
-SLOW = (1, 2, 3, 4, 5, 7, 10)   # how many times slower light goes on the path in guided()
+SHOWN = ("free/3", "charge/3", "ring", "free/2", "charge/2", "free/1", "charge/1", "strong", "strong/charge", "ring/strong", "back", "back/charge", "held")  # those with a film
+LEFT = ("charge/3", "ring")     # and those whose leftover light is followed for longer
+SLOW = (1, 2, 3, 4, 5, 7, 10, 14)   # how many times slower light goes on the path in guided()
+
+
+def number(x):
+    return isinstance(x, (int, float)) and not isinstance(x, bool) and math.isfinite(x)
+
+
+def whole(name, c, r):
+    """Raise ValueError unless this run is finished, made with today's settings, and filmed if the lab shows it."""
+    if not isinstance(r, dict) or r.get("solver") != SOLVER or r.get("config") != asdict(c):
+        raise ValueError(f"{name} is missing, or was made with other settings or an older solver")
+    rows, times = r.get("rows") or [], [round(k*c.step, 6) for k in samples(c)]
+    if r.get("failed") is not None:
+        times = [t for t in times if t < r["failed"]]
+    if len(rows) < 2 or [round(row[0], 6) for row in rows] != times:
+        raise ValueError(f"{name} didn't finish, or skips a time")
+    if not all(len(row) == len(COLUMNS) and all(number(v) for v in row) for row in rows) or not all(number(r.get(k)) for k in ("f", "radius", "overlap")):
+        raise ValueError(f"{name} holds numbers that aren't")
+    if name in SHOWN:
+        film = r.get("film") or {}
+        if film.get("t") != [round(t, 3) for t in times] or len(film.get("top") or []) != len(times) or not all(number(film.get(k)) for k in ("span", "size")):
+            raise ValueError(f"{name} has no film, or one with other times")
+        for key, size in (("light", 2*film["fine"]**2), ("pairs", 3*film["coarse"]**2)):
+            if len(gzip.decompress(base64.b64decode(film.get(key) or ""))) != size*len(times):
+                raise ValueError(f"The film of {name} is damaged")
 
 
 def check(data):
-    """Raise ValueError unless every run is here, finished, made with today's settings, and filmed if the lab shows it."""
+    """Raise ValueError unless every run and every extra set is here, whole, and made with today's settings."""
     runs, wanted = data.get("runs") or {}, dict(cases())
     if list(data.get("columns") or []) != list(COLUMNS) or data.get("near") != NEAR:
         raise ValueError("The loop results have the wrong columns or count a different region")
-    for name, c in wanted.items():
-        r = runs.get(name)
-        if not r or r.get("solver") != SOLVER or r.get("config") != asdict(c):
-            raise ValueError(f"{name} is missing, or was made with other settings or an older solver")
-        rows = r.get("rows") or []
-        whole = r.get("failed") is not None or (rows and abs(rows[-1][0]-c.turns*c.wavelength) < c.step)
-        if not whole or len(rows) < 2 or not all(len(row) == len(COLUMNS) and all(isinstance(v, (int, float)) and math.isfinite(v) for v in row) for row in rows):
-            raise ValueError(f"{name} didn't finish, or holds numbers that aren't")
-        if name in SHOWN and len((r.get("film") or {}).get("t") or []) != len(rows):
-            raise ValueError(f"{name} has no film, or one of a different length")
-    if set(data.get("left") or {}) != set(LEFT) or [q[0] for q in data.get("spin") or []] != [1, -1, 2]:
-        raise ValueError("The loop results lack what is left at the end, or the loops' spin")
-    slowed = data.get("slowed") or []
-    if [q[0] for q in slowed] != list(SLOW) or not all(len(q) == 8 and all(0 <= x <= 1 for x in q[1:]) for q in slowed):
-        raise ValueError("The loop results lack the paths drawn by hand, on which light goes slower")
     if set(runs) != set(wanted):
-        raise ValueError("The loop results hold a run the lab doesn't know")
+        raise ValueError(f"The loop results lack or have too many of these runs: {sorted(set(runs) ^ set(wanted))}")
+    for name, c in wanted.items():
+        whole(name, c, runs[name])
+    left, spins, slowed = data.get("left") or {}, data.get("spin") or [], data.get("slowed") or {}
+    if set(left) != set(LEFT) or not all(len(q) == 4 and all(number(x) for x in q) for q in left.values()):
+        raise ValueError("The loop results lack what is left at the end")
+    if [q[0] for q in spins if q] != [1, -1, 2] or not all(len(q) == 4 and all(number(x) for x in q) for q in spins):
+        raise ValueError("The loop results lack the loops' spin")
+    if set(slowed) != {"both", "electric"} or not all([q[0] for q in rows if q] == list(SLOW) and all(len(q) == 8 and all(number(x) and 0 <= x <= 1 for x in q[1:]) for q in rows) for rows in slowed.values()):
+        raise ValueError("The loop results lack the paths drawn by hand, on which light goes slower")
 
 
 def path(name):
@@ -403,10 +458,11 @@ def path(name):
 
 
 def fresh(name, c):
-    if not path(name).exists():
+    try:
+        whole(name, c, json.loads(path(name).read_text(encoding="utf-8")))
+    except (OSError, EOFError, ValueError, TypeError, KeyError):
         return False
-    r = json.loads(path(name).read_text(encoding="utf-8"))
-    return r["solver"] == SOLVER and r["config"] == asdict(c)
+    return True
 
 
 def main():
@@ -418,7 +474,7 @@ def main():
     args = parser.parse_args()
     todo = dict(cases())
     if args.slow:
-        fr.save(path("slowed"), dict(solver=SOLVER, slowed=[[s, *guided(s)] for s in SLOW]))
+        fr.save(path("slowed"), dict(solver=SOLVER, slowed={key: [[s, *guided(s, key == "both")] for s in SLOW] for key in ("both", "electric")}))
         return
     for name in args.left:
         fr.save(path("left_"+name), dict(solver=SOLVER, config=asdict(todo[name]), left=leftover(todo[name])))
@@ -443,7 +499,7 @@ def main():
         slowed = json.loads(path("slowed").read_text(encoding="utf-8"))
         if slowed["solver"] != SOLVER:
             raise SystemExit("The paths drawn by hand are from an older version. Run again with --slow.")
-        slowed = [[s, *(float(f"{x:.5g}") for x in shares)] for s, *shares in slowed["slowed"]]
+        slowed = {key: [[s, *(float(f"{x:.5g}") for x in shares)] for s, *shares in rows] for key, rows in slowed["slowed"].items()}
         data = dict(columns=COLUMNS, near=NEAR, spin=spins, left=left, slowed=slowed, runs=runs)
         check(data)
         fr.save(OUT, data)

@@ -75,9 +75,11 @@ class LaunchTest(unittest.TestCase):
         self.assertAlmostEqual(dl.rate(100.), .01, places=5)
 
     def test_taking_out_the_charge_takes_out_the_spin(self):
-        whole, freed = dl.spin(n=80)
-        self.assertAlmostEqual(whole, .53, delta=.02)
-        self.assertLess(abs(freed), .02)
+        drawn, real, freed = dl.spin(n=80)
+        self.assertAlmostEqual(drawn, .52, delta=.01)
+        # The drawn magnetic field has ends, which it can't have. Most of the spin is still there without them, but not without charge.
+        self.assertAlmostEqual(real, .36, delta=.01)
+        self.assertLess(abs(freed), .01)
 
     def test_own_charge_is_the_part_that_was_taken_out(self):
         c = replace(self.c, kind="own", align=.3, amplitude=0.)
@@ -90,6 +92,15 @@ class LaunchTest(unittest.TestCase):
         # The light is as strong as it is in the paper, beside that charge.
         free = self.P[0]
         self.assertAlmostEqual(float(P[0][0].abs().max())/float(free[0].abs().max())*self.kept(raw, free), scale, places=9)
+
+    def test_charge_along_the_path_is_one_charge(self):
+        c = replace(self.c, kind="ring", align=.5)
+        sim, p0, _, _, _ = dl.launch(c)
+        inside = divergence(sim, p0)[2:-2, 2:-2, 2:-2]
+        self.assertGreater(float(inside.sum()), .9*float(inside.abs().sum()))       # all of one sign
+        most = float(sim.q(p0).max())**.5
+        self.assertAlmostEqual(most, .5, delta=.03)
+        self.assertLess(float(sim.q(p0)[24, 24, 24])**.5, .5*most)
 
     @staticmethod
     def kept(raw, free):
@@ -130,10 +141,11 @@ class SpeedTest(unittest.TestCase):
 
     def test_a_much_slower_path_holds_some_of_the_light(self):
         torch.set_num_threads(3)
-        plain, slow = dl.guided(1, turns=2, n=48), dl.guided(7, turns=2, n=48)
-        self.assertLess(plain[2], .01)
-        self.assertGreater(slow[2], .25)
-        self.assertTrue(all(a > b for a, b in zip(slow, slow[1:])))
+        for both in (True, False):
+            plain, slow = dl.guided(2, both, turns=2, n=48), dl.guided(10, both, turns=2, n=48)
+            self.assertLess(plain[2], .01)
+            self.assertGreater(slow[2], .25)
+            self.assertTrue(all(a > b for a, b in zip(slow, slow[1:])))
 
 
 class ArchiveTest(unittest.TestCase):
@@ -147,16 +159,23 @@ class ArchiveTest(unittest.TestCase):
     def test_check_refuses_damaged_results(self):
         def spoil(change):
             data = copy.deepcopy(self.data)
-            change(data["runs"])
+            change(data)
             with self.assertRaises(ValueError):
                 dl.check(data)
-        spoil(lambda runs: runs.pop("free/3"))
-        spoil(lambda runs: runs["free/3"].update(solver=1))
-        spoil(lambda runs: runs["free/3"]["config"].update(wavelength=2.9))
-        spoil(lambda runs: runs["free/3"]["rows"].pop())
-        spoil(lambda runs: runs["free/3"]["rows"][3].__setitem__(1, None))
-        spoil(lambda runs: runs["free/3"].pop("film"))
-        spoil(lambda runs: runs.update(extra=runs["free/3"]))
+        run = lambda data: data["runs"]["free/3"]
+        spoil(lambda data: data["runs"].pop("free/3"))
+        spoil(lambda data: data["runs"].update(extra=run(data)))
+        spoil(lambda data: run(data).update(solver=1))
+        spoil(lambda data: run(data)["config"].update(wavelength=2.9))
+        spoil(lambda data: run(data)["rows"].pop())
+        spoil(lambda data: run(data)["rows"].pop(5))
+        spoil(lambda data: run(data)["rows"][3].__setitem__(1, None))
+        spoil(lambda data: run(data).pop("film"))
+        spoil(lambda data: run(data).update(film=dict(t=run(data)["film"]["t"])))
+        spoil(lambda data: run(data)["film"].update(light=run(data)["film"]["pairs"]))
+        spoil(lambda data: data["left"].update(ring=[]))
+        spoil(lambda data: data["spin"].__setitem__(0, [1]))
+        spoil(lambda data: data["slowed"]["both"].pop())
 
     def test_no_run_gains_energy(self):
         for name, r in self.data["runs"].items():

@@ -1266,10 +1266,10 @@ test('Williamson’s loop shows what each recorded launch keeps, and what a slow
   await context.setOffline(true);
   await page.emulateMedia({ reducedMotion: 'reduce' });
   const names: Record<string, (string | null)[]> = {
-    3: ['free/3', 'charge/3', 'own'], 2: ['free/2', 'charge/2'], 1: ['free/1', 'charge/1'],
-    strong: ['strong', 'strong/charge', 'own/strong'], back: ['back', 'back/charge'], held: [null, 'held'],
+    3: ['free/3', 'charge/3', 'ring'], 2: ['free/2', 'charge/2'], 1: ['free/1', 'charge/1'],
+    strong: ['strong', 'strong/charge', 'ring/strong'], back: ['back', 'back/charge'], held: [null, 'held'],
   };
-  const hearts = ['none', 'charge', 'own'], light = page.locator('#blLoopLight'), kept = page.locator('#blLoopKept');
+  const hearts = ['none', 'charge', 'ring'], light = page.locator('#blLoopLight'), kept = page.locator('#blLoopKept');
   for (const edition of [lab, new URL('trapped_light.html', lab)]) {
     await page.goto(edition.href + '#ball/williamson');
     for (const [shape, row] of Object.entries(names)) for (const [i, name] of row.entries()) {
@@ -1285,12 +1285,13 @@ test('Williamson’s loop shows what each recorded launch keeps, and what a slow
     }
     // The held light was only launched with a charge, so any other middle goes back to their loop.
     await light.selectOption('held');
-    await page.locator('#blLoopHeart [data-k=own]').click();
+    await page.locator('#blLoopHeart [data-k=ring]').click();
     await expect(light).toHaveValue('3');
-    await expect(page.locator('#blLoopWhy')).toContainText(`turns ${left.own[2].toFixed(2)} times in each T₀`);
+    await expect(page.locator('#blLoopWhy')).toContainText(`mostly turns ${left.ring[2].toFixed(2)} times in each T₀`);
     await expect(page.locator('#blLoopSpin')).toContainText(`carries ${spin[0][1].toFixed(2)} ħ`);
+    await expect(page.locator('#blLoopSpin')).toContainText(`only ${Math.abs(spin[0][3]).toFixed(3)} ħ is left`);
     await expect(page.locator('#blLoopRows tr')).toHaveCount(10);
-    for (const [i, [times, ...shares]] of slowed.entries()) {
+    for (const [i, [times, ...shares]] of slowed.both.entries()) {
       await page.locator('#blLoopSlow').fill(String(i));
       await expect(page.locator('#blLoopSlowOut')).toHaveText(times === 1 ? 'as fast as outside' : `${times}× slower`);
       if (shares.at(-1) >= .01) await expect(page.locator('#blLoopSlowKept')).toHaveText(`${(100 * shares.at(-1)).toFixed(0)}%`);

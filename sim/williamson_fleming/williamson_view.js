@@ -3,7 +3,7 @@
  const williamson=(()=>{
   const TAU=2*Math.PI,LC={t:0,energy:1,near:2},clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),ready=new Map(),waiting=new Set();
   let heart="none",clock=0,yaw=-.5,pitch=.72,held=false;
-  const HEARTS=["none","charge","own"],NAMES={"3":["free/3","charge/3","own"],"2":["free/2","charge/2"],"1":["free/1","charge/1"],strong:["strong","strong/charge","own/strong"],back:["back","back/charge"],held:[null,"held"]};
+  const HEARTS=["none","charge","ring"],NAMES={"3":["free/3","charge/3","ring"],"2":["free/2","charge/2"],"1":["free/1","charge/1"],strong:["strong","strong/charge","ring/strong"],back:["back","back/charge"],held:[null,"held"]};
   const name=()=>NAMES[$("LoopLight").value][HEARTS.indexOf(heart)],now=()=>loops[name()];
   const turn=r=>r.config.wavelength,end=r=>r.failed??r.rows.at(-1)[LC.t],share=(r,row)=>row[LC.near]/r.rows[0][LC.energy];
   function at(rows,t){let i=0;while(i<rows.length-2&&rows[i+1][0]<=t)i++;const u=rows.length<2?0:clamp((t-rows[i][0])/(rows[i+1][0]-rows[i][0]),0,1);return [i,u]}
@@ -39,9 +39,11 @@
     g.globalAlpha=1;g.lineCap="butt"
    }
    plane(0,[1,0,0],[0,1,0]);
-   if(r.config.align&&r.config.kind!=="own"){const [x,y]=see(0,0,0),R=11;g.fillStyle="#3d7dd8";g.beginPath();g.arc(x,y,R,0,7);g.fill();g.strokeStyle="#fff";g.lineWidth=2;g.beginPath();g.moveTo(x-R*.45,y);g.lineTo(x+R*.45,y);g.stroke()}
+   if(r.config.align&&r.config.kind!=="ring"){const [x,y]=see(0,0,0),R=11;g.fillStyle="#3d7dd8";g.beginPath();g.arc(x,y,R,0,7);g.fill();g.strokeStyle="#fff";g.lineWidth=2;g.beginPath();g.moveTo(x-R*.45,y);g.lineTo(x+R*.45,y);g.stroke()}
    if($("LoopPath").checked&&r.config.kind!=="held"){
-    const p=curve(r),whole=p.at(-1)[3],s=clock/turn(r)%1*whole;g.lineWidth=1.6;
+    const p=curve(r),whole=p.at(-1)[3],s=clock/turn(r)%1*whole;
+    if(r.config.kind==="ring"){g.lineCap="round";line(g,p.map(q=>see(...q)),"#3d7dd8a0",7);g.lineCap="butt"}
+    g.lineWidth=1.6;
     for(let k=1;k<p.length;k++){const a=see(...p[k-1]),b=see(...p[k]);g.strokeStyle=`rgba(255,255,255,${clamp(.5-.9*b[2]/r.radius,.18,.85)})`;g.beginPath();g.moveTo(a[0],a[1]);g.lineTo(b[0],b[1]);g.stroke()}
     let k=1;while(k<p.length-1&&p[k][3]<s)k++;const w=(s-p[k-1][3])/(p[k][3]-p[k-1][3]),q=see(...[0,1,2].map(c=>p[k-1][c]+w*(p[k][c]-p[k-1][c]))),G=g.createRadialGradient(q[0],q[1],0,q[0],q[1],14);G.addColorStop(0,"#fff");G.addColorStop(.3,"#ffffffc0");G.addColorStop(1,"#ffffff00");g.fillStyle=G;g.beginPath();g.arc(q[0],q[1],14,0,7);g.fill()}
    // A ruler one wavelength of the light long
@@ -62,33 +64,33 @@
    if(u<.02)return "The light is on their path, heading round it. The white dot shows where it would be if it stayed on.";
    const round=`The dot has been round ${num(2*u,1)} times, and ${gone} of the light has gone.`;
    if(u<1.6)return round;
-   const back=value(r,clock-.5*turn(r))-v;return round+(back<.01?" What is left is staying.":" What is left is still draining away.")
+   if(v<.005)return round;
+   const lost=1-v/value(r,clock-.5*turn(r));return round+(lost<.03?" What is left is hardly changing.":` What is left is still draining away. It lost ${pct(lost,0)} in the last half turn.`)
   }
   function why(r){
    const f=num(r.f,2),a=pct(r.config.align,0);
    if(r.config.kind==="held")return `${COMMON}. This light turns ${f} times, which is faster, so no wave out there can carry it off. It isn’t their loop. It goes round the charge once in each turn.`;
    const loop=`Their light turns ${f} times in each T₀. ${COMMON}, so there are always some that can carry it off.`;
    if(heart==="none")return loop+" Nothing about the path itself holds it.";
-   const left=loopLeft[name()]?` What stays turns ${num(loopLeft[name()][2],2)} times in each T₀, not ${f}. It is light that suits the lined-up pairs, and no longer their loop.`:"";
-   return (heart==="own"?`In their picture the electric field starts and ends on the loop, and that is its charge. Here the charge is put back, and lines up the pairs along the path by up to ${a}. It doesn’t hold the light on the path. `:"")+loop+left
+   const left=loopLeft[name()]?` What stays mostly turns ${num(loopLeft[name()][2],2)} times in each T₀, not ${f}. It is light that suits the lined-up pairs, and no longer their loop.`:"";
+   return (heart==="ring"?`From outside, their loop looks charged, because its electric field always points inward, or always outward. Here a charge spread along the path plays that part. It lines up the pairs round it by up to ${a}. `:"")+loop+left
   }
   function table(){
    const at=(key,turns)=>{const r=loops[key];return !r?"–":r.failed!==null?`broke after ${num(r.failed,1)} T₀`:pct(value(r,Math.min(end(r),turns*turn(r))),0)},both=key=>loops[key]?.failed===null?at(key,2)+" → "+at(key,4):at(key,2);
-   for(const [label,a,b,c] of [["Their loop","free/3","charge/3","own"],["Two thirds the size","free/2","charge/2"],["A third the size","free/1","charge/1"],["15× stronger light","strong","strong/charge","own/strong"],["Twisted the other way","back","back/charge"],["Twisted twice as much","double","double/charge"],
-    ["Set off as a wave of its length","wave","wave/charge"],["Pairs no harder to turn as they line up (β = 0)","light","light/charge"],["Their loop, on a finer grid","fine","fine/charge","fine/own"],["Their loop, in a wider box","wide","wide/charge","wide/own"]])fill("LoopRows",[label,at(a,2),both(b),c?both(c):"–"]);
-   const [whole,bare]=loopSpin.find(q=>q[0]===1).slice(1);$("LoopSpin").textContent=`Their loop carries ${num(whole,2)} ħ for each quantum of light, close to the ½ they wanted. Take its charge out, so that no field line starts or ends on it, and ${num(Math.abs(bare),2)} ħ is left. In this model the loop owes its spin to its charge.`
+   for(const [label,a,b,c] of [["Their loop","free/3","charge/3","ring"],["Two thirds the size","free/2","charge/2"],["A third the size","free/1","charge/1"],["Strong light, and a charge that lines up 60%","strong","strong/charge","ring/strong"],["Twisted the other way","back","back/charge"],["Twisted twice as much","double","double/charge"],
+    ["Set off as a wave of its length","wave","wave/charge"],["Pairs no harder to turn as they line up (β = 0)","light","light/charge"],["Their loop, on a finer grid","fine","fine/charge","fine/ring"],["Their loop, in a wider box","wide","wide/charge","wide/ring"]])fill("LoopRows",[label,at(a,2),both(b),c?both(c):"–"]);
+   $("LoopOwn").textContent=`The field as they describe it can’t start here without charges for its lines to end on, as much plus as minus. With only those put back, ${both("own")} stays. With them as strong beside the light as in the drawing, it is ${both("own/strong")}.`;
+   const [drawn,real,bare]=loopSpin.find(q=>q[0]===1).slice(1);$("LoopSpin").textContent=`As we drew it, their loop carries ${num(drawn,2)} ħ for each quantum of light, close to the ½ they wanted. But the magnetic field in the drawing has ends, which no magnetic field can have. Without those it is ${num(real,2)} ħ. Take the ends off the electric field too, so that there is no charge anywhere, and only ${num(Math.abs(bare),3)} ħ is left. In this model the loop owes its spin to its charge.`
   }
   // A slower path, drawn by hand
   function slowed(){
-   const k=+$("LoopSlow").value,[times,...shares]=loopSlowed[k],last=shares.at(-1),words=times===1?"as fast as outside":`${times}× slower`;
-   $("LoopSlowOut").textContent=words;$("LoopSlow").setAttribute("aria-valuetext",words);$("LoopSlowKept").textContent=last<.001?"none":last<.01?"under 1%":pct(last,0);
-   const lost=1-last/shares.at(-2);
-   const say=last<.01?`This isn’t slow enough. ${shares[1]<.1?"Nearly all":"Most"} of the light leaves in the first turn.`:`${pct(1-shares[1],0)} of the light leaves in the first turn, because it doesn’t quite fit the path. The rest leaks away more slowly, and by the end loses ${pct(lost,0)} in each turn.`;
+   const k=+$("LoopSlow").value,rows=loopSlowed.both,[times,...shares]=rows[k],other=loopSlowed.electric[k].slice(1),last=shares.at(-1),words=times===1?"as fast as outside":`${times}× slower`,few=v=>v<.001?"none":v<.01?"under 1%":pct(v,0);
+   $("LoopSlowOut").textContent=words;$("LoopSlow").setAttribute("aria-valuetext",words);$("LoopSlowKept").textContent=few(last);
+   const say=(last<.01?"This isn’t slow enough. The light is soon gone.":`${pct(1-shares[1],0)} of the light leaves in the first turn, partly because it doesn’t quite fit the path. The rest leaks more slowly, and loses ${pct(1-last/shares.at(-2),0)} in the last turn shown.`)+(times>1?` If only the electric constant rose, enough to slow light as much, it would be ${few(other.at(-1))}.`:"");
    if($("LoopSlowSay").textContent!==say)$("LoopSlowSay").textContent=say;
-   const [g,W,H]=fit($("LoopSlowChart")),a=axes(g,W,H,{x0:0,x1:shares.length-1,y0:0,y1:1.05,yt:[0,.25,.5,.75,1],yf:q=>pct(q,0),xt:shares.map((_,i)=>i),xl:"Turns of the light on the path"}),plot=(q,color,w)=>line(g,q.slice(1).map((v,i)=>[a.x(i),a.y(v)]),color,w);
-   for(const q of loopSlowed)if(q[0]!==times){g.globalAlpha=.45;plot(q,css("--sub"),1.3);g.globalAlpha=1}
-   g.font="11px system-ui,sans-serif";g.textAlign="right";for(const q of loopSlowed)if(q.at(-1)>.02){g.fillStyle=css(q[0]===times?"--sea":"--sub");g.fillText(q[0]+"×",a.x(shares.length-1),a.y(q.at(-1))-6)}
-   plot(loopSlowed[k],css("--sea"),2.8);g.fillStyle=css("--sea");shares.forEach((v,i)=>{g.beginPath();g.arc(a.x(i),a.y(v),3.5,0,7);g.fill()})
+   const [g,W,H]=fit($("LoopSlowChart")),a=axes(g,W,H,{x0:0,x1:shares.length-1,y0:0,y1:1.05,yt:[0,.25,.5,.75,1],yf:q=>pct(q,0),xt:shares.map((_,i)=>i),xl:"Turns of the light on the path"}),plot=(q,color,w,dash)=>line(g,q.map((v,i)=>[a.x(i),a.y(v)]),color,w,dash);
+   g.globalAlpha=.4;for(const q of rows)if(q[0]!==times)plot(q.slice(1),css("--sub"),1.3);g.globalAlpha=1;
+   if(times>1)plot(other,css("--amber"),2,[5,4]);plot(shares,css("--sea"),2.8);g.fillStyle=css("--sea");shares.forEach((v,i)=>{g.beginPath();g.arc(a.x(i),a.y(v),3.5,0,7);g.fill()})
   }
   function controls(){press("LoopHeart",b=>b.dataset.k===heart);$("LoopWhy").textContent=why(now())}
   function choose(){clock=0;controls();draw();if(!playing)toggle()}
