@@ -1144,7 +1144,7 @@ test('the overview answers each question and opens the lab behind it', async ({ 
     await page.goto(edition.href);
     await expect(page.locator('#blTitle')).toHaveText('What have we found so far?');
     const cards = page.locator('.blCard');
-    await expect(cards).toHaveCount(12);
+    await expect(cards).toHaveCount(13);
     await expect(page.locator('#blWilliamson tr')).toHaveCount(5);
     await expect(page.locator('#blStoryPlay')).toHaveText(/Play/);
     await expect(cards.nth(1)).toContainText(`${(100 * films['tiny/2'].light.at(-1)[1]).toFixed(0)}% is still there after 100 T₀`);
@@ -1152,7 +1152,7 @@ test('the overview answers each question and opens the lab behind it', async ({ 
     const still = await looks(0);
     await page.locator('#blStoryPlay').click();
     await expect.poll(() => looks(0)).not.toBe(still);
-    for (let i = 0; i < 12; i++) {
+    for (let i = 0; i < 13; i++) {
       await page.goto(edition.href + '#ball/story');
       const target = (await cards.nth(i).getAttribute('href'))!.slice('#ball/'.length), [view, part] = target.split('/');
       await cards.nth(i).click();
@@ -1162,6 +1162,7 @@ test('the overview answers each question and opens the lab behind it', async ({ 
         await expect(page.locator('#blMoveLight')).toHaveValue('new');
         await expect(page.locator('#blMoveVerdict')).toContainText('exactly in step');
       } else if (view === 'live') await expect(page.locator(`#blLiveKind [data-k=${part}]`)).toHaveAttribute('aria-pressed', 'true');
+      else if (view === 'slow') await expect(page.locator('#blSlowHeld')).toHaveText('Yes');
       else if (part) await expect(page.locator('#ball_' + part)).toBeInViewport();
     }
     // Go back with the button, not the browser. The same card still opens the same view.
@@ -1304,6 +1305,49 @@ test('Williamson’s loop shows what each recorded launch keeps, and what a slow
   await page.locator('#blLoopPlay').click();
   const look = () => page.locator('#blLoopStage').evaluate((c: HTMLCanvasElement) => c.toDataURL()), before = await look();
   await page.locator('#blLoopStage').press('ArrowLeft');
+  expect(await look()).not.toBe(before);
+  await page.setViewportSize({ width: 360, height: 780 });
+  await page.addStyleTag({ content: '#ballLab *{font-family:monospace!important}' });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+  expect(errors).toEqual([]);
+});
+
+test('slow light shows which light a charge can hold at every setting', async ({ page, context }) => {
+  const { runs, dials, limits } = JSON.parse(await readFile(new URL('slow_light.json', lab), 'utf8'));
+  const errors: string[] = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await context.setOffline(true);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const lights = ['round/1', 'through/1', 'through/2', 'through/3', 'through/4', 'through/5'];
+  const dial = page.locator('#blSlowDial'), held = page.locator('#blSlowHeld'), say = page.locator('#blSlowSay');
+  for (const edition of [lab, new URL('trapped_light.html', lab)]) {
+    await page.goto(edition.href + '#ball/slow');
+    await expect(page.locator('#blSlowRows tr')).toHaveCount(6);
+    await expect(page.locator('#blSlowRows tr').first()).toContainText(limits['share/1/round/1'].toFixed(2));
+    for (const [rule, align] of [['share/1', '0.9'], ['barrier/0', '0.6']]) {
+      await page.locator('#blSlowRule').selectOption(rule);
+      await page.locator('#blSlowAlign').selectOption(align);
+      for (const [i, light] of lights.entries()) {
+        await page.locator(`#blSlowLight [data-k="${i}"]`).click();
+        for (const at of [0, 5, 10, 15, 20]) {
+          await dial.fill(String(at));
+          const run = runs[`${rule}/${align}/${light}`][at];
+          await expect(held).toHaveText(run ? 'Yes' : 'No');
+          if (run) await expect(say).toContainText(`turns ${run[0].toFixed(2)} times in each T₀`);
+          // Once the magnetic constant has risen by 1 or more, no long wave is faster than light.
+          await expect(page.locator('#blSlowSpeedSay')).toContainText(dials[at] < 1 ? 'times faster' : 'No long wave beats light speed');
+        }
+      }
+    }
+  }
+  const look = () => page.locator('#blSlowStage').evaluate((c: HTMLCanvasElement) => c.toDataURL());
+  await dial.fill('0');
+  const still = await look();
+  await page.locator('#blSlowPlay').click();
+  await expect.poll(look).not.toBe(still);
+  await page.locator('#blSlowPlay').click();
+  const before = await look();
+  await page.locator('#blSlowStage').press('ArrowLeft');
   expect(await look()).not.toBe(before);
   await page.setViewportSize({ width: 360, height: 780 });
   await page.addStyleTag({ content: '#ballLab *{font-family:monospace!important}' });

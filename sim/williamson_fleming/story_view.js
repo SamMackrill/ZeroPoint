@@ -55,6 +55,11 @@
     draw(g,W,H,s){const t=s%6,u=Math.min(1,t/5),R=H*.24,at=a=>{const q=R*(1+.45*Math.cos(a/2));return [W/2+1.5*q*Math.cos(a),H*.5+q*Math.sin(a)]};
      g.globalCompositeOperation="lighter";for(let k=0;k<14;k++){const a=t*2.6-k*.45,[x,y]=at(a),far=1+2.6*u*(k%3+1)/3,X=W/2+(x-W/2)*far,Y=H/2+(y-H/2)*far,r=H*(.1+.22*u),G=g.createRadialGradient(X,Y,0,X,Y,r);G.addColorStop(0,`rgba(255,205,95,${.5*(1-u)**1.2})`);G.addColorStop(1,"rgba(255,205,95,0)");g.fillStyle=G;g.beginPath();g.arc(X,Y,r,0,7);g.fill()}
      g.globalCompositeOperation="source-over";line(g,Array.from({length:121},(_,i)=>at(TAU*i/60)),"#ffffffa0",1.5);const [x,y]=at(t*2.6);g.fillStyle="#fff";g.beginPath();g.arc(x,y,4,0,7);g.fill()}},
+   {q:"Can a charge slow light and still hold it?",chip:"Yes, but other light",tone:"part",to:"slow/through2",
+    text:()=>`Fleming says light goes slower near matter. Under our rule long waves speed up near a charge. Raise the magnetic constant there until none beats light speed, and the light we had been holding gets away. Light that swings in and out from the charge, with ${slowData.runs["share/1/0.9/through/1"][10]?"one":"two"} or more crests, still stays.`,
+    draw(g,W,H,s){const p=s*1.6,R=H*.42;g.globalCompositeOperation="lighter";for(let i=0;i<2;i++){const a=p/2+Math.PI*i,X=W/2+R*.42*Math.cos(a),Y=H*.5+R*.42*Math.sin(a),G=g.createRadialGradient(X,Y,0,X,Y,R*.5);G.addColorStop(0,"rgba(255,205,95,.75)");G.addColorStop(1,"rgba(255,205,95,0)");g.fillStyle=G;g.beginPath();g.arc(X,Y,R*.5,0,7);g.fill()}
+     g.globalCompositeOperation="source-over";for(let k=1;k<=4;k++)for(let i=0;i<6+4*k;i++){const a=TAU*(i+k/2)/(6+4*k),r=R*(.12+.21*k),b=a+.7*Math.sin(2*a-p)*(1.1-.22*k),q=R*.085*(1.35-.17*k),x=W/2+r*Math.cos(a),y=H*.5+r*Math.sin(a);line(g,[[x,y],[x-q*Math.cos(b),y-q*Math.sin(b)]],"#ff8f7d",2);line(g,[[x,y],[x+q*Math.cos(b),y+q*Math.sin(b)]],"#7fc4ff",2)}
+     g.fillStyle="#3d7dd8";g.beginPath();g.arc(W/2,H*.5,8,0,7);g.fill()}},
    {q:"Could one electron’s charge hold one quantum?",chip:"No, far too weak",tone:"no",to:"free/quantum",
     text:()=>"One electron’s charge lines up at most 0.3% of the pairs inside a quantum of this light. When turning gets harder as fast as lining up, it takes between 30 and 60 such charges to stop the light swelling.",
     draw(g,W,H,s){const u=ease((s%6)/4.5);

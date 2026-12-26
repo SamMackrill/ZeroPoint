@@ -71,8 +71,8 @@ the speed rises to √(artanh 0.9 / 0.9) = 1.28 c if the wave's field points acr
 **This may be at odds with Fleming.** He says that "the speed of light is reduced near matter" (*The Zero-Point Universe*, ch. 23), because matter adds to the
 torque, and that this changes both the electric and the magnetic constant (*General relativity as a quantum van der Waals torque
 effect*, pp. 2–4). In our rule more resistance to lining up lowers the electric constant, and long waves speed up near a charge. Those
-stiffer pairs are also what holds light near a charge. A rule under which light slows near a charge needs its own test. It should
-raise both constants, as he says, and we would have to see again whether a charge still holds light.
+stiffer pairs are also what holds light near a charge. What a charge can still hold
+if light slows near it has [its own study](slow_light.md).
 
 ## The spin comes from the charge
 

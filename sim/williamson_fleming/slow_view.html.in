@@ -1,0 +1,32 @@
+<div id="blView_slow" hidden>
+ <div class="blBar"><label for="blSlowDial">How far the magnetic constant rises near the charge</label><input id="blSlowDial" type="range" min="0" max="20" step="1" value="0"><output id="blSlowDialOut" class="blClock" for="blSlowDial"></output></div>
+ <div class="blBar"><div class="seg" id="blSlowLight" role="group" aria-label="Which light"><button data-k="0">Along the shells</button><button data-k="1">In and out · 1 crest</button><button data-k="2">2 crests</button><button data-k="3">3 crests</button><button data-k="4">4 crests</button><button data-k="5">5 crests</button></div></div>
+ <div class="blPair blStage">
+  <div><div class="blBox"><canvas id="blSlowStage" tabindex="0" role="img" aria-label="Dipole pairs on a sheet through a charge, swung by the light it holds. Drag, or use the arrow keys, to look from another side."></canvas></div>
+   <div class="blBar"><button id="blSlowPlay">▶ Play</button>
+    <label>Pairs nearest the charge are lined up by up to <select id="blSlowAlign"><option value="0.6">60%</option><option value="0.7">70%</option><option value="0.8">80%</option><option value="0.9" selected>90%</option><option value="0.95">95%</option></select></label>
+    <label>Rule <select id="blSlowRule"><option value="share/1">share, β = 1 (our main case)</option><option value="share/0">share, β = 0</option><option value="barrier/1">barrier, β = 1</option><option value="barrier/0">barrier, β = 0</option></select></label></div>
+   <div class="blKey"><span><i style="background:#ffd36b"></i>How hard the light swings the pairs, drawn far larger than it is</span><span><i style="background:#ff8f7d"></i>Positive end</span><span><i style="background:#7fc4ff"></i>Negative end</span></div>
+  </div>
+  <div>
+   <div class="eyebrow">Does the charge hold this light?</div><div class="big" id="blSlowHeld"></div>
+   <p class="t" id="blSlowSay" aria-live="polite"></p>
+   <div class="eyebrow">Speed of long waves</div>
+   <canvas id="blSlowSpeed" class="blPlot" role="img" aria-label="Speed of long waves against distance from the charge"></canvas>
+   <div class="blKey"><span><i style="background:var(--sea)"></i>Field across the pairs</span><span><i style="background:var(--amber)"></i>Field along the pairs</span></div>
+   <p class="t" id="blSlowSpeedSay"></p>
+  </div>
+ </div>
+ <h2>Which light can stay?</h2>
+ <div class="blPair">
+  <div><p class="t">Light stays if it turns faster than the ceiling, the highest rate any weak wave can have far from the charge. Each line is one kind of light. It ends where the charge lets go of it.</p>
+   <p class="t" id="blSlowCount"></p></div>
+  <div><canvas id="blSlowRate" class="blPlot" role="img" aria-label="Rate of each kind of held light against how far the magnetic constant rises"></canvas>
+   <div class="blKey"><span><i style="background:var(--sea)"></i>The light shown</span><span><i style="background:var(--sub)"></i>The other kinds</span><span><i style="background:var(--lilac)"></i>Ceiling</span></div></div>
+ </div>
+ <details><summary>How far can it go under each rule?</summary>
+  <div class="scroll"><table><thead><tr><th>Rule</th><th>Along the shells</th><th>1 crest</th><th>2</th><th>3</th><th>4</th><th>5</th></tr></thead><tbody id="blSlowRows"></tbody></table></div>
+  <p>How far the magnetic constant can rise before the charge lets go of each kind of light, with pairs lined up by up to 90%. At 1 no long wave goes faster than light speed.</p></details>
+ <h2>What is Fleming’s here, and what is ours?</h2>
+ <p class="t">Fleming says that near matter there is more torque, that it changes both the electric and the magnetic constant, and that light then goes slower (<cite>General relativity as a quantum van der Waals torque effect</cite>, pp. 2–4, and <cite>The Zero-Point Universe</cite>, ch. 23). He doesn’t say what lined-up pairs round a charge do to the torque. That they raise the magnetic constant, and by this formula, is our guess. The light here is weak and the charge stays still, so nothing on this page shows that the light would last if it were strong or if the charge moved.</p>
+</div>
