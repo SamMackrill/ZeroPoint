@@ -1259,6 +1259,57 @@ test('the live world answers to its controls', async ({ page, context }) => {
   expect(errors).toEqual([]);
 });
 
+test('Williamson’s loop shows what each recorded launch keeps, and what a slower path would', async ({ page, context }) => {
+  const { runs, slowed, spin, left } = JSON.parse(await readFile(new URL('double_loop.json', lab), 'utf8'));
+  const errors: string[] = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await context.setOffline(true);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const names: Record<string, (string | null)[]> = {
+    3: ['free/3', 'charge/3', 'own'], 2: ['free/2', 'charge/2'], 1: ['free/1', 'charge/1'],
+    strong: ['strong', 'strong/charge', 'own/strong'], back: ['back', 'back/charge'], held: [null, 'held'],
+  };
+  const hearts = ['none', 'charge', 'own'], light = page.locator('#blLoopLight'), kept = page.locator('#blLoopKept');
+  for (const edition of [lab, new URL('trapped_light.html', lab)]) {
+    await page.goto(edition.href + '#ball/williamson');
+    for (const [shape, row] of Object.entries(names)) for (const [i, name] of row.entries()) {
+      if (!name) continue;
+      // Choose the middle first: it falls back to their loop if this light wasn't launched with it.
+      await page.locator(`#blLoopHeart [data-k=${hearts[i]}]`).click();
+      await light.selectOption(shape);
+      await expect(page.locator(`#blLoopHeart [data-k=${hearts[i]}]`)).toHaveAttribute('aria-pressed', 'true');
+      await page.locator('#blLoopSeek').fill('1000');
+      const run = runs[name];
+      const end = Math.min(1, Math.max(0, run.rows.at(-1)[2] / run.rows[0][1]));
+      expect(Math.abs(parseFloat(await kept.innerText()) - 100 * end)).toBeLessThanOrEqual(.51);
+    }
+    // The held light was only launched with a charge, so any other middle goes back to their loop.
+    await light.selectOption('held');
+    await page.locator('#blLoopHeart [data-k=own]').click();
+    await expect(light).toHaveValue('3');
+    await expect(page.locator('#blLoopWhy')).toContainText(`turns ${left.own[2].toFixed(2)} times in each T₀`);
+    await expect(page.locator('#blLoopSpin')).toContainText(`carries ${spin[0][1].toFixed(2)} ħ`);
+    await expect(page.locator('#blLoopRows tr')).toHaveCount(10);
+    for (const [i, [times, ...shares]] of slowed.entries()) {
+      await page.locator('#blLoopSlow').fill(String(i));
+      await expect(page.locator('#blLoopSlowOut')).toHaveText(times === 1 ? 'as fast as outside' : `${times}× slower`);
+      if (shares.at(-1) >= .01) await expect(page.locator('#blLoopSlowKept')).toHaveText(`${(100 * shares.at(-1)).toFixed(0)}%`);
+    }
+  }
+  // It plays, stops at the end, and turns when asked.
+  await page.locator('#blLoopSeek').press('Home');
+  await page.locator('#blLoopPlay').click();
+  await expect.poll(async () => parseFloat(await page.locator('#blLoopClock').innerText())).toBeGreaterThan(.1);
+  await page.locator('#blLoopPlay').click();
+  const look = () => page.locator('#blLoopStage').evaluate((c: HTMLCanvasElement) => c.toDataURL()), before = await look();
+  await page.locator('#blLoopStage').press('ArrowLeft');
+  expect(await look()).not.toBe(before);
+  await page.setViewportSize({ width: 360, height: 780 });
+  await page.addStyleTag({ content: '#ballLab *{font-family:monospace!important}' });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+  expect(errors).toEqual([]);
+});
+
 test('films of a moving charge show each recorded run, and the reasons agree with the solver', async ({ page, context }) => {
   const read = async (name: string) => JSON.parse(await readFile(new URL(name, lab), 'utf8'));
   const { films } = await read('move_films.json');

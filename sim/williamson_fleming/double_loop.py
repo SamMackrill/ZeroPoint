@@ -16,6 +16,7 @@ loop. The runs called "own" put that charge back. It lines up the pairs along th
 stays where it is. In "own/strong" light and charge are as strong as each other, as in the paper.
 
     python -m sim.williamson_fleming.double_loop            all runs, on the graphics card if there is one
+    python -m sim.williamson_fleming.double_loop --left charge/3 own    and --slow: two sets it needs first
     python -m sim.williamson_fleming.double_loop --reuse    from the cache
 """
 from __future__ import annotations
@@ -326,9 +327,51 @@ def leftover(c, listen=10., every=.05):
     return [c.turns+listen/c.wavelength, float(judge.density(p, Pi)[near].sum())/first, float(np.fft.rfftfreq(20*len(heard), every)[power.argmax()])]
 
 
+def guided(slow, turns=6, n=128, length=3.2):
+    """Share of the light still near after 0, 1, 2... turns if light goes `slow` times slower along the path than elsewhere.
+
+    This is a path drawn by hand, to see what it would take. The pairs there line up slow**2 times more easily, and nothing
+    here says why they would. Their weight is left out, since this light turns far below the ceiling."""
+    c = Loop(n=n, length=length)
+    sim, _, P, _, B = launch(c)
+    h, tube_radius, soft = sim.h, TUBE*radius(c.wavelength), []
+    for points in sim.base.edges():
+        x = np.meshgrid(*points, indexing="ij")
+        d = np.hypot(np.hypot(x[0], x[1])-tube_radius/TUBE, x[2])
+        soft.append(torch.from_numpy(1/(1+(slow**2-1)/(1+np.exp((d/tube_radius-1.5)/.15)))))
+    # The same wave lines up softer pairs more. That puts ends on the field lines where the softness changes, so they are taken out.
+    k2 = sim.k2.clone()
+    k2[0, 0, 0] = 1
+    p = list(_yee_curl_B(*sim.base._inverse(list(_yee_curl_E(*(x/torch.sqrt(k) for x, k in zip(P[0], soft)), 1/h)), k2), 1/h))
+    pull = lambda p: _yee_curl_E(*(k*x for k, x in zip(soft, p)), 1/h)
+    dt, per = .5*h, round(slow*c.wavelength/(.5*h))
+    edge = [np.stack([abs(x) for x in np.meshgrid(*points, indexing="ij")]).max(0) for points in sim.base.edges()]
+    keep = [torch.from_numpy(np.exp(-12*dt*np.clip((x-.78*length/2)/(.22*length/2), 0, 1)**2)) for x in edge]
+    near = torch.from_numpy(np.sqrt(sum(x*x for x in np.meshgrid(*(sim.base.xv,)*3, indexing="ij"))) < NEAR*radius(c.wavelength))
+    corner = lambda x, i: (x+back(x, i))/2
+
+    def share(p, B):
+        d = sum(corner(k*x*x, i) for i, (x, k) in enumerate(zip(p, soft)))
+        for i, b in enumerate(B):
+            j, k = [d for d in range(3) if d != i]
+            d = d+corner(corner(b*b, j), k)
+        return float(d.sum()), float(d[near].sum())
+    first, inside = share(p, B)
+    out = [inside/first]
+    B = [b-dt/2*x for b, x in zip(B, pull(p))]
+    for step in range(1, turns*per+1):
+        p = [(x+dt*y)*k for x, y, k in zip(p, _yee_curl_B(*B, 1/h), keep)]
+        new = [b-dt*x for b, x in zip(B, pull(p))]
+        if step % per == 0:
+            out.append(share(p, [(x+y)/2 for x, y in zip(B, new)])[1]/first)
+        B = new
+    return out
+
+
 COLUMNS = ("t", "energy", "near", "half", "onward", "turning", "peak")
 SHOWN = ("free/3", "charge/3", "free/2", "charge/2", "free/1", "charge/1", "strong", "strong/charge", "back", "back/charge", "own", "own/strong", "held")  # those with a film
 LEFT = ("charge/3", "own")      # and those whose leftover light is followed for longer
+SLOW = (1, 2, 3, 4, 5, 7, 10)   # how many times slower light goes on the path in guided()
 
 
 def check(data):
@@ -348,6 +391,9 @@ def check(data):
             raise ValueError(f"{name} has no film, or one of a different length")
     if set(data.get("left") or {}) != set(LEFT) or [q[0] for q in data.get("spin") or []] != [1, -1, 2]:
         raise ValueError("The loop results lack what is left at the end, or the loops' spin")
+    slowed = data.get("slowed") or []
+    if [q[0] for q in slowed] != list(SLOW) or not all(len(q) == 8 and all(0 <= x <= 1 for x in q[1:]) for q in slowed):
+        raise ValueError("The loop results lack the paths drawn by hand, on which light goes slower")
     if set(runs) != set(wanted):
         raise ValueError("The loop results hold a run the lab doesn't know")
 
@@ -368,8 +414,12 @@ def main():
     parser.add_argument("--reuse", action="store_true", help="keep runs already in the cache")
     parser.add_argument("--only", nargs="*", help="names of the runs to do")
     parser.add_argument("--left", nargs="*", default=[], help="names of the runs to follow for longer, to hear what stays")
+    parser.add_argument("--slow", action="store_true", help="only see what a path drawn by hand would keep, on the processor")
     args = parser.parse_args()
     todo = dict(cases())
+    if args.slow:
+        fr.save(path("slowed"), dict(solver=SOLVER, slowed=[[s, *guided(s)] for s in SLOW]))
+        return
     for name in args.left:
         fr.save(path("left_"+name), dict(solver=SOLVER, config=asdict(todo[name]), left=leftover(todo[name])))
     for name in [] if args.left else args.only or todo:
@@ -390,7 +440,11 @@ def main():
             if r["solver"] != SOLVER or r["config"] != asdict(todo[name]):
                 raise SystemExit(f"What is left of {name} was heard with other settings. Run again with --left {name}.")
             left[name] = [float(f"{x:.6g}") for x in r["left"]]
-        data = dict(columns=COLUMNS, near=NEAR, spin=spins, left=left, runs=runs)
+        slowed = json.loads(path("slowed").read_text(encoding="utf-8"))
+        if slowed["solver"] != SOLVER:
+            raise SystemExit("The paths drawn by hand are from an older version. Run again with --slow.")
+        slowed = [[s, *(float(f"{x:.5g}") for x in shares)] for s, *shares in slowed["slowed"]]
+        data = dict(columns=COLUMNS, near=NEAR, spin=spins, left=left, slowed=slowed, runs=runs)
         check(data)
         fr.save(OUT, data)
 

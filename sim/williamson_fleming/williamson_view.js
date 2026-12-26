@@ -1,5 +1,5 @@
  // --- Williamson's loop: his double loop launched among the pairs -------------------------------------------------
- const {runs:loops,spin:loopSpin,left:loopLeft}=/*LOOPS*/;
+ const {runs:loops,spin:loopSpin,left:loopLeft,slowed:loopSlowed}=/*LOOPS*/;
  const williamson=(()=>{
   const TAU=2*Math.PI,LC={t:0,energy:1,near:2},clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),ready=new Map(),waiting=new Set();
   let heart="none",clock=0,yaw=-.5,pitch=.72,held=false;
@@ -48,7 +48,7 @@
    const long=turn(r)/4*S;g.fillStyle="#bcd1df";g.font="11px system-ui,sans-serif";g.textAlign="left";line(g,[[16,H-18],[16+long,H-18]],"#bcd1df",2);g.fillText("¼ λ",22+long,H-14)
   }
   function draw(){
-   const r=now();stage();$("LoopClock").textContent=num(clock/turn(r),2)+" turns";const v=value(r,clock);$("LoopKept").textContent=pct(clamp(v,0,1),0);
+   const r=now();stage();slowed();$("LoopClock").textContent=num(clock/turn(r),2)+" turns";const v=value(r,clock);$("LoopKept").textContent=pct(clamp(v,0,1),0);
    $("LoopSeek").value=Math.round(1000*clock/end(r));$("LoopSeek").setAttribute("aria-valuetext",num(clock/turn(r),1)+" turns");
    const words=say(r);if($("LoopSay").textContent!==words)$("LoopSay").textContent=words;
    const [g,W,H]=fit($("LoopChart")),last=end(r)/turn(r),a=axes(g,W,H,{x0:0,x1:last,y0:0,y1:1.05,yt:[0,.25,.5,.75,1],yf:q=>pct(q,0),xt:Array.from({length:Math.floor(last)+1},(_,k)=>k),xl:"Turns of the light"}),plot=(q,color,w,dash)=>line(g,q.rows.filter(p=>p[0]<=last*turn(q)+1e-6).map(p=>[a.x(p[0]/turn(q)),a.y(share(q,p))]),color,w,dash);
@@ -78,6 +78,18 @@
     ["Set off as a wave of its length","wave","wave/charge"],["Pairs no harder to turn as they line up (β = 0)","light","light/charge"],["Their loop, on a finer grid","fine","fine/charge","fine/own"],["Their loop, in a wider box","wide","wide/charge","wide/own"]])fill("LoopRows",[label,at(a,2),both(b),c?both(c):"–"]);
    const [whole,bare]=loopSpin.find(q=>q[0]===1).slice(1);$("LoopSpin").textContent=`Their loop carries ${num(whole,2)} ħ for each quantum of light, close to the ½ they wanted. Take its charge out, so that no field line starts or ends on it, and ${num(Math.abs(bare),2)} ħ is left. In this model the loop owes its spin to its charge.`
   }
+  // A slower path, drawn by hand
+  function slowed(){
+   const k=+$("LoopSlow").value,[times,...shares]=loopSlowed[k],last=shares.at(-1),words=times===1?"as fast as outside":`${times}× slower`;
+   $("LoopSlowOut").textContent=words;$("LoopSlow").setAttribute("aria-valuetext",words);$("LoopSlowKept").textContent=last<.001?"none":last<.01?"under 1%":pct(last,0);
+   const lost=1-last/shares.at(-2);
+   const say=last<.01?`This isn’t slow enough. ${shares[1]<.1?"Nearly all":"Most"} of the light leaves in the first turn.`:`${pct(1-shares[1],0)} of the light leaves in the first turn, because it doesn’t quite fit the path. The rest leaks away more slowly, and by the end loses ${pct(lost,0)} in each turn.`;
+   if($("LoopSlowSay").textContent!==say)$("LoopSlowSay").textContent=say;
+   const [g,W,H]=fit($("LoopSlowChart")),a=axes(g,W,H,{x0:0,x1:shares.length-1,y0:0,y1:1.05,yt:[0,.25,.5,.75,1],yf:q=>pct(q,0),xt:shares.map((_,i)=>i),xl:"Turns of the light on the path"}),plot=(q,color,w)=>line(g,q.slice(1).map((v,i)=>[a.x(i),a.y(v)]),color,w);
+   for(const q of loopSlowed)if(q[0]!==times){g.globalAlpha=.45;plot(q,css("--sub"),1.3);g.globalAlpha=1}
+   g.font="11px system-ui,sans-serif";g.textAlign="right";for(const q of loopSlowed)if(q.at(-1)>.02){g.fillStyle=css(q[0]===times?"--sea":"--sub");g.fillText(q[0]+"×",a.x(shares.length-1),a.y(q.at(-1))-6)}
+   plot(loopSlowed[k],css("--sea"),2.8);g.fillStyle=css("--sea");shares.forEach((v,i)=>{g.beginPath();g.arc(a.x(i),a.y(v),3.5,0,7);g.fill()})
+  }
   function controls(){press("LoopHeart",b=>b.dataset.k===heart);$("LoopWhy").textContent=why(now())}
   function choose(){clock=0;controls();draw();if(!playing)toggle()}
   function tick(dt){const r=now(),T=turn(r);clock+=dt*T*(clock<T?.16:.5);if(clock>=end(r)){clock=end(r);draw();return false}draw();return true}
@@ -88,7 +100,7 @@
    $("LoopSeek").oninput=()=>{pause();clock=$("LoopSeek").value/1000*end(now());draw()};for(const k of ["LoopPath","LoopPairs"])$(k).onchange=draw;
    const c=$("LoopStage");let from=null;c.onpointerdown=e=>{from=[e.clientX,e.clientY,yaw,pitch];c.setPointerCapture(e.pointerId)};c.onpointermove=e=>{if(!from)return;yaw=from[2]+(e.clientX-from[0])*.008;pitch=clamp(from[3]+(e.clientY-from[1])*.006,.05,1.57);if(!playing)draw()};c.onpointerup=c.onpointercancel=()=>{from=null};
    c.onkeydown=e=>{const d={ArrowLeft:[-.12,0],ArrowRight:[.12,0],ArrowUp:[0,.1],ArrowDown:[0,-.1]}[e.key];if(!d)return;e.preventDefault();yaw+=d[0];pitch=clamp(pitch+d[1],.05,1.57);draw()};
-   table();controls()
+   $("LoopSlow").oninput=slowed;table();controls()
   }
   function show(part){heart=HEARTS.includes(part)?part:"none";$("LoopLight").value="3";choose()}
   return {draw,tick,start,setup,show}
