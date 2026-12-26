@@ -61,19 +61,17 @@ kernel void remains(global const real *Pi, global const real *B, global const re
   global const real *x=v, *y=v+N3, *z=v+2*N3; real t[3]={CX(c,jp,kp),CY(c,kp,ip),CZ(c,ip,jp)};
   for(int d=0;d<3;d++) o[(c/N+d*N*N)*2*H+k]=Pi[c+d*N3]-B[c+d*N3]-t[d]*IH; }
 
-/* F, G = F^beta and Y = beta G (dF/dq)/F/g at the vertices. over[0] collects the largest q, as float bits. */
-kernel void align(global const real *p, global real *F, global real *G, global float *GS, global float *Y, volatile global int *over) { WHERE
-  global const real *y=p+N3, *z=p+2*N3;
-  real q=(SQ(p[c])+SQ(p[c+im])+SQ(y[c])+SQ(y[c+jm])+SQ(z[c])+SQ(z[c+km]))/2;
-  int bits=q<1?as_int((float)q):as_int(2.0f); if(bits>*over) atomic_max(over, bits); if(!(q<1)) q=0;
-#if LAW==0
-  real f=1/(1-q), d=f;
-#elif LAW==1
-  real s=sqrt(q); real f=q<1e-8?1+q/3:atanh(s)/s, d=q<1e-4?1.0/3+q*(2.0/5-1.0/9):(1/(1-q)-f)/(2*q*f);
-#else
-  real f=1, d=0;
-#endif
-  real g=BETA==0?1:BETA==1?f:pow(f,(real)BETA); F[c]=f; if(BETA!=1) G[c]=g; GS[c]=g; Y[c]=BETA*g*d/GG; }
+/* F, G = F^beta and Y = beta G (dF/dq)/F/g at the vertices, from the polynomials of law_table(). top[0] collects the largest q,
+   as float bits. */
+#define POLY(T, c, t) (c[0]+(T)(t)*(c[1]+(T)(t)*(c[2]+(T)(t)*(c[3]+(T)(t)*(c[4]+(T)(t)*(c[5]+(T)(t)*(c[6]+(T)(t)*c[7])))))))
+kernel void align(global const real *p, global const real *f, global const real *g, global const float *y,
+                  global real *F, global real *G, global float *GS, global float *Y, volatile global int *top) { WHERE
+  global const real *u=p+N3, *w=p+2*N3;
+  real x=1-(SQ(p[c])+SQ(p[c+im])+SQ(u[c])+SQ(u[c+jm])+SQ(w[c])+SQ(w[c+km]))/2; float q=1-x;
+  int full=!(q<1), bits=as_int(full?2.0f:q); if(bits>*top) atomic_max(top, bits); if(full) x=1;
+  int at=min(as_int((float)x), 0x3f7fffff)>>18, row=at-ROW0; real t=(x-as_float(at<<18|1<<17))*as_float(260-(at>>5)<<23);
+  f+=8*row; g+=8*row; y+=8*row;
+  real a=POLY(real,f,t), b=BETA==1?a:POLY(real,g,t); F[c]=a; if(BETA!=1) G[c]=b; GS[c]=b; Y[c]=POLY(float,y,t); }
 
 /* pull at the vertices = F - Y (energy of turning per unit G) */
 kernel void pull(global const float *v, global const real *F, global const float *Y, global real *o) { WHERE
@@ -97,7 +95,7 @@ kernel void next(global const real *q, global const real *P, global const real *
   w[1]=(P[kp]+P[ip+kp])*x[kp]-fx-(P[ip]+P[ip+kp])*z[ip]+fz;
   w[2]=(P[ip]+P[ip+jp])*y[ip]-fy-(P[jp]+P[ip+jp])*x[jp]+fx;
   for(int d=0;d<3;d++) { int m=c+d*N3; real r=-w[d]*IH/2-(sigma[3*d*N+i]+sigma[(3*d+1)*N+j]+sigma[(3*d+2)*N+k])*B[m];
-    if(last) { p[m]=(p2[m]+2*p3[m]+q[m]-p[m])/3+dt*u[d]; Pi[m]=(Pi2[m]+2*Pi3[m]+Pio[m]-Pi[m])/3+dt*r; }
+    if(last) { p[m]=(p2[m]+2*p3[m]+q[m]-p[m])*(1.0/3)+dt*u[d]; Pi[m]=(Pi2[m]+2*Pi3[m]+Pio[m]-Pi[m])*(1.0/3)+dt*r; }
     else { po[m]=p[m]+dt*u[d]; Pio[m]=Pi[m]+dt*r; } } }
 
 /* Carry B half a step on, along the parabola through its last three half steps, writing over the oldest. The full parabola
@@ -127,6 +125,23 @@ static inline void chebyshev(float2 *x, float2 *y, float2 *z, int i, int at, con
   for(int d=0;d<3;d++) { old[c+d*S]=r[d]; r[d]*=1.0f/N3; }
   *x=last?r[0]:MULC(r[1],K)-MULC(r[2],J); *y=last?r[1]:MULC(r[2],I)-MULC(r[0],K); *z=last?r[2]:MULC(r[0],J)-MULC(r[1],I); }
 """
+
+
+OCTAVES = 26        # how near to full alignment the tables go: 1-q = 2^-26
+
+
+def law_table(law, beta, g):
+    """F, G = F^beta and beta G (dF/dq)/F/g as polynomials of degree 7 in x = 1-q, on 32 intervals for each halving of x. Each
+    runs over t = -1 to 1 there, and gives F to rounding."""
+    low = np.ldexp(1+np.arange(32)/32, np.arange(-OCTAVES, 0)[:, None]).reshape(-1, 1)
+    half = np.ldexp(1/64, np.arange(-OCTAVES, 0)).repeat(32)[:, None]
+    q = 1-(low+half*(1+np.cos(np.pi*(np.arange(8)+.5)/8)))
+    powers = ((1-q-low)/half-1)[..., None]**np.arange(8)
+    fit = lambda y: np.linalg.solve(powers, y[..., None])[..., 0]
+    F = fa.stiffness(q, law)
+    f = fit(F)
+    slope = -np.einsum("inm,im->in", powers[..., :7], f[:, 1:]*np.arange(1, 8))/half
+    return f, fit(F**beta), fit(beta*F**(beta-1)*slope/g).astype(np.float32)
 
 
 def split(n):
@@ -262,8 +277,6 @@ def line_kernels(n):
 class HeavyGPU:
     """advance() for Heavy. Everything else (energy, starting state) stays with the CPU class."""
 
-    LAWS = {"barrier": 0, "share": 1, "plain": 2}
-
     def __init__(self, cpu, rounds=None):
         ctx = get_gpu_context("float64")
         if ctx is None:
@@ -274,7 +287,7 @@ class HeavyGPU:
         self.fixed = rounds
         lit = lambda x: f"({float(x)!r})"
         head = "".join(f"#define {k} {v}\n" for k, v in dict(
-            N=n, IH=lit(1/cpu.h), A2=lit(cpu.a**2), GG=lit(cpu.g), BETA=lit(cpu.beta), LAW=self.LAWS[cpu.law]).items())
+            N=n, IH=lit(1/cpu.h), A2=lit(cpu.a**2), GG=lit(cpu.g), BETA=lit(cpu.beta), ROW0=32*(127-OCTAVES)).items())
         lines, self.sizes = line_kernels(n)
         self.program = ctx.get_program(f"torque {head}", head+SOURCE+lines, "float64")
         real, waves = 24*self.n3, 24*n*n*(n//2+1)
@@ -291,23 +304,25 @@ class HeavyGPU:
         self.buffers["sigma"] = ctx.from_numpy(sigma)
         t, pair = np.exp(2j*np.pi*np.arange(n)/n), lambda z: ctx.from_numpy(np.stack([z.real, z.imag], -1).astype(np.float32))
         self.buffers["tw"], self.buffers["D"] = pair(t), pair((t-1)/cpu.h)
+        self.buffers |= zip(("f", "g", "y"), map(ctx.from_numpy, law_table(cpu.law, cpu.beta, cpu.g)))
         self.buffers["top"] = ctx.from_numpy(np.zeros(1, np.int32))
         self.kernels = {}
 
     def run(self, name, *args, items=None):
-        """Each distinct set of buffers keeps its own kernel object, so they are bound once."""
+        """Each distinct call keeps its own kernel object, so only real numbers that have changed are passed again."""
         args = [self.buffers[a] if isinstance(a, str) else a for a in args]
-        key = name, *(a for a in args if not isinstance(a, (int, float)))
-        k, new = self.kernels.get(key), False
-        if k is None:
-            k, new = self.kernels.setdefault(key, self.ctx.kernel(self.program, name)), True
-        for i, a in enumerate(args):
-            if isinstance(a, int):
-                k.set_i32(i, a)
-            elif isinstance(a, float):
-                (k.set_f32 if name == "middle" else k.set_f64)(i, a)
-            elif new:
-                k.set_buf(i, a)
+        real = [a for a in args if isinstance(a, float)]
+        key = name, *(a for a in args if not isinstance(a, float))
+        k, last = self.kernels.get(key, (None, None))
+        if real != last:
+            new = k is None
+            k = k or self.ctx.kernel(self.program, name)
+            self.kernels[key] = k, real
+            for i, a in enumerate(args):
+                if isinstance(a, float):
+                    (k.set_f32 if name == "middle" else k.set_f64)(i, a)
+                elif new:
+                    (k.set_i32 if isinstance(a, int) else k.set_buf)(i, a)
         groups, local = self.sizes.get(name, (-(-(items or self.n3)//64), 64))
         k.launch_1d(self.queue, groups*local, local)
 
@@ -361,7 +376,7 @@ class HeavyGPU:
                  self.dt*(.5, .5, 1., 1/6)[i], int(i == 3))
 
     def align(self, p):
-        self.run("align", p, "F", "G", "GS", "Y", "top")
+        self.run("align", p, "f", "g", "y", "F", "G", "GS", "Y", "top")
 
     def most(self):
         """The largest |p|^2 since it was last asked for."""
