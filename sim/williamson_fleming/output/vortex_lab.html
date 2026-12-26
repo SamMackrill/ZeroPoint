@@ -123,7 +123,7 @@ body:has(#ballLab:not([hidden])){background:var(--background,light-dark(#fff,#12
 #ballLab .blClock{font:600 13px var(--mono);min-width:64px}
 @media(max-width:760px){#ballLab .blPair{grid-template-columns:minmax(0,1fr);gap:14px}#ballLab #blMode{display:grid;grid-template-columns:1fr 1fr;width:100%}}
 #ballLab .blBar .blBar{margin:0}
-#ballLab .blBar .seg{flex-wrap:wrap}
+#ballLab :is(.blBar .seg,#blMode){flex-wrap:wrap}
 #ballLab .blBar[hidden]{display:none}
 #ballLab .blMarked{position:relative;display:inline-block;padding-bottom:12px;margin-bottom:-6px;flex:1 1 100px;max-width:190px}#ballLab .blMarked input{width:100%}#ballLab #blLiveMark{position:absolute;bottom:-3px;transform:translateX(-50%);white-space:nowrap;font-size:11px;color:var(--sub)}
 #ballLab .blStage canvas#blMoveStage{height:clamp(310px,46vw,540px);cursor:grab;touch-action:pan-y}

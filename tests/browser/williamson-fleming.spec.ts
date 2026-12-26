@@ -1102,7 +1102,7 @@ test('trapped light opens first and replays the recorded patches and pulses offl
     await page.locator('#blLaunch').getByText('One weak pulse').click();
     await page.locator('#blPulseSeek').press('End');
     await expect(page.locator('#blPulseKept')).toHaveText(archive.runs['meet/weak160'].rows.at(-1)[total].toFixed(3));
-    for (const width of [1100, 360]) {
+    for (const width of [1100, 900, 360]) {
       await page.setViewportSize({ width, height: 800 });
       for (const button of await page.locator('#blMode button').all()) {
         await button.click();
