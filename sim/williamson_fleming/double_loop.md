@@ -47,8 +47,8 @@ Share of the light within four loop radii of the middle, after 2 turns of the li
 - **With a charge along the path** the same thing happens, @LEFTRING@.
 - **With only the ends put back**, @OWN@ stays. With them as strong beside the light as in the drawing it is @OWNSTRONG@.
 - **Light shaped to fit the charge** ("held") stays: @HELD@ after 4 turns.
-- **Smaller loops** keep more for longer. Their waves are shorter, and near the ceiling short waves travel slowly. With no charge
-  this only puts off the leaving.
+- **Smaller loops** keep more for longer. Their waves are shorter, and near the ceiling short waves travel slowly. These
+  runs are shorter too, since they last as many turns of the light. The smallest loop was still losing light when its runs ended.
 
 **Why it leaves.** Their light turns @RATE@ times per T₀. Waves in open space can turn at any rate up to 2.289, so there are always some
 that can carry it off, and in these runs they do. For the ceiling to help, the loop would have to be so small that the torque blurs it.

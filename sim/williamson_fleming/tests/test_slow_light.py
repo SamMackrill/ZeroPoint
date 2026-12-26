@@ -79,10 +79,24 @@ class LightTest(unittest.TestCase):
             self.assertAlmostEqual(f, seen, delta=.02*f, msg=f"{kind} {l} {m}")
 
     def test_grid_and_room_hardly_matter(self):
-        for kind, l, m in (("round", 1, 0.), ("through", 2, 1.)):
-            f = sl.light(kind, m=m, l=l)[0]
-            self.assertAlmostEqual(sl.light(kind, m=m, l=l, points=800)[0], f, delta=.003)
-            self.assertAlmostEqual(sl.light(kind, m=m, l=l, points=720, span=2.4)[0], f, delta=.001)
+        for kind, law, beta, m, align, l in (("round", "share", 1., 0., .9, 1), ("through", "share", 1., 1., .9, 2),
+                                             ("through", "barrier", 0., 0., .95, 5), ("through", "share", 1., 1.3, .6, 3)):
+            f = sl.light(kind, law, beta, m, align, l)[0]
+            self.assertAlmostEqual(sl.light(kind, law, beta, m, align, l, points=800)[0], f, delta=.001*f)
+            self.assertAlmostEqual(sl.light(kind, law, beta, m, align, l, points=720, span=2.4)[0], f, delta=.001*f)
+
+    def test_light_close_to_the_ceiling_is_judged_in_a_wide_box(self):
+        # In the narrow box half of this light is far out, and it once passed for light that had got away.
+        self.assertIsNotNone(sl.held("through", "share", 1., 1.3, .6, 3))
+        self.assertIsNone(sl.held("round", "share", 1., 1., .9, 1))
+        self.assertIsNone(sl.held("through", "share", 1., 1., .9, 20))
+
+    def test_half_radius_is_that_of_the_swing(self):
+        f, half, r, shape = sl.light("through", m=1., l=2)
+        x = np.linspace(1e-3, 1.2, 6000)
+        u = np.interp(x, np.r_[0, r], np.r_[0, shape*r])
+        swing = np.cumsum(np.gradient(u, x)**2+6*(u/x)**2)
+        self.assertAlmostEqual(float(np.interp(.5, swing/swing[-1], x)), half, delta=.003)
 
 
 class ArchiveTest(unittest.TestCase):
@@ -104,6 +118,12 @@ class ArchiveTest(unittest.TestCase):
                 for l in range(2, 6):
                     self.assertGreater(limits[f"{law}/{beta}/through/{l}"], 1)
             self.assertLess(limits[f"{law}/1/through/1"], 1)
+        for align in sl.ALIGNS:
+            for l in range(2, 6):
+                self.assertIsNotNone(self.data["runs"][f"share/1/{align:g}/through/{l}"][sl.DIALS.index(1.)])
+        for name in ("share/1/round/1", "rotor/0/through/3"):
+            law, beta, kind, l = name.split("/")
+            self.assertAlmostEqual(sl.limit(kind, law, float(beta), .9, int(l)), limits[name], places=6)
 
     def test_check_refuses_damaged_results(self):
         def spoil(change):
@@ -119,6 +139,14 @@ class ArchiveTest(unittest.TestCase):
         spoil(lambda d: d["limits"].popitem())
         spoil(lambda d: d.update(dials=[0, 1]))
         spoil(lambda d: d.pop("lined"))
+        spoil(lambda d: d.update(lined=[None]*sl.SHAPE))
+        spoil(lambda d: d.update(ceiling=100))
+        spoil(lambda d: d["runs"].update({name: 3}))
+        spoil(lambda d: d["runs"][name].__setitem__(0, 3))
+        spoil(lambda d: d["runs"][name][0].__setitem__(1, -1))
+        spoil(lambda d: d["runs"][name][0].__setitem__(2, [0.]*sl.SHAPE))
+        spoil(lambda d: d["runs"][name].__setitem__(20, d["runs"][name][0]))
+        spoil(lambda d: d["limits"].update({"share/1/round/1": -1}))
 
 
 if __name__ == "__main__":

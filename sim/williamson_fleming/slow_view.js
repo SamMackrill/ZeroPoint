@@ -33,11 +33,11 @@
    if(!row){g.font="13px system-ui,sans-serif";g.textAlign="center";g.fillText("This light gets away, so there is nothing to show.",W/2,26)}
   }
   function charts(){
-   const law=rule().split("/")[0],r=Array.from({length:61},(_,i)=>D.reach*i/60),v=r.map(x=>speeds(+align()*between(D.lined,x))),most=Math.max(...v.map(q=>q[1])),top=most>4?8:most>2?3:2;
-   const [g,W,H]=fit($("SlowSpeed")),a=axes(g,W,H,{x0:0,x1:D.reach,y0:0,y1:top*1.03,yt:Array.from({length:5},(_,i)=>top*i/4),yf:q=>num(q,q%1?1:0)+" c",xt:[0,.2,.4,.6],xf:q=>num(q,1),xl:"Distance from the charge, λ₀"});
+   const law=rule().split("/")[0],r=Array.from({length:61},(_,i)=>D.reach*i/60),v=r.map(x=>speeds(+align()*between(D.lined,x))),most=Math.max(...v.map(q=>q[1])),top=[2,3,4,8,16].find(q=>q>=most)||Math.ceil(most);
+   const [g,W,H]=fit($("SlowSpeed")),a=axes(g,W,H,{x0:0,x1:D.reach,y0:0,y1:top*1.03,yt:Array.from({length:5},(_,i)=>top*i/4),yf:q=>num(q,q*4%4?q*2%2?2:1:0)+" c",xt:[0,.2,.4,.6],xf:q=>num(q,1),xl:"Distance from the charge, λ₀"});
    line(g,[[a.x(0),a.y(1)],[a.x(D.reach),a.y(1)]],css("--sub"),1.4,[5,4]);[0,1].forEach(i=>line(g,r.map((x,k)=>[a.x(x),a.y(v[k][i])]),css(i?"--amber":"--sea"),2.6));
-   const fast=Math.max(...v.map(q=>q[1])),slowest=Math.min(...v.map(q=>q[0])),quick=Math.max(...v.map(q=>q[0])),lag=Math.min(...v.map(q=>q[1])),k=m();
-   $("SlowSpeedSay").textContent=k<1?`Near the charge some long waves go ${num(fast,1)} times faster than light does far away.`+(slowest<.995?` Those with their field across the pairs slow to ${num(slowest,2)} c in places.`:""):`No long wave beats light speed now. Where the pairs are most lined up they go at ${num(slowest,2)} c to ${lag>.995?"1":num(lag,2)} c.`;
+   const fast=most,slowest=Math.min(...v.map(q=>q[0])),lag=Math.min(...v.map(q=>q[1])),k=m();
+   $("SlowSpeedSay").textContent=k<1?`Near the charge some long waves go at up to ${num(fast,fast<1.1?3:2)} c, faster than light does far away.`+(slowest<.9995?` Those with their field across the pairs slow to ${num(slowest,slowest>.99?3:2)} c in places.`:""):`No long wave beats light speed now. Where the pairs are most lined up they go at ${num(slowest,2)} c to ${lag>.995?"1":num(lag,2)} c.`;
    const [h,w,t]=fit($("SlowRate")),hi=Math.max(2.6,...LIGHTS.flatMap((_,i)=>rows(i).map(q=>q?q[0]:0))),y1=Math.ceil(hi*2)/2,b=axes(h,w,t,{x0:0,x1:2,y0:2,y1,yt:Array.from({length:5},(_,i)=>2+(y1-2)*i/4),yf:q=>num(q,1),xt:[0,.5,1,1.5,2],xf:q=>num(q,1),xl:"How far the magnetic constant rises"});
    line(h,[[b.x(0),b.y(D.ceiling)],[b.x(2),b.y(D.ceiling)]],css("--lilac"),2,[5,4]);
    const path=i=>rows(i).flatMap((q,j)=>q?[[b.x(D.dials[j]),b.y(q[0])]]:[]);
@@ -45,12 +45,12 @@
    const now=rows()[dial()];line(h,[[b.x(m()),b.y(2)],[b.x(m()),b.y(y1)]],css("--line"),1);if(now){h.fillStyle=css("--ink");h.beginPath();h.arc(b.x(m()),b.y(now[0]),4.5,0,7);h.fill()}
   }
   function read(){
-   const row=rows()[dial()],k=m(),[kind,l]=LIGHTS[pick],words=k===0?"not at all":k===1?"1, just enough":num(k,1);
+   const row=rows()[dial()],k=m(),[kind,l]=LIGHTS[pick],near=row&&row[0]<D.ceiling+.02?4:2,words=k===0?"not at all":k===1?"1, just enough":num(k,1);
    $("SlowDialOut").textContent=words;$("SlowDial").setAttribute("aria-valuetext",words);$("SlowHeld").textContent=row?"Yes":"No";
    $("SlowSay").textContent=(k===0?"This is the rule we have used so far. ":k===1?"The magnetic constant now rises just enough that no long wave beats light speed. ":"")+
-    (row?`This light turns ${num(row[0],2)} times in each T₀. Waves far away can turn at most ${num(D.ceiling,2)} times, so none can carry it off. Half of it is within ${num(row[1],2)} λ₀ of the charge.`+(kind==="round"?" The pairs swing up and down along the shells round the charge.":` The pairs swing to and from the charge as well as round it, with ${l===1?"one crest":l+" crests"} going round.`):"Its rate has come down to what waves far away can manage, so they carry it off.");
+    (row?`This light turns ${num(row[0],near)} times in each T₀. Waves far away can turn at most ${num(D.ceiling,near)} times, so none can carry it off. Half of the pairs’ swinging is within ${num(row[1],2)} λ₀ of the charge.`+(kind==="round"?" The pairs swing up and down along the shells round the charge.":` The pairs swing to and from the charge as well as round it, with ${l===1?"one crest":l+" crests"} going round.`):"Its rate has come down to the ceiling, as nearly as we can tell. Waves far away can turn as fast, so they carry it off.");
    [...$("SlowLight").children].forEach((b,i)=>{const on=!!rows(i)[dial()];b.setAttribute("aria-pressed",String(i===pick));b.style.opacity=on||i===pick?1:.5;b.title=on?"The charge holds this light":"The charge can’t hold this light"});
-   const n=LIGHTS.filter((_,i)=>rows(i)[dial()]).length;$("SlowCount").textContent=`At this setting the charge holds ${n===6?"all six":n?["","one","two","three","four","five"][n]+" of the six":"none of the six"} kinds we tried. More crests need more slowing to shake off.`
+   const n=LIGHTS.filter((_,i)=>rows(i)[dial()]).length;$("SlowCount").textContent=`At this setting the charge holds ${n===6?"all six":n?["","one","two","three","four","five"][n]+" of the six":"none of the six"} kinds we tried. Among these, more crests need more slowing to shake off.`
   }
   function draw(){stage();charts()}
   function change(){read();draw()}

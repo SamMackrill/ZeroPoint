@@ -24,7 +24,7 @@ Rebuild it with `python -m sim.williamson_fleming.vortex_lab --ball-only`.
 Nearly all the light leaves. A charge keeps some of it, but mostly as light of another kind (`double_loop.py`, [study](double_loop.md)).
 
 **Slow light** asks what a charge can hold if light goes slower near it, as Fleming says it does near matter. The light in our earlier runs gets away. Light
-that swings to and from the charge, with two or more crests, still stays (`slow_light.py`, [study](slow_light.md)). It is worked out for weak light round a still charge.
+that swings to and from the charge, with two to five crests, still stays (`slow_light.py`, [study](slow_light.md)). It is worked out for weak light round a still charge.
 
 **Pairs only** is the current direction. The pairs carry the whole field (s = 0),
 as in Fleming's aether, with no pivot. A limit on alignment and a reach for the van der Waals torque let a

@@ -5,7 +5,7 @@ Open [Slow light](output/trapped_light.html#ball/slow) in the lab. Code: `slow_l
 
 **In short.** Fleming says light goes slower near matter. Our rule has done the opposite, and that rule is also what lets a charge hold light. So
 we let the magnetic constant rise near the charge as well, until long waves slow down. The light we had been holding then gets away, under every rule we tried.
-But other light stays, whose field points to and from the charge and has two or more crests round it. So slower light and held light can go together.
+But other light stays, whose field points to and from the charge and has two to five crests round it. So slower light and held light can go together.
 
 ## The clash
 
@@ -40,8 +40,8 @@ That M should rise at all, and by this formula, is our choice. Div p is still fi
 Weak light round one still charge comes in two kinds, and both can be worked out exactly from their shape in distance:
 
 - **Along the shells.** The field runs along the shells round the charge. This is the light in all our earlier runs.
-- **In and out.** The field points to and from the charge as well as round it, and has one or more crests going round. With k crests it carries kħ about
-  the axis for each quantum. The charge's own field [rings](full_aether.md) as the one-crest kind after a jump.
+- **In and out.** The field points to and from the charge as well as round it, and has one or more crests going round. When k crests all go round the same way, as the lab draws them, it carries kħ about
+  the axis for each quantum. We tried up to five. The charge's own field [rings](full_aether.md) as the one-crest kind after a jump.
 
 Turns per T₀ under `share` with β = 1 and pairs lined up by up to 90%. A dash means the charge can't hold it.
 
@@ -53,20 +53,20 @@ Turns per T₀ under `share` with β = 1 and pairs lined up by up to 90%. A dash
 | 1.2 | – | – | – | 2.44 | 2.61 | 2.68 |
 | 1.5 | – | – | – | – | 2.32 | 2.44 |
 
-How far m can go before the charge lets go, for all the rules, at 90%:
+Roughly how far m can go before the charge lets go, for all the rules, at 90%:
 
 | Rule | Along the shells | 1 crest | 2 | 3 | 4 | 5 |
 |---|---:|---:|---:|---:|---:|---:|
-| `share`, β = 1 | 0.33 | 0.76 | 1.12 | 1.36 | 1.53 | 1.68 |
-| `share`, β = 0 | 0.76 | 1.07 | 1.37 | 1.59 | 1.74 | 1.87 |
-| `rotor`, β = 1 | 0.39 | 0.82 | 1.14 | 1.33 | 1.46 | 1.56 |
-| `rotor`, β = 0 | 0.82 | 1.10 | 1.38 | 1.56 | 1.68 | 1.77 |
-| `barrier`, β = 1 | 0.53 | 0.91 | 1.15 | 1.30 | 1.39 | 1.45 |
-| `barrier`, β = 0 | 0.97 | 1.19 | 1.43 | 1.57 | 1.67 | 1.74 |
+| `share`, β = 1 | 0.34 | 0.76 | 1.12 | 1.36 | 1.54 | 1.68 |
+| `share`, β = 0 | 0.77 | 1.07 | 1.37 | 1.59 | 1.75 | 1.87 |
+| `rotor`, β = 1 | 0.39 | 0.82 | 1.14 | 1.33 | 1.46 | 1.57 |
+| `rotor`, β = 0 | 0.82 | 1.11 | 1.38 | 1.56 | 1.68 | 1.78 |
+| `barrier`, β = 1 | 0.53 | 0.90 | 1.15 | 1.29 | 1.39 | 1.45 |
+| `barrier`, β = 0 | 0.97 | 1.19 | 1.43 | 1.57 | 1.68 | 1.75 |
 
 - **The light we had been holding needs waves faster than c.** Under every rule it is gone before m = 1.
-- **In-and-out light with two or more crests outlasts m = 1** under every rule, and at every alignment from 60% to 95% with `share` and β = 1. More crests mean that more of the
-  swing is along the pairs, where lining up is hardest.
+- **In-and-out light with two to five crests outlasts m = 1** under every rule at 90%, and at every alignment we tried from 60% to 95% with `share` and β = 1. Its swing is mostly
+  along the pairs, where lining up is hardest. This doesn't go on for ever: with 15 crests or more the charge can't hold it at m = 1.
 - Past m = 1 every long wave near the charge is slower than c, and light with three or more crests is still held.
 
 ## Checks
@@ -74,7 +74,9 @@ How far m can go before the charge lets go, for all the rules, at 90%:
 - With m = 0 the light along the shells matches the older radial solver, and the one-crest light matches the ringing heard in 3D: 2.83 turns per T₀ for `share`,
   and 5.22 against 5.19 for `barrier`.
 - The energies of five of these lights, added up on a grid in x, y and z with every curl taken there, give the same rates within 2%.
-- A finer grid and a wider range of distance change the rates by less than 0.003.
+- A finer grid changes the rates by less than 0.1%, in four cases that include the stiffest rule at 95%.
+- Light close to the ceiling reaches far out. So whenever a rate comes within 2% of it, the light is worked out again in a box twice as wide.
+  The m at which the charge lets go is good to about 0.01.
 
 ## What this doesn't show
 
@@ -82,4 +84,5 @@ How far m can go before the charge lets go, for all the rules, at 90%:
 - None of this light has a spin of ½ħ.
 - Raising only the density of pairs near a charge, or both constants together by the same factor, slows long waves too. But it lowers the highest local
   rate as well, so a charge couldn't hold light above the ceiling that way. Gemini worked this out when we asked it for other rules, and we haven't tested it.
-- Williamson's loop stays unheld. It turns far below the ceiling, so it would need [light that goes seven to ten times slower on its path](double_loop.md).
+- This doesn't bring Williamson's loop back. It turns far below the ceiling. In [our launches](double_loop.md), keeping a fifth of its light for six turns took a path on
+  which light goes seven to ten times slower.

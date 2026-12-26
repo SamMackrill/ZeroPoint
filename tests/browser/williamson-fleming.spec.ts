@@ -1313,7 +1313,7 @@ test('Williamson’s loop shows what each recorded launch keeps, and what a slow
 });
 
 test('slow light shows which light a charge can hold at every setting', async ({ page, context }) => {
-  const { runs, dials, limits } = JSON.parse(await readFile(new URL('slow_light.json', lab), 'utf8'));
+  const { runs, dials, limits, ceiling } = JSON.parse(await readFile(new URL('slow_light.json', lab), 'utf8'));
   const errors: string[] = [];
   page.on('pageerror', error => errors.push(error.message));
   await context.setOffline(true);
@@ -1333,9 +1333,9 @@ test('slow light shows which light a charge can hold at every setting', async ({
           await dial.fill(String(at));
           const run = runs[`${rule}/${align}/${light}`][at];
           await expect(held).toHaveText(run ? 'Yes' : 'No');
-          if (run) await expect(say).toContainText(`turns ${run[0].toFixed(2)} times in each T₀`);
+          if (run) await expect(say).toContainText(`turns ${run[0].toFixed(run[0] < ceiling + .02 ? 4 : 2)} times in each T₀`);
           // Once the magnetic constant has risen by 1 or more, no long wave is faster than light.
-          await expect(page.locator('#blSlowSpeedSay')).toContainText(dials[at] < 1 ? 'times faster' : 'No long wave beats light speed');
+          await expect(page.locator('#blSlowSpeedSay')).toContainText(dials[at] < 1 ? 'faster than light does far away' : 'No long wave beats light speed');
         }
       }
     }
