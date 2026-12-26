@@ -66,7 +66,7 @@ class Pace:
 def cover(steps, parts, solve, march):
     """Cover `steps` solver steps by solve(steps) in equal parts. One that sticks is halved. When one of a single step
     sticks too, march() takes it by Runge-Kutta."""
-    todo = [steps/parts]*parts
+    todo = [steps/parts]*parts if steps else []
     while todo:
         m = todo.pop(0)
         try:

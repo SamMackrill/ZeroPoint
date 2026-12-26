@@ -229,8 +229,7 @@ class Heavy:
         def march(m):
             nonlocal p, Pi
             p, Pi = self.march(p, Pi, 1, m*self.dt)
-        if steps:
-            co.cover(steps, self.pace.parts(float(self.q(p).max()), steps), solve, march)
+        co.cover(steps, self.pace.parts(float(self.q(p).max()), steps), solve, march)
         return p, Pi
 
     def interval(self, p, Pi, H, tolerance=1e-9, sweeps=40):
@@ -291,7 +290,7 @@ class Heavy:
 
     # HeavyGPU can be driven in these ways too, with its state on the graphics card.
 
-    def load(self, p, Pi):
+    def load(self, p, Pi, fresh=True):
         self.now = p, Pi
 
     def state(self):
@@ -426,20 +425,22 @@ def simulate(c: Torque, log=True, keep=None):
         p, Pi, rows, done, spent = saved
         start -= spent
         sim.B = None
+    engine.load(p, Pi)
     for target in sample_steps(c.periods, c.every, c.step):
         if target <= done:
             continue
         try:
-            p, Pi = engine.advance(p, Pi, int(target-max(done, 0)))
+            engine.go(int(target-max(done, 0)))
+            p, Pi = engine.state()
         except FloatingPointError:
             failed = round(int(target)*c.step, 3)
             break
         done = target
-        total, density, peak = sim.energy(p, Pi)
+        total, density, peak = sim.energy(p, Pi, engine.solved())
         s = np.cumsum(np.concatenate([y.numpy().ravel() for y in density])[order])
         rows.append([target*c.step, total, float(radius[order][np.searchsorted(s, s[-1]/2)]), peak])
         if log:
-            print("   ", *(round(float(y), 5) for y in rows[-1]), sim.rounds, f"{time.perf_counter()-start:.0f}s", flush=True)
+            print("   ", *(round(float(y), 5) for y in rows[-1]), f"{time.perf_counter()-start:.0f}s", flush=True)
         checkpoint.save(p, Pi, rows, done, time.perf_counter()-start)
     checkpoint.clear()
     return dict(config=asdict(c), solver=SOLVER, failed=failed, seconds=time.perf_counter()-start, rows=np.round(rows, 10).tolist())

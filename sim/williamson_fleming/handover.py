@@ -184,7 +184,7 @@ def simulate(c, log=True, moves=None, judge=None, bring=None):
                 full = [e.hand(charge.change(a-gone*h, b-gone*h), share) for e in engines]
                 if newborn:
                     lit = newborn(target, a-gone*h, b-gone*h, share, before, engines[0].state())
-                    engines[0].load(*lit)
+                    engines[0].load(*lit, fresh=False)
                     full[0] = float(sim.q(lit[0]).max())
                 if not max(full) < 1:
                     raise FloatingPointError("The step needs more than full alignment")

@@ -524,12 +524,13 @@ class HeavyGPU:
         self.go(steps)
         return self.state()
 
-    def load(self, p, Pi):
+    def load(self, p, Pi, fresh=True):
+        """Put a state on the card. If it is not `fresh` but a small change to the one there, past intervals still help."""
         for k, x in (("p", p), ("Pi", Pi)):
             for i in range(3):
                 self.buffers[k].write(self.queue, x[i].numpy(), offset=i*8*self.n3)
         self.top = None
-        if self.stages:
+        if self.stages and fresh:
             self.stages.forget()
 
     def state(self):

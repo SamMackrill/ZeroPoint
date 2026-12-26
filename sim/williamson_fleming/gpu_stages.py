@@ -351,15 +351,17 @@ class Stages:
         return list(zip(use, [*share, 1-share.sum()])), left
 
     def guess(self, mixture, H):
+        """A first guess at B: a mixture of past intervals, on top of the twin's answer if there is one."""
         g = self.gpu
-        if not mixture:
+        if not mixture and self.other < 0:
             for x in self.names("B"):
                 g.run("zero", x, items=3*g.n3)
             return
         same = lambda q: abs(q["H"]-H) < 1e-9
-        self.write("share", np.array([w*(np.eye(self.s) if same(q) else carry(self.c*q["H"], self.c*H)) for q, w in mixture]))
-        self.write("offset", np.array([(self.gone-q["gone"]) % g.n for q, _ in mixture], np.int32))
-        self.write("slot", np.array([q["slot"] for q, _ in mixture], np.int32))
+        if mixture:
+            self.write("share", np.array([w*(np.eye(self.s) if same(q) else carry(self.c*q["H"], self.c*H)) for q, w in mixture]))
+            self.write("offset", np.array([(self.gone-q["gone"]) % g.n for q, _ in mixture], np.int32))
+            self.write("slot", np.array([q["slot"] for q, _ in mixture], np.int32))
         self.run("recall", "past", "share", "offset", "slot", len(mixture), *self.names("B"), "twin", self.other)
 
     def go(self, steps):
