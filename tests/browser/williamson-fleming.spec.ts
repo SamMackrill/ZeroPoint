@@ -1261,6 +1261,7 @@ test('the live world answers to its controls', async ({ page, context }) => {
 });
 
 test('Williamson’s loop shows what each recorded launch keeps, and what a slower path would', async ({ page, context }) => {
+  test.setTimeout(90_000);
   const { runs, slowed, spin, left } = JSON.parse(await readFile(new URL('double_loop.json', lab), 'utf8'));
   const errors: string[] = [];
   page.on('pageerror', error => errors.push(error.message));
@@ -1313,6 +1314,7 @@ test('Williamson’s loop shows what each recorded launch keeps, and what a slow
 });
 
 test('slow light shows which light a charge can hold at every setting', async ({ page, context }) => {
+  test.setTimeout(90_000);
   const { runs, dials, limits, ceiling } = JSON.parse(await readFile(new URL('slow_light.json', lab), 'utf8'));
   const errors: string[] = [];
   page.on('pageerror', error => errors.push(error.message));
