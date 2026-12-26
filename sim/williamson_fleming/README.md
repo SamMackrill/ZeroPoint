@@ -16,9 +16,15 @@ of its energy for 400 T₀ on two grids. It is a single round patch with photon-
 double loop. See [the study](trapped_light.md) or [the standalone page](output/trapped_light.html).
 Rebuild it with `python -m sim.williamson_fleming.vortex_lab --ball-only`.
 
-**What we've found** is the tab's first view. It puts eleven questions, each with a short answer, a small drawing and a link to the runs behind it. It also sets Williamson and van der Mark's electron beside the light that a charge holds here.
+**What we've found** is the tab's first view. It puts thirteen questions, each with a short answer, a small drawing and a link to the runs behind it. It also sets Williamson and van der Mark's electron beside the light that a charge holds here.
 
 **Try it live** is not a recording. The browser works out a flat world of pairs as you watch (`flat_light.js`, checked against `flat_light.py`), so you can drag a charge about, make it jump, bring up a second one or let opposite charges meet.
+
+**Williamson's loop** launches Williamson and van der Mark's 1997 electron, light going twice round a loop, among pairs that carry the whole field.
+Nearly all the light leaves. A charge keeps some of it, but mostly as light of another kind (`double_loop.py`, [study](double_loop.md)).
+
+**Slow light** asks what a charge can hold if light goes slower near it, as Fleming says it does near matter. The light in our earlier runs gets away. Light
+that swings to and from the charge, with two to five crests, still stays (`slow_light.py`, [study](slow_light.md)). It is worked out for weak light round a still charge.
 
 **Pairs only** is the current direction. The pairs carry the whole field (s = 0),
 as in Fleming's aether, with no pivot. A limit on alignment and a reach for the van der Waals torque let a

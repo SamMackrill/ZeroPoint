@@ -33,7 +33,8 @@ body:has(#ballLab:not([hidden])){background:var(--background,light-dark(#fff,#12
 #ballLab :is(.blBar .seg,#blMode){flex-wrap:wrap}
 #ballLab .blBar[hidden]{display:none}
 #ballLab .blMarked{position:relative;display:inline-block;padding-bottom:12px;margin-bottom:-6px;flex:1 1 100px;max-width:190px}#ballLab .blMarked input{width:100%}#ballLab #blLiveMark{position:absolute;bottom:-3px;transform:translateX(-50%);white-space:nowrap;font-size:11px;color:var(--sub)}
-#ballLab .blStage canvas#blMoveStage{height:clamp(310px,46vw,540px);cursor:grab;touch-action:pan-y}
+#ballLab .blStage canvas#blMoveStage{height:clamp(310px,46vw,540px)}
+#ballLab .blStage canvas:is(#blMoveStage,#blLoopStage,#blSlowStage){cursor:grab;touch-action:pan-y}
 #ballLab .blStage canvas#blLiveStage{height:clamp(320px,50vw,600px);cursor:pointer;touch-action:none}
 #ballLab #blLiveSay{min-height:4.5em}#ballLab #blLiveWith{background:var(--sea)}#ballLab #blLiveTwo{background:var(--lilac)}#ballLab #blLiveElse{background:var(--amber)}
 #ballLab #blLiveAuto[aria-pressed=true]{background:#146963;border-color:#146963;color:#fff}
@@ -58,7 +59,7 @@ body:has(#ballLab:not([hidden])){background:var(--background,light-dark(#fff,#12
 </style>
 <div class="blTop"><div><div class="eyebrow" id="blBrow">Williamson’s pivot in Fleming’s dipoles</div><h1 id="blTitle">Light that holds itself in</h1>
 <p class="blLead" id="blLead">Light at the right frequency can’t travel through these dipoles, so it reflects. Make it strong enough and it softens the dipoles where it is strongest and opens a clear pocket. The light is then shut inside a mirror it made itself. The result is a small round <strong>patch of trapped light</strong>. It is a pattern in the fields and dipoles, with nothing solid at its centre.</p></div>
-<div class="seg" id="blMode" role="group" aria-label="Trapped light view"><button data-k="story">What we’ve found</button><button data-k="live">Try it live</button><button data-k="pairs">Pairs only</button><button data-k="move">On the move</button><button data-k="turn">Which way?</button><button data-k="free">No charge</button><button data-k="charge">Softened pocket</button><button data-k="rings">Free rings</button><button data-k="inside">Inside the patch</button><button data-k="hold">Does it last?</button><button data-k="band">Which light?</button><button data-k="pulses">From pulses</button></div></div>
+<div class="seg" id="blMode" role="group" aria-label="Trapped light view"><button data-k="story">What we’ve found</button><button data-k="live">Try it live</button><button data-k="pairs">Pairs only</button><button data-k="move">On the move</button><button data-k="williamson">Williamson’s loop</button><button data-k="slow">Slow light</button><button data-k="turn">Which way?</button><button data-k="free">No charge</button><button data-k="charge">Softened pocket</button><button data-k="rings">Free rings</button><button data-k="inside">Inside the patch</button><button data-k="hold">Does it last?</button><button data-k="band">Which light?</button><button data-k="pulses">From pulses</button></div></div>
 
 <!--STORY-->
 <!--LIVE-->
@@ -120,6 +121,8 @@ body:has(#ballLab:not([hidden])){background:var(--background,light-dark(#fff,#12
 </div>
 
 <!--MOVE-->
+<!--WILLIAMSON-->
+<!--SLOW-->
 <div id="blView_turn" hidden>
  <div class="blPair">
   <div><div class="blBox"><canvas id="blTurnRing" role="img" aria-label="A ring of dipole pairs round a negative charge, seen from above. Each forms pointing at random, swings into line with the charge and vanishes. Its colour shows which way it is turning."></canvas></div>
