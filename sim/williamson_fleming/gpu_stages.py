@@ -234,7 +234,7 @@ class Stages:
         if room is None:
             ROOMS[id(ctx), n, s] = room = Room({f"{name}{i}": ctx.empty(24*n3) for name in "BRPS" for i in range(s)})
             room |= {f"V{i}": ctx.empty(2*half) for i in range(s)}
-            room |= {"Z": ctx.empty(waves*wide)} | {name: ctx.empty(wide) for name in ("M", "X", "b", "curl", "E")}
+            room |= {"Z": ctx.empty(waves*wide)} | {name: ctx.empty(wide) for name in ("M", "X", "curl", "E")}
             room |= {name: ctx.empty(16*n3) for name in ("first", "now", "old")}
         self.room = room
         gpu.buffers |= room
@@ -298,10 +298,10 @@ class Stages:
             run("rowsF", "Z", "X", a, "tw")
             for i, (keep, gain) in enumerate(self.plan, 1):
                 if i > 1:
-                    run("rowsB", "X", "b", 0, "tw")
-                    run("whirl", "b", "curl")
+                    run("rowsB", "X", "X", 0, "tw")
+                    run("whirl", "X", "curl")
                     run("strain", "curl", "M", "wave", a, "E")
-                    run("bend", "E", "b", "wave", "loss", a, "X", "tw")
+                    run("bend", "E", "X", "wave", "loss", a, "X", "tw")
                 run("columnsF", "X", "tw")
                 run("core", "X", "D", "first", "now", "old", "wave", a, self.mean, self.soak, keep, gain, i, int(i == len(self.plan)), "tw")
                 g.swap("now", "old")
