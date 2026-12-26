@@ -1009,6 +1009,7 @@ test('trapped light opens first and replays the recorded patches and pulses offl
   const handover = JSON.parse(await readFile(new URL('handover.json', lab), 'utf8'));
   const gradual = JSON.parse(await readFile(new URL('gradual.json', lab), 'utf8'));
   const born = JSON.parse(await readFile(new URL('own_light.json', lab), 'utf8'));
+  const mixed = JSON.parse(await readFile(new URL('mixed_pairs.json', lab), 'utf8'));
   const moving = JSON.parse(await readFile(new URL('moving_light.json', lab), 'utf8'));
   const left = (key: string) => {
     const run = archive.runs[key];
@@ -1114,6 +1115,7 @@ test('trapped light opens first and replays the recorded patches and pulses offl
   const csv = await readFile(await (await download).path(), 'utf8');
   for (const run of ['pairs hold/64', 'renewal exact', 'free light coarse/hold', 'torque longer/hold', 'charge and torque hold/1', 'one quantum both/1', 'moving kick/1', 'handover glide/0.01', 'gradual one/0.1/10', 'own light follow/2'])
     expect(csv).toContain(`\n${run},0,`);
+  for (const table of ['lasting', 'slow', 'brief', 'apart']) expect(csv).toContain(`\n${mixed[table][0].join(',')}\n`);
   const slow = gradual.runs['one/0.1/10'];
   expect(csv).toContain(`\ngradual one/0.1/10,${slow.held},${slow.rough},,${slow.rest}\n`);
   const fresh = born.runs['steady/1'];
@@ -1124,5 +1126,40 @@ test('trapped light opens first and replays the recorded patches and pulses offl
   await expect(page.locator('#blBeam')).toBeVisible();
   await page.locator('#pages').getByText('720° loop').click();
   await expect(page.locator('#ballLab')).toBeHidden();
+  expect(errors).toEqual([]);
+});
+
+test('mixed pairs worked out in the page agree with the recorded results', async ({ page, context }) => {
+  const mixed = JSON.parse(await readFile(new URL('mixed_pairs.json', lab), 'utf8'));
+  const errors: string[] = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await context.setOffline(true);
+  await page.goto(new URL('trapped_light.html', lab).href + '#ball/pairs');
+  const say = (left: number) => left < .01 ? 'under 1%' : (100 * left).toFixed(0) + '%';
+  const spread = page.locator('#blMixSpread'), left = page.locator('#blMixLeft');
+  await expect(page.locator('#blMixRows tr')).toHaveCount(mixed.lasting.length / 2);
+  await expect(page.locator('#blMixBrief tr')).toHaveCount(mixed.brief.length);
+  await expect(page.locator('#blMixKeep')).toBeDisabled();
+  for (const law of ['share', 'barrier']) {
+    await page.locator('#blMixLaw').selectOption(law);
+    for (const [, width, , , , strength] of mixed.lasting.filter((row: [string]) => row[0] === law)) {
+      await spread.fill(String(Math.round(100 * width)));
+      await expect(left).toHaveText(say(strength));
+    }
+  }
+  // Pairs that come and go: the light fades at the recorded rate, with nothing else going on.
+  await page.locator('#blMixLaw').selectOption('share');
+  await spread.fill('10');
+  const [turns] = mixed.laws.share;
+  for (const [column, keep] of [[2, 'spin'], [4, 'energy']] as const) {
+    await page.locator('#blMixLife').selectOption('0.5');
+    await expect(page.locator('#blMixKeep')).toBeEnabled();
+    await page.locator('#blMixKeep').selectOption(keep);
+    const row = mixed.brief.find((r: number[]) => r[0] === .1 && r[1] === .5);
+    const expected = 100 * (1 - row[column]) ** (95 * turns / 2);
+    await expect.poll(async () => Math.abs(parseFloat(await left.innerText()) - expected)).toBeLessThan(4);
+  }
+  await page.setViewportSize({ width: 360, height: 780 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
   expect(errors).toEqual([]);
 });
