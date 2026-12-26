@@ -23,7 +23,7 @@
   function family(){
    if(way==="tiny")return SPEEDS.map(v=>["tiny/"+v,v+"%"]);
    if(way==="long")return [["0.05","1"],["0.1","1"],["0.2","1"],["0.05","2"],["0.1","2"]].map(([d,v])=>[`long/${d}/${v}`,`${d} λ₀, ${v}%`]);
-   if(way==="four")return [["four/follow","in step"],["four/random","at random"]];
+   if(way==="four")return [["four/follow","in step"],["four/random","random turn"]];
    return [["jump/old","must follow"],["jump/follow","builds up in step"],["jump/"+LATE[$("MoveLate").value],"all at once"]]
   }
 
@@ -41,7 +41,10 @@
    const beside=(Math.round(.125/film.apart)-film.first[0])*film.rows+(film.rows-1)/2,sign=parts[0][beside]>0?-1:1;
    ready.set(key,{parts,most,sign});waiting.delete(key);if(!root.hidden)draw()
   }
-  function frameAt(r,t){const T=r.film.t;let i=0;while(i<T.length-2&&T[i+1]<=t)i++;return [i,T.length<2?0:clamp((t-T[i])/(T[i+1]-T[i]),0,1)]}
+  // A whole charge at one place in one frame and at another in the next went over in a single step, and that step is the
+  // later frame. So nothing between the two may be drawn halfway.
+  const atOnce=(r,i)=>{const [a,b]=[r.places[i],r.places[i+1]];return r.kind!=="handover"&&a.length===1&&b?.length===1&&a[0][0]!==b[0][0]};
+  function frameAt(r,t){const T=r.film.t;let i=0;while(i<T.length-2&&T[i+1]<=t)i++;const u=T.length<2?0:clamp((t-T[i])/(T[i+1]-T[i]),0,1);return [i,u<1&&atOnce(r,i)?0:u]}
   function shares(r,i,u){
    const a=r.places[i],b=r.places[Math.min(i+1,r.places.length-1)];
    if(r.kind==="handover")return [[lerp(a[0][0],b[0][0],u),1]];      // steps too short to see one by one
@@ -49,7 +52,7 @@
    return [...out].filter(q=>q[1]>.004).sort((p,q)=>p[0]-q[0])
   }
   const centre=q=>q.reduce((s,[x,w])=>s+x*w,0)/q.reduce((s,[,w])=>s+w,0);
-  function measured(r,t){const L=r.light;let i=0;while(i<L.length-2&&L[i+1][0]<=t)i++;const u=L.length<2?0:clamp((t-L[i][0])/(L[i+1][0]-L[i][0]),0,1);return L[i].map((v,k)=>lerp(v,L[Math.min(i+1,L.length-1)][k],u))}
+  function measured(r,t){const L=r.light;let i=0;while(i<L.length-2&&L[i+1][0]<=t)i++;let u=L.length<2?0:clamp((t-L[i][0])/(L[i+1][0]-L[i][0]),0,1);if(u<1&&atOnce(r,frameAt(r,t)[0]))u=0;return L[i].map((v,k)=>lerp(v,L[Math.min(i+1,L.length-1)][k],u))}
 
   // --- The stage --------------------------------------------------------------
   const spot=(rgb)=>{const c=document.createElement("canvas");c.width=c.height=64;const g=c.getContext("2d"),G=g.createRadialGradient(32,32,0,32,32,32);
@@ -135,7 +138,7 @@
     return `The charge drains from one place as it builds up at the next. Halfway, neither has enough to hold the light firmly, so each step loses some. ${left} is still there at the end, against ${pct(kept("tiny/"+$("MovePace").value),0)} with tiny steps at the same speed.`
    }
    if(way==="four")return $("MoveOrder").value==="follow"?`Four jumps of a whole wavelength, one every 5 T₀. ${left} of the light is there after all four, about the same as after one, because each new electron brings its own.`:
-    "Each new electron arrives at a random moment, so its light is usually out of step with the old. The charge always has its full light, but some is left behind at each jump and drifts away.";
+    "The jumps come every 5 T₀, but each new electron’s light starts at a random point in its turn, so it is usually out of step with the old. The charge always has its full light, but some is left behind at each jump and drifts away.";
    const light=$("MoveLight").value;
    if(light==="old")return "The charge arrives without its light. The two places are too far apart for the light to cross in the 2 T₀ that the jump takes, and with no charge to hold it, it spreads out and is gone.";
    if(light==="follow")return `The new pair’s light builds up with it, in step with the old. ${left} is there at the end. The jolt leaves the charge’s own field shaking, and you can see the ripples run out.`;

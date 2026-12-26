@@ -150,6 +150,19 @@ def differs(r, old):
     return dict(zip(ho.COLUMNS, (abs(a-b).max(0)/np.maximum(abs(b).max(0), least)).tolist()))
 
 
+def sound(name, r):
+    """Whether a kept film was made with today's settings and solver, and agrees with the run as it is recorded now."""
+    kind, source, _ = cases()[name]
+    old = json.loads(ARCHIVES[kind].read_text(encoding="utf-8"))["runs"][source]
+    return r.get("solver") == SOLVER and r.get("config") == json.loads(json.dumps(asdict(filmed(name)))) and max(differs(r, old).values()) < CLOSE
+
+
+def kept(name):
+    """The film in the cache, or None if there is none that can be used."""
+    r = json.loads(path(name).read_text(encoding="utf-8")) if path(name).exists() else None
+    return r if r and sound(name, r) else None
+
+
 def readings(r):
     """[time, light near the charge, all the light, energy shaking in the charge's own field] at each sample. The light is
     a share of what there was at the start, and the shaking a share of the energy of the field at rest."""
@@ -195,19 +208,23 @@ def main():
     args = parser.parse_args()
     fr.CACHE.mkdir(parents=True, exist_ok=True)
     for name, (kind, source, _) in cases().items():
-        if args.only and not any(name == x or name.startswith(x+"/") for x in args.only) or args.reuse and path(name).exists():
+        if args.only and not any(name == x or name.startswith(x+"/") for x in args.only) or args.reuse and kept(name):
             continue
         r = film(name)
         apart = differs(r, json.loads(ARCHIVES[kind].read_text(encoding="utf-8"))["runs"][source])
-        r["differs"] = max(apart.values())
-        if r["differs"] < CLOSE:
+        most = max(apart.values())
+        r["differs"] = most if math.isfinite(most) else None        # JSON has no infinity
+        if most < CLOSE:
             fr.save(path(name), r)
         else:
+            path(name).unlink(missing_ok=True)
             print(f"{name} isn't kept. It differs from the recorded run by", ", ".join(f"{k} {v:.1e}" for k, v in apart.items()))
             fr.save(path(name).with_suffix(".rejected"), r)
-        print(f"{name}: {len(r['film']['t'])} frames, {len(r['film']['blob'])/1e3:.0f} kB, differs by {r['differs']:.1e}, {r['seconds']:.0f} s", flush=True)
+        print(f"{name}: {len(r['film']['t'])} frames, {len(r['film']['blob'])/1e3:.0f} kB, differs by {most:.1e}, {r['seconds']:.0f} s", flush=True)
     if not args.only:
-        films = {name: json.loads(path(name).read_text(encoding="utf-8")) for name in cases()}
+        films = {name: kept(name) for name in cases()}
+        if lost := [name for name, r in films.items() if not r]:
+            raise SystemExit("No usable film of "+", ".join(lost)+". Run again with --reuse to make them.")
         data = dict(rates=held_rates(), films={k: dict({q: r[q] for q in ("kind", "source", "f", "failed", "differs", "places", "film")}, light=readings(r)) for k, r in films.items()})
         check(data)
         fr.save(OUT, data)

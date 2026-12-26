@@ -4,6 +4,7 @@ import { createHash } from 'node:crypto';
 import { homedir } from 'node:os';
 import { dirname, extname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { labFiles } from './vortex-lab.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const config = JSON.parse(await readFile(join(root, 'here-now.json'), 'utf8'));
@@ -40,7 +41,8 @@ async function collect(directory, prefix = '') {
   }
 }
 await collect(join(root, config.outputDirectory));
-for (const path of ['index.html', 'book/index.html', 'docs/fleming-field-guide.html', 'docs/light-model.md', 'vortex-lab/index.html', 'vortex-lab/vortex_lab.html']) {
+const labPages = labFiles(files.get('vortex-lab/index.html')?.toString() ?? '').map(name => `vortex-lab/${name}`);
+for (const path of ['index.html', 'book/index.html', 'docs/fleming-field-guide.html', 'docs/light-model.md', 'vortex-lab/index.html', ...labPages]) {
   if (!files.has(path)) throw new Error(`Missing ${path}. Build the complete application before publishing.`);
 }
 const manifest = [...files].map(([path, bytes]) => ({ path, size: bytes.length, contentType: types[extname(path).toLowerCase()] ?? 'application/octet-stream', hash: createHash('sha256').update(bytes).digest('hex') }));

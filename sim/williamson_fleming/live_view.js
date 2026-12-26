@@ -7,6 +7,8 @@
   const light=()=>{const m=+$("LiveTurn").value,a=ALIGN[$("LiveAlign").value],q=F.lights.find(l=>l.align===a&&l.m===m);return {m,f:q.f,limit:q.limit,shape:q.u.map((u,i)=>[i*F.apart,u])}};
   const cap=()=>CAPS[$("LiveCap").value]/100;
   const settings=()=>({kind,align:ALIGN[$("LiveAlign").value],size:SIZES[$("LiveSize").value]/100,cap:cap(),pace:+$("LivePace").value,way:1,gap:{alike:.6,unlike:1.2}[kind]??0});
+  // A picture of an earlier world may still be on show just after a new one is begun. Nothing may be aimed by it.
+  const current=()=>seen?.id===id?seen:null;
   function begin(){
    if(!worker){
     worker=new Worker(URL.createObjectURL(new Blob([SOURCE],{type:"text/javascript"})));
@@ -114,15 +116,15 @@
    const again=()=>{controls();begin();if(playing)worker.postMessage({play:true});else toggle()};
    $("LiveAgain").onclick=again;for(const k of ["LiveAlign","LiveSize","LiveTurn"])$(k).onchange=again;for(const k of ["LiveAlign","LiveSize"])$(k).oninput=controls;
    $("LiveCap").oninput=()=>{controls();worker?.postMessage({set:{cap:cap()}})};$("LivePace").onchange=()=>worker?.postMessage({set:{pace:+$("LivePace").value}});
-   $("LiveAuto").onclick=()=>{auto=!auto;controls();send(auto?{which:0,x:1e6,y:seen?.charges[0]?.y??0}:null)};
-   $("LiveJump").onclick=()=>{const c=seen?.charges[0];if(!c||seen.broke!==null)return;const v=$("LiveLate").value,late=v==="none"?null:+v;jumps.push([c.x,c.y,c.x+1,seen.t,late]);auto=false;goal=null;controls();worker.postMessage({goal:null,jump:{far:1,late}});if(!playing)toggle()};
+   $("LiveAuto").onclick=()=>{auto=!auto;controls();send(auto?{which:0,x:1e6,y:current()?.charges[0]?.y??0}:null)};
+   $("LiveJump").onclick=()=>{const c=current()?.charges[0];if(!c||seen.broke!==null)return;const v=$("LiveLate").value,late=v==="none"?null:+v;jumps.push([c.x,c.y,c.x+1,seen.t,late]);auto=false;goal=null;controls();worker.postMessage({goal:null,jump:{far:1,late}});if(!playing)toggle()};
    $("LiveMeet").onclick=()=>send({which:1,meet:true,x:1e6,y:0});
    $("LiveSide").onclick=()=>{view=view>1.4?.95:Math.PI/2;controls();draw()};for(const k of ["LivePairs","LiveGlow"])$(k).onchange=()=>draw();
    const c=$("LiveStage"),at=e=>{const r=c.getBoundingClientRect(),X=(e.clientX-r.left-box[0]/2)/S+cam[0],Y=-(e.clientY-r.top-box[1]/2)/S/Math.sin(view)+cam[1];return [X,Y]};
    const aim=e=>{let [x,y]=at(e);if(kind!=="one"){x=clamp(x,-1.3,1.3);y=clamp(y,-1.3,1.3)}send({which,x,y})};
-   c.onpointerdown=e=>{if(!seen?.charges.length)return;held=true;auto=false;c.setPointerCapture(e.pointerId);const [x,y]=at(e);which=seen.charges.map((q,i)=>[Math.hypot(q.x-x,q.y-y),i]).sort((p,q)=>p[0]-q[0])[0][1];controls();aim(e)};
+   c.onpointerdown=e=>{if(!current()?.charges.length)return;held=true;auto=false;c.setPointerCapture(e.pointerId);const [x,y]=at(e);which=seen.charges.map((q,i)=>[Math.hypot(q.x-x,q.y-y),i]).sort((p,q)=>p[0]-q[0])[0][1];controls();aim(e)};
    c.onpointermove=e=>{if(held)aim(e)};c.onpointerup=c.onpointercancel=()=>{held=false};
-   c.onkeydown=e=>{if(e.key==="Enter"&&seen?.charges.length>1){e.preventDefault();which=1-which;goal=null;draw();return}const d={ArrowLeft:[-.25,0],ArrowRight:[.25,0],ArrowUp:[0,.25],ArrowDown:[0,-.25]}[e.key],q=seen?.charges[which];if(!d||!q)return;e.preventDefault();auto=false;controls();const from=goal&&goal.x<1e5?goal:q;let x=from.x+d[0],y=from.y+d[1];if(kind!=="one"){x=clamp(x,-1.3,1.3);y=clamp(y,-1.3,1.3)}send({which,x,y})};
+   c.onkeydown=e=>{if(e.key==="Enter"&&current()?.charges.length>1){e.preventDefault();which=1-which;goal=null;draw();return}const d={ArrowLeft:[-.25,0],ArrowRight:[.25,0],ArrowUp:[0,.25],ArrowDown:[0,-.25]}[e.key],q=current()?.charges[which];if(!d||!q)return;e.preventDefault();auto=false;controls();const from=goal&&goal.x<1e5?goal:q;let x=from.x+d[0],y=from.y+d[1];if(kind!=="one"){x=clamp(x,-1.3,1.3);y=clamp(y,-1.3,1.3)}send({which,x,y})};
    const F3=handover.trade.find(q=>q[0]==="share"&&q[1]===.9),flat=F.lights.find(l=>l.align===.9&&l.m===1),three=rates.find(q=>q[0]==="share"&&q[1]===.9);
    fill("LiveRows",["Turns of the held light in each T₀",num(flat.f,2),num(three[2],2)]);fill("LiveRows",["Ceiling for waves in open space",num(F.ceiling,2),num(F.ceiling,2)]);fill("LiveRows",["Speed limit, share of light speed",pct(flat.limit,1),pct(F3[2],1)]);
    controls()

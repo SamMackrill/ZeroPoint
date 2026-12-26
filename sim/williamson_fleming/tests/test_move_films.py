@@ -1,8 +1,14 @@
+import contextlib
 import copy
-from dataclasses import replace
+from dataclasses import asdict, replace
+import io
 import json
 import math
+from pathlib import Path
+import sys
+import tempfile
 import unittest
+from unittest import mock
 
 import numpy as np
 
@@ -91,6 +97,27 @@ class RecordingTests(unittest.TestCase):
         rows = mf.readings(r)
         self.assertEqual(rows[0][:3], [0, 1, 1])
         self.assertAlmostEqual(max(q[3] for q in rows[3:]), .2, delta=.05)
+
+
+class CacheTests(unittest.TestCase):
+    def setUp(self):
+        kind, source, _ = mf.cases()["jump/0"]
+        self.old = json.loads(mf.ARCHIVES[kind].read_text(encoding="utf-8"))["runs"][source]
+        self.film = dict(solver=mf.SOLVER, config=json.loads(json.dumps(asdict(mf.filmed("jump/0")))), **{k: self.old[k] for k in ("rows", "rest", "failed")})
+
+    def test_only_a_film_of_todays_run_is_reused(self):
+        self.assertTrue(mf.sound("jump/0", self.film))
+        self.assertFalse(mf.sound("jump/0", dict(self.film, solver=mf.SOLVER-1)))
+        self.assertFalse(mf.sound("jump/0", dict(self.film, config=dict(self.film["config"], width=.13))))
+        self.assertFalse(mf.sound("jump/0", dict(self.film, rows=[[q*1.1 for q in p] for p in self.old["rows"]])))
+
+    def test_a_film_that_breaks_when_the_run_did_not_is_set_aside(self):
+        with tempfile.TemporaryDirectory() as folder, mock.patch.object(mf.fr, "CACHE", Path(folder)), mock.patch.object(sys, "argv", ["", "--only", "jump/0"]), \
+             mock.patch.object(mf, "film", lambda name: dict(self.film, failed=3., seconds=0., film=dict(t=[], blob=""))), contextlib.redirect_stdout(io.StringIO()):
+            mf.path("jump/0").write_text(json.dumps(self.film), encoding="utf-8")
+            mf.main()
+            self.assertFalse(mf.path("jump/0").exists())
+            self.assertIsNone(json.loads(mf.path("jump/0").with_suffix(".rejected").read_text(encoding="utf-8"))["differs"])
 
 
 class ArchiveTests(unittest.TestCase):

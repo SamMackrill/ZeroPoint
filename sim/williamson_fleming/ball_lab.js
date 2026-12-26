@@ -407,7 +407,7 @@ const ballLab=(()=>{
  function quanta(){
   const beta=+$("OneBeta").value,z=CHARGES[$("OneCharge").value],set=CHARGES.map(q=>[q,one.runs[(beta?"both/":"alone/")+q]]).filter(q=>q[1]),r=one.runs[(beta?"both/":"alone/")+z];
   const t=Math.min(200,free.runs["coarse/hold"].rows[$("FreeSeek").value][0]);$("OneClock").textContent=num(t,0)+" T₀";$("OneChargeOut").textContent=z;
-  if(!r){$("OneNote").textContent="We didn’t run 60 charges for this case. Try 30 or 100.";return fit($("OneStage"))}
+  if(!r){$("OneNote").textContent="We didn’t run 60 charges for this case. Try 30 or 100.";fit($("OneChart"));return fit($("OneStage"))}
   const at=(rows,t)=>{let i=0;while(i<rows.length-2&&rows[i+1][0]<=t)i++;const u=Math.max(0,Math.min(1,(t-rows[i][0])/(rows[i+1][0]-rows[i][0])));return rows[i][2]+u*(rows[i+1][2]-rows[i][2])};
   const [g,W,H]=fit($("OneStage")),half=at(r.rows,t),S=H*.62,X=W/2,Y=H/2;g.fillStyle="#081928";g.fillRect(0,0,W,H);
   // Pairs: how far each turns towards the charge falls off with distance as the charge's own pull does.
@@ -535,7 +535,8 @@ const ballLab=(()=>{
   const h=HEADS[names[i]]||HEADS.patch;$("Brow").textContent=h[0];$("Title").textContent=h[1];$("Lead").innerHTML=h[2];
   names.forEach((n,k)=>$("View_"+n).hidden=k!==i);render()
  }
- [...$("Mode").children].forEach(b=>b.onclick=()=>setMode(names.indexOf(b.dataset.k)));
+ // Keep the address in step, or a link back to the view it names would do nothing.
+ [...$("Mode").children].forEach(b=>b.onclick=()=>{setMode(names.indexOf(b.dataset.k));history.replaceState(null,"","#ball/"+b.dataset.k)});
  [...$("Term").children].forEach(b=>b.onclick=()=>{term=b.dataset.k;press("Term",q=>q===b);reseed();
   $("TermNote").textContent={both:"Added together, the two flows make a steady circle. The white dots follow it round.",
    eb:"On its own, ordinary light’s flow only sloshes from side to side. The dots go nowhere.",

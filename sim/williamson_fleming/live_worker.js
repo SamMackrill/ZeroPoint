@@ -21,6 +21,7 @@ function onward(charge){
  if(goal){const to=goal.meet?world.charges[1-goal.which]:{x:goal.x-origin[0],y:goal.y-origin[1]},x=to.x-charge.x,y=to.y-charge.y,far=Math.hypot(x,y);if(far>.002){const v=Math.min(set.cap,goal.meet?9:far/2);want=[x/far*v,y/far*v]}}
  const most=set.cap/2*world.step,dx=want[0]-hurry[0],dy=want[1]-hurry[1],d=Math.hypot(dx,dy),k=d>most?most/d:1;
  hurry=[hurry[0]+k*dx,hurry[1]+k*dy];
+ const fast=Math.hypot(...hurry);if(fast>set.cap)hurry=hurry.map(v=>v*set.cap/fast);    // the limit may just have been lowered
  return [hurry[0]*world.step,hurry[1]*world.step]
 }
 // Two opposite charges in one place cancel. Nothing is left to hand on.

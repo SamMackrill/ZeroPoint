@@ -1164,6 +1164,11 @@ test('the overview answers each question and opens the lab behind it', async ({ 
       } else if (view === 'live') await expect(page.locator(`#blLiveKind [data-k=${part}]`)).toHaveAttribute('aria-pressed', 'true');
       else if (part) await expect(page.locator('#ball_' + part)).toBeInViewport();
     }
+    // Go back with the button, not the browser. The same card still opens the same view.
+    await page.goto(edition.href + '#ball/pairs');
+    await page.locator('#blMode [data-k=story]').click();
+    await cards.nth(0).click();
+    await expect(page.locator('#blView_pairs')).toBeVisible();
   }
   // How many electron charges it takes to hold one quantum of light
   await page.goto(new URL('trapped_light.html', lab).href + '#ball/free/quantum');
@@ -1174,7 +1179,11 @@ test('the overview answers each question and opens the lab behind it', async ({ 
       await charge.fill(String(i));
       await expect(page.locator('#blOneChargeOut')).toHaveText(String(z));
       const run = one.runs[`${kind}/${z}`];
-      if (!run) { await expect(note).toContainText('didn’t run 60'); continue; }
+      if (!run) {
+        await expect(note).toContainText('didn’t run 60');
+        expect(await page.locator('#blOneChart').evaluate((c: HTMLCanvasElement) => c.getContext('2d')!.getImageData(0, 0, c.width, c.height).data.some(v => v > 0))).toBe(false);
+        continue;
+      }
       await expect(note).toContainText(`reached ${Math.max(...run.rows.map((row: number[]) => row[2])).toFixed(2)} λ₀`);
     }
   }
@@ -1205,6 +1214,11 @@ test('the live world answers to its controls', async ({ page, context }) => {
     // Carried slowly, the light keeps up. The charge has gone somewhere, and the page says how fast.
     await expect(say).toContainText('of light speed');
     expect(await kept()).toBeGreaterThan(85);
+    // A jump asked for before the new world has been seen would start from the old one's charge, so it is ignored.
+    const was = await clock();
+    await page.evaluate(() => { for (const id of ['blLiveAgain', 'blLiveJump']) document.getElementById(id)!.click(); });
+    await expect(page.locator('#blLiveAuto')).toHaveAttribute('aria-pressed', 'true');
+    await page.waitForFunction(t => parseFloat(document.getElementById('blLiveClock')!.textContent!) < t, was);
     // It jumps with light of its own, then without.
     await page.locator('#blLiveJump').click();
     await expect(say).toContainText('brought its own light');
@@ -1300,6 +1314,11 @@ test('films of a moving charge show each recorded run, and the reasons agree wit
     await page.locator('#blMoveLate').fill(String(i));
     await ends('jump/' + late);
   }
+  // This charge goes over in a single step at 1 T₀, so just before that it is all still in the old place.
+  await seek.fill('0.9');
+  await expect(page.locator('#blMoveGone')).toHaveText('0.00 λ₀');
+  await seek.fill('1');
+  await expect(page.locator('#blMoveGone')).toHaveText('1.00 λ₀');
   await way('Four jumps');
   await ends('four/follow');
   await expect(page.locator('#blMoveGone')).toHaveText('4.00 λ₀');

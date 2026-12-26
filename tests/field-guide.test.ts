@@ -11,7 +11,7 @@ it('copies public sources without publishing the local reading archive', () => {
   const cwd = mkdtempSync(join(tmpdir(), 'zeropoint-docs-'));
   const shared = [FIELD_GUIDE, 'docs/papers/public.pdf', 'docs/scans/other.png', 'images/icon.svg'];
   // The Vortex lab's pages are published; the data they were built from stays in the repo.
-  const lab = ['site/index.html', 'site/move.webp', 'output/vortex_lab.html', 'output/pivot.json'];
+  const lab = ['site/index.html', 'site/move.webp', 'site/draft.webp', 'output/vortex_lab.html', 'output/pivot.json', 'output/preview.html', 'output/notes'];
   const personal = [
     'docs/zero-point-universe-ai-handoff.md',
     'docs/Ray Fleming Videos/talk.mp4',
@@ -32,12 +32,15 @@ it('copies public sources without publishing the local reading archive', () => {
     for (const file of [...shared, ...personal, ...lab.map(name => 'sim/williamson_fleming/' + name)]) {
       const target = join(cwd, file);
       mkdirSync(dirname(target), { recursive: true });
-      writeFileSync(target, 'fixture');
+      writeFileSync(target, file.endsWith('site/index.html') ? '<a href="../">Home</a><a href="vortex_lab.html#ball/live"><img src="move.webp"></a>' : 'fixture');
     }
     execFileSync(process.execPath, [join(root, 'scripts/copy-docs.mjs')], { cwd });
     for (const file of shared) expect(existsSync(join(cwd, 'dist', file)), file).toBe(true);
     for (const file of personal) expect(existsSync(join(cwd, 'dist', file)), file).toBe(false);
     expect(readdirSync(join(cwd, 'dist/vortex-lab')).sort()).toEqual(['index.html', 'move.webp', 'vortex_lab.html']);
+    // A page the front page opens can't go missing unnoticed.
+    rmSync(join(cwd, 'sim/williamson_fleming/output/vortex_lab.html'));
+    expect(() => execFileSync(process.execPath, [join(root, 'scripts/copy-docs.mjs')], { cwd, stdio: 'pipe' })).toThrow(/vortex_lab\.html/);
   } finally {
     rmSync(cwd, { recursive: true, force: true });
   }
