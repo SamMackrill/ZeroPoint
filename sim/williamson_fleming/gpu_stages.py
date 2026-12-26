@@ -105,9 +105,10 @@ static inline void bent(global const float2 *E, global const float2 *b, constant
   for(int d=0;d<3;d++) o[d]=t[d]*(float)IH+(loss[3*d*N+i]+loss[(3*d+1)*N+j]+loss[(3*d+2)*N+k])*MUL(w,b[d*SHEET]); }}
 #define RATIO(a,b) (MULC(a,b)/dot((b),(b)))
 /* One Chebyshev step for a complex field, as chebyshev() has it. *x, *y, *z hold the curl of what was
-   left at first (step 1) or all of the left side of the equation but b itself. They become the present b. */
+   left at first (step 1) or all of the left side of the equation but b itself. They become the present b,
+   or after the last step the potential whose curl is b. */
 static inline void chebyshevZ(float2 *x, float2 *y, float2 *z, int i, int at, constant float2 *D, global float2 *left, global const float2 *b,
-                              global float2 *old, constant float *wave, int a, float mean, float soak, float keep, float gain, int step) {{
+                              global float2 *old, constant float *wave, int a, float mean, float soak, float keep, float gain, int step, int last) {{
   int j=at/N, k=at%N, c=(i*2*N+j)*N+k; float2 I=D[i], J=D[j], K=D[k], r[3], t[3];
   float ii=dot(I,I), jj=dot(J,J), kk=dot(K,K), q=ii+jj+kk, over=q>0?1/q:0; wave+=4*a;
   float2 whole=(float2)(1+mean*(q+(float)A2*q*q)/(float)GG,0)+soak*(float2)(wave[0],wave[1])+mean*q*(float2)(wave[2],wave[3]), part=RATIO(((float2)(gain,0)),whole);
@@ -121,13 +122,16 @@ static inline void chebyshevZ(float2 *x, float2 *y, float2 *z, int i, int at, co
   for(int d=1;d<3;d++, c+=N*N) {{
     if(step==1) {{ left[c]=t[d]; r[d]=MUL(part,t[d]); }}
     else {{ float2 now=b[c]; r[d]=now+MUL(part,(left[c]-now-t[d]))+keep*(step>2?now-old[c]:now); }}
-    old[c]=r[d]; r[d]*=1.0f/N3; }}
+    old[c]=r[d]; r[d]*=(last?over:1)/N3; }}
   r[0]=MULC(MUL(Q,r[1])+MUL(R,r[2]),P)*(q>0?-1/dot(P,P):0);
+  if(last) {{ DOWNWARD(t,r[0],r[1],r[2]) for(int d=0;d<3;d++) r[d]=t[d]; }}
   *x=PICK(r[0],r[2],r[1]); *y=PICK(r[1],r[0],r[2]); *z=PICK(r[2],r[1],r[0]); }}
-/* B += the corrections. */
-kernel void improve(global const float2 *Z, {each('global real *B#', ', ')}) {{ CUBE int i=c/(N*N), j=(c/N)%N, k=c%N;
-  for(int d=0;d<3;d++) {{ int m=c+d*N3; float2 {', '.join(f'z{a}=Z[WAVE({a},i,j,k)+d*SHEET]' for a in range(waves))};
-    {' '.join(f"B{q}[m]+={'+'.join(f'{lit(x.real)}*z{a}.x-{lit(x.imag)}*z{a}.y' for a, x in enumerate(row))};" for q, row in enumerate(back))} }} }}
+#define WIDE(z,j,y,k) (convert_double2(z[j])-convert_double2(z[0])-convert_double2(y[k])+convert_double2(y[0]))
+/* B += the corrections, which come as potentials. Their curl is taken in double precision, so that rounding gives B no divergence.
+   The loss would pass that on to Pi, and no later sweep could take it out again. */
+kernel void improve(global const float2 *Z, {each('global real *B#', ', ')}) {{ CUBE int i=c/(N*N), j=(c/N)%N, k=c%N, ip=UP(i)*3*SHEET, jp=UP(j)*ROW, kp=UP(k);
+  double2 t[{waves}][3]; {' '.join(f"{{ global const float2 *x=Z+WAVE({a},i,j,k), *y=x+SHEET, *z=y+SHEET; t[{a}][0]=WIDE(z,jp,y,kp); t[{a}][1]=WIDE(x,kp,z,ip); t[{a}][2]=WIDE(y,ip,x,jp); }}" for a in range(waves))}
+  for(int d=0;d<3;d++) {{ int m=c+d*N3; {' '.join(f"B{q}[m]+=IH*({'+'.join(f'({x.real!r})*t[{a}][d].x-({x.imag!r})*t[{a}][d].y' for a, x in enumerate(row))});" for q, row in enumerate(back.tolist()))} }} }}
 /* The past holds B at the stages of each interval, then p and Pi at its start. The box may have moved since, so each has its own
    offset. */
 static inline int moved(int i, int j, int k, constant int *o) {{ return (((i+o[0])%N)*N+(j+o[1])%N)*N+(k+o[2])%N; }}
@@ -160,11 +164,12 @@ kernel void dots(global const float *x, int slot, constant int *other, constant 
   global const float *base=x+((ulong)slot*PAST+first)*N3;
   TOTAL(double y=base[(ulong)f*N3+moved(i,j,k,offset)];
     for(int m=0;m<slots;m++) t[m]+=y*x[((ulong)other[m]*PAST+first+f)*N3+moved(i,j,k,offset+3*m+3)];) }}
-/* The size, squared, of curl B at the stages, and of the change to it. B itself would hardly show what is wrong in short waves. */
+/* The size, squared, of curl B at the stages, and of the change to it, from its potential. B itself would hardly show what is wrong in
+   short waves. */
 #define TOTALS(FIELDS, ...) const int slots=1, fields=FIELDS; TOTAL(__VA_ARGS__)
 kernel void speed({each('global const float *V#, ')}global double *out) {{ TOTALS(3, int c=(i*4*N+j)*ROWS+k+f*PART; t[0]+={each('SQ(V#[c])', '+')};) }}
-kernel void gauge(global const float2 *Z, global double *out) {{ TOTALS(3,
-  {' '.join(f"float2 z{a}; {{ global const float2 *z=Z+WAVE({a},i,j,k); int im=DN(i)*3*SHEET, jm=DN(j)*ROW, km=DN(k); z{a}=(f==0?z[2*SHEET]-z[2*SHEET+jm]-z[SHEET]+z[SHEET+km]:f==1?z[0]-z[km]-z[2*SHEET]+z[2*SHEET+im]:z[SHEET]-z[SHEET+im]-z[0]+z[jm])*(float)IH; }}" for a in range(waves))}
+kernel void gauge(global const float2 *Z, global double *out) {{ TOTALS(3, int ip=UP(i)*3*SHEET, im=DN(i)*3*SHEET, jp=UP(j)*ROW, jm=DN(j)*ROW, kp=UP(k), km=DN(k);
+  {' '.join(f"global const float2 *y{a}=Z+WAVE({a},i,j,k)+f*SHEET; float2 z{a}=(6*y{a}[0]-y{a}[ip]-y{a}[im]-y{a}[jp]-y{a}[jm]-y{a}[kp]-y{a}[km])*(float)(IH*IH);" for a in range(waves))}
   t[0]+={'+'.join(f"SQ({'+'.join(f'{lit(x.real)}*z{a}.x-{lit(x.imag)}*z{a}.y' for a, x in enumerate(row))})" for row in back)};) }}
 """
 
@@ -183,9 +188,9 @@ def transforms(n):
         w.kernel(name, "global float2 *X", rows, "  X+=at/N*N*ROW+at%N;\n"+w.run(
             sign, lambda at: f"X[({at})*ROW]", lambda at, v: f"if(on) X[({at})*ROW]={v};"))
     w.there_and_back("core", "global float2 *X, constant float2 *D, global float2 *left, global const float2 *now, global float2 *old, "
-                     "constant float *wave, int a, float mean, float soak, float keep, float gain, int step", n*n,
+                     "constant float *wave, int a, float mean, float soak, float keep, float gain, int step, int last", n*n,
                      lambda d, at: f"X[WAVE(0,{at},at/N,at%N)+{d}*SHEET]",
-                     lambda x, i: f"chebyshevZ(&{x[0]},&{x[1]},&{x[2]},{i},at,D,left,now,old,wave,a,mean,soak,keep,gain,step);")
+                     lambda x, i: f"chebyshevZ(&{x[0]},&{x[1]},&{x[2]},{i},at,D,left,now,old,wave,a,mean,soak,keep,gain,step,last);")
     return w.code, w.sizes
 
 
@@ -214,7 +219,7 @@ class Stages:
         space = .75*gpu.ctx.vram_bytes/gpu.n3-2*500-800     # bytes a cell for the past of two copies
         keep = max(3, min(keep, int(space/(8*(3*s+6)))-1))
         self.gpu, self.s, self.keep, self.sweeps, self.most, self.log = gpu, s, keep, sweeps, most, log
-        self.tolerance = max(1e-8, tolerance*(gpu.dt/.01)**4)
+        self.tolerance = max(1e-9, tolerance*(gpu.dt/.01)**4)
         self.c, self.b, self.A = gauss(s)
         l, V = np.linalg.eig(self.A.astype(complex))
         U = np.linalg.inv(V)
@@ -298,7 +303,7 @@ class Stages:
                     run("strain", "curl", "M", "wave", a, "E")
                     run("bend", "E", "b", "wave", "loss", a, "X", "tw")
                 run("columnsF", "X", "tw")
-                run("core", "X", "D", "first", "now", "old", "wave", a, self.mean, self.soak, keep, gain, i, "tw")
+                run("core", "X", "D", "first", "now", "old", "wave", a, self.mean, self.soak, keep, gain, i, int(i == len(self.plan)), "tw")
                 g.swap("now", "old")
                 run("columnsB", "X", "tw")
             run("rowsB", "X", "Z", a, "tw")
