@@ -1,0 +1,66 @@
+// Runs the flat world beside the page and sends it a picture whenever it is ready for one.
+let world,light,id=0,met=[0,0],set={},play=false,origin=[0,0],goal=null,hurry=[0,0],now=null,first=1,owed=0,last=0,seen=true,sent=0,read=0,rate=0,since=[0,0];
+const spin=()=>({shape:light.shape,f:light.f,m:light.m*set.way});
+function begin(){
+ world=new FlatWorld({length:4,step:set.size>.25?.01:.02});origin=[0,0];met=[0,0];goal=null;hurry=[0,0];owed=0;
+ const d=set.gap/2;
+ world.charges=set.kind==="none"?[]:set.kind==="one"?[{x:0,y:0,align:set.align}]:[{x:-d,y:0,align:set.align},{x:d,y:0,align:set.kind==="unlike"?-set.align:set.align}];
+ world.shine({...world.charges[0]||{x:0,y:0},...spin(),size:set.size});world.advance();first=1;first=measure().whole;measure();show(true)
+}
+function measure(){
+ const bare=!world.charges.length;if(bare)world.charges=[{x:met[0],y:met[1],align:0}];
+ const m=world.measure(set.kind==="alike"?.9:.45);if(bare)world.charges=[];
+ // Light can sit between two opposite charges, so count what is round either of them.
+ const near=set.kind==="unlike"?[m.near.reduce((a,b)=>a+b)]:m.near;
+ return now={whole:m.all,share:near.map(e=>e/first),all:m.all/first,most:m.most}
+}
+// Which way the chosen charge goes in the next step. It speeds up and slows down gently, and never passes its limit.
+function onward(charge){
+ const chosen=world.charges[goal?.which??0];if(charge!==chosen)return null;
+ let want=[0,0];
+ if(goal){const to=goal.meet?world.charges[1-goal.which]:{x:goal.x-origin[0],y:goal.y-origin[1]},x=to.x-charge.x,y=to.y-charge.y,far=Math.hypot(x,y);if(far>.002){const v=Math.min(set.cap,goal.meet?9:far/2);want=[x/far*v,y/far*v]}}
+ const most=set.cap/2*world.step,dx=want[0]-hurry[0],dy=want[1]-hurry[1],d=Math.hypot(dx,dy),k=d>most?most/d:1;
+ hurry=[hurry[0]+k*dx,hurry[1]+k*dy];
+ const fast=Math.hypot(...hurry);if(fast>set.cap)hurry=hurry.map(v=>v*set.cap/fast);    // the limit may just have been lowered
+ return [hurry[0]*world.step,hurry[1]*world.step]
+}
+// Two opposite charges in one place cancel. Nothing is left to hand on.
+function cancel(){
+ if(set.kind!=="unlike"||world.charges.length!==2)return;const [p,q]=world.charges,far=Math.hypot(q.x-p.x,q.y-p.y);
+ if(far<.03&&!goal?.meet)goal={which:goal?.which??1,meet:true};
+ if(far<=Math.max(.003,Math.hypot(...hurry)*world.step)){met=[(p.x+q.x)/2,(p.y+q.y)/2];world.charges=[];goal=null;hurry=[0,0]}
+}
+function jump({far,late}){
+ const c=world.charges[0];if(!c||world.broke!==null)return;
+ world.jump(c,Math.round(far/world.h),late,light.f);
+ goal=null;hurry=[0,0];follow();measure();show(true)
+}
+// Keep a lone charge near the middle of the box.
+function follow(){
+ if(world.charges.length!==1)return;const c=world.charges[0],i=Math.round(c.x/world.h),j=Math.round(c.y/world.h);
+ if(Math.abs(i)<3&&Math.abs(j)<3)return;world.roll(i,j);origin[0]+=i*world.h;origin[1]+=j*world.h
+}
+function show(must){
+ if(!seen&&!must)return;seen=false;sent=performance.now();
+ const N=world.N,a=new Float64Array(N),b=new Float64Array(N);world.light(light.f,a,b);
+ const out=[world.px,world.py,a,b].map(v=>Float32Array.from(v));
+ postMessage({id,t:world.time,origin:[...origin],charges:world.charges.map(c=>({x:c.x+origin[0],y:c.y+origin[1],sign:Math.sign(c.align)})),
+  speed:Math.hypot(...hurry),goal,broke:world.broke,top:world.top,rate,...now,fields:out},out.map(v=>v.buffer))
+}
+function run(){
+ if(!play)return;const start=performance.now(),dt=Math.min(.1,(start-last)/1000);last=start;owed=Math.min(owed+dt*set.pace,.4+set.pace*.1);
+ let n=0;while(owed>0&&performance.now()-start<14){if(!world.advance(onward))break;owed-=world.step;n++;follow();cancel();if(world.time-read>.2||world.time<read){read=world.time;measure()}}
+ since[0]+=n*world.step;since[1]+=dt;if(since[1]>.5){rate=since[0]/since[1];since=[0,0]}
+ if(world.broke!==null){play=false;show(true);return}
+ if(performance.now()-sent>15)show();
+ setTimeout(run,owed>0?0:6)
+}
+onmessage=({data})=>{
+ if(data.seen){seen=true;return}
+ if(data.light)light=data.light;
+ if(data.set){set={...set,...data.set}}
+ if(data.begin){id=data.begin;begin()}
+ if("goal" in data)goal=data.goal;
+ if(data.jump)jump(data.jump);
+ if("play" in data&&data.play!==play){play=data.play&&world.broke===null;if(play){last=performance.now();since=[0,0];run()}}
+};

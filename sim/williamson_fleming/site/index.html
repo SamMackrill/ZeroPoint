@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Interactive replays of 3D runs that ask whether light held by a charge could behave like an electron.">
+<title>Vortex lab · ZeroPoint</title>
+<style>
+:root{color-scheme:light dark;--ink:light-dark(#122d39,#edf6fa);--sub:light-dark(#4c646e,#a8bcc6);--line:light-dark(#d2dfe2,#344e5a);--card:light-dark(#fff,#0f1c26);--sea:light-dark(#007c76,#4ddac8);--blue:light-dark(#326dad,#8fbfff)}
+*{box-sizing:border-box}
+body{margin:0;color:var(--ink);background:light-dark(#f6fafb,#0b1119);font:16px/1.5 "Segoe UI",system-ui,sans-serif}
+main,nav{max-width:1120px;margin:auto;padding-inline:20px}
+nav{display:flex;flex-wrap:wrap;gap:6px 20px;padding-block:16px;font-size:14px}
+main{padding-bottom:48px}
+h1,h2,h3,p{margin:0}
+h1{font-size:clamp(32px,5vw,48px);line-height:1.1;letter-spacing:-.04em;font-weight:650;margin-top:18px}
+h2{font-size:22px;letter-spacing:-.02em;margin:44px 0 14px}
+h3{font-size:18px;line-height:1.3;letter-spacing:-.01em}
+.lead{max-width:66ch;margin-top:14px;font-size:18px}
+.quiet{max-width:72ch;margin-top:12px;color:var(--sub);font-size:15px}
+a{color:var(--sea)}
+a:focus-visible{outline:3px solid var(--blue);outline-offset:3px;border-radius:6px}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:18px}
+.card{display:block;color:inherit;text-decoration:none;background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.card:hover{border-color:var(--sea)}
+.card img{display:block;width:100%;height:auto;aspect-ratio:16/10;object-fit:cover;background:#081928}
+.card div{padding:14px 16px 16px}
+.card p{margin-top:6px;color:var(--sub);font-size:15px}
+.card small{display:block;margin-top:8px;color:var(--sub)}
+.first{display:grid;grid-template-columns:1.5fr 1fr;align-items:center;margin-top:28px}
+.first img{aspect-ratio:1086/500;height:100%}
+.first h2{margin:0}
+.first strong{display:inline-block;margin-top:12px;color:var(--sea)}
+ul{margin:0;padding-left:20px}li{margin:5px 0}
+@media(max-width:760px){.first{display:block}}
+</style>
+</head>
+<body>
+<nav aria-label="ZeroPoint"><a href="../">Field laboratory</a><a href="../book/">Book companion</a><a href="../docs/fleming-field-guide.html">Field guide</a></nav>
+<main>
+<h1>Vortex lab</h1>
+<p class="lead">Could light held by a charge behave like an electron? Most of these labs replay 3D runs of space as Ray Fleming describes it, full of dipole pairs. The idea that an electron is light on a double loop comes from Williamson and van der Mark.</p>
+<p class="quiet">The formulas are this lab’s own, not Fleming’s. No run has made an electron. Each lab says what was found, and what wasn’t.</p>
+
+<a class="card first" href="trapped_light.html"><img src="story.webp" width="1086" height="500" alt="Small drawings of light held by a charge, carried slowly and quickly, and jumping to a new charge."><div><h2>What we’ve found</h2><p>Eleven questions, each with a short answer and a way into the runs behind it. Williamson’s electron is set beside ours.</p><strong>Start here →</strong></div></a>
+
+<h2>Try it yourself</h2>
+<div class="cards">
+<a class="card" href="trapped_light.html#ball/live"><img src="live.webp" width="640" height="400" loading="lazy" alt="Two charges among dipole pairs, with rings of light spreading round both."><div><h3>Try it live</h3><p>Not a recording. Your browser works out a flat world while you drag a charge about, jump it, or bring up a second one.</p></div></a>
+<a class="card" href="trapped_light.html#ball/move"><img src="move.webp" width="640" height="400" loading="lazy" alt="A sheet of dipole pairs in 3D, with light glowing round a charge."><div><h3>On the move</h3><p>Send a charge off in tiny steps, longer steps or one jump, and see whether its light comes too.</p></div></a>
+<a class="card" href="trapped_light.html#ball/pairs"><img src="pairs.webp" width="640" height="400" loading="lazy" alt="Dipole pairs round a charge, tipped up on one side and down on the other."><div><h3>Light held by a charge</h3><p>The pairs stay put and the pattern goes round. Try pairs that come and go, and pairs that aren’t all alike.</p></div></a>
+<a class="card" href="trapped_light.html#ball/free"><img src="free.webp" width="640" height="400" loading="lazy" alt="A round patch of light with faint rings."><div><h3>Light with no charge</h3><p>Strong light can hold itself together, but not securely. Watch it pulse, and see what makes it swell or break.</p></div></a>
+<a class="card" href="trapped_light.html#ball/free/quantum"><img src="quantum.webp" width="640" height="400" loading="lazy" alt="Sixty electron charges in the middle of a patch of light."><div><h3>How many electron charges?</h3><p>One electron’s charge can’t stop a quantum of this light swelling. Add more until it holds.</p></div></a>
+<a class="card" href="trapped_light.html#ball/turn"><img src="turn.webp" width="640" height="400" loading="lazy" alt="A ring of dipole pairs round a charge, some turning each way."><div><h3>Which way do pairs turn?</h3><p>Change how strongly neighbours drag each other round, and see if they ever agree on a direction.</p></div></a>
+<a class="card" href="trapped_light.html#ball/rings"><img src="rings.webp" width="640" height="400" loading="lazy" alt="A ring of light seen along its axis."><div><h3>Rings of light</h3><p>Light with a twist can form a ring, on paper. Push it gently and watch it break.</p></div></a>
+<a class="card" href="double_loop.html"><img src="loop.webp" width="640" height="400" loading="lazy" alt="A path that goes twice round a ring before it closes."><div><h3>The 720° loop</h3><p>The path Williamson and van der Mark proposed. It goes twice round before it closes.</p></div></a>
+<a class="card" href="collision_lab.html"><img src="creation.webp" width="640" height="400" loading="lazy" alt="Two photons meeting, with a proposed electron and positron leaving."><div><h3>Pair creation</h3><p>Bring two photons together, find the energy a pair needs, then compare the picture with the 3D runs.</p><small>13 MB page</small></div></a>
+<a class="card" href="pivot_lab.html"><img src="pivot.webp" width="640" height="400" loading="lazy" alt="Two slices through a run, one showing the pivot field and one the energy."><div><h3>Williamson’s pivot</h3><p>Can colliding light start the extra field Williamson proposed, and does it hold the light in?</p><small>21 MB page</small></div></a>
+</div>
+
+<h2>Everything in one page</h2>
+<p>The <a href="vortex_lab.html">full Vortex lab</a> has all of these, with the earlier field, tracer, neighbour and long-run views. It is a 65 MB page, so it is best on a computer.</p>
+
+<h2>Reports and plan</h2>
+<ul>
+<li><a href="phase1_report.html">Phase 1</a>, checking the solver</li>
+<li><a href="phase2_report.html">Phase 2</a>, the first 3D runs</li>
+<li><a href="phase2b_report.html">Phase 2b</a>, <a href="phase2c_report.html">Phase 2c</a> and <a href="phase2d_report.html">Phase 2d</a>, the search for a double loop and what keeps trapped states going</li>
+<li><a href="../docs/planned-experiments/williamson-fleming-plan.html">The plan</a> these runs began from</li>
+</ul>
+</main>
+</body>
+</html>

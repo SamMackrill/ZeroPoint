@@ -19,6 +19,9 @@ const PLANNED: PlannedExperiment[] = [
   { id: 'particle-shells', title: 'Particle shells', summary: 'Requires spectral cutoffs and shell-energy rules.' },
 ];
 
+/** The Vortex lab: self-contained pages that replay 3D runs, built from sim/williamson_fleming by scripts/copy-docs.mjs. */
+const VORTEX_LAB = { title: 'Vortex lab', note: '3D runs', href: './vortex-lab/' };
+
 type ExperimentId = 'medium' | 'light' | 'double-slit' | 'electron' | 'casimir' | 'vdw';
 
 /**
@@ -48,7 +51,7 @@ export function App() {
   const onCasimirScenario = useCallback((id: string) => setCurrent(c => ({ ...c, casimir: id })), []);
   const onVdwScenario = useCallback((id: string) => setCurrent(c => ({ ...c, vdw: id })), []);
   const highlighted = current[experiment];
-  const rail = <Rail experiments={EXPERIMENTS.map(d => ({ id: d.id, title: d.title, scenarios: d.scenarios }))} planned={PLANNED} experiment={experiment}
+  const rail = <Rail experiments={EXPERIMENTS.map(d => ({ id: d.id, title: d.title, scenarios: d.scenarios }))} planned={PLANNED} elsewhere={VORTEX_LAB} experiment={experiment}
     scenario={highlighted !== 'custom' ? highlighted : undefined} onExperiment={id => open(id as ExperimentId)}
     onScenario={(e, id) => setRequests(r => ({ ...r, [e]: { id, at: performance.now() } }))}/>;
   // Palette › Scenarios: every experiment and scenario, wherever you are (a scenario opens its lab, then selects it).
@@ -56,7 +59,7 @@ export function App() {
     { id: `go.${d.id}`, label: d.title, group: 'Scenarios' as const, run: () => open(d.id as ExperimentId) },
     ...(d.scenarios.length > 1 ? d.scenarios.map(s => ({ id: `go.${d.id}.${s.id}`, label: `${d.title} › ${s.title}`, group: 'Scenarios' as const,
       run: () => { open(d.id as ExperimentId); setRequests(r => ({ ...r, [d.id]: { id: s.id, at: performance.now() } })); } })) : []),
-  ]), [open]);
+  ]).concat({ id: 'go.vortex-lab', label: VORTEX_LAB.title, group: 'Scenarios', run: () => { location.href = VORTEX_LAB.href; } }), [open]);
   // Each lab is profiled separately in development so the render budget can catch one lab re-rendering another.
   return <>
     <CommandPalette navigation={navigation}/>

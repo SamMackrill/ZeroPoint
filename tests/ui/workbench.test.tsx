@@ -207,7 +207,7 @@ describe('Dock, Rail and StatusBar', () => {
     const onExperiment = vi.fn(), onScenario = vi.fn();
     render(<>
       <Rail experiments={[{ id: 'medium', title: 'Medium lifecycle', scenarios: mediumDefinition.scenarios }, { id: 'light', title: 'Light through the ZPF' }]}
-        planned={[{ id: 'lamb', title: 'Lamb shift', summary: 'Levels.' }]} experiment="medium" scenario="balanced" onExperiment={onExperiment} onScenario={onScenario}/>
+        planned={[{ id: 'lamb', title: 'Lamb shift', summary: 'Levels.' }]} elsewhere={{ title: 'Vortex lab', note: '3D runs', href: './vortex-lab/' }} experiment="medium" scenario="balanced" onExperiment={onExperiment} onScenario={onScenario}/>
       <StatusBar running={false} items={['Seed 2026', 'Tick 292']}/>
     </>);
     fireEvent.click(screen.getByTestId('lab-light'));
@@ -217,6 +217,7 @@ describe('Dock, Rail and StatusBar', () => {
     expect(screen.getByTestId('scenario-balanced').getAttribute('aria-current')).toBe('true');
     fireEvent.click(screen.getByRole('button', { name: /Lamb shift/ }));
     expect(screen.getByText('Levels.')).toBeTruthy();
+    expect(screen.getByRole('link', { name: /Vortex lab/, hidden: true }).getAttribute('href')).toBe('./vortex-lab/');
     expect(screen.getByText('Paused')).toBeTruthy();
     expect(screen.getByText('Tick 292')).toBeTruthy();
   });
