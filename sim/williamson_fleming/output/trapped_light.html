@@ -100,6 +100,7 @@ body:has(#ballLab:not([hidden])){background:var(--background,light-dark(#fff,#12
 #ballLab .blLead{max-width:78ch;margin:6px 0 0;font-size:14px;line-height:1.5}
 #ballLab .blBar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:10px 0}
 #ballLab .blBar input[type=range]{min-width:120px}
+#ballLab .blBar :is(label,select){min-width:0;max-width:100%}
 #ballLab .blPair{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(250px,1fr);gap:24px;align-items:start}
 #ballLab .blBox{background:#081928;border-radius:var(--r);overflow:hidden;color:#e6f4fb}
 #ballLab .blBox canvas{display:block;width:100%;height:clamp(290px,44vw,440px)}

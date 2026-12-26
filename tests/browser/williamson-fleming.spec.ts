@@ -1193,6 +1193,7 @@ test('pairs round a bare charge keep no shared direction, whatever the settings'
   await page.locator('#blTurnPush').fill('5');
   await expect(page.locator('#blTurnPushOut')).toHaveText('5.0');
   await page.setViewportSize({ width: 360, height: 780 });
+  await page.addStyleTag({ content: '#ballLab *{font-family:monospace!important}' });   // some systems' fonts are wider
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
   expect(errors).toEqual([]);
 });
