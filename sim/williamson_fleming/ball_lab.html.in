@@ -8,6 +8,7 @@ body:has(#ballLab:not([hidden])){background:var(--background,light-dark(#fff,#12
 #ballLab .blLead{max-width:78ch;margin:6px 0 0;font-size:14px;line-height:1.5}
 #ballLab .blBar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:10px 0}
 #ballLab .blBar input[type=range]{min-width:120px}
+#ballLab .blBar :is(label,select){min-width:0;max-width:100%}
 #ballLab .blPair{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(250px,1fr);gap:24px;align-items:start}
 #ballLab .blBox{background:#081928;border-radius:var(--r);overflow:hidden;color:#e6f4fb}
 #ballLab .blBox canvas{display:block;width:100%;height:clamp(290px,44vw,440px)}
@@ -31,7 +32,7 @@ body:has(#ballLab:not([hidden])){background:var(--background,light-dark(#fff,#12
 </style>
 <div class="blTop"><div><div class="eyebrow" id="blBrow">Williamson’s pivot in Fleming’s dipoles</div><h1 id="blTitle">Light that holds itself in</h1>
 <p class="blLead" id="blLead">Light at the right frequency can’t travel through these dipoles, so it reflects. Make it strong enough and it softens the dipoles where it is strongest and opens a clear pocket. The light is then shut inside a mirror it made itself. The result is a small round <strong>patch of trapped light</strong>. It is a pattern in the fields and dipoles, with nothing solid at its centre.</p></div>
-<div class="seg" id="blMode" role="group" aria-label="Trapped light view"><button data-k="pairs">Pairs only</button><button data-k="free">No charge</button><button data-k="charge">Softened pocket</button><button data-k="rings">Free rings</button><button data-k="inside">Inside the patch</button><button data-k="hold">Does it last?</button><button data-k="band">Which light?</button><button data-k="pulses">From pulses</button></div></div>
+<div class="seg" id="blMode" role="group" aria-label="Trapped light view"><button data-k="pairs">Pairs only</button><button data-k="turn">Which way?</button><button data-k="free">No charge</button><button data-k="charge">Softened pocket</button><button data-k="rings">Free rings</button><button data-k="inside">Inside the patch</button><button data-k="hold">Does it last?</button><button data-k="band">Which light?</button><button data-k="pulses">From pulses</button></div></div>
 
 <div id="blView_pairs" hidden>
  <div class="blPair">
@@ -118,6 +119,39 @@ body:has(#ballLab:not([hidden])){background:var(--background,light-dark(#fff,#12
  <h2>How it was tested</h2>
  <div class="scroll"><table><thead><tr><th>3D run</th><th>Grid</th><th>Time, T₀</th><th>Energy left</th><th>Trapped wave left</th></tr></thead><tbody id="blPairRows"></tbody></table></div>
  <p class="t" id="blPairNote"></p>
+</div>
+
+<div id="blView_turn" hidden>
+ <div class="blPair">
+  <div><div class="blBox"><canvas id="blTurnRing" role="img" aria-label="A ring of dipole pairs round a negative charge, seen from above. Each forms pointing at random, swings into line with the charge and vanishes. Its colour shows which way it is turning."></canvas></div>
+   <div class="blBar"><button id="blTurnPlay">▶ Play</button><button id="blTurnStart">Set them all turning one way</button></div>
+   <div class="blKey"><span><i style="background:#7fc4ff"></i>Turning clockwise</span><span><i style="background:#ffb36f"></i>Turning anticlockwise</span><span>The dot is the pair’s positive end</span></div>
+  </div>
+  <div>
+   <div class="eyebrow">Turning clockwise · anticlockwise</div><div class="big" id="blTurnCount"></div>
+   <canvas id="blTurnChart" class="blPlot" role="img" aria-label="Net turning of the ring against time, and its average over the last 20 units"></canvas>
+   <div class="blKey"><span><i style="background:var(--line)"></i>Net turning now, share of all turning</span><span><i style="background:var(--sea)"></i>Average over the last 20 units</span></div>
+   <div class="blBar"><label for="blTurnDrag">Neighbours drag each other along</label><input id="blTurnDrag" type="range" min="0" max="10" step="0.5" value="1"><output id="blTurnDragOut" class="note"></output></div>
+   <div class="blBar"><label for="blTurnPush">Like charges push apart</label><input id="blTurnPush" type="range" min="0" max="5" step="0.5" value="1"><output id="blTurnPushOut" class="note"></output></div>
+   <div class="blBar"><label>A new pair <select id="blTurnBirth"><option value="rest">points at random, at rest</option><option value="turning">points at random, keeps the old one’s turning</option><option value="same">carries on just as the old one was</option></select></label></div>
+   <p class="t">Both forces are compared with the charge’s own pull, which is 1.</p>
+  </div>
+ </div>
+ <h2>Why they don’t all agree</h2>
+ <p class="t"><strong>Neighbours can’t keep each other going.</strong> The van der Waals torque resists turning at different rates, so neighbours drag a new pair along with them. But the charge pulls on it too, so on average it always turns more slowly than they do. Any shared turning shrinks as pairs are replaced. The best we found passes on <span id="blTurnBest"></span>, with a drag 20 times the charge’s pull. Stronger drag gets closer to 100%, but never there.</p>
+ <div class="scroll"><table><thead><tr id="blTurnHead"><th>Drag ÷ the charge’s pull</th></tr></thead><tbody id="blTurnRows"></tbody></table></div>
+ <p class="t">The table gives a pair’s average turning as a share of its neighbours’. One full swing about the charge’s direction takes 6.3 units of time.</p>
+ <p class="t">Fleming also writes that spinning zeptons “induce replacement zeptons to spin” (<cite>The Zero-Point Universe</cite>, ch. 6). So next, each new pair starts at its neighbours’ rate, though it still points at random. If pairs live briefly, turning that is already there lasts a long time. It still never grows.</p>
+ <div class="scroll"><table><thead><tr id="blTurnJoinHead"><th>Drag ÷ the charge’s pull</th></tr></thead><tbody id="blTurnJoin"></tbody></table></div>
+ <p class="t"><strong>Like charges don’t pick a side.</strong> Fleming’s reason is that like charges come closer when neighbours turn opposite ways. But swap a pair’s two ends, and every electric force on it reverses. So for each new pair that has to turn one way, another is just as likely to have to turn the other way. Strong forces can make all the pairs lean to one side. They still don’t make them turn.</p>
+ <p class="t"><strong>What is left is chance.</strong> With four times as many pairs, the net turning halves, as it does when you toss coins. In a real electron’s field, with vast numbers of pairs, nothing would be left.</p>
+ <div class="scroll"><table><thead><tr><th>Drag</th><th>Push</th><th>Net turning with 64 pairs</th><th>256</th><th>1,024</th><th>4,096</th></tr></thead><tbody id="blTurnSizes"></tbody></table></div>
+ <h2>Can they keep a turning they already have?</h2>
+ <p class="t">In the same chapter Fleming says a new zepton continues the rotation of the one it replaces. If it still points at random, turning that is already there fades, because the charge pulls each new pair a different way. If it carries on exactly as the old one was, the pairs just swing about the charge’s direction, first one way and then the other.</p>
+ <canvas id="blTurnFade" class="blPlot" role="img" aria-label="Net turning against time after all pairs start turning one way, for three kinds of new pair"></canvas>
+ <div class="blKey"><span><i style="background:var(--amber)"></i>Random, at rest</span><span><i style="background:var(--blue)"></i>Random, keeps the turning</span><span><i style="background:var(--sea)"></i>Just as the old one was</span></div>
+ <p class="t">So turning can be handed on, but in this model a charge doesn’t start it. It has to come from somewhere else, such as the event that made the electron. The light in “Pairs only” does turn one way, but we put it there.</p>
+ <p class="t">Limits: the forces are ours, worked out from Fleming’s words. The pairs sit in a flat ring, or feel the average of all the others, which should be the easiest case for agreeing. Every pair is alike.</p>
 </div>
 
 <div id="blView_free" hidden>
@@ -250,6 +284,6 @@ body:has(#ballLab:not([hidden])){background:var(--background,light-dark(#fff,#12
 <p><strong>A free patch behaves more like a photon at rest than an electron.</strong> Spin × frequency ÷ energy is 0.96 to 0.99 for these patches. A photon has 1 and an electron would need ½. The pivot forms two equal and opposite pools, so the net charge is zero. Patches come in a continuous range of energies, so nothing here picks out one mass.</p>
 <p><strong>The medium is this lab’s assumption.</strong> Neither Fleming nor Williamson gives softening dipoles or their link to the pivot. The strength of the softening (0.85) sets which frequencies can be held.</p>
 <p><strong>Broken patches still aren’t resolved.</strong> They end as ripples about two cells wide on every grid tested. That is also why the earlier collision results kept changing with the grid.</p>
-<p><a download="trapped-light.md" href="data:text/markdown;charset=utf-8;base64,{{BALL_STUDY}}">Download the study (.md) ↓</a> · <a download="full-aether.md" href="data:text/markdown;charset=utf-8;base64,{{PAIR_STUDY}}">Download the pairs-only study (.md) ↓</a> · <a download="twisted-light.md" href="data:text/markdown;charset=utf-8;base64,{{RING_STUDY}}">Download the ring and charge study (.md) ↓</a> · <button id="blCSV">Export every measurement (CSV) ↓</button></p>
+<p><a download="trapped-light.md" href="data:text/markdown;charset=utf-8;base64,{{BALL_STUDY}}">Download the study (.md) ↓</a> · <a download="full-aether.md" href="data:text/markdown;charset=utf-8;base64,{{PAIR_STUDY}}">Download the pairs-only study (.md) ↓</a> · <a download="one-way.md" href="data:text/markdown;charset=utf-8;base64,{{TURN_STUDY}}">Download the study of which way pairs turn (.md) ↓</a> · <a download="twisted-light.md" href="data:text/markdown;charset=utf-8;base64,{{RING_STUDY}}">Download the ring and charge study (.md) ↓</a> · <button id="blCSV">Export every measurement (CSV) ↓</button></p>
 </details>
 </section>

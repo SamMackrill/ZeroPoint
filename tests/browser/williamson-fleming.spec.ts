@@ -1116,6 +1116,8 @@ test('trapped light opens first and replays the recorded patches and pulses offl
   for (const run of ['pairs hold/64', 'renewal exact', 'free light coarse/hold', 'torque longer/hold', 'charge and torque hold/1', 'one quantum both/1', 'moving kick/1', 'handover glide/0.01', 'gradual one/0.1/10', 'own light follow/2'])
     expect(csv).toContain(`\n${run},0,`);
   for (const table of ['lasting', 'slow', 'brief', 'apart']) expect(csv).toContain(`\n${mixed[table][0].join(',')}\n`);
+  const ways = JSON.parse(await readFile(new URL('one_way.json', lab), 'utf8'));
+  for (const row of [ways.leaning[0], [100, ...['rest', 'turning', 'same'].map(kind => ways.fading[kind][100])]]) expect(csv).toContain(`\n${row.join(',')}\n`);
   const slow = gradual.runs['one/0.1/10'];
   expect(csv).toContain(`\ngradual one/0.1/10,${slow.held},${slow.rough},,${slow.rest}\n`);
   const fresh = born.runs['steady/1'];
@@ -1163,6 +1165,41 @@ test('mixed pairs worked out in the page agree with the recorded results', async
     }
   }
   await page.setViewportSize({ width: 360, height: 780 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+  expect(errors).toEqual([]);
+});
+
+test('pairs round a bare charge lose a shared direction, with the default forces and the strongest', async ({ page, context }) => {
+  const ways = JSON.parse(await readFile(new URL('one_way.json', lab), 'utf8'));
+  const errors: string[] = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await context.setOffline(true);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto(new URL('trapped_light.html', lab).href + '#ball/turn');
+  await expect(page.locator('#blTitle')).toHaveText('Do the pairs all turn one way?');
+  await expect(page.locator('#blTurnRows tr')).toHaveCount(ways.dragged.length);
+  await expect(page.locator('#blTurnRows tr').first().locator('td').nth(1)).toHaveText((100 * ways.dragged[0][1][0]).toFixed(1) + '%');
+  await expect(page.locator('#blTurnJoin tr')).toHaveCount(ways.joined.length);
+  await expect(page.locator('#blTurnSizes tr')).toHaveCount(ways.sizes.length);
+  const count = page.locator('#blTurnCount'), turning = async () => (await count.innerText()).split('·').map(Number);
+  const [right, left] = await turning();
+  // Of 60 pairs, a few may have formed this instant and not be turning yet.
+  expect(right + left).toBeLessThanOrEqual(60);
+  expect(Math.min(right, left)).toBeGreaterThan(5);
+  await expect(page.locator('#blTurnPlay')).toHaveText(/Play/);
+  // All of them start clockwise. Pairs that come and go soon stop agreeing.
+  await page.locator('#blTurnStart').click();
+  await expect(page.locator('#blTurnPlay')).toHaveText(/Pause/);
+  await expect.poll(async () => (await turning())[1], { timeout: 15000 }).toBeGreaterThan(14);
+  await page.locator('#blTurnPlay').click();
+  await page.locator('#blTurnPush').fill('5');
+  await page.locator('#blTurnDrag').fill('10');
+  await expect(page.locator('#blTurnPushOut')).toHaveText('5.0');
+  await page.locator('#blTurnStart').click();
+  await expect.poll(async () => (await turning())[1], { timeout: 15000 }).toBeGreaterThan(14);
+  await page.locator('#blTurnPlay').click();
+  await page.setViewportSize({ width: 360, height: 780 });
+  await page.addStyleTag({ content: '#ballLab *{font-family:monospace!important}' });   // some systems' fonts are wider
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
   expect(errors).toEqual([]);
 });

@@ -31,6 +31,8 @@ If the charge drains from one place as it builds up at the next, longer steps wo
 If the new pair brings light of its own, in step with the old, the charge can go a whole wavelength in one step and keep most or all of it (`own_light.py`).
 Permanent pairs stand in fairly for ones that come and go if each new pair carries on the old one's rotation.
 Pairs of mixed rates still let a charge hold its light, as long as none is as slow as the light (`mixed_pairs.py`).
+**Which way?** in the same tab asks whether a bare charge sets the pairs round it turning one way, as Fleming says. Here it doesn't
+(`one_way.py`, [study](one_way.md)).
 See [Pairs only](full_aether.md), `full_aether.py`, `full_aether_runs.py`,
 `free_light.py`, `free_light_runs.py` and `renewal_check.py`.
 

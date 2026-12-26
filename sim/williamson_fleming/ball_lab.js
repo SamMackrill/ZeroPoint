@@ -1,10 +1,10 @@
 const ballLab=(()=>{
  const root=document.getElementById("ballLab");if(!root)return {draw(){},pause(){}};
  const $=k=>document.getElementById("bl"+k);
- const data=/*BALLS*/,rings=/*RINGS*/,pairs=/*PAIRS*/,renew=/*RENEW*/,free=/*FREE*/,torque=/*TORQUE*/,held=/*HELD*/,one=/*ONE*/,moving=/*MOVING*/,handover=/*HANDOVER*/,gradual=/*GRADUAL*/,born=/*OWN*/,mixed=/*MIXED*/;
+ const data=/*BALLS*/,rings=/*RINGS*/,pairs=/*PAIRS*/,renew=/*RENEW*/,free=/*FREE*/,torque=/*TORQUE*/,held=/*HELD*/,one=/*ONE*/,moving=/*MOVING*/,handover=/*HANDOVER*/,gradual=/*GRADUAL*/,born=/*OWN*/,mixed=/*MIXED*/,oneWay=/*ONEWAY*/;
  const {medium:M,family:F,runs}=data,col=Object.fromEntries(data.columns.map((c,i)=>[c,i]));
  const cpt=M.w0/(2*Math.PI),f0=cpt*M.edges[0],f1=cpt*M.edges[1];
- const names=["inside","hold","band","pulses","charge","rings","pairs","free"];
+ const names=["inside","hold","band","pulses","charge","rings","pairs","free","turn"];
  const pct=(v,d=1)=>(100*v).toFixed(d).replace(/^-(?=0\.?0*$)/,"").replace("-","−")+"%",num=(v,d=2)=>v.toFixed(d).replace("-","−");
  // Canvas can't parse light-dark(), so let the browser resolve each token.
  const probe=document.createElement("i");probe.hidden=true;root.append(probe);
@@ -216,6 +216,7 @@ const ballLab=(()=>{
  const RC=Object.fromEntries(rings.ring_columns.map((c,i)=>[c,i])),SC=Object.fromEntries(rings.shell_columns.map((c,i)=>[c,i]));
  const HEADS={patch:[$("Brow").textContent,$("Title").textContent,$("Lead").innerHTML],
   pairs:["No pivot · no field but the pairs","Light held by the pairs alone","In Fleming’s aether the pairs carry the whole field. The earlier traps failed there, because each needed empty space to carry a share. This one doesn’t. Put a charge in the middle and weak light stays wrapped round it. <strong>The pairs stay put and only the pattern goes round.</strong>"],
+  turn:["Fleming’s electron · how would it start to spin?","Do the pairs all turn one way?","Fleming says an electron’s spin isn’t in the electron. Pairs form round its charge pointing at random, swing into line and vanish, over and over. Neighbours find it easier to turn the same way, so in his picture they “preferentially rotate in one direction” (<cite>Particle Spin</cite>, p. 3). <strong>We let them try, and they don’t.</strong> At any moment about as many turn one way as the other."],
   free:["No charge · no pivot · no field but the pairs","Light that holds itself together","Take the charge away and weak light spreads out. But strong light lines up the pairs it passes through, and pairs can only line up so far. That stiffens them just enough for the light to hold itself together. <strong>It pulses, but it doesn’t drift apart.</strong>"],
   charge:["No pivot · a charge in Fleming’s dipoles","Light held round a charge","Put a charge in the middle and every nearby pair points at it, as in Fleming’s electron. The charge pulls those pairs open and softens them, which leaves a clear pocket around it. Weak light of the right frequency stays in that pocket for hundreds of turns. <strong>Nothing travels round but the pattern.</strong>"],
   rings:["Williamson’s pivot in Fleming’s dipoles","Rings of light with an extra twist","Give the trapped light one extra turn round the axis and it opens into a ring. It solves the equations exactly, and it is nearer to Williamson’s torus than the round patch. <strong>But it doesn’t last.</strong> Every ring we pushed split into round patches or ripples."]};
@@ -339,6 +340,61 @@ const ballLab=(()=>{
  }
  let mixWait=0;
  for(const k of ["MixSpread","MixLife","MixKeep","MixLaw"])$(k).oninput=()=>{$("MixSpreadOut").textContent="±"+$("MixSpread").value+"%";clearTimeout(mixWait);mixWait=setTimeout(()=>{if(!root.hidden)mixView()},60)};
+ // Pairs round a bare charge: the same forces as ring() in one_way.py, on a ring small enough to draw.
+ const RING=60,ringPairs={a:new Float64Array(RING),v:new Float64Array(RING),net:[],steps:0},spot=()=>2*Math.PI*Math.random();
+ function ringReset(v=0){for(let i=0;i<RING;i++){ringPairs.a[i]=spot();ringPairs.v[i]=v}ringPairs.net=[];ringPairs.steps=0;ringNote()}
+ // Net turning is noted every tenth of a unit, so the average doesn't depend on how often the page is drawn.
+ function ringNote(){
+  const {v,net,steps}=ringPairs;let sum=0,all=0;for(const w of v){sum+=w;all+=Math.abs(w)}
+  net.push([steps/50,all>1e-9?sum/all:0]);if(net.length>801)net.shift()
+ }
+ // Turning force between two pairs half a spacing long, one spacing apart, over the largest a pair can feel from both sides.
+ function shove(a,b,side){
+  let q=0;for(const s of [1,-1])for(const r of [1,-1]){
+   const x=side+.25*(r*Math.sin(b)-s*Math.sin(a)),y=.25*(r*Math.cos(b)-s*Math.cos(a));
+   q-=r*.25*(x*Math.cos(a)-y*Math.sin(a))/(x*x+y*y+.0025)**1.5}
+  return q
+ }
+ const shoveMost=(()=>{let m=0;for(let i=0;i<48;i++)for(let j=0;j<48;j++){const a=i*Math.PI/24,b=j*Math.PI/24;m=Math.max(m,Math.abs(shove(a,b,1)+shove(a,b,-1)))}return m})();
+ function ringStep(time){
+  const {a,v}=ringPairs,h=.02,life=2,drag=+$("TurnDrag").value,push=+$("TurnPush").value,birth=$("TurnBirth").value,f=new Float64Array(RING);
+  for(let k=Math.round(time/h);k--;){
+   for(let i=0;i<RING;i++){
+    const l=(i+RING-1)%RING,r=(i+1)%RING;f[i]=-Math.sin(a[i])-drag*(v[i]-(v[l]+v[r])/2);
+    if(push)f[i]+=push*(shove(a[i],a[r],-1)+shove(a[i],a[l],1))/shoveMost
+   }
+   for(let i=0;i<RING;i++){v[i]+=h*f[i];a[i]+=h*v[i];if(birth!=="same"&&Math.random()<h/life){a[i]=spot();if(birth==="rest")v[i]=0}}
+   if(!(++ringPairs.steps%5))ringNote()
+  }
+ }
+ function turnView(){
+  const {a,v,net,steps}=ringPairs,clock=steps/50,[g,W,H]=fit($("TurnRing")),cx=W/2,cy=H/2,R=Math.min(W,H)*.38,L=2*Math.PI*R/RING*.8;
+  g.lineCap="round";
+  for(let i=0;i<RING;i++){
+   const t=2*Math.PI*i/RING,x=cx+R*Math.sin(t),y=cy-R*Math.cos(t),d=t+Math.PI+a[i],ux=Math.sin(d)*L*.75,uy=-Math.cos(d)*L*.75,s=Math.min(1,.35+Math.abs(v[i]));
+   g.globalAlpha=s;g.strokeStyle=g.fillStyle=v[i]>0?"#7fc4ff":v[i]<0?"#ffb36f":"#9fb2bf";g.lineWidth=2.4;
+   g.beginPath();g.moveTo(x-ux,y-uy);g.lineTo(x+ux,y+uy);g.stroke();g.beginPath();g.arc(x+ux,y+uy,3.4,0,7);g.fill()
+  }
+  g.globalAlpha=1;g.fillStyle="#e6f4fb";g.beginPath();g.arc(cx,cy,13,0,7);g.fill();g.fillStyle="#081928";g.font="700 20px system-ui,sans-serif";g.textAlign="center";g.textBaseline="middle";g.fillText("−",cx,cy);g.textBaseline="alphabetic";
+  const right=v.filter(w=>w>0).length,wrong=v.filter(w=>w<0).length;$("TurnCount").textContent=right+" · "+wrong;
+  for(const k of ["Drag","Push"])$("Turn"+k+"Out").textContent=num(+$("Turn"+k).value,1);
+  const [c,w1,h1]=fit($("TurnChart")),from=Math.max(0,clock-60),z=axes(c,w1,h1,{x0:from,x1:from+60,y0:-1,y1:1,yt:[-1,-.5,0,.5,1],yf:q=>num(100*q,0)+"%",xt:[0,20,40,60].map(q=>from+q),xf:q=>num(q,0),xl:"Time"});
+  const shown=net.filter(p=>p[0]>=from),mean=[];let first=0,sum=0;
+  net.forEach((p,i)=>{sum+=p[1];while(net[first][0]<p[0]-20)sum-=net[first++][1];if(p[0]>=from)mean.push([p[0],sum/(i-first+1)])});
+  if(shown.length>1){line(c,shown.map(p=>[z.x(p[0]),z.y(p[1])]),css("--line"),1.6);line(c,mean.map(p=>[z.x(p[0]),z.y(p[1])]),css("--sea"),2.6)}
+  const [e,w2,h2]=fit($("TurnFade")),b=axes(e,w2,h2,{x0:0,x1:100,y0:-.8,y1:1,yt:[-.5,0,.5,1],yf:q=>pct(q,0),xt:[0,25,50,75,100],xl:"Time"});
+  for(const [k,q] of [["same","--sea"],["turning","--blue"],["rest","--amber"]])line(e,oneWay.fading[k].map((p,i)=>[b.x(i),b.y(p)]),css(q),2.2)
+ }
+ function turnSetup(){
+  const most=Math.max(...oneWay.dragged.flatMap(q=>q[1]));$("TurnBest").textContent=pct(most,1);
+  for(const life of oneWay.lives)for(const head of ["TurnHead","TurnJoinHead"]){const th=document.createElement("th");th.textContent=(life===oneWay.lives[0]?"Pairs last ":"")+life;$(head).append(th)}
+  for(const [drag,shares] of oneWay.dragged)fill("TurnRows",[String(drag),...shares.map(q=>pct(q,1))]);
+  for(const [drag,shares] of oneWay.joined)fill("TurnJoin",[String(drag),...shares.map(q=>pct(q,q>.999?2+(q>.9999):1))]);
+  for(const [drag,push,row] of oneWay.sizes)fill("TurnSizes",[String(drag),String(push),...row.map(q=>num(q,3))]);
+  $("TurnStart").onclick=()=>{ringReset(1);if(!playing)toggle();else render()};
+  for(const k of ["TurnDrag","TurnPush","TurnBirth"])$(k).oninput=()=>{if(!playing)render()};
+  ringReset();ringStep(6)
+ }
  const FC=Object.fromEntries(free.columns.map((c,i)=>[c,i]));
  const FREE_ROWS=[["coarse/hold","Resting patch"],["coarse/push","Pushed at random"],["coarse/bright","10% stronger"],["coarse/bright1.3","30% stronger"],["coarse/faint","10% weaker"],["coarse/faint0.7","30% weaker"],["coarse/nolimit","No limit on alignment"],["coarse/share","Default alignment law"],["room/hold","Resting patch"],["room/push","Pushed at random"],["room/nolimit","No limit on alignment"]];
  function freeView(){
@@ -424,23 +480,24 @@ const ballLab=(()=>{
   for(const [k,label] of RENEW_ROWS){const r=renew.runs[k],z=r.rows.at(-1),life=r.config.renewal.life*r.f;fill("RenewRows",[label,life<.5?"1/"+num(1/life,0)+" turn":num(life,life<10?1:0)+" turns",pct(z[PC.energy]/r.rows[0][PC.energy],1),pct(Math.exp(-r.predicted*z[0]),1)])}
   for(const [k,label] of ROWS){const r=rings.runs["charge/"+k],z=r.rows.at(-1);fill("ShellRows",[label,r.config.n+"³",num(z[0],0),pct(left(r),2),pct(wave(r,z),1)])}
  }
- function render(){if(root.hidden)return;tokens={};[()=>{inside();energyMap()},hold,band,pulses,charge,ringFilm,pairsOnly,freeView][mode]()}
+ function render(){if(root.hidden)return;tokens={};[()=>{inside();energyMap()},hold,band,pulses,charge,ringFilm,pairsOnly,freeView,turnView][mode]()}
  function tick(now){
   if(!playing||root.hidden){playing=false;return}
   const dt=Math.min(.05,(now-last)/1000);last=now;
   if(mode===0)advance(dt*Number($("Rate").value));
   else if(mode===4||mode===6)spinPhase+=2*Math.PI*dt*Number($(mode===4?"GlobeRate":"PairRate").value);
+  else if(mode===8)ringStep(Math.max(.02,2*dt));
   else{const s=seekers[mode],n=+s.max;frame+=dt*(mode===1?14:mode===5||mode===7?6:12);if(frame>=n){frame=n;playing=false}s.value=Math.floor(frame);if(!playing)buttons()}
   render();if(playing)requestAnimationFrame(tick)
  }
- function buttons(){for(const b of ["Play","FilmPlay","PulsePlay","GlobePlay","RingPlay","PairPlay","FreePlay"])$(b).textContent=playing?"❚❚ Pause":"▶ Play"}
+ function buttons(){for(const b of ["Play","FilmPlay","PulsePlay","GlobePlay","RingPlay","PairPlay","FreePlay","TurnPlay"])$(b).textContent=playing?"❚❚ Pause":"▶ Play"}
  function pause(){playing=false;buttons()}
  function toggle(){
   if(playing){pause();return}
   const s=seekers[mode];if(s){if(+s.value>=+s.max)s.value=0;frame=+s.value}
   playing=true;last=performance.now();buttons();requestAnimationFrame(tick)
  }
- for(const b of ["Play","FilmPlay","PulsePlay","GlobePlay","RingPlay","PairPlay","FreePlay"])$(b).onclick=toggle;
+ for(const b of ["Play","FilmPlay","PulsePlay","GlobePlay","RingPlay","PairPlay","FreePlay","TurnPlay"])$(b).onclick=toggle;
  const press=(box,on)=>[...$(box).children].forEach(b=>b.setAttribute("aria-pressed",String(on(b))));
  function setMode(i){
   pause();mode=i;press("Mode",b=>b.dataset.k===names[i]);
@@ -479,14 +536,17 @@ const ballLab=(()=>{
   rows.push("law,step,grid,box,alike_1,alike_2,opposite_1,opposite_2,ceiling");for(const q of gradual.halfway)rows.push([...q,gradual.ceiling].join(","));
   rows.push("charge_split_by,turns_per_T0_1,energy_per_step2_1,turns_per_T0_2,energy_per_step2_2",...gradual.ringing.map(q=>q.join(",")));
   rows.push("law,spread,slowest_pairs,ceiling,light,strength_after_100",...mixed.lasting.map(q=>q.join(",")),"slow_pairs,energy_after_400,wavelengths_to_half",...mixed.slow.map(q=>q.join(",")),
+   "drag,"+oneWay.lives.map(q=>"turning_passed_on_if_pairs_last_"+q).join(","),...oneWay.dragged.map(q=>[q[0],...q[1]].join(",")),"drag,"+oneWay.lives.map(q=>"the_same_if_new_pairs_start_turning_"+q).join(","),...oneWay.joined.map(q=>[q[0],...q[1]].join(",")),"drag,push,net_turning_64,net_turning_256,net_turning_1024,net_turning_4096",...oneWay.sizes.map(q=>[q[0],q[1],...q[2]].join(",")),
+   "pair_length,charge_pull,push,life,lean_to_one_side,lined_up,net_turning",...oneWay.leaning.map(q=>q.join(",")),
+   "time,net_turning_new_pairs_at_rest,new_pairs_keep_turning,new_pairs_carry_on",...oneWay.fading.rest.map((q,i)=>[i,q,oneWay.fading.turning[i],oneWay.fading.same[i]].join(",")),
    "spread,life_in_own_turns,spin_kept_lost_per_turn,spin_kept_shaking_gained_per_turn,energy_kept_lost_per_turn",...mixed.brief.map(q=>q.join(",")),"law,torque_within_one_kind,spread,turns_per_T0,energy_after_400",...mixed.apart.map(q=>q.join(",")));
   const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([rows.join("\n")+"\n"],{type:"text/csv"}));a.download="trapped-light.csv";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)
  };
- ringSetup();reseed();readBall();$("Holds").children[0].click();$("Launch").children[0].click();buttons();
+ ringSetup();turnSetup();reseed();readBall();$("Holds").children[0].click();$("Launch").children[0].click();buttons();
  $("Seek").value=0;
  function init(view){
   const i=names.indexOf(view);
-  if(!active){active=true;setMode(i<0?6:i);if([0,4,6].includes(mode)&&!matchMedia("(prefers-reduced-motion:reduce)").matches)toggle()}
+  if(!active){active=true;setMode(i<0?6:i);if([0,4,6,8].includes(mode)&&!matchMedia("(prefers-reduced-motion:reduce)").matches)toggle()}
   else if(i>=0&&i!==mode)setMode(i)
  }
  if(!document.getElementById("pages")){
