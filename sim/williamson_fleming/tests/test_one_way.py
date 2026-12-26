@@ -63,7 +63,10 @@ class OneWay(unittest.TestCase):
     def test_the_lab_refuses_incomplete_results(self):
         data = json.loads(ow.OUT.read_text(encoding="utf-8"))
         ow.check(data)
-        for damage in (lambda d: d["dragged"][0][1].pop(), lambda d: d["sizes"][0][2].pop(), lambda d: d["fading"].pop("same"), lambda d: d.pop("lives"), lambda d: d.pop("joined")):
+        for damage in (lambda d: d["dragged"][0][1].pop(), lambda d: d["sizes"][0][2].pop(), lambda d: d["fading"].pop("same"), lambda d: d.pop("lives"), lambda d: d.pop("joined"),
+                       lambda d: d["lives"].__setitem__(0, None), lambda d: d["joined"][1][1].__setitem__(2, "0.9"), lambda d: d["dragged"][0].__setitem__(1, None),
+                       lambda d: d["sizes"][0][2].__setitem__(0, None), lambda d: d["sizes"][0].__setitem__(1, math.nan), lambda d: d["leaning"][0].pop(),
+                       lambda d: d["fading"]["rest"].__setitem__(50, None), lambda d: d.update(fading=None)):
             broken = copy.deepcopy(data)
             damage(broken)
             with self.assertRaises(ValueError):

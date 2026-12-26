@@ -725,8 +725,13 @@ const ballLab=(()=>{
  let mixWait=0;
  for(const k of ["MixSpread","MixLife","MixKeep","MixLaw"])$(k).oninput=()=>{$("MixSpreadOut").textContent="±"+$("MixSpread").value+"%";clearTimeout(mixWait);mixWait=setTimeout(()=>{if(!root.hidden)mixView()},60)};
  // Pairs round a bare charge: the same forces as ring() in one_way.py, on a ring small enough to draw.
- const RING=60,ringPairs={a:new Float64Array(RING),v:new Float64Array(RING),net:[],clock:0},spot=()=>2*Math.PI*Math.random();
- function ringReset(v=0){for(let i=0;i<RING;i++){ringPairs.a[i]=spot();ringPairs.v[i]=v}ringPairs.net=[];ringPairs.clock=0}
+ const RING=60,ringPairs={a:new Float64Array(RING),v:new Float64Array(RING),net:[],steps:0},spot=()=>2*Math.PI*Math.random();
+ function ringReset(v=0){for(let i=0;i<RING;i++){ringPairs.a[i]=spot();ringPairs.v[i]=v}ringPairs.net=[];ringPairs.steps=0;ringNote()}
+ // Net turning is noted every tenth of a unit, so the average doesn't depend on how often the page is drawn.
+ function ringNote(){
+  const {v,net,steps}=ringPairs;let sum=0,all=0;for(const w of v){sum+=w;all+=Math.abs(w)}
+  net.push([steps/50,all>1e-9?sum/all:0]);if(net.length>801)net.shift()
+ }
  // Turning force between two pairs half a spacing long, one spacing apart, over the largest a pair can feel from both sides.
  function shove(a,b,side){
   let q=0;for(const s of [1,-1])for(const r of [1,-1]){
@@ -736,20 +741,18 @@ const ballLab=(()=>{
  }
  const shoveMost=(()=>{let m=0;for(let i=0;i<48;i++)for(let j=0;j<48;j++){const a=i*Math.PI/24,b=j*Math.PI/24;m=Math.max(m,Math.abs(shove(a,b,1)+shove(a,b,-1)))}return m})();
  function ringStep(time){
-  const {a,v,net}=ringPairs,h=.02,life=2,drag=+$("TurnDrag").value,push=+$("TurnPush").value,birth=$("TurnBirth").value,f=new Float64Array(RING);
+  const {a,v}=ringPairs,h=.02,life=2,drag=+$("TurnDrag").value,push=+$("TurnPush").value,birth=$("TurnBirth").value,f=new Float64Array(RING);
   for(let k=Math.round(time/h);k--;){
    for(let i=0;i<RING;i++){
     const l=(i+RING-1)%RING,r=(i+1)%RING;f[i]=-Math.sin(a[i])-drag*(v[i]-(v[l]+v[r])/2);
     if(push)f[i]+=push*(shove(a[i],a[r],-1)+shove(a[i],a[l],1))/shoveMost
    }
    for(let i=0;i<RING;i++){v[i]+=h*f[i];a[i]+=h*v[i];if(birth!=="same"&&Math.random()<h/life){a[i]=spot();if(birth==="rest")v[i]=0}}
-   ringPairs.clock+=h
+   if(!(++ringPairs.steps%5))ringNote()
   }
-  let sum=0,all=0;for(const w of v){sum+=w;all+=Math.abs(w)}
-  net.push([ringPairs.clock,all>1e-9?sum/all:0]);while(net.length>1&&net[0][0]<ringPairs.clock-80)net.shift()
  }
  function turnView(){
-  const {a,v,net,clock}=ringPairs,[g,W,H]=fit($("TurnRing")),cx=W/2,cy=H/2,R=Math.min(W,H)*.38,L=2*Math.PI*R/RING*.8;
+  const {a,v,net,steps}=ringPairs,clock=steps/50,[g,W,H]=fit($("TurnRing")),cx=W/2,cy=H/2,R=Math.min(W,H)*.38,L=2*Math.PI*R/RING*.8;
   g.lineCap="round";
   for(let i=0;i<RING;i++){
    const t=2*Math.PI*i/RING,x=cx+R*Math.sin(t),y=cy-R*Math.cos(t),d=t+Math.PI+a[i],ux=Math.sin(d)*L*.75,uy=-Math.cos(d)*L*.75,s=Math.min(1,.35+Math.abs(v[i]));
@@ -772,7 +775,7 @@ const ballLab=(()=>{
   for(const [drag,shares] of oneWay.dragged)fill("TurnRows",[String(drag),...shares.map(q=>pct(q,1))]);
   for(const [drag,shares] of oneWay.joined)fill("TurnJoin",[String(drag),...shares.map(q=>pct(q,q>.999?2+(q>.9999):1))]);
   for(const [drag,push,row] of oneWay.sizes)fill("TurnSizes",[String(drag),String(push),...row.map(q=>num(q,3))]);
-  $("TurnStart").onclick=()=>{ringReset(1);ringStep(0);if(!playing)toggle();else render()};
+  $("TurnStart").onclick=()=>{ringReset(1);if(!playing)toggle();else render()};
   for(const k of ["TurnDrag","TurnPush","TurnBirth"])$(k).oninput=()=>{if(!playing)render()};
   ringReset();ringStep(6)
  }
@@ -918,6 +921,8 @@ const ballLab=(()=>{
   rows.push("charge_split_by,turns_per_T0_1,energy_per_step2_1,turns_per_T0_2,energy_per_step2_2",...gradual.ringing.map(q=>q.join(",")));
   rows.push("law,spread,slowest_pairs,ceiling,light,strength_after_100",...mixed.lasting.map(q=>q.join(",")),"slow_pairs,energy_after_400,wavelengths_to_half",...mixed.slow.map(q=>q.join(",")),
    "drag,"+oneWay.lives.map(q=>"turning_passed_on_if_pairs_last_"+q).join(","),...oneWay.dragged.map(q=>[q[0],...q[1]].join(",")),"drag,"+oneWay.lives.map(q=>"the_same_if_new_pairs_start_turning_"+q).join(","),...oneWay.joined.map(q=>[q[0],...q[1]].join(",")),"drag,push,net_turning_64,net_turning_256,net_turning_1024,net_turning_4096",...oneWay.sizes.map(q=>[q[0],q[1],...q[2]].join(",")),
+   "pair_length,charge_pull,push,life,lean_to_one_side,lined_up,net_turning",...oneWay.leaning.map(q=>q.join(",")),
+   "time,net_turning_new_pairs_at_rest,new_pairs_keep_turning,new_pairs_carry_on",...oneWay.fading.rest.map((q,i)=>[i,q,oneWay.fading.turning[i],oneWay.fading.same[i]].join(",")),
    "spread,life_in_own_turns,spin_kept_lost_per_turn,spin_kept_shaking_gained_per_turn,energy_kept_lost_per_turn",...mixed.brief.map(q=>q.join(",")),"law,torque_within_one_kind,spread,turns_per_T0,energy_after_400",...mixed.apart.map(q=>q.join(",")));
   const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([rows.join("\n")+"\n"],{type:"text/csv"}));a.download="trapped-light.csv";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)
  };

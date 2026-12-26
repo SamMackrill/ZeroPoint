@@ -19,6 +19,8 @@ from pathlib import Path
 
 import numpy as np
 
+from sim.williamson_fleming.mixed_pairs import numbers
+
 OUT = Path(__file__).with_name("output")/"one_way.json"
 ANGLES = 128
 SIZES = 64, 256, 1024, 4096
@@ -141,14 +143,17 @@ def study():
 
 
 def check(data):
-    """Raise ValueError unless the lab can fill its tables and chart from this."""
-    lives = data.get("lives")
-    for name in ("dragged", "joined"):
-        if not lives or not data.get(name) or any(len(r) != 2 or len(r[1]) != len(lives) for r in data[name]):
-            raise ValueError(f"one_way.json needs a share for every life in each row of {name}")
-    if not data.get("sizes") or any(len(r) != 3 or len(r[2]) != len(SIZES) for r in data["sizes"]):
-        raise ValueError("one_way.json needs a net turning for every size of ring")
-    if set(data.get("fading", ())) != set(BIRTHS) or any(len(r) != 101 for r in data["fading"].values()):
+    """Raise ValueError unless the lab can fill its tables, chart and CSV from this."""
+    lives = data.get("lives") or ()
+    if not lives or not numbers(lives, len(lives)):
+        raise ValueError("one_way.json needs the pairs' lives")
+    # Rows of a few settings and then a list, one number for each life or size of ring.
+    for name, settings, count in (("dragged", 1, len(lives)), ("joined", 1, len(lives)), ("sizes", 2, len(SIZES))):
+        if not data.get(name) or not all(len(r) == settings+1 and numbers(r[:-1], settings) and numbers(r[-1], count) for r in data[name]):
+            raise ValueError(f"one_way.json needs {count} numbers in each row of {name}")
+    if not data.get("leaning") or not all(numbers(r, 7) for r in data["leaning"]):
+        raise ValueError("one_way.json needs 7 numbers in each row of leaning")
+    if set(data.get("fading") or ()) != set(BIRTHS) or not all(numbers(r, 101) for r in data["fading"].values()):
         raise ValueError("one_way.json needs 101 times for each kind of new pair")
 
 
