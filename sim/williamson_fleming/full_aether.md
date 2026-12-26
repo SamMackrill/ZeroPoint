@@ -509,21 +509,53 @@ Light counts as held if it turns faster than that ceiling, so that it can't leav
   "Can't tell" means much of the light turns too close to the ceiling to call. There, a rougher estimate from half the work differs by more than 5 points.
 - "Mixed up" means shaking pairs traded energy with the light. What looks held is then more than all the light there is.
 
-**One step after another, the losses add up.** Each run covers 1 λ₀, or 2 λ₀ at 2% and 4% of c and 3 λ₀ at 3%.
+**One step after another, the losses add up.** Each run covers 1 λ₀, or about 2 λ₀ at 2% and 4% of c and 3 λ₀ at 3%.
 
 | Average speed, of c | Law | Tiny steps | 0.05 λ₀ | 0.1 λ₀ | 0.2 λ₀ |
 |---:|---|---:|---:|---:|---:|
 | 0.5% | `share` | 97% | – | 96% | 86% |
 | 1% | `share` | 98% | 92% | 84% | 77% |
-| 2% | `share` | 95% | 90% | 61% | – |
-| 3% | `share` | 49% | – | – | – |
-| 2% | `barrier` | – | – | 67% | 50% |
-| 4% | `barrier` | mixed up | – | 49% | mixed up |
+| 2% | `share` | 98% | pairs broke | 67% | – |
+| 3% | `share` | can't tell | – | – | – |
+| 2% | `barrier` | – | – | 80% | 54% |
+| 4% | `barrier` | mixed up | – | 53% | 38% |
 
-- At each speed, the shorter the steps the more light stays.
-- The stiffest law helps a little: 67% against 61% for 0.1 λ₀ steps at 2% of c.
+- At each speed, the shorter the steps the more light stays, unless the pairs break.
+- The stiffest law seems to help: 80% against 67% for 0.1 λ₀ steps at 2% of c. But that 80% isn't settled. In a 3.75 λ₀ box the same walk ends mixed up, because
+  the charge's own field shakes harder there (see "Timing matters too"). The light's own pattern ends with 78% of its first strength in that box and 76% in the 3 λ₀ one,
+  so the light itself is probably much the same. The other three figures for this law haven't been checked in a wider box.
+- At 3% of c the two estimates are 58% and 53%.
 
-**Checks.** A wider box, a finer grid, half the time step, steps along the light's spin and 120 T₀ of waiting instead of 30 each change the share by 3 points or less.
+**Correction, 26 December 2026.** The first version of this table used a box 2 λ₀ wide for the walks at 2% of c and faster. That was too narrow. Its edge soaked up
+light that was still going along with the charge, and it damped the shaking that breaks the pairs. The 2% row read 95%, 90% and 61%, the 3% row 49%, and the stiffest
+law 67% and 50% at 2% and 49% at 4%. These walks now have 3 λ₀, or 3.75 λ₀ at 3% of c.
+
+**Timing matters too.** Once a handover has disturbed it, the charge's own field rings, at 2.45 and 2.81 turns per T₀. Both are above the ceiling, so the ringing can't leave.
+It is not the light, which has another pattern and turns at 2.42. Even steps every 2.5 T₀ push at every multiple of 0.4 per T₀, and 2.8 is one of them. Pushes that keep time with the
+ringing should add up, as they do on a swing. So we tried even steps of other lengths in time, all at 2% of c:
+
+| Step, λ₀ | One every, T₀ | Ringing we expected at most, ÷ the light's energy | Ringing left 30 T₀ after the last step | Light held |
+|---:|---:|---:|---:|---:|
+| 0.046 | 2.3 | under 0.1 | 0.02 | 97% |
+| 0.0492 | 2.46 | 22 | 0.1 | 97% |
+| 0.05 | 2.5 | 8 | – | pairs broke at 91 T₀ |
+| 0.054 | 2.7 | under 0.1 | 0.02 | 93% |
+| 0.0574 | 2.87 | 34 | – | pairs broke at 80 T₀ |
+| 0.058 | 2.9 | 0.4 | 0.4 | 92% |
+| 0.05 | 2.5 on average, at random | 1.3 | 1.8 | 89% |
+| 0.05 | the same, another try | 4.2 | 2.9 | 79% |
+
+- We first expected 2.3 and 2.7 T₀ to be fine and 2.9 to go wrong. 2.9 was fine. We then tuned one number to fit those runs: how far the ringing slows while the charge is split.
+  The table's expected values use it. That picked out 2.46 and 2.87 as the next bad timings. 2.87 broke the pairs. 2.46 did no harm.
+- So keeping time with the faster ringing breaks the pairs. Keeping time with the slower doesn't seem to, and we don't know why.
+- Under the stiffest law the charge rings at 3.21 turns per T₀. Steps every 5 T₀ push at 3.2, which would explain why the ringing keeps growing in that law's 0.1 λ₀ walk.
+- The bad timings are narrow. A step every 2.9 T₀ instead of 2.87 loses only 8% of the light.
+- With random timing the pairs survived both times. It doesn't always help the light, though: with 0.1 λ₀ steps 57% is held, against 67% with even ones.
+  Fleming gives no rule for when a jump comes.
+
+**Checks.** For single steps, a wider box, a finer grid, half the time step, steps along the light's spin and 120 T₀ of waiting instead of 30 each change the share by 3 points or less.
+At 1% of c a wider box changes a walk by 2 points or less. At 2%, 0.1 λ₀ steps keep 61%, 67% and 67% in boxes of 2, 3 and 3.75 λ₀. Under the stiffest law that check fails, as above.
+The walk with a step every 2.5 T₀ breaks 4 T₀ later with half the time step. In a 4 λ₀ box its pairs last, but it ends mixed up, so when it goes wrong depends on the box.
 Long steps need wide boxes, because halfway the light spreads out. The instalments must also come often enough. Under the stiffest law, ten in each T₀ fed
 the light until it had five times its energy. Twenty and fifty agree, so those runs use at least twenty.
 
@@ -531,7 +563,7 @@ the light until it had five times its energy. Twenty and fifty agree, so those r
 Given 2 T₀ the pairs survive that, but the light stays behind. That need not count against him. His new electron is "a different electron", so it may bring its own light.
 This test only asks whether the old light can be passed on. The next section tries the other.
 
-Limits: steps are evenly timed and all go one way. The light is weak, and only one charge was tried: 90% of the pairs lined up, smeared over 0.12 λ₀.
+Limits: steps all go one way, and only a few timings were tried. The light is weak, and only one charge was tried: 90% of the pairs lined up, smeared over 0.12 λ₀.
 
 ## What if the new pair brings its own light?
 

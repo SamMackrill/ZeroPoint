@@ -32,11 +32,29 @@ class ScheduleTests(unittest.TestCase):
                     gone += m[2]
 
     def test_a_step_that_does_not_fit_the_solver_is_refused(self):
-        for c in (gr.Relay(.2, .105, 20), gr.Relay(.2, .004), gr.Relay(.2, 0.)):
+        for c in (gr.Relay(.2, .105, 20), gr.Relay(.2, .004), gr.Relay(.2, 0.), gr.Uneven(.001, .01, 4, seed=0)):
             with self.assertRaises(ValueError):
                 gr.moves(c)
         for _, c in gr.cases():
             self.assertAlmostEqual(sum(m[2] for m in gr.moves(c).values()), c.hops)
+
+    def test_uneven_steps_vary_but_take_the_same_time_in_all(self):
+        even, uneven = gr.Relay(.05, 2.5, 40), [gr.Uneven(.05, 2.5, 40, seed=seed) for seed in (1, 1, 2)]
+        self.assertEqual(gr.lasts(even), [250]*40)
+        a, again, b = map(gr.lasts, uneven)
+        self.assertEqual(a, again)
+        self.assertNotEqual(a, b)
+        for c, took in zip(uneven[1:], (a, b)):
+            self.assertEqual(sum(took), 40*250)
+            self.assertEqual(c.periods, even.periods)
+            # Half to one and a half times the average, give or take what makes the total come out right.
+            self.assertLess(min(took), .7*250)
+            self.assertGreater(max(took), 1.3*250)
+            self.assertTrue(all(.4*250 < x < 1.6*250 for x in took))
+            begun = np.cumsum([0, *took])
+            for i, (start, _, _, _) in gr.moves(c).items():
+                hop = round(start/c.jump)
+                self.assertTrue(begun[hop] <= i < begun[hop+1])
 
     def test_instalments_come_too_fast_to_feed_the_light(self):
         """Anything handed on f times a T0 can pump up two swings whose rates add up to f."""
@@ -95,10 +113,35 @@ class HeldLightTests(unittest.TestCase):
         self.sim.B = None
         self.assertLess(gr.held(self.sim, self.p0, ripple, [1e-9*x for x in ripple])["held"], .02*energy)
 
+    def test_the_charge_rings_at_two_rates_of_its_own(self):
+        apart, slow, _, fast, _ = gr.ringing(n=40)
+        self.assertEqual(apart, 0)
+        self.assertGreater(slow, 1.02*fa.band_top(self.sim.a))
+        self.assertAlmostEqual(slow, 2.45, delta=.03)
+        self.assertAlmostEqual(fast, 2.81, delta=.05)
+        self.assertAlmostEqual(min(gr.ringing(law="barrier", n=40)[1::2], key=lambda f: abs(f-3.2)), 3.21, delta=.02)
+
     def test_light_turns_more_slowly_with_the_charge_split(self):
         alike = gr.halfway(.1, n=32)[:2]
         self.assertGreater(min(alike), fa.band_top(self.sim.a))
         self.assertLess(max(alike), self.f)
+
+
+class RingingTests(unittest.TestCase):
+    """Pushes that keep time with a swing add up."""
+    ringing = [[0., 2.5, 1.], [.05, 2.5-1e-9, 1.], [.1, 2.5-4e-9, 1.]]
+
+    def test_steps_in_time_add_up_and_others_cancel(self):
+        one = gr.builds_up(gr.Relay(.05, 2., 1), self.ringing)
+        self.assertAlmostEqual(gr.builds_up(gr.Relay(.05, 2., 10), self.ringing)/one, 100, places=3)
+        self.assertAlmostEqual(gr.builds_up(gr.Relay(.05, 2.2, 10), self.ringing)/gr.builds_up(gr.Relay(.05, 2.2, 1), self.ringing), 1/math.sin(math.pi*5.5)**2, places=3)
+
+    def test_a_quick_step_leaves_all_its_energy(self):
+        self.assertAlmostEqual(gr.builds_up(gr.Relay(.05, .01, 1), self.ringing), .05**2, delta=.01*.05**2)
+
+    def test_uneven_steps_spoil_the_beat(self):
+        even, uneven = (gr.builds_up(c, self.ringing) for c in (gr.Relay(.05, 2., 40), gr.Uneven(.05, 2., 40)))
+        self.assertLess(uneven, .2*even)
 
 
 class ArchiveTests(unittest.TestCase):
@@ -121,6 +164,7 @@ class ArchiveTests(unittest.TestCase):
         part = lambda name="one/0.1/10", **change: dict(self.runs, **{name: dict(self.runs[name], **change)})
         for change in (dict(columns=None), dict(columns=ho.COLUMNS[1:]), dict(ceiling=None), dict(halfway=None),
                        dict(halfway=self.data["halfway"][1:]), dict(halfway=[row[:7] for row in self.data["halfway"]]),
+                       dict(ringing=None), dict(ringing=self.data["ringing"][1:]), dict(ringing=[row[:3] for row in self.data["ringing"]]),
                        dict(runs={k: r for k, r in self.runs.items() if r is not run}), dict(runs=part(held=None)),
                        dict(runs=part(rough=None)), dict(runs=part(rows=[])),
                        dict(runs=part(rows=run["rows"][:-1])), dict(runs=part(rows=run["rows"][1:])), dict(runs=part(solver=SOLVER-1)),
@@ -135,14 +179,29 @@ class ArchiveTests(unittest.TestCase):
             gr.pack(file, self.data, gr.check)
             self.assertEqual(json.loads(file.read_text(encoding="utf-8")), self.data)
 
-    def test_only_steps_taken_in_one_period_break_the_pairs(self):
-        self.assertEqual({k: r["failed"] for k, r in self.runs.items() if r["failed"]}, {"one/0.2/1": 22., "one/0.3/1": 2.})
+    def test_which_steps_break_the_pairs(self):
+        self.assertEqual({k: round(r["failed"]) for k, r in self.runs.items() if r["failed"]},
+                         {"one/0.2/1": 22, "one/0.3/1": 2, "walk/0.05/2.5": 91, "timed/2.87": 80, "check/growstep": 95})
+
+    def test_ringing_matches_the_study(self):
+        self.assertEqual([round(x, 2) for x in self.data["ringing"][0][1::2]], [2.45, 2.81])
+        light = lambda r: r["rows"][0][5]-r["rows"][0][7]
+        for name, expected, seen, held in (("timed/2.3", 0, .02, .97), ("timed/2.46", 22, .12, .97), ("walk/0.05/2.5", 7.6, None, None),
+                                           ("timed/2.7", 0, .02, .93), ("timed/2.87", 34, None, None), ("timed/2.9", .4, .42, .92),
+                                           ("uneven/0.05/2.5/1", 1.3, 1.8, .89), ("uneven/0.05/2.5/2", 4.2, 2.9, .79)):
+            r = self.runs[name]
+            most = gr.builds_up(dict(gr.cases())[name], self.data["ringing"], gr.SLOWING)/light(r)
+            self.assertAlmostEqual(most, expected, delta=.05+.02*expected, msg=name)
+            if seen is not None:
+                self.assertAlmostEqual(r["rows"][-1][7]/light(r), seen, delta=.06, msg=name)
+                self.assertAlmostEqual(self.held[name], held, delta=.006, msg=name)
 
     def test_which_answers_cannot_be_trusted(self):
-        self.assertEqual(self.mixed, {"stiff/0.2/1", "firm/0.0008/0.02", "firm/0.2/5"})
-        self.assertEqual({k for k in self.held if abs(self.held[k]-self.rough[k]) > .05}, {"far/0.5/20", "far/0.5/80", "check/far"})
-        # Handing on the charge must not feed the light.
-        self.assertEqual({k for k, v in self.left.items() if v > 1}, {"firm/0.0008/0.02"})
+        self.assertEqual(self.mixed, {"stiff/0.2/1", "firm/0.0008/0.02", "check/grow", "check/firm"})
+        self.assertEqual({k for k in self.held if abs(self.held[k]-self.rough[k]) > .05},
+                         {"far/0.5/20", "far/0.5/80", "check/far", "glide/0.003"})
+        # Light ends with more than it began only where the pairs are breaking.
+        self.assertEqual({k for k, v in self.left.items() if v > 1}, {"walk/0.05/2.5", "timed/2.87", "check/growstep"})
 
     def test_taking_longer_keeps_more(self):
         for group, step in (("one", .05), ("one", .1), ("one", .2), ("one", .3), ("stiff", .2), ("stiff", .3)):
@@ -169,15 +228,25 @@ class ArchiveTests(unittest.TestCase):
 
     def test_shorter_steps_keep_more_at_the_same_speed(self):
         for names in (("glide/0.0005", "walk/0.1/20", "walk/0.2/40"), ("glide/0.001", "walk/0.05/5", "walk/0.1/10", "walk/0.2/20"),
-                      ("glide/0.002", "walk/0.05/2.5", "walk/0.1/5"), ("firm/0.1/5", "firm/0.2/10")):
+                      ("glide/0.002", "timed/2.3", "timed/2.7", "timed/2.9", "walk/0.1/5"), ("firm/0.1/5", "firm/0.2/10"), ("firm/0.1/2.5", "firm/0.2/5")):
             kept = [self.held[k] for k in names]
             self.assertEqual(kept, sorted(kept, reverse=True))
 
     def test_checks_agree(self):
         for name, same in (("stay", "one/0.2/10"), ("narrow", "one/0.2/20"), ("fine", "check/narrow"), ("step", "check/narrow"),
                            ("along", "check/narrow"), ("wide2", "one/0.2/40"), ("narrow3", "one/0.3/40"), ("stiff", "stiff/0.3/10"),
-                           ("walk1", "walk/0.1/10"), ("walk2", "walk/0.2/20")):
+                           ("walk1", "walk/0.1/10"), ("walk2", "walk/0.2/20"), ("walk3", "walk/0.05/5"), ("walk4", "walk/0.1/5")):
             self.assertAlmostEqual(self.held[f"check/{name}"], self.held[same], delta=.031, msg=name)
+
+    def test_the_stiffest_law_agrees_only_on_the_pattern(self):
+        kept = [self.runs[k]["rows"][-1][3]/self.runs[k]["rows"][0][3] for k in ("firm/0.1/5", "check/firm")]
+        self.assertEqual([round(x, 2) for x in kept], [.76, .78])
+        self.assertIn("check/firm", self.mixed)
+
+    def test_a_narrow_box_soaks_up_light_that_goes_with_the_charge(self):
+        for tight, wide in (("tight/0.1/5", "walk/0.1/5"), ("tight/firm", "firm/0.1/5")):
+            self.assertLess(self.held[tight], self.held[wide]-.05)
+        self.assertGreater(self.held["tight/0.05/2.5"], .89)        # where the wider box breaks the pairs
 
 
 if __name__ == "__main__":
