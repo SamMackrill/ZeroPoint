@@ -122,22 +122,27 @@ kernel void zero(global real *o) { int c=get_global_id(0); if(c<3*N3) o[c]=0; }
 #define MULC(a,b) ((float2)((a).x*(b).x+(a).y*(b).y,(a).y*(b).x-(a).x*(b).y))
 #define CONJ(a) ((float2)((a).x,-(a).y))
 /* One Chebyshev step at one wave: b += keep (last change in b) + gain (what is left)/(average operator).
-   x, y, z hold what was left at first (step 1) or the turning term of the present b. They become curl b, and after the last
-   step b (last = 1) or the potential whose curl is b (2). D is the symbol of a difference up each axis. A difference down is -CONJ(D). */
+   *x, *y, *z hold what was left at first (step 1) or the turning term of the present b. They become curl b, and after the last
+   step b (last = 1) or the potential whose curl is b (2). D is the symbol of a difference up each axis. A difference down is
+   -CONJ(D). b has no divergence, so two of its components give the third. Only those two are kept: not the one along the axis
+   where D is largest, so that working it out never divides by a small number. The axes are taken in turn from there, as P, Q, R. */
 static inline void chebyshev(float2 *x, float2 *y, float2 *z, int i, int at, constant float2 *D, global float2 *left, global const float2 *b,
                              global float2 *old, float mean, float keep, float gain, int step, int last) {
-  int c=(i*3*N+at/H)*H+at%H, S=N*H; float2 I=D[i], J=D[at/H], K=D[at%H], r[3], t[3];
-  float q=dot(I,I)+dot(J,J)+dot(K,K), over=q>0?1/q:0; gain/=1+mean*(q+(float)A2*q*q)/(float)GG;
-#define UPWARD(o,x,y,z) o[0]=MUL(J,z)-MUL(K,y); o[1]=MUL(K,x)-MUL(I,z); o[2]=MUL(I,y)-MUL(J,x);
-#define DOWNWARD(o,x,y,z) o[0]=MULC(y,K)-MULC(z,J); o[1]=MULC(z,I)-MULC(x,K); o[2]=MULC(x,J)-MULC(y,I);
-  if(step==1) {     /* only the part without divergence, which is curl curl/q */
-    DOWNWARD(t,*x,*y,*z) UPWARD(r,t[0],t[1],t[2]) for(int d=0;d<3;d++) { r[d]*=over; left[c+d*S]=r[d]; r[d]*=gain; }
-  } else {
-    UPWARD(t,*x,*y,*z)
-    for(int d=0;d<3;d++) { float2 now=b[c+d*S]; r[d]=now+gain*(left[c+d*S]-now-t[d])+keep*(step>2?now-old[c+d*S]:now); }
-  }
-  for(int d=0;d<3;d++) { old[c+d*S]=r[d]; r[d]*=(last<2?1:over)/N3; }
-  DOWNWARD(t,r[0],r[1],r[2]) *x=last==1?r[0]:t[0]; *y=last==1?r[1]:t[1]; *z=last==1?r[2]:t[2]; }
+  int c=(i*2*N+at/H)*H+at%H, S=N*H; float2 I=D[i], J=D[at/H], K=D[at%H], r[3], t[3];
+  float ii=dot(I,I), jj=dot(J,J), kk=dot(K,K), q=ii+jj+kk, over=q>0?1/q:0; gain/=1+mean*(q+(float)A2*q*q)/(float)GG;
+  int a=ii>=jj&&ii>=kk?0:jj>=kk?1:2;
+#define PICK(x,y,z) (a==0?(x):a==1?(y):(z))
+  float2 P=PICK(I,J,K), Q=PICK(J,K,I), R=PICK(K,I,J), u=PICK(*x,*y,*z), v=PICK(*y,*z,*x), w=PICK(*z,*x,*y);
+#define DOWNWARD(o,x,y,z) o[0]=MULC(y,R)-MULC(z,Q); o[1]=MULC(z,P)-MULC(x,R); o[2]=MULC(x,Q)-MULC(y,P);
+  if(step==1) { DOWNWARD(t,u,v,w) u=t[0]*over; v=t[1]*over; w=t[2]*over; }      /* curl curl/q leaves the part without divergence */
+  t[1]=MUL(R,u)-MUL(P,w); t[2]=MUL(P,v)-MUL(Q,u);
+  for(int d=1;d<3;d++, c+=S) {
+    if(step==1) { left[c]=t[d]; r[d]=gain*t[d]; }
+    else { float2 now=b[c]; r[d]=now+gain*(left[c]-now-t[d])+keep*(step>2?now-old[c]:now); }
+    old[c]=r[d]; r[d]*=(last<2?1:over)/N3; }
+  r[0]=MULC(MUL(Q,r[1])+MUL(R,r[2]),P)*(q>0?-1/dot(P,P):0);
+  DOWNWARD(t,r[0],r[1],r[2]) u=last==1?r[0]:t[0]; v=last==1?r[1]:t[1]; w=last==1?r[2]:t[2];
+  *x=PICK(u,w,v); *y=PICK(v,u,w); *z=PICK(w,v,u); }
 """
 
 
@@ -259,9 +264,9 @@ def line_kernels(n):
         return out
     for name, args, enter in (("begin", "global const real *Pi, global const real *B, global const real *s", "remains(Pi,B,s,c,o);"),
                               ("turn", "global const float *V", "turned(V,V+3*PART,c,o);")):
-        kernel(name, args+", global float2 *X", (n*n+1)//2, run(-1)+f"""  {barrier}  int r=2*at, two=r+1<N*N; r+=(r/N*2+col/LINES)*N;
+        kernel(name, args+", global float2 *X", (n*n+1)//2, run(-1)+f"""  {barrier}  int r1=2*at, r2=r1+1, two=r2<N*N; r1+=(r1/N*2+col/LINES)*N; r2+=(r2/N*2+col/LINES)*N;
   if(on) for(int k=b;k<H;k+={items}) {{
-    float2 s=L[AT(k)], t=L[AT(k?N-k:0)]; X[r*H+k]=(float2)(s.x+t.x,s.y-t.y)/2; if(two) X[(r+1)*H+k]=(float2)(s.y+t.y,t.x-s.x)/2; }}\n""", rows=True, enter=enter)
+    float2 s=L[AT(k)], t=L[AT(k?N-k:0)]; X[r1*H+k]=(float2)(s.x+t.x,s.y-t.y)/2; if(two) X[r2*H+k]=(float2)(s.y+t.y,t.x-s.x)/2; }}\n""", rows=True, enter=enter)
     pair, pairs = "  int r1=2*at, r2=r1+1, two=r2<3*N*N;\n", (3*n*n+1)//2
     # The halves of the spectra of two real rows, x and y, put together as that of x + i y.
     code += """static inline float2 both(global const float2 *X, int r1, int r2, int two, int k) {
@@ -285,7 +290,7 @@ def line_kernels(n):
     kept = lambda d: (lambda at, x=iter(held[d]): next(x), lambda at, v, x=iter(held[d]): f"{next(x)}={v};")
     body = "".join(three(i, -1, near if i else far, near)+barrier for i in range(last))
     body += "float2 "+",".join(sum(held, []))+";"+three(last, -1, near if last else far, kept)
-    body += f"if(b<{n//r}) {{ int o=b%{m}+b/{m}*{m*r};"+"".join(
+    body += f"if(on && b<{n//r}) {{ int o=b%{m}+b/{m}*{m*r};"+"".join(
         f"chebyshev(&w0_{a},&w1_{a},&w2_{a},o+{a*m},at,D,left,now,old,mean,keep,gain,step,last);" for a in range(r))+"}\n"
     body += three(last, 1, kept, near if last else far)
     body += "".join(barrier+three(i, 1, near, near if i else far) for i in range(last-1, -1, -1))
@@ -313,7 +318,7 @@ class HeavyGPU:
         real, waves = 24*self.n3, 24*n*n*(n//2+1)
         # p, Pi: the start of the step. p1 to p3: its later stages. X, left, now, old: spectra. V: curl B in single precision.
         self.buffers = {k: ctx.empty(real) for k in ("p", "Pi", "p1", "Pi1", "p2", "Pi2", "p3", "Pi3", "B", "v", "s", "half", "whole")}
-        self.buffers |= {k: ctx.empty(waves) for k in ("X", "left", "now", "old")}
+        self.buffers |= {k: ctx.empty(waves if k == "X" else waves//3*2) for k in ("X", "left", "now", "old")}
         self.buffers |= {k: ctx.empty(real//3) for k in ("F", "pull")}
         self.buffers |= {"V": ctx.empty(waves//3*4), "Y": ctx.empty(real//6)}
         self.buffers["G"] = self.buffers["F"] if cpu.beta == 1 else ctx.empty(real//3)
@@ -424,11 +429,11 @@ class HeavyGPU:
         s = max((self.mean-1)/self.mean, 1e-3)
         c = (1-math.sqrt(1-s*s))/s
         # The first guess is good to about 1e-3 at the start of a step and 1e-2 within it, or 1e-1 with no history. One go in
-        # single precision takes off no more than all but 1e-6 or so of the error, times the unevenness of G. Where more is
-        # asked for, the rounds are shared out over goes that each start from what is really left. Starting again costs a factor 2.
+        # single precision leaves at least about 1e-6 of the error, or 1e-7 mean^2 where G is very uneven. Where less is asked for,
+        # the rounds are shared out over goes that each start from what is really left. Starting again costs a factor 2.
         self.rounds = []
         for x in (5e-5, 5e-6, 5e-7):
-            goes = max(1, math.ceil(math.log(x)/math.log(min(7e-7*self.mean, .1)))) if self.cpu.beta and not self.fixed else 2
+            goes = max(1, math.ceil(math.log(x)/math.log(max(1e-6, min(1e-7*self.mean**2, .1))))) if self.cpu.beta and not self.fixed else 2
             rounds = self.fixed or max(2, math.ceil(math.log(x/2**(goes-1))/math.log(c))) if self.cpu.beta else 2
             self.rounds.append([-(-rounds//goes)]*goes)
         self.plan, rho = [(0., 1.)], s
