@@ -388,9 +388,8 @@ class HeavyGPU:
             self.run("zero", "B", items=3*self.n3)
             self.correct("Pi"+at, min(2, len(self.plan)), more=True)
             self.fresh, self.steps = False, 0
-        else:
-            self.guess(i)
         goes = self.rounds[i > 0 if self.steps else 2]
+        self.guess(i)
         for j, rounds in enumerate(goes, 1):
             self.correct("Pi"+at, rounds, more=j < len(goes))
         if self.cpu.beta:
