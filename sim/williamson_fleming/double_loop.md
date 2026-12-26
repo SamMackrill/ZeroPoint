@@ -4,8 +4,8 @@ Open [Williamson's loop](output/trapped_light.html#ball/williamson) in the lab. 
 [Pairs that carry the whole field](full_aether.md): λ₀ = T₀ = c = 1, ω₀ = 10π, a = 0.06, the `share` law and β = 1.
 
 **In short.** Williamson and van der Mark's electron is light that goes twice round a loop. We launched it among pairs that carry
-the whole field. It doesn't stay. @FREE@ of the light is left near the loop after two turns of the light. A charge in the middle
-keeps @CHARGE@ and a charge spread along the path keeps @RING@, but mostly as light of another kind and not as their loop. In this model nothing about
+the whole field. It doesn't stay. 4.5% of the light is left near the loop after two turns of the light. A charge in the middle
+keeps 22% and a charge spread along the path keeps 26%, but mostly as light of another kind and not as their loop. In this model nothing about
 the path holds the light, and the loop owes its spin to its charge.
 
 ## What they proposed, and what we launched
@@ -18,7 +18,7 @@ gives a spin of ½ħ (§4). The paper doesn't give the field at every place.
 
 So the start is **our reading** of it:
 
-- The light sits in a soft tube round the path. The path goes round a ring half as thick as the loop is wide, and one wavelength is 3 λ₀, so the loop's radius is @RADIUS@ λ₀.
+- The light sits in a soft tube round the path. The path goes round a ring half as thick as the loop is wide, and one wavelength is 3 λ₀, so the loop's radius is 0.23 λ₀.
   That is four times the reach of the torque between pairs.
 - The electric field turns once in the frame of the path. The magnetic field is as strong and square to it, so the energy flows
   along the path.
@@ -38,19 +38,26 @@ Like every charge in this lab, these stay where they are put. In their picture t
 
 Share of the light within four loop radii of the middle, after 2 turns of the light. With a charge the second figure is after 4 turns.
 
-@TABLE@
+| Launched | No charge | A charge in the middle | A charge along the path |
+|---|---:|---:|---:|
+| Their loop | 4.5% | 23% → 22% | 27% → 26% |
+| Two thirds the size | 19% | 57% → 55% | – |
+| A third the size | 50% | 55% → 29% | – |
+| Strong light (15×), and a charge that lines up 60% | 4.5% | 7.6% → 6.6% | 7.8% → 7.0% |
+| Twisted the other way | 3.8% | 22% → 22% | – |
+| Twisted twice as much | 7.3% | 26% → 25% | – |
 
 - **With no charge** the light is mostly gone in one turn. Weak and strong light do the same.
 - **With a charge in the middle** some light stays, and the share levels off. We listened to the pairs near the middle for 20 T₀ more.
-  They swing most strongly at @LEFTCHARGE@ turns per T₀, not the loop's @RATE@, and @ABOVECHARGE@ of the swinging is above the ceiling, the highest rate that weak waves in open
+  They swing most strongly at 2.43 turns per T₀, not the loop's 0.33, and 97% of the swinging is above the ceiling, the highest rate that weak waves in open
   space can have. Such light can't be carried off as waves of its own rate. It is the kind of light that [a charge can hold](full_aether.md), shaken out of the launch.
-- **With a charge along the path** the same thing happens, @LEFTRING@.
-- **With only the ends put back**, @OWN@ stays. With them as strong beside the light as in the drawing it is @OWNSTRONG@.
-- **Light shaped to fit the charge** ("held") stays: @HELD@ after 4 turns.
+- **With a charge along the path** the same thing happens, at 2.46 turns per T₀ and with 97% above the ceiling.
+- **With only the ends put back**, 9.0% stays. With them as strong beside the light as in the drawing it is 2.9%.
+- **Light shaped to fit the charge** ("held") stays: 100% after 4 turns.
 - **Smaller loops** keep more for longer. Their waves are shorter, and near the ceiling short waves travel slowly. These
   runs are shorter too, since they last as many turns of the light. The smallest loop was still losing light when its runs ended.
 
-**Why it leaves.** Their light turns @RATE@ times per T₀. Waves in open space can turn at any rate up to 2.289, so there are always some
+**Why it leaves.** Their light turns 0.33 times per T₀. Waves in open space can turn at any rate up to 2.289, so there are always some
 that can carry it off, and in these runs they do. For the ceiling to help, the loop would have to be so small that the torque blurs it.
 
 ## What would hold it
@@ -59,7 +66,16 @@ Light stays on a path if it goes slower there than outside, as in a glass fibre.
 their loop on it. Nothing in the model makes such a path. Light can be slowed in two ways, and both are here. Either the electric and the
 magnetic constant both rise, each by the slowdown, or only the electric one does, by its square. The table gives the share still near. Turns are of the slowed light.
 
-@SLOWTABLE@
+| Slower by | Both constants rise: left after 1, 2, 4 and 6 turns | Lost in the last turn | Only the electric one: after 6 turns | Lost in the last turn |
+|---:|---|---:|---:|---:|
+| 1× | 1.8%, 0.1%, under 0.1%, under 0.1% | – | under 0.1% | – |
+| 2× | 1.1%, under 0.1%, under 0.1%, under 0.1% | – | under 0.1% | – |
+| 3× | 2.0%, 0.3%, under 0.1%, under 0.1% | – | under 0.1% | – |
+| 4× | 3.9%, 0.9%, 0.3%, 0.2% | 25% | 0.3% | 30% |
+| 5× | 9.6%, 3.1%, 1.2%, 0.7% | 22% | 2.7% | 32% |
+| 7× | 32%, 17%, 8.2%, 4.8% | 22% | 19% | 12% |
+| 10× | 41%, 32%, 25%, 20% | 10% | 27% | 5% |
+| 14× | 46%, 40%, 33%, 28% | 7% | 31% | 5% |
 
 These shares depend on the launch, which doesn't quite fit the path. More than half of the light leaves in the first turn even on the slowest paths. The loss in
 the last turn says more about the path itself. Either way, up to four times slower holds almost nothing, and to keep a fifth
@@ -78,10 +94,14 @@ if light slows near it has [its own study](slow_light.md).
 
 Angular momentum of the launched loop, as a multiple of ħ for each quantum of light (energy over 2π times the rate, in empty space):
 
-@SPINTABLE@
+| Loop | As drawn | Magnetic field without ends | No charge either |
+|---|---:|---:|---:|
+| Theirs, one twist | 0.53 | 0.37 | 0.004 |
+| Twisted the other way | 0.54 | 0.41 | 0.211 |
+| Twisted twice | 0.52 | 0.36 | 0.134 |
 
 As we drew it, their loop has about ½ħ. Some of that comes from ends on the drawn magnetic field, which can't be there. Without them
-@REAL@ is left. Take the ends off the electric field as well, so that there is no charge anywhere, and it goes to almost nothing.
+0.37 ħ is left. Take the ends off the electric field as well, so that there is no charge anywhere, and it goes to almost nothing.
 
 There is a reason. Take a field that looks the same at every angle round the axis. If neither **p** nor **B** has ends, the parts that
 carry spin about the axis can be written as the curls of two stream functions, ψ and χ. The spin is then the integral over
@@ -92,13 +112,13 @@ and the rest turns out to carry very little spin. Loops that twist the other way
 
 - **Exact answer.** Weak light with no charge near is a sum of waves that each keep their own rate, so it can be worked out with
   no steps in time. Without the absorbing edge the solver agrees to four digits.
-- **Edge.** The edge of the box soaks up a little more than open space would. A box half as wide again gives @WIDE@.
-- **Grid.** 180³ in place of 128³ gives @FINE@.
+- **Edge.** The edge of the box soaks up a little more than open space would. A box half as wide again gives 4.5% against 4.5%, 23% → 21% against 23% → 22%, 27% → 25% against 27% → 26%.
+- **Grid.** 180³ in place of 128³ gives 4.5% against 4.5%, 23% → 22% against 23% → 22%, 27% → 26% against 27% → 26%.
 - **Launch.** Blending the light along the path matters. Taking the nearest point of the path left jumps between the two passes,
   and the share that stayed then depended on the grid.
 - **Set off as a wave.** Launched so that the pattern moves at the rate of a wave of its length, whatever magnetic field that takes,
-  the light leaves in the same way: @WAVE@.
-- **β = 0**, where only lining up gets harder, gives @LIGHT@.
+  the light leaves in the same way: 2.7% with no charge, 30% → 30% with one in the middle.
+- **β = 0**, where only lining up gets harder, gives 4.5% and 24% → 23%.
 
 ## What this doesn't show
 
