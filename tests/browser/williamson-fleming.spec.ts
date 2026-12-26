@@ -1033,6 +1033,11 @@ test('trapped light opens first and replays the recorded patches and pulses offl
       (100 * end[near] / begin[near]).toFixed(0) + '%');
     await expect(page.locator('#blFadeRows tr')).toHaveCount(gradual.halfway.length);
     await expect(page.locator('#blWalkRows tr')).toHaveCount(6);
+    await expect(page.locator('#blWalkRows tr').nth(2).locator('td')).toHaveText(['2%', '98%', 'pairs broke', '67%', '–']);
+    await expect(page.locator('#blBeatRows tr')).toHaveCount(8);
+    await expect(page.locator('#blBeatRows tr').nth(0).locator('td')).toHaveText(['0.046', '2.3', '97%', '0.02×']);
+    await expect(page.locator('#blBeatRows tr').nth(4).locator('td')).toHaveText(['0.0574', '2.87', 'pairs broke', '–']);
+    await expect(page.locator('#blBeatRows tr').nth(6).locator('td').nth(1)).toHaveText('2.5 on average, at random');
     const fade = (row: number, cell: number) => page.locator('#blFadeRows tr').nth(row).locator('td').nth(cell);
     const [launched] = gradual.runs['one/0.2/20'].rows, energy = (name: string) => gradual.columns.indexOf(name);
     await expect(fade(2, 5)).toHaveText(
@@ -1114,6 +1119,7 @@ test('trapped light opens first and replays the recorded patches and pulses offl
   const fresh = born.runs['steady/1'];
   expect(csv).toContain(`\nown light steady/1,,,${fresh.failed},${fresh.rest}\n`);
   expect(csv).toContain(`\n${gradual.halfway[0].join(',')},${gradual.ceiling}\n`);
+  expect(csv).toContain(`\n${gradual.ringing[0].join(',')}\n`);
   await page.goto(lab.href + '#ball/pulses');
   await expect(page.locator('#blBeam')).toBeVisible();
   await page.locator('#pages').getByText('720° loop').click();

@@ -357,6 +357,10 @@ const ballLab=(()=>{
    ...[1,2,5,10,20,40,80].map(t=>stays((law!=="share"?"stiff":jump>.4?"far":"one")+"/"+jump+"/"+t)),jump>.9?"over "+100*Math.floor(.005/Math.max(...[0,1].map(i=>Math.abs(rates[i]-rates[i+2]))))+", to cross":num(1/(Math.min(rates[0],rates[1])-gradual.ceiling),0)]);
   for(const [speed,...names] of [["0.5%","glide/0.0005","","walk/0.1/20","walk/0.2/40"],["1%","glide/0.001","walk/0.05/5","walk/0.1/10","walk/0.2/20"],["2%","glide/0.002","walk/0.05/2.5","walk/0.1/5",""],["3%","glide/0.003","","",""],
    ["2%, stiffest law","","","firm/0.1/5","firm/0.2/10"],["4%, stiffest law","firm/0.0008/0.02","","firm/0.1/2.5","firm/0.2/5"]])fill("WalkRows",[speed,...names.map(name=>stays(name))]);
+  // What still rings in the charge's own field at the end, against the light's energy at the start.
+  for(const name of ["timed/2.3","timed/2.46","walk/0.05/2.5","timed/2.7","timed/2.87","timed/2.9","uneven/0.05/2.5/1","uneven/0.05/2.5/2"]){
+   const r=gradual.runs[name],c=r.config,a=r.rows[0],left=r.rows.at(-1)[GC.bare_energy]/(a[GC.energy]-a[GC.bare_energy]);
+   fill("BeatRows",[String(c.jump),c.fade+(c.seed?" on average, at random":""),stays(name),r.failed!==null?"–":num(left,left<.1?2:1)+"×"])}
   // Light the new pair brings itself. Shaking is the most left in the charge's own field once the step is over, at a sample.
   const over=r=>r.config.before+r.config.fade-1e-6,lit=p=>p[GC.energy]-p[GC.bare_energy];
   for(const [step,old,steady,follow] of [["1, in 1 T₀","","steady/1",""],["1, in 1.5 T₀","","steady/1.5","follow/1.5"],["1, in 2 T₀","far/1/2","steady/2","follow/2"],["1, in 3 T₀","","steady/3","follow/3"],["1, in 5 T₀","","steady/5","follow/5"],["1, in 10 T₀","","","follow/10"],
@@ -426,6 +430,7 @@ const ballLab=(()=>{
   // What the handover tables are worked out from: energies of held light, and turns per T0 with the charge split between two places.
   rows.push("run,held,rough,broke,rest_energy");for(const [kind,set] of [["gradual",gradual],["own light",born]])for(const [k,r] of Object.entries(set.runs))rows.push([kind+" "+k,r.held??"",r.rough??"",r.failed??"",r.rest].join(","));
   rows.push("law,step,grid,box,alike_1,alike_2,opposite_1,opposite_2,ceiling");for(const q of gradual.halfway)rows.push([...q,gradual.ceiling].join(","));
+  rows.push("charge_split_by,rings_at_1,energy_per_step2_1,rings_at_2,energy_per_step2_2",...gradual.ringing.map(q=>q.join(",")));
   const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([rows.join("\n")+"\n"],{type:"text/csv"}));a.download="trapped-light.csv";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)
  };
  ringSetup();reseed();readBall();$("Holds").children[0].click();$("Launch").children[0].click();buttons();

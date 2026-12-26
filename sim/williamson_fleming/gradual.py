@@ -48,23 +48,38 @@ class Relay:
         return self.hops*self.fade+self.after
 
 
+@dataclass(frozen=True)
+class Uneven(Relay):
+    """Steps that take from half to one and a half times `fade`, at random, but the same time in all."""
+    seed: int = 1
+
+
+def lasts(c):
+    """How many solver steps each step takes."""
+    whole = round(c.fade/c.step)
+    if whole < 1 or not math.isclose(whole*c.step, c.fade):
+        raise ValueError("A step must take a whole number of solver steps")
+    if not isinstance(c, Uneven):
+        return [whole]*c.hops
+    ends = np.cumsum(np.random.default_rng(c.seed).uniform(.5, 1.5, c.hops))
+    return np.diff(np.rint(ends/ends[-1]*whole*c.hops).astype(int), prepend=0).tolist()
+
+
 def moves(c):
     """{solver step: (from, to, share, place)}: each step in instalments, slow at both ends.
 
     Instalments also have to come more than twice as fast as anything here swings, or they pump it up. That is 3.4 turns
     per T0 at most under the default law and 6.3 under the stiffest, where ten a T0 fed the light until it had five times
     its energy. Twenty and fifty a T0 agree."""
-    whole = round(c.fade/c.step)
-    if whole < 1 or not math.isclose(whole*c.step, c.fade):
-        raise ValueError("A step must take a whole number of solver steps")
-    tick = min(5 if c.law == "barrier" else 10, max(1, int(FINEST*whole/(1.5*c.jump))))
-    ends = [*range(0, whole, tick), whole]
-    grown = lambda i: (i/whole)**2*(3-2*i/whole)
-    out = {}
-    for hop in range(c.hops):
+    out, begun = {}, 0
+    for hop, whole in enumerate(lasts(c)):
+        tick = min(5 if c.law == "barrier" else 10, max(1, int(FINEST*whole/(1.5*c.jump))))
+        ends = [*range(0, whole, tick), whole]
+        grown = lambda i: (i/whole)**2*(3-2*i/whole)
         a, b = hop*c.jump, (hop+1)*c.jump
         for i, j in zip(ends, ends[1:]):
-            out[hop*whole+(i+j)//2] = a, b, grown(j)-grown(i), b if i+j >= whole else a
+            out[begun+(i+j)//2] = a, b, grown(j)-grown(i), b if i+j >= whole else a
+        begun += whole
     return out
 
 
@@ -146,25 +161,82 @@ def halfway(jump, law="share", n=64, length=2., align=.9):
     return [rate(q, other) for other in (1, -1) for q in P]
 
 
+def ringing(apart=0., law="share", n=64, length=2., align=.9, small=.02):
+    """How the charge's own field swings once a handover has disturbed it, with its two halves `apart`, all settled.
+
+    [apart, then turns per T0 and energy left by one quick step / step^2 for each swing] that is faster than any wave in
+    open space, so that it can't leave. The light's pattern is a different one: it has no part in these."""
+    sim = Heavy(n, length, 1., law=law)
+    p0, *_ = ct.start(sim, ct.Held(1., n=n, law=law, align=align, length=length))
+    # A small step, seen from where the charge ends up, less the field that settles there.
+    jolt = [ho.shifted(x, -small, sim.h, 0)-y for x, y in zip(ho.Charge(p0, sim.h, 0).step(p0, 0., small), p0)]
+    p = p0
+    if apart:
+        p, _ = ct.relax(sim, [(ho.shifted(x, -apart/2, sim.h, 0)+ho.shifted(x, apart/2, sim.h, 0))/2 for x in p0], align)
+    k2 = sim.k2.clone()
+    k2[0, 0, 0] = 1
+    size, (f, share), _ = spectrum(sim, p, list(sim.base._inverse(list(_yee_curl_E(*jolt, 1/sim.h)), k2)))
+    e = size*share*(math.tau*f)**2*sim.h**3/2/small**2
+    swings = []
+    for a, b in ((float(a), float(b)) for a, b, x in zip(f, e, share) if a > 1.001*fa.band_top(sim.a) and x > .001):
+        if swings and a-swings[-1][0] < .002:       # one swing, found twice
+            a, b = a*b+swings[-1][0]*swings[-1][1], b+swings[-1][1]
+            swings[-1] = [a/b, b]
+        else:
+            swings.append([a, b])
+    return [apart, *(x for q in swings if q[1] > .01*float(e.sum()) for x in q)]
+
+
+def builds_up(c, ringing, slowing=1.):
+    """Most energy a run of steps should leave ringing in the charge's own field, if every step's push simply adds up.
+
+    `ringing` has a row for each distance in APART. The swings slow down while the charge is split, so a step takes them
+    through fewer turns. `slowing` is how much of that slowing they feel, as the pairs have no time to settle."""
+    u = np.linspace(0, 1, 1001)
+    split = 4*(3*u**2-2*u**3)*(1-3*u**2+2*u**3)
+    total = 0
+    whole, near, far = ringing
+    for i in range(1, len(whole), 2):
+        f, e, a, b = whole[i], whole[i+1], near[i], far[i]
+        slowed = slowing*(f-a)*(c.jump/APART[1])**math.log2((f-b)/(f-a))
+        rate = f-slowed*split
+        turns = np.concatenate([[0], np.cumsum((rate[1:]+rate[:-1])/2*np.diff(u))])
+        swing, most = 0, []
+        for steps in lasts(c):
+            t = math.tau*steps*c.step
+            swing = swing*np.exp(-1j*turns[-1]*t)+np.trapezoid(6*u*(1-u)*np.exp(-1j*(turns[-1]-turns)*t), u)
+            most.append(abs(swing)**2)
+        total = total+e*c.jump**2*np.array(most)
+    return float(total.max())
+
+
 def cases():
     # Midway through a long step the light is held loosely and spreads out, so long steps need a wider box.
     room = {.2: dict(n=80, length=2.5), .3: dict(n=96, length=3.)}
+    # A charge going at 2% of c or more sheds light that still goes along with it. The edge of a narrow box soaks that up.
+    wide, wider = dict(n=96, length=3.), dict(n=120, length=3.75)
     for d, fades in ((.05, (1., 5., 10., 20., 40.)), (.1, (1., 5., 10., 20., 40.)), (.2, (1., 5., 10., 20., 40., 80.)),
                      (.3, (1., 2., 5., 10., 20., 40., 80.))):
         for fade in fades:
             yield f"one/{d:g}/{fade:g}", Relay(d, fade, **room.get(d, {}))
     # One step straight after another, at an average of 0.5%, 1% and 2% of c.
     for d, fade, hops in ((.1, 20., 10), (.2, 40., 5), (.05, 5., 20), (.1, 10., 10), (.2, 20., 5), (.05, 2.5, 40), (.1, 5., 20)):
-        yield f"walk/{d:g}/{fade:g}", Relay(d, fade, hops, **room.get(d, {}))
+        yield f"walk/{d:g}/{fade:g}", Relay(d, fade, hops, **(wide if d/fade > .015 else room.get(d, {})))
     # The same speeds, and 3%, in a thousand or more tiny steps.
-    for d, hops in ((.0005, 2000), (.001, 1000), (.002, 1000), (.003, 1000)):
-        yield f"glide/{d:g}", Relay(d, .1, hops)
+    for d, hops, box in ((.0005, 2000, {}), (.001, 1000, {}), (.002, 1000, wide), (.003, 1000, wider)):
+        yield f"glide/{d:g}", Relay(d, .1, hops, **box)
+    # The same two walks at 2% of c with steps of uneven length in time.
+    for d, fade, hops, seed in ((.05, 2.5, 40, 1), (.05, 2.5, 40, 2), (.1, 5., 20, 1)):
+        yield f"uneven/{d:g}/{fade:g}/{seed}", Uneven(d, fade, hops, seed=seed, **wide)
+    # And with even steps that take other times, on and off the beat of the charge's own ringing.
+    for d, fade, hops in ((.046, 2.3, 43), (.0492, 2.46, 41), (.054, 2.7, 37), (.0574, 2.87, 35), (.058, 2.9, 34)):
+        yield f"timed/{fade:g}", Relay(d, fade, hops, **wide)
     # The stiffest law holds light much more firmly.
     for d, fade in ((.2, 1.), (.2, 2.), (.2, 5.), (.2, 10.), (.3, 5.), (.3, 10.)):
         yield f"stiff/{d:g}/{fade:g}", Relay(d, fade, law="barrier")
     # Repeated steps under it, at 2% of c and at 4%, which is faster than the default law allows at all.
     for d, fade, hops in ((.1, 5., 20), (.2, 10., 10), (.0008, .02, 2500), (.1, 2.5, 20), (.2, 5., 10)):
-        yield f"firm/{d:g}/{fade:g}", Relay(d, fade, hops, law="barrier")
+        yield f"firm/{d:g}/{fade:g}", Relay(d, fade, hops, law="barrier", **wide)
     # Up to a whole wavelength.
     for d in (.5, 1.):
         for fade in (2., 20., 80.):
@@ -181,11 +253,24 @@ def cases():
     yield "check/stiff", Relay(.3, 10., law="barrier", n=96, length=3.)
     yield "check/walk1", Relay(.1, 10., 10, n=80, length=2.5)
     yield "check/walk2", Relay(.2, 20., 5, n=96, length=3.)
+    yield "check/walk3", Relay(.05, 5., 20, **wide)
+    # The faster walks again, in boxes that turned out too narrow and in wider ones.
+    for d, fade, hops in ((.05, 2.5, 40), (.1, 5., 20)):
+        yield f"tight/{d:g}/{fade:g}", Relay(d, fade, hops)
+    yield "tight/firm", Relay(.1, 5., 20, law="barrier")
+    yield "check/grow", Relay(.05, 2.5, 40, n=128, length=4.)
+    yield "check/growstep", Relay(.05, 2.5, 40, step=.005, **wide)
+    yield "check/walk4", Relay(.1, 5., 20, **wider)
+    yield "check/firm", Relay(.1, 5., 20, law="barrier", **wider)
 
 
 # law, step, grid and box for halfway()
 SPLITS = (("share", .05, 64, 2.), ("share", .1, 64, 2.), ("share", .2, 80, 2.5), ("share", .3, 96, 3.), ("share", .5, 96, 3.),
           ("share", 1., 80, 4.), ("barrier", .2, 64, 2.), ("barrier", .3, 64, 2.))
+
+
+APART = 0., .05, .1     # how far apart the charge's halves are for ringing()
+SLOWING = .55           # for builds_up(): fits the walks timed at 2.3, 2.5, 2.7 and 2.9 T0, before 2.46 and 2.87 were run
 
 
 def splits(file, reuse=True):
@@ -231,6 +316,9 @@ def check(data):
     half = data.get("halfway") or []
     if [tuple(row[:4]) for row in half] != list(SPLITS) or not all(len(row) == 8 and all(map(number, row[4:])) for row in half) or not number(data.get("ceiling")):
         raise ValueError("The results lack a rate halfway through a step")
+    rings = data.get("ringing") or []
+    if [row[0] for row in rings] != list(APART) or not all(len(row) == 5 and all(map(number, row)) for row in rings):
+        raise ValueError("The results lack a rate at which the charge's own field rings")
 
 
 def path(name):
@@ -281,7 +369,8 @@ def main():
     record(cases(), path, lambda c: ho.simulate(c, log=False, moves=moves(c), judge=held), args)
     if not args.only:
         half = splits(fr.CACHE/f"gradual{SOLVER}_halfway.json", args.reuse)
-        pack(OUT, dict(columns=ho.COLUMNS, ceiling=fa.band_top(.06), halfway=half, runs=collect(cases(), path)), check)
+        pack(OUT, dict(columns=ho.COLUMNS, ceiling=fa.band_top(.06), halfway=half, ringing=[ringing(x) for x in APART],
+                       runs=collect(cases(), path)), check)
 
 
 if __name__ == "__main__":
