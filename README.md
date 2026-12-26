@@ -4,7 +4,7 @@ This is a visualisation laboratory for exploring the work of Ray Fleming, detail
 
 ## Explore ZeroPoint
 
-Start with the [field guide](https://saffron-solace-dyj7.here.now/docs/fleming-field-guide.html) for Fleming’s proposed mechanisms, sources, calculations and open questions. The [book companion](https://saffron-solace-dyj7.here.now/book/) follows the printed figures in chapter order. The [laboratory](https://saffron-solace-dyj7.here.now/) lets you change the settings of six illustrative models.
+Start with the [field guide](https://saffron-solace-dyj7.here.now/docs/fleming-field-guide.html) for Fleming’s proposed mechanisms, sources, calculations and open questions. The [book companion](https://saffron-solace-dyj7.here.now/book/) follows the printed figures in chapter order. The [laboratory](https://saffron-solace-dyj7.here.now/) lets you change the settings of six illustrative models. The [Vortex lab](https://saffron-solace-dyj7.here.now/vortex-lab/) replays 3D runs that ask whether light held by a charge could behave like an electron.
 
 For example, read [how a photon passes from pair to pair](https://saffron-solace-dyj7.here.now/docs/fleming-field-guide.html#photon), open [Figure 5-1](https://saffron-solace-dyj7.here.now/book/#/ch/5/5-1) and step through [the induction sequence](https://saffron-solace-dyj7.here.now/#/light/induction). **Help → Sources** in each lab returns to the relevant passage. The [standalone HTML guide](docs/fleming-field-guide.html) also works offline.
 
@@ -93,4 +93,4 @@ See [docs/README.md](docs/README.md) for the preserved blueprint, initial invest
 
 ## Publish updates
 
-The reserved site is https://saffron-solace-dyj7.here.now/. Its non-secret slug and output directory are stored in [`here-now.json`](here-now.json). Run `npm run deploy` to build and update that same site. The helper uses `HERENOW_API_KEY` or `~/.herenow/credentials`; credentials are never put in the repo or browser bundle. The ignored `.herenow/` directory retains the last published version for stale-update protection. Inspect and reconcile remote changes if the publisher reports a version conflict.
+The reserved site is https://saffron-solace-dyj7.here.now/. Its non-secret slug and output directory are stored in [`here-now.json`](here-now.json). Run `npm run deploy` to build and update that same site. The build copies the Vortex lab’s pages from `sim/williamson_fleming/output` and its front page from `sim/williamson_fleming/site` to `vortex-lab/`. The helper uses `HERENOW_API_KEY` or `~/.herenow/credentials`; credentials are never put in the repo or browser bundle. The ignored `.herenow/` directory retains the last published version for stale-update protection. Inspect and reconcile remote changes if the publisher reports a version conflict.

@@ -1,0 +1,93 @@
+<div id="blView_move" hidden>
+ <div class="blBar"><span class="blAsk">The charge goes on in</span><div class="seg" id="blMoveWay" role="group" aria-label="How the charge goes on"><button data-k="tiny">Tiny steps</button><button data-k="long">Longer steps</button><button data-k="jump">One jump</button><button data-k="four">Four jumps</button></div>
+  <span class="blBar blWay" id="blMove_tiny"><label for="blMoveSpeed">at</label><input id="blMoveSpeed" type="range" min="0" max="5" step="1" value="2" list="blMoveSpeeds"><output id="blMoveSpeedOut" class="blClock"></output></span>
+  <span class="blBar blWay" id="blMove_long"><label>of <select id="blMoveStep"><option value="0.05">0.05 λ₀</option><option value="0.1" selected>0.1 λ₀</option><option value="0.2">0.2 λ₀</option></select></label><label>at <select id="blMovePace"><option value="1">1% of light speed</option><option value="2">2% of light speed</option></select></label></span>
+  <span class="blBar blWay" id="blMove_jump"><label>and its light <select id="blMoveLight"><option value="old">must follow from the old place</option><option value="follow">is new, and builds up in step</option><option value="new">is new, and arrives all at once</option></select></label><span class="blBar" id="blMoveLateBox"><label for="blMoveLate">out of step by</label><input id="blMoveLate" type="range" min="0" max="5" step="1" value="0"><output id="blMoveLateOut" class="blClock"></output></span></span>
+  <span class="blBar blWay" id="blMove_four"><label>bringing new light <select id="blMoveOrder"><option value="follow">that builds up in step</option><option value="random">at random times</option></select></label></span></div>
+ <div class="blPair blStage">
+  <div><div class="blBox"><canvas id="blMoveStage" tabindex="0" role="img" aria-label="The sheet of dipole pairs that the charge moves in, seen at an angle. Every pair stays at its place and turns to face the charge as it is handed on. Light held by the charge tips the pairs up and down. Drag, or use the arrow keys, to look from another side."></canvas></div>
+   <div class="blBar"><button id="blMovePlay">▶ Play</button><output id="blMoveClock" class="blClock"></output><input id="blMoveSeek" type="range" min="0" max="100" step="0.1" value="0" aria-label="Time"></div>
+   <div class="blBar"><select id="blMoveRate" class="speed" aria-label="Playback speed"><option value="0.25">¼ T₀ a second</option><option value="1">1 T₀ a second</option><option value="2">2 T₀ a second</option><option value="8">8 T₀ a second</option><option value="16">16 T₀ a second</option></select><button id="blMoveSide">From above</button><label><input type="checkbox" id="blMovePairs" checked> Pairs</label><label><input type="checkbox" id="blMoveGlow" checked> Light</label></div>
+   <div class="blKey"><span><i style="background:#ff8f7d"></i>Positive end</span><span><i style="background:#7fc4ff"></i>Negative end</span><span><i style="background:#ffd36b"></i>Tipped up by the light</span><span><i style="background:#a68cff"></i>Tipped down</span><span><i style="background:none;box-sizing:border-box;border:1.5px solid currentColor;border-radius:50%"></i>Pairs to watch: they never leave their places</span></div>
+  </div>
+  <div>
+   <div class="eyebrow">Light still with the charge</div><div class="big" id="blMoveKept"></div>
+   <div class="blMeter" role="img" aria-label="Light with the charge, and light elsewhere, compared with the light at the start"><i id="blMoveWith"></i><i id="blMoveElse"></i></div>
+   <div class="blKey"><span><i style="background:var(--sea)"></i>With the charge</span><span><i style="background:var(--amber)"></i>Left behind or thrown off</span></div>
+   <p class="t" id="blMoveVerdict"></p>
+   <canvas id="blMoveChart" class="blPlot" role="img" aria-label="Light still with the charge against time, for this run and the others like it"></canvas>
+   <dl><dt>Charge has gone</dt><dd id="blMoveGone"></dd><dt>Shaking of its own field</dt><dd id="blMoveShake"></dd></dl>
+  </div>
+ </div>
+ <p class="t" id="blMoveHonest"></p>
+
+ <h2>Why is there a speed limit?</h2>
+ <p class="t">Held light turns faster than any wave in open space can, so no wave can carry it off. Once the charge moves, that changes. A wave sent out behind it can turn more slowly and still keep pace with the light, and the tighter it is packed, the more slowly. Speed the charge up until the falling line touches the curve.</p>
+ <div class="blBar"><label for="blLimitSpeed">Speed of the charge</label><input id="blLimitSpeed" type="range" min="0" max="25" step="0.1" value="2"><output id="blLimitSpeedOut" class="blClock"></output><label>Pairs it lines up <select id="blLimitAlign"></select></label><label>Alignment law <select id="blLimitLaw"><option value="share">default</option><option value="barrier">stiffest</option></select></label></div>
+ <div class="blPair blTwo">
+  <div><canvas id="blLimitWaves" class="blPlot tall" role="img" aria-label="Turns per unit time of waves in open space against how tightly they are packed, with the line that the held light needs"></canvas>
+   <div class="blKey"><span><i style="background:var(--blue)"></i>Waves in open space</span><span><i style="background:var(--sea)"></i>What the light needs to leave</span><span><i style="background:var(--amber)"></i>Waves that carry it off</span></div>
+   <p class="t" id="blLimitNote" aria-live="polite"></p></div>
+  <div><canvas id="blLimitKept" class="blPlot tall" role="img" aria-label="Light kept in every 3D run with tiny steps, against its speed divided by the predicted limit"></canvas>
+   <div class="blKey"><span><i style="background:var(--sea)"></i>Main case</span><span><i style="background:var(--lilac)"></i>Weaker charge, stiffest law</span><span><i style="background:var(--blue)"></i>Stiffest law</span><span><i style="background:var(--amber)"></i>Only lining up gets harder</span></div>
+   <p class="t">Each dot is a 3D run with tiny steps. We worked out the limit first, then ran them. Four settings with limits from <span id="blLimitLow"></span> to <span id="blLimitHigh"></span> of light speed fall on much the same curve.</p></div>
+ </div>
+
+ <h2>Steps can act like pushes on a swing</h2>
+ <p class="t">Each step jolts the charge’s own field, and it rings. If the steps keep time with the ringing, every jolt adds to the last. All these runs average 2% of light speed, so a longer wait means a longer step.</p>
+ <div class="blBar"><label for="blBeatTime">One step every</label><input id="blBeatTime" type="range" min="2.2" max="3.1" step="0.01" value="2.87"><output id="blBeatTimeOut" class="blClock"></output><label><input type="checkbox" id="blBeatRandom"> At random times</label><button id="blBeatShuffle">Try other times</button></div>
+ <div class="blPair blTwo">
+  <div><div class="blBox"><canvas id="blBeatChain" role="img" aria-label="The jolts of all the steps drawn as arrows, head to tail, for the slower and the faster ringing. In time they make a long line. Out of time they curl up."></canvas></div>
+   <p class="t" id="blBeatNote" aria-live="polite"></p></div>
+  <div><canvas id="blBeatChart" class="blPlot tall" role="img" aria-label="Most ringing expected against the time between steps, with the ringing left in each 3D run"></canvas>
+   <div class="blKey"><span><i style="background:var(--line)"></i>Most we expect, if the jolts simply add up</span><span><i style="background:var(--sea);border-radius:50%"></i>Left at the end of a 3D run</span><span><i style="background:var(--amber)"></i>3D run where the pairs broke</span></div>
+   <p class="t">The sum gets both breaks right, at 2.5 and 2.87. It also expects trouble at 2.46, and there was little. We don’t know why.</p></div>
+ </div>
+
+ <h2>Must a new electron be in step with the old?</h2>
+ <p class="t">Suppose a pair arrives all at once, with light of its own. Its electron’s light takes over at the new place. Its positron brings the opposite light, to cancel what the old electron held. That only works if the two are in step.</p>
+ <div class="blBar"><label for="blStepLate">New light out of step by</label><input id="blStepLate" type="range" min="0" max="1" step="0.01" value="0.12"><output id="blStepLateOut" class="blClock"></output></div>
+ <div class="blPair blTwo">
+  <div><canvas id="blStepWaves" class="blPlot tall" role="img" aria-label="The old light, the positron’s opposite light, and what is left when they are added"></canvas>
+   <div class="blKey"><span><i style="background:var(--sea)"></i>Old electron’s light</span><span><i style="background:var(--lilac)"></i>Positron’s opposite light</span><span><i style="background:var(--amber)"></i>What’s left behind</span></div></div>
+  <div><canvas id="blStepCurve" class="blPlot tall" role="img" aria-label="Energy of the light left behind against how far out of step the new light is, with the 3D runs"></canvas>
+   <p class="t" id="blStepNote" aria-live="polite"></p></div>
+ </div>
+
+ <h2>How does this compare with Fleming?</h2>
+ <p class="t">His electron doesn’t slide either. A pair forms beside it, the pair’s positron annihilates with it, and the pair’s electron is left in its place, about a wavelength further on (<cite>Quantum jumps</cite>, sections 3 and 4). That is “One jump” above. He doesn’t say what sets the time of a jump, or what the new electron brings with it. We set both by hand, and nothing here shows how a passing pair would come to hold light, or be in step. Tiny steps are our own test, not his.</p>
+ <details id="blMoveMore"><summary>Every run, and how we read it</summary>
+ <h3>Does the light go with its charge?</h3>
+ <p class="t">Fleming’s electron doesn’t slide. A pair forms beside it, the pair’s positron annihilates with it, and the pair’s electron is left in its place, about a wavelength further on (<cite>Quantum jumps</cite>, sections 3 and 4). We copied this: each step adds one pair’s dipole, which closes the charge where it was and opens it at the new place. The pairs stay put. Fleming gives no rule for when a step comes or which way it goes, so we set both.</p>
+ <p class="t">With tiny steps the light goes along, as long as the charge is slow. At higher speeds a wave in open space can keep pace with the light and carry it off. We worked out first where that should start, then ran it.</p>
+ <div class="scroll"><table><thead><tr><th>Setting</th><th>Speed, share of light speed</th><th>Speed ÷ predicted limit</th><th>Grid</th><th>Light still with the charge</th><th>Light’s momentum × c ÷ energy</th></tr></thead><tbody id="blCarryRows"></tbody></table></div>
+ <p class="t">Up to a third of the limit, at least 96% of the light stays. At the limit or above, a third or less does. In our main case the limit is 3.6% of light speed. Electrons can go far faster, so this isn’t how an electron holds together.</p>
+ <p class="t">Longer steps break it. The new pair’s dipole adds to pairs that are already lined up, and none can go past full alignment.</p>
+ <div class="scroll"><table><thead><tr><th>Pairs lined up by the charge</th><th>Step, λ₀</th><th>Outcome in 100 T₀</th><th>Energy shaking round the charge ÷ the light’s</th></tr></thead><tbody id="blStepRows"></tbody></table></div>
+ <p class="t">So holding light and moving freely pull against each other. A charge strong enough to carry light quickly can only be handed on in tiny steps:</p>
+ <div class="scroll"><table><thead><tr><th>Pairs lined up by the charge</th><th>Predicted limit, share of light speed, default law</th><th>The same, stiffest law</th><th>Longest single step, λ₀</th></tr></thead><tbody id="blTradeRows"></tbody></table></div>
+ <p class="t">Fleming puts a body’s inertia down to pairs set turning by its moving matter, through a force that “must be mattermagnetic” (<cite>The Zero-Point Universe</cite>, ch. 10). This model has no matter field, so it can’t test that. It does have the electric counterpart, which he calls “something akin to inertia for electric forces” (ch. 6). The charge’s own field behaves that way: its momentum rises in step with its speed. The light it holds does not. At low speed its momentum is 7 to 40 times what its energy would give, and near the limit it points backwards.</p>
+ <h3>What if the charge is handed over gradually?</h3>
+ <p class="t">Above, each new pair’s dipole appears all at once. Here it grows from nothing, so the charge drains from one place as it builds up at the next. The pairs still stay put. This is our variation: Fleming has the electron “appear to move almost instantaneously”, by about the wavelength of the pair that forms (<cite>Quantum jumps</cite>, p. 2).</p>
+ <p class="t">Given two T₀ or more, a gradual step doesn’t break the pairs, even one a whole λ₀ long, about 100 times the longest sudden step. Keeping the light takes longer. Halfway, each place has only half the charge, so it holds the light less firmly. We guessed that a step must last at least one full turn of the difference between the light’s rate halfway and the ceiling in open space.</p>
+ <div class="scroll"><table><thead><tr><th>One step, λ₀</th><th>Light held if it takes 1 T₀</th><th>2 T₀</th><th>5 T₀</th><th>10 T₀</th><th>20 T₀</th><th>40 T₀</th><th>80 T₀</th><th>Shortest we expected, T₀</th></tr></thead><tbody id="blFadeRows"></tbody></table></div>
+ <p class="t">Light counts as held if it turns faster than any wave in open space can, so it can’t leave. “Can’t tell” means too much of it turns too near that ceiling to say. “Mixed up” means shaking pairs traded energy with the light. Over a whole wavelength the charge arrives without its light: the two places are too far apart for light at one to reach the other in time.</p>
+ <p class="t">One step after another, the losses add up. Each run below covers one wavelength or more.</p>
+ <div class="scroll"><table><thead><tr><th>Average speed, share of light speed</th><th>Light held with tiny steps</th><th>Steps of 0.05 λ₀</th><th>0.1 λ₀</th><th>0.2 λ₀</th></tr></thead><tbody id="blWalkRows"></tbody></table></div>
+ <p class="t">These figures were corrected on 26 December 2026. Walks at 2% of light speed or more first ran in a box too narrow, whose edge soaked up light that was still going along with the charge. The 80% for the stiffest law isn’t settled: in a wider box still, the charge’s own shaking swamps the light.</p>
+ <p class="t">Timing matters too. Once disturbed, the charge’s own field rings, at 2.45 and 2.83 turns per T₀. Even steps can keep time with that, like pushes on a swing. All of these average 2% of light speed:</p>
+ <div class="scroll"><table><thead><tr><th>Step, λ₀</th><th>One every, T₀</th><th>Light held</th><th>Ringing left at the end, compared with the light’s energy</th></tr></thead><tbody id="blBeatRows"></tbody></table></div>
+ <p class="t">Steps every 2.5 or 2.87 T₀ keep time with the faster ringing, and the pairs break. A sum that just adds up the pushes picks out both. It also expects trouble at 2.46, in time with the slower ringing, and there is none. We don’t know why. Fleming gives no rule for when a jump comes. With random timing the pairs survived both times.</p>
+ <p class="t">So a gradual handover lets the charge take longer steps, but tiny ones still keep the most light. Fleming’s own kind of jump is quick and about a wavelength long. Here the pairs survive that if it takes two T₀, but the light stays behind. His new electron is a different electron, though, so it may bring its own light. We try that next.</p>
+ <h3>What if the new pair brings its own light?</h3>
+ <p class="t">Fleming’s new electron “must have the same energy and momentum” as the old one, “or the excess energy must be emitted in some other way” (<cite>Quantum jumps</cite>, p. 2). So here the pair’s electron arrives already holding light, and its positron brings the opposite light, which cancels the old. Fleming says neither. We added both, and we put the new light in by hand.</p>
+ <p class="t">First, the pair arrives all at once, one wavelength away, with its whole field in place. If its light is in step with the old, everything simply appears further on. If not, the new light still arrives in full, but the old light isn’t cancelled, and it drifts off with nothing to hold it.</p>
+ <div class="scroll"><table><thead><tr><th>New light out of step by</th><th>Strength of the light with the charge 30 T₀ later</th><th>Light energy just after, compared with the start</th><th>30 T₀ later</th></tr></thead><tbody id="blLateRows"></tbody></table></div>
+ <p class="t">Fleming’s electron “can jump from place to place without absorbing or emitting photons”. In this model it can only do that if the new electron is in step with the old.</p>
+ <p class="t">Next, the pair builds up over a set time, starting with only a line of dipoles between its halves. The new light builds up with it. It either turns at its settled rate or falls in with the light already there, which turns more slowly while the charge is split.</p>
+ <div class="scroll"><table><thead><tr><th>One step, λ₀</th><th>Light held if the old light is passed on</th><th>New light at its settled rate</th><th>New light that falls in step</th><th>Shaking seen in the charge’s own field, share of its energy</th></tr></thead><tbody id="blBornRows"></tbody></table></div>
+ <p class="t">Quicker is now better, the reverse of the last section, because the new light doesn’t have to cross. But quick steps leave the charge’s own field shaking. The edge of the box soaks up some of that: in wider boxes a step of one wavelength in 2 T₀ leaves about 30%, not 20%. There is none if the pair arrives with its field in place.</p>
+ <p class="t">One jump after another works too. After four jumps, averaging 20% of light speed, 84% is held, about the same as after one, because each new electron brings a full share. With random timing the light with the charge stays at full strength, but each jump leaves some behind, on average about twice the energy the light holds.</p>
+ <p class="t">So the limits on step length and speed came from asking the old light to follow. A new electron with its own light can appear a whole wavelength away and carry on, as long as it is in step. The new light is made to order, though. Nothing here shows how a passing pair would come to hold light, or be in step.</p>
+ </details>
+</div>

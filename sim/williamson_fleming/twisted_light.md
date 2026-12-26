@@ -104,10 +104,10 @@ with no spring, 8% at 0.1 c and 2% at 0.3 c.
 |---|---|
 | A bare charge polarises the pairs around it | Yes. The charge is put in by hand and smeared over 0.09 λ₀ |
 | Pairs turn where they are | Yes |
-| No pivot field | Yes, round a charge. Free rings need Williamson's |
+| No pivot field | Yes, round a charge. With this softening, free rings need Williamson's |
 | Neighbours resist turning | Tested as a spring. Weak light survives it |
 | Pairs appear and vanish | Not included. These pairs are permanent |
-| The pairs carry the whole field (s = 0) | **No.** The trap needs s > 0 |
+| The pairs carry the whole field (s = 0) | **No.** This trap needs s > 0. Pairs that stiffen do without ([Pairs only](full_aether.md)) |
 | Softening of opened pairs | An assumption of this lab. Fleming gives no such law |
 
 The last two matter most. For light to be trapped, (ω/ω₀)² must lie between 1/s − ζ and 1/s. The least

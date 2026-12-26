@@ -1,0 +1,92 @@
+ // --- What we've found: one small drawing for each question, and a way into the lab that answers it ---------------
+ const story=(()=>{
+  const TAU=2*Math.PI;
+  function needle(g,x,y,a,len,alpha=1){
+   const c=Math.cos(a)*len/2,s=Math.sin(a)*len/2;g.globalAlpha=alpha;g.lineWidth=2.4;
+   for(const [k,color] of [[1,"#ff8f7d"],[-1,"#7fc4ff"]]){g.strokeStyle=color;g.beginPath();g.moveTo(x,y);g.lineTo(x+k*c,y+k*s);g.stroke()}g.globalAlpha=1
+  }
+  function minus(g,x,y,r,alpha=1){
+   g.globalAlpha=alpha;g.fillStyle="#3d7dd8";g.beginPath();g.arc(x,y,r,0,7);g.fill();g.strokeStyle="#fff";g.lineWidth=Math.max(1,r*.22);g.beginPath();g.moveTo(x-r*.45,y);g.lineTo(x+r*.45,y);g.stroke();g.globalAlpha=1
+  }
+  // Light tips the pairs up on one side and down on the other, and the pattern goes round.
+  function light(g,x,y,R,turn,alpha){
+   if(alpha<.01)return;g.globalCompositeOperation="lighter";
+   for(const [k,rgb] of [[1,"255,205,95"],[-1,"150,118,255"]]){
+    const X=x+k*Math.cos(turn)*R*.45,Y=y+k*Math.sin(turn)*R*.45,G=g.createRadialGradient(X,Y,0,X,Y,R);
+    G.addColorStop(0,`rgba(${rgb},${.8*alpha})`);G.addColorStop(1,`rgba(${rgb},0)`);g.fillStyle=G;g.beginPath();g.arc(X,Y,R,0,7);g.fill()}
+   g.globalCompositeOperation="source-over"
+  }
+  function held(g,x,y,R,turn,alpha=1,lit=1){
+   light(g,x,y,R*.8,turn,alpha*lit);
+   for(const [r,n] of [[.62,9],[1.05,15]])for(let i=0;i<n;i++){const a=TAU*(i+r)/n;needle(g,x+R*r*Math.cos(a),y+R*r*Math.sin(a),a+Math.PI,R*.3,alpha*(1.3-r*.5))}
+   minus(g,x,y,R*.2,alpha)
+  }
+  const label=(g,text,x,y,align="center")=>{g.fillStyle="#cfe0ea";g.font="12px system-ui,sans-serif";g.textAlign=align;g.fillText(text,x,y)};
+  const ease=u=>u<=0?0:u>=1?1:u*u*(3-2*u);
+
+  const CARDS=[
+   {q:"Can a charge hold light?",chip:"Yes, if it is weak",tone:"yes",to:"pairs",
+    text:()=>`Pairs near a charge are lined up, so they are stiffer and swing faster. Light at their rate can’t travel in the open space beyond. Pushed at random, ${pct(pairs.runs["push/96"].rows.at(-1)[PC.wave]/pairs.runs["push/96"].rows[0][PC.wave],0)} of the trapped wave was left after 400 T₀.`,
+    draw(g,W,H,s){held(g,W/2,H/2,H*.4,s*2)}},
+   {q:"Does the light go with its charge?",chip:"Only if it goes slowly",tone:"part",to:"move",
+    text:()=>`Take tiny steps at 2% of light speed, and ${pct(films["tiny/2"].light.at(-1)[1],0)} is still there after 100 T₀. Near ${pct(handover.trade.find(q=>q[0]==="share"&&q[1]===.9)[2],1)}, waves in open space start to keep pace with the light and carry it off.`,
+    draw(g,W,H,s){const u=s/7%1,x=v=>W*.12+W*.76*v;
+     held(g,x(u*.35),H*.27,H*.17,s*2);label(g,"slow",W-12,H*.3,"right");
+     const lost=ease(u*2.2);for(let k=0;k<4;k++)light(g,x(u)-W*(.05+.09*k)*lost,H*.73,H*(.1+.03*k),s*2+k*1.6,.5*lost*(1-u)*(1-k*.2));held(g,x(u),H*.73,H*.17,s*2,1,1-.92*lost);label(g,"fast",W-12,H*.95,"right")}},
+   {q:"Can an electron jump a whole wavelength with its light?",chip:"If the new light is in step",tone:"part",to:"move/jump",
+    text:()=>"The old light can’t cross in time. But Fleming’s new electron is a different one. If it brings light of its own, in step with the old, everything simply appears further on. If not, the old light is left behind.",
+    draw(g,W,H,s){const t=s%5,u=ease((t-1.6)/.7),old=Math.max(0,(t-2)/3);
+     for(const [y,out,name] of [[.27,0,"in step"],[.73,1,"out of step"]]){
+      if(out&&t>1.6)light(g,W*.24,H*y,H*.17*(.8+2.2*old),s*2,(1-old)*.9*u);
+      if(u<1)held(g,W*.24,H*y,H*.17,s*2,1-u);if(u>0)held(g,W*.62,H*y,H*.17,s*2+out*2.5,u);label(g,name,W-10,H*(y+.21),"right")}}},
+   {q:"Can light cross to another charge by itself?",chip:"Yes, slowly",tone:"yes",to:"live/alike",
+    text:()=>{const r=flatWorld.pairs.alike.rows;return `Put two charges ${num(flatWorld.pairs.alike.gap,1)} λ₀ apart, with light round one. It leaks across, because it fits the other just as well. After ${num(r.at(-1)[0],0)} T₀, ${pct(r.at(-1)[3]/r[0][4],0)} is round the second. We have tried this only in a flat world, live in your browser.`},
+    draw(g,W,H,s){const u=.5-.5*Math.cos(s*.6);held(g,W*.3,H*.48,H*.27,s*2,1,1-u);held(g,W*.7,H*.48,H*.27,s*2+1.6,1,u)}},
+   {q:"What if opposite charges meet?",chip:"The light is let go",tone:"part",to:"live/unlike",
+    text:()=>"Bring a negative and a positive charge together and they cancel. The pairs are no longer lined up, so nothing holds the light and it spreads out. This one is live in the flat world too.",
+    draw(g,W,H,s){const t=s%6,u=ease(t/2.6),gone=Math.max(0,(t-2.7)/3.3),x=H*.75*(1-u);
+     light(g,W/2-x*(1-gone),H*.5,H*(.22+.9*gone),s*2,(1-gone)**1.5);if(!gone){minus(g,W/2-x,H*.5,H*.075);
+      g.fillStyle="#d8553d";g.beginPath();g.arc(W/2+x,H*.5,H*.075,0,7);g.fill();g.strokeStyle="#fff";g.lineWidth=2;const r=H*.034;g.beginPath();g.moveTo(W/2+x-r,H*.5);g.lineTo(W/2+x+r,H*.5);g.moveTo(W/2+x,H*.5-r);g.lineTo(W/2+x,H*.5+r);g.stroke()}}},
+   {q:"Can light hold itself, with no charge?",chip:"Not securely",tone:"part",to:"free",
+    text:()=>"Weak light spreads out. Strong light stiffens the pairs it passes through, which can shut it in: it lasted all 400 T₀ we ran. But if lined-up pairs also get harder to turn, our main case, it swells or breaks.",
+    draw(g,W,H,s){const u=s/6%1;light(g,W*.27,H*.46,H*.3*(1+.08*Math.sin(s*3)),s*2,1);label(g,"strong",W*.27,H-9);light(g,W*.73,H*.46,H*(.24+.75*u),s*2,.75*(1-u)**1.5);label(g,"weak",W*.73,H-9)}},
+   {q:"Could one electron’s charge hold one quantum?",chip:"No, far too weak",tone:"no",to:"free/quantum",
+    text:()=>"One electron’s charge lines up at most 0.3% of the pairs inside a quantum of this light. When turning gets harder as fast as lining up, it takes between 30 and 60 such charges to stop the light swelling.",
+    draw(g,W,H,s){const u=ease((s%6)/4.5);
+     for(const [x,n,name] of [[.27,1,"1 charge"],[.73,60,"60 charges"]]){const R=H*.26*(n>1?1+.05*Math.sin(s*3):1+.75*u);light(g,W*x,H*.45,R,s*2,n>1?1:1-.55*u);
+      for(let i=0;i<n;i++){const r=n>1?H*.2*Math.sqrt((i+.5)/n):0,a=i*2.4;minus(g,W*x+r*Math.cos(a),H*.45+r*Math.sin(a),n>1?3.2:4)}label(g,name,W*x,H-9)}}},
+   {q:"Does a bare charge set the pairs round it turning one way?",chip:"No",tone:"no",to:"turn",
+    text:()=>"Fleming says they come to turn one way, and that this is the electron’s spin. In this model, at any moment about as many turn one way as the other.",
+    draw(g,W,H,s){for(let i=0;i<22;i++){const a=TAU*i/22,life=(s/3+i*.618)%1,way=i*7%22<11?1:-1,R=H*.36,swing=way*(1-life)*2.6;
+      const x=W/2+R*1.5*Math.cos(a),y=H/2+R*Math.sin(a),n=a+Math.PI+swing,c=Math.cos(n)*8,q=Math.sin(n)*8;g.globalAlpha=Math.min(1,6*life,6*(1-life));g.strokeStyle=way>0?"#7fc4ff":"#ffb36f";g.lineWidth=2.6;g.beginPath();g.moveTo(x-c,y-q);g.lineTo(x+c,y+q);g.stroke();g.globalAlpha=1}minus(g,W/2,H/2,H*.08)}},
+   {q:"Does it matter that pairs come and go?",chip:"Not if they hand on the turning",tone:"yes",to:"pairs/renew",
+    text:()=>"Fleming says a new pair carries on the old one’s rotation. If that is exact, lasting pairs give the same answer. Losing just 0.1% each time would leave a fifth of the light after about 100 turns.",
+    draw(g,W,H,s){for(let i=0;i<11;i++)for(let j=0;j<4;j++){const k=i*7+j*13,life=(s/2+k*.618)%1;needle(g,W*(i+.8)/11.6,H*(j+.65)/4.3,s*1.4-i*.55,17,Math.min(1,7*life,7*(1-life)))}}},
+   {q:"Must all the pairs be alike?",chip:"No, within limits",tone:"yes",to:"pairs/mix",
+    text:()=>"A charge still holds its light when the pairs’ own rates differ by up to about ±40%. But pairs as slow as the light swing in time with it and soak it up.",
+    draw(g,W,H,s){const d=.5-.5*Math.cos(s*.7),x=v=>W*(.08+.84*v/9),half=5*(.05+.75*d),low=5-half,bad=Math.max(0,Math.min(1,(2.9-low)/.9));
+     g.fillStyle="#6f9fc4";for(let k=-24;k<=24;k++){const v=5+half*k/24;g.globalAlpha=v<2.7?1:.75;g.fillStyle=v<2.7?"#ffb36f":"#6f9fc4";g.fillRect(x(v)-1,H*.42,2,H*.34)}g.globalAlpha=1;
+     g.strokeStyle=`rgba(255,224,138,${1-.85*bad})`;g.lineWidth=4;g.beginPath();g.moveTo(x(2.42),H*.2);g.lineTo(x(2.42),H*.8);g.stroke();label(g,"light",x(2.42),H*.14);label(g,"pairs’ own rates →",W*.62,H*.93)}},
+   {q:"So is it an electron?",chip:"Not yet",tone:"no",to:"pairs/electron",
+    text:()=>"One quantum of light held this way, going round at the electron’s rate, has about a third of its energy and twice its spin. The charge is put in by hand, and nothing here explains it.",
+    draw(g,W,H,s){const rise=Math.min(1,s/1.2);for(const [y,name,v,shown] of [[.24,"energy",1/Math.PI,"about a third"],[.6,"spin",2,"twice"]]){const x=W*.24,w=W*.3;label(g,name,x-10,H*y+13,"right");g.fillStyle="#35566b";g.fillRect(x,H*y-6,w,11);g.fillStyle="#4ddac8";g.fillRect(x,H*y+8,w*v*rise,11);label(g,shown,x+w*v+8,H*y+18,"left")}label(g,"dark: a real electron",W*.24,H*.95,"left")}}];
+  let time=0;
+  const canvases=[];
+  function paint(){canvases.forEach(([canvas,card])=>{const box=canvas.getBoundingClientRect();if(!box.width||box.bottom<-50||box.top>innerHeight+50)return;
+   const [g,W,H]=fit(canvas);g.fillStyle="#081928";g.fillRect(0,0,W,H);card.draw(g,W,H,time)})}
+  function setup(){
+   const s=pairs.shells[0];for(const row of [
+    ["Path","One wavelength, twice round a loop before it closes","Round the charge once in each turn of the light"],
+    ["Size","The loop’s radius is λ/4π, or about 0.08 λ",`Half of the light is within ${num(s.half*s.f,2)} λ of the charge`],
+    ["What keeps it in","They take it as given. In 2015 Williamson added an extra field, the pivot","Pairs near the charge are lined up, so they swing faster than any wave outside"],
+    ["Its charge","Comes from the twist, which keeps the electric field pointing in","Put in by hand"],
+    ["Its spin","½ ħ","ħ, for one quantum of light"]]){const tr=document.createElement("tr");row.forEach((x,i)=>{const c=document.createElement(i?"td":"th");c.textContent=x;tr.append(c)});$("Williamson").append(tr)}
+   for(const card of CARDS){
+    const a=document.createElement("a"),canvas=document.createElement("canvas"),h=document.createElement("h2"),chip=document.createElement("strong"),p=document.createElement("p");
+    a.href="#ball/"+card.to;a.className="blCard";canvas.setAttribute("aria-hidden","true");h.textContent=card.q;chip.textContent=card.chip;chip.className="blChip "+card.tone;p.className="t";p.textContent=card.text();
+    a.append(canvas,h,chip,p);$("Cards").append(a);canvases.push([canvas,card])
+   }
+  }
+  window.addEventListener("scroll",()=>{if(!playing&&mode===10&&!root.hidden)paint()},{passive:true});
+  return {draw:paint,setup,tick(dt){time+=dt;paint();return true}}
+ })();

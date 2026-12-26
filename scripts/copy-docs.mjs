@@ -1,5 +1,5 @@
 import { cp, mkdir } from 'node:fs/promises';
-import { relative, sep } from 'node:path';
+import { extname, relative, sep } from 'node:path';
 await mkdir('dist/docs', { recursive: true });
 // A filesystem copy bypasses .gitignore. Keep the working notes and personal
 // source copies used by the offline field guide out of the public build.
@@ -21,3 +21,6 @@ await cp('docs', 'dist/docs', {
   filter: source => !localSources.has(relative('docs', source).split(sep).join('/').toLowerCase()),
 });
 await cp('images', 'dist/images', { recursive: true });
+// The Vortex lab: its front page, then the self-contained pages it opens. The archives beside them stay in the repo.
+await cp('sim/williamson_fleming/site', 'dist/vortex-lab', { recursive: true });
+await cp('sim/williamson_fleming/output', 'dist/vortex-lab', { recursive: true, filter: source => ['', '.html'].includes(extname(source)) });

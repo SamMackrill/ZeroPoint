@@ -4,7 +4,7 @@ const ballLab=(()=>{
  const data=/*BALLS*/,rings=/*RINGS*/,pairs=/*PAIRS*/,renew=/*RENEW*/,free=/*FREE*/,torque=/*TORQUE*/,held=/*HELD*/,one=/*ONE*/,moving=/*MOVING*/,handover=/*HANDOVER*/,gradual=/*GRADUAL*/,born=/*OWN*/,mixed=/*MIXED*/,oneWay=/*ONEWAY*/;
  const {medium:M,family:F,runs}=data,col=Object.fromEntries(data.columns.map((c,i)=>[c,i]));
  const cpt=M.w0/(2*Math.PI),f0=cpt*M.edges[0],f1=cpt*M.edges[1];
- const names=["inside","hold","band","pulses","charge","rings","pairs","free","turn"];
+ const names=["inside","hold","band","pulses","charge","rings","pairs","free","turn","move","story","live"];
  const pct=(v,d=1)=>(100*v).toFixed(d).replace(/^-(?=0\.?0*$)/,"").replace("-","−")+"%",num=(v,d=2)=>v.toFixed(d).replace("-","−");
  // Canvas can't parse light-dark(), so let the browser resolve each token.
  const probe=document.createElement("i");probe.hidden=true;root.append(probe);
@@ -216,6 +216,9 @@ const ballLab=(()=>{
  const RC=Object.fromEntries(rings.ring_columns.map((c,i)=>[c,i])),SC=Object.fromEntries(rings.shell_columns.map((c,i)=>[c,i]));
  const HEADS={patch:[$("Brow").textContent,$("Title").textContent,$("Lead").innerHTML],
   pairs:["No pivot · no field but the pairs","Light held by the pairs alone","In Fleming’s aether the pairs carry the whole field. The earlier traps failed there, because each needed empty space to carry a share. This one doesn’t. Put a charge in the middle and weak light stays wrapped round it. <strong>The pairs stay put and only the pattern goes round.</strong>"],
+  move:["An electron on the move","Nothing slides. The pattern forms again further on","Hand a charge from one place to the next and no pair has to leave its own. Each one only turns to face the charge’s new place, as Fleming has his electron jump “from place to place” (<cite>Quantum jumps</cite>). <strong>Choose how the charge goes on, and see whether the light it holds comes too.</strong>"],
+  live:["Live · worked out as you watch","Carry a charge about. Does its light keep up?","This one is no recording. Your browser is working out a flat world of dipole pairs right now, so you can try things we never ran. <strong>Drag the charge slowly, then quickly.</strong> Jump it, bring up a second one, or take it away."],
+  story:["Light, charges and pairs","What have we found so far?","We are trying to build an electron out of light, in an aether close to Fleming’s: space full of dipole pairs that carry the whole field. <strong>Light can be held. But we don’t have an electron yet.</strong> Pick a question to see the runs behind the answer."],
   turn:["Fleming’s electron · how would it start to spin?","Do the pairs all turn one way?","Fleming says an electron’s spin isn’t in the electron. Pairs form round its charge pointing at random, swing into line and vanish, over and over. Neighbours find it easier to turn the same way, so in his picture they “preferentially rotate in one direction” (<cite>Particle Spin</cite>, p. 3). <strong>We let them try, and they don’t.</strong> At any moment about as many turn one way as the other."],
   free:["No charge · no pivot · no field but the pairs","Light that holds itself together","Take the charge away and weak light spreads out. But strong light lines up the pairs it passes through, and pairs can only line up so far. That stiffens them just enough for the light to hold itself together. <strong>It pulses, but it doesn’t drift apart.</strong>"],
   charge:["No pivot · a charge in Fleming’s dipoles","Light held round a charge","Put a charge in the middle and every nearby pair points at it, as in Fleming’s electron. The charge pulls those pairs open and softens them, which leaves a clear pocket around it. Weak light of the right frequency stays in that pocket for hundreds of turns. <strong>Nothing travels round but the pattern.</strong>"],
@@ -395,10 +398,39 @@ const ballLab=(()=>{
   for(const k of ["TurnDrag","TurnPush","TurnBirth"])$(k).oninput=()=>{if(!playing)render()};
   ringReset();ringStep(6)
  }
- const FC=Object.fromEntries(free.columns.map((c,i)=>[c,i]));
+ const flatWorld=/*FLAT*/;
+/*MOVE_SCRIPT*//*STORY_SCRIPT*/
+/*LIVE_SCRIPT*/ const FC=Object.fromEntries(free.columns.map((c,i)=>[c,i]));
  const FREE_ROWS=[["coarse/hold","Resting patch"],["coarse/push","Pushed at random"],["coarse/bright","10% stronger"],["coarse/bright1.3","30% stronger"],["coarse/faint","10% weaker"],["coarse/faint0.7","30% weaker"],["coarse/nolimit","No limit on alignment"],["coarse/share","Default alignment law"],["room/hold","Resting patch"],["room/push","Pushed at random"],["room/nolimit","No limit on alignment"]];
+ // Charges inside one quantum of light: recorded sizes, drawn as a sketch.
+ const CHARGES=[0,1,30,60,100,300];
+ function quanta(){
+  const beta=+$("OneBeta").value,z=CHARGES[$("OneCharge").value],set=CHARGES.map(q=>[q,one.runs[(beta?"both/":"alone/")+q]]).filter(q=>q[1]),r=one.runs[(beta?"both/":"alone/")+z];
+  const t=Math.min(200,free.runs["coarse/hold"].rows[$("FreeSeek").value][0]);$("OneClock").textContent=num(t,0)+" T₀";$("OneChargeOut").textContent=z;
+  if(!r){$("OneNote").textContent="We didn’t run 60 charges for this case. Try 30 or 100.";return fit($("OneStage"))}
+  const at=(rows,t)=>{let i=0;while(i<rows.length-2&&rows[i+1][0]<=t)i++;const u=Math.max(0,Math.min(1,(t-rows[i][0])/(rows[i+1][0]-rows[i][0])));return rows[i][2]+u*(rows[i+1][2]-rows[i][2])};
+  const [g,W,H]=fit($("OneStage")),half=at(r.rows,t),S=H*.62,X=W/2,Y=H/2;g.fillStyle="#081928";g.fillRect(0,0,W,H);
+  // Pairs: how far each turns towards the charge falls off with distance as the charge's own pull does.
+  for(let i=-Math.ceil(W/44);i<=W/44;i++)for(let j=-6;j<=6;j++){
+   const x=i*22+(j&1?11:0),y=j*22,d=Math.max(8,Math.hypot(x,y)),pull=Math.min(1,r.align*(.17*S/d)**2+(d<.17*S?r.align:0)),rest=(Math.sin(i*12.9+j*78.2)*43758.5%1)*Math.PI*2,to=Math.atan2(-y,-x);
+   let turn=to-rest;turn=Math.atan2(Math.sin(turn),Math.cos(turn));const a=rest+turn*Math.min(1,pull*1.15),c=Math.cos(a)*7,s=Math.sin(a)*7;g.lineWidth=2;g.globalAlpha=.3+.6*pull;
+   g.strokeStyle="#ff8f7d";g.beginPath();g.moveTo(X+x,Y+y);g.lineTo(X+x+c,Y+y+s);g.stroke();g.strokeStyle="#7fc4ff";g.beginPath();g.moveTo(X+x,Y+y);g.lineTo(X+x-c,Y+y-s);g.stroke()}
+  g.globalAlpha=1;g.globalCompositeOperation="lighter";const R=half*S,dense=Math.min(1,(r.rows[0][2]/half)**1.5),G=g.createRadialGradient(X,Y,0,X,Y,1.8*R);
+  G.addColorStop(0,`rgba(255,214,110,${.75*dense})`);G.addColorStop(.55,`rgba(255,190,90,${.3*dense})`);G.addColorStop(1,"rgba(255,190,90,0)");g.fillStyle=G;g.beginPath();g.arc(X,Y,1.8*R,0,7);g.fill();g.globalCompositeOperation="source-over";
+  g.strokeStyle="#ffffff90";g.lineWidth=1.3;g.setLineDash([5,5]);g.beginPath();g.arc(X,Y,r.rows[0][2]*S,0,7);g.stroke();g.setLineDash([]);
+  g.fillStyle="#6fb0ff";for(let i=0;i<z;i++){const d=.12*S*Math.sqrt((i+.5)/Math.max(z,30)),a=i*2.39996;g.beginPath();g.arc(X+d*Math.cos(a),Y+d*Math.sin(a),z===1?4:2.2,0,7);g.fill()}
+  const [e,w,h]=fit($("OneChart")),b=axes(e,w,h,{x0:0,x1:228,y0:0,y1:.7,yt:[0,.2,.4,.6],yf:v=>num(v,1)+" λ₀",xt:[0,50,100,150,200],xl:"Time · T₀"}),ends=[];
+  for(const [q,run] of [...set].sort((p,o)=>(p[0]===z)-(o[0]===z))){line(e,run.rows.map(p=>[b.x(p[0]),b.y(p[2])]),css(q===z?"--sea":"--sub"),q===z?3:1.2);ends.push([b.y(run.rows.at(-1)[2]),q])}
+  ends.sort((p,q)=>p[0]-q[0]);for(let k=1;k<ends.length;k++)ends[k][0]=Math.max(ends[k][0],ends[k-1][0]+12);
+  e.textAlign="left";for(const [y,q] of ends){e.font=(q===z?"700":"400")+" 11px system-ui,sans-serif";e.fillStyle=css(q===z?"--sea":"--sub");e.fillText(q,b.x(200)+5,y+4)}
+  line(e,[[b.x(t),b.T],[b.x(t),b.bottom]],css("--ink"),1);
+  const widest=Math.max(...r.rows.map(p=>p[2])),lined=r.align<.01?pct(r.align,1):pct(r.align,0);
+  $("OneNote").textContent=(z?`${z===1?"One electron’s charge lines":z+" charges line"} up at most ${lined} of the pairs. `:"No charge. ")+`Half of the light started within ${num(r.rows[0][2],2)} λ₀ and reached ${num(widest,2)} λ₀ at its widest. `+
+   (!beta?"Here the light holds itself, so the charge isn’t needed.":z<60?"The light swells up.":z<300?"The light stays in.":"So much charge pushes the light out of shape.")
+ }
+ function quantaSetup(){for(const k of ["OneCharge","OneBeta"])$(k).oninput=quanta}
  function freeView(){
-  const i=+$("FreeSeek").value,A=free.runs["coarse/hold"],B=free.runs["coarse/nolimit"];
+  quanta();const i=+$("FreeSeek").value,A=free.runs["coarse/hold"],B=free.runs["coarse/nolimit"];
   for(const [id,r,out] of [["FreeHold",A,"FreeA"],["FreeLoose",B,"FreeB"]]){picture($(id),r,Math.min(i,r.rows.length-1),"energy");$(out).textContent="Half of the light lies within "+num(r.rows[i][FC.half],2)+" λ₀."}
   $("FreeClock").textContent=num(A.rows[i][0],0)+" T₀";
   const [g,W,H]=fit($("FreeChart")),a=axes(g,W,H,{x0:0,x1:200,y0:0,y1:1.6,yt:[0,.4,.8,1.2,1.6],yf:v=>num(v,1),xt:[0,50,100,150,200],xl:"Time · T₀"});
@@ -440,7 +472,6 @@ const ballLab=(()=>{
    const c=r.config,a=r.rows[0],z=r.rows.at(-1),speed=c.found?c.speed:a[MC.momentum]/a[MC.energy],signed=v=>num(Math.abs(v)<5e-4?0:v,3).replace("-","−");
    fill("MoveRows",[(c.found?"Shape made for "+num(100*c.speed,0)+"% of light speed":c.speed?"Started at "+num(100*c.speed,0)+"% of light speed":c.kick?"Pushed for "+num(100*speed,0)+"% of light speed":"Left alone")+(c.axis?", along its spin":"")+(c.law==="share"?", default law":"")+(c.scale!==1&&c.law!=="share"&&!c.beta?", "+num(100*Math.abs(c.scale-1),0)+"% "+(c.scale>1?"stronger":"weaker"):"")+(c.beta?", both grow, "+num(c.scale,0)+"× strength":"")+(c.above>.002?", further above the ceiling":"")+(c.step<.01?", half step":""),
     ((c.patch==="room/hold"?80:60)+2*c.room)+"³",num(Math.abs(speed*z[0]),1),signed(z[MC.x]-a[MC.x]),num(a[MC.half],2)+" → "+num(z[MC.half],2)+" λ₀",pct(z[MC.energy]/a[MC.energy],0),r.failed?"broke by "+num(r.failed,0)+" T₀":"to "+num(z[0],0)+" T₀"])}
-  const CC=Object.fromEntries(handover.columns.map((c,i)=>[c,i]));
   for(const r of Object.values(handover.runs)){
    const c=r.config,a=r.rows[0],z=r.rows.at(-1),own=p=>p[CC.energy]-p[CC.bare_energy],law=c.law==="share"?"default law":"stiffest law";
    if(c.jump){const shaking=Math.max(...r.rows.map(p=>p[CC.bare_energy]))/own(a);fill("StepRows",[pct(c.align,0)+", "+law,num(c.jump,3),r.failed?"broke by step "+r.handovers:"lasted all "+r.handovers+" steps",shaking>1?num(shaking,0)+"×":"–"]);continue}
@@ -449,9 +480,6 @@ const ballLab=(()=>{
    fill("CarryRows",[(c.beta?"Both grow, ":"Only lining up grows, ")+law+(c.align<.9?", weaker charge":"")+(c.ramp>10?", gentler start":"")+(c.step<.01?", half step":"")+(c.length>2?", wider box":"")+(c.axis?", along its spin":"")+(c.amplitude>.02?", 5× stronger light":"")+(c.part==="x"?", half swinging about the line of motion":c.part==="y"?", half swinging about an axis across it":""),
     num(100*c.speed,1)+"%",num(c.speed/r.limit,2),c.n+"³",pct(z[CC.near]/a[CC.near],0),(back>0?"+":"")+num(back,2)])}
   for(const align of [.3,.5,.6,.7,.8,.9,.95]){const of=law=>handover.trade.find(q=>q[0]===law&&q[1]===align);fill("TradeRows",[pct(align,0),pct(of("share")[2],1),pct(of("barrier")[2],1),String(Number(of("share")[3].toPrecision(2)))])}
-  // The light's own share can't be told where shaking has traded energy with it, or where the answer hasn't settled.
-  const GC=Object.fromEntries(gradual.columns.map((c,i)=>[c,i])),stays=(name,set=gradual)=>{const r=set.runs[name];if(!r)return"–";if(r.failed!==null)return"pairs broke";
-   const own=p=>p[GC.energy]-p[GC.bare_energy],a=r.rows[0],z=r.rows.at(-1);return r.held>1.01*own(z)?"mixed up":Math.abs(r.held-r.rough)>.05*own(a)?"can’t tell":pct(r.held/own(a),0)};
   for(const [law,jump,,,...rates] of gradual.halfway)fill("FadeRows",[num(jump,jump<.1?2:1)+(law==="share"?"":", stiffest law"),
    ...[1,2,5,10,20,40,80].map(t=>stays((law!=="share"?"stiff":jump>.4?"far":"one")+"/"+jump+"/"+t)),jump>.9?"over "+100*Math.floor(.005/Math.max(...[0,1].map(i=>Math.abs(rates[i]-rates[i+2]))))+", to cross":num(1/(Math.min(rates[0],rates[1])-gradual.ceiling),0)]);
   for(const [speed,...names] of [["0.5%","glide/0.0005","","walk/0.1/20","walk/0.2/40"],["1%","glide/0.001","walk/0.05/5","walk/0.1/10","walk/0.2/20"],["2%","glide/0.002","walk/0.05/2.5","walk/0.1/5",""],["3%","glide/0.003","","",""],
@@ -480,24 +508,27 @@ const ballLab=(()=>{
   for(const [k,label] of RENEW_ROWS){const r=renew.runs[k],z=r.rows.at(-1),life=r.config.renewal.life*r.f;fill("RenewRows",[label,life<.5?"1/"+num(1/life,0)+" turn":num(life,life<10?1:0)+" turns",pct(z[PC.energy]/r.rows[0][PC.energy],1),pct(Math.exp(-r.predicted*z[0]),1)])}
   for(const [k,label] of ROWS){const r=rings.runs["charge/"+k],z=r.rows.at(-1);fill("ShellRows",[label,r.config.n+"³",num(z[0],0),pct(left(r),2),pct(wave(r,z),1)])}
  }
- function render(){if(root.hidden)return;tokens={};[()=>{inside();energyMap()},hold,band,pulses,charge,ringFilm,pairsOnly,freeView,turnView][mode]()}
+ function render(){if(root.hidden)return;tokens={};[()=>{inside();energyMap()},hold,band,pulses,charge,ringFilm,pairsOnly,freeView,turnView,move.draw,story.draw,live.draw][mode]()}
  function tick(now){
   if(!playing||root.hidden){playing=false;return}
   const dt=Math.min(.05,(now-last)/1000);last=now;
   if(mode===0)advance(dt*Number($("Rate").value));
   else if(mode===4||mode===6)spinPhase+=2*Math.PI*dt*Number($(mode===4?"GlobeRate":"PairRate").value);
   else if(mode===8)ringStep(Math.max(.02,2*dt));
+  else if(mode>8){if(![move,story,live][mode-9].tick(dt)){playing=false;buttons()}if(playing)requestAnimationFrame(tick);return}
   else{const s=seekers[mode],n=+s.max;frame+=dt*(mode===1?14:mode===5||mode===7?6:12);if(frame>=n){frame=n;playing=false}s.value=Math.floor(frame);if(!playing)buttons()}
   render();if(playing)requestAnimationFrame(tick)
  }
- function buttons(){for(const b of ["Play","FilmPlay","PulsePlay","GlobePlay","RingPlay","PairPlay","FreePlay","TurnPlay"])$(b).textContent=playing?"❚❚ Pause":"▶ Play"}
- function pause(){playing=false;buttons()}
+ function buttons(){for(const b of ["Play","FilmPlay","PulsePlay","GlobePlay","RingPlay","PairPlay","FreePlay","TurnPlay","MovePlay","StoryPlay","OnePlay","LivePlay"])$(b).textContent=playing?"❚❚ Pause":"▶ Play"}
+ function pause(){playing=false;buttons();if(mode===11)live.stop()}
  function toggle(){
   if(playing){pause();return}
   const s=seekers[mode];if(s){if(+s.value>=+s.max)s.value=0;frame=+s.value}
+  if(mode===9)move.start();
+  if(mode===11)live.start();
   playing=true;last=performance.now();buttons();requestAnimationFrame(tick)
  }
- for(const b of ["Play","FilmPlay","PulsePlay","GlobePlay","RingPlay","PairPlay","FreePlay","TurnPlay"])$(b).onclick=toggle;
+ for(const b of ["Play","FilmPlay","PulsePlay","GlobePlay","RingPlay","PairPlay","FreePlay","TurnPlay","MovePlay","StoryPlay","OnePlay","LivePlay"])$(b).onclick=toggle;
  const press=(box,on)=>[...$(box).children].forEach(b=>b.setAttribute("aria-pressed",String(on(b))));
  function setMode(i){
   pause();mode=i;press("Mode",b=>b.dataset.k===names[i]);
@@ -542,15 +573,17 @@ const ballLab=(()=>{
    "spread,life_in_own_turns,spin_kept_lost_per_turn,spin_kept_shaking_gained_per_turn,energy_kept_lost_per_turn",...mixed.brief.map(q=>q.join(",")),"law,torque_within_one_kind,spread,turns_per_T0,energy_after_400",...mixed.apart.map(q=>q.join(",")));
   const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([rows.join("\n")+"\n"],{type:"text/csv"}));a.download="trapped-light.csv";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)
  };
- ringSetup();turnSetup();reseed();readBall();$("Holds").children[0].click();$("Launch").children[0].click();buttons();
+ ringSetup();turnSetup();move.setup();story.setup();live.setup();quantaSetup();reseed();readBall();$("Holds").children[0].click();$("Launch").children[0].click();buttons();
  $("Seek").value=0;
  function init(view){
-  const i=names.indexOf(view);
-  if(!active){active=true;setMode(i<0?6:i);if([0,4,6,8].includes(mode)&&!matchMedia("(prefers-reduced-motion:reduce)").matches)toggle()}
+  // A link may name a part of a view too: "pairs/mix"
+  const [name,part]=(view||"").split("/"),i=names.indexOf(name);
+  if(part&&i>=0){active=true;if(i!==mode||$("View_"+name).hidden)setMode(i);if(name==="move")move.show(part);else if(name==="live")live.show(part);else document.getElementById("ball_"+part)?.scrollIntoView();return}
+  if(!active){active=true;setMode(i<0?10:i);if([0,4,6,8,9,10,11].includes(mode)&&!matchMedia("(prefers-reduced-motion:reduce)").matches)toggle()}
   else if(i>=0&&i!==mode)setMode(i)
  }
  if(!document.getElementById("pages")){
-  const open=()=>init(location.hash.startsWith("#ball/")?location.hash.slice(6):"pairs");open();window.addEventListener("hashchange",open)
+  const open=()=>{const view=location.hash.startsWith("#ball/")?location.hash.slice(6):"story";init(view==="live"&&mode===11?"live/one":view)};open();window.addEventListener("hashchange",open)
  }
  new ResizeObserver(render).observe(root);
  matchMedia("(prefers-color-scheme: dark)").addEventListener("change",render);

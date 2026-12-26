@@ -28,7 +28,7 @@ async function request(url, method = 'GET', body) {
 const live = await request(api);
 const previous = cache.publishes?.[config.slug]?.versionId;
 if (previous && previous !== live.currentVersionId) throw new Error(`The live site changed since this checkout last published (${live.currentVersionId}, source ${live.currentVersionSource}). Read and reconcile the live files before updating the local deployment cache.`);
-const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.md': 'text/plain; charset=utf-8', '.pdf': 'application/pdf', '.png': 'image/png', '.svg': 'image/svg+xml', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.woff': 'font/woff', '.woff2': 'font/woff2' };
+const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.md': 'text/plain; charset=utf-8', '.pdf': 'application/pdf', '.png': 'image/png', '.svg': 'image/svg+xml', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.woff': 'font/woff', '.woff2': 'font/woff2' };
 const files = new Map();
 /** Recursively collect publishable files under the production output directory. */
 async function collect(directory, prefix = '') {
@@ -40,7 +40,7 @@ async function collect(directory, prefix = '') {
   }
 }
 await collect(join(root, config.outputDirectory));
-for (const path of ['index.html', 'book/index.html', 'docs/fleming-field-guide.html', 'docs/light-model.md']) {
+for (const path of ['index.html', 'book/index.html', 'docs/fleming-field-guide.html', 'docs/light-model.md', 'vortex-lab/index.html', 'vortex-lab/vortex_lab.html']) {
   if (!files.has(path)) throw new Error(`Missing ${path}. Build the complete application before publishing.`);
 }
 const manifest = [...files].map(([path, bytes]) => ({ path, size: bytes.length, contentType: types[extname(path).toLowerCase()] ?? 'application/octet-stream', hash: createHash('sha256').update(bytes).digest('hex') }));
@@ -52,11 +52,13 @@ let next = 0;
 await Promise.all(Array.from({ length: Math.min(4, targets.length) }, async () => {
   while (next < targets.length) {
     const target = targets[next++], bytes = files.get(target.path), url = new URL(target.url);
+    // A minute, and longer for a big file on a slow line (1 Mbit/s).
+    const patience = Math.max(60000, Math.ceil((bytes?.length ?? 0) / 125));
     if (!bytes || url.protocol !== 'https:' || !url.hostname.endsWith('.r2.cloudflarestorage.com')) throw new Error(`Unexpected upload target for ${target.path}.`);
     let uploaded = false;
     for (let attempt = 0; attempt < 3; attempt++) {
       try {
-        const response = await fetch(url, { method: 'PUT', headers: target.headers, body: bytes, redirect: 'error', signal: AbortSignal.timeout(60000) });
+        const response = await fetch(url, { method: 'PUT', headers: target.headers, body: bytes, redirect: 'error', signal: AbortSignal.timeout(patience) });
         if (response.ok) { uploaded = true; break; }
       } catch { /* Retry the same idempotent file upload without logging its signed URL. */ }
     }
