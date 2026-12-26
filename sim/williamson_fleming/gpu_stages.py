@@ -34,6 +34,8 @@ def source(s, turns, back, n, slots, linear):
     each = lambda form, sep="": sep.join(form.replace("#", str(j)) for j in range(s))
     lit = lambda x: f"({float(x)!r}f)"
     waves = len(turns)
+    part = lambda row: "+".join(f"{lit(x)}*l{q}" for q, x in enumerate(row))
+    mix = " ".join(f"Z[WAVE({a},i,j,k)+d*SHEET]=(float2)({part(row.real)},{part(row.imag)});" for a, row in enumerate(turns))
     return f"""
 #define SLOTS {slots}
 #define PAST {3*s+6}
@@ -73,7 +75,7 @@ kernel void leftover(global const real *Pi, {each('global const real *R#, global
    precision. */
 kernel void whorl({each('global const real *P#, ')}global float2 *Z) {{ WHERE real t[{s}][3]; {each('{ CURL_B(P#,t[#]) } ')}
   for(int d=0;d<3;d++) {{ float {', '.join(f'l{i}=(float)t[{i}][d]' for i in range(s))};
-    {' '.join(f"Z[WAVE({a},i,j,k)+d*SHEET]=(float2)({'+'.join(f'{lit(x.real)}*l{q}' for q, x in enumerate(row))},{'+'.join(f'{lit(x.imag)}*l{q}' for q, x in enumerate(row))});" for a, row in enumerate(turns))} }} }}
+    {mix} }} }}
 /* p, G, F and dF/dq midway through the interval: [n][6][n][ROW]. */
 #define MIDST(c) (((c)/(N*N)*6*N+((c)/N)%N)*ROW+(c)%N)
 kernel void midst(global const real *P, global const real *O, global const real *f, global const real *g, global const float *y, global float *M) {{ WHERE
@@ -106,7 +108,7 @@ static inline void bent(global const float2 *E, global const float2 *b, constant
 #define RATIO(a,b) (MULC(a,b)/dot((b),(b)))
 /* One Chebyshev step for a complex field, as chebyshev() has it. *x, *y, *z hold the curl of what was
    left at first (step 1) or all of the left side of the equation but b itself. They become the present b,
-   or after the last step the potential whose curl is b. */
+   or after the last step the potential whose curl is b. Step 0 only turns a field into the potential of its part without divergence. */
 static inline void chebyshevZ(float2 *x, float2 *y, float2 *z, int i, int at, constant float2 *D, global float2 *left, global const float2 *b,
                               global float2 *old, constant float *wave, int a, float mean, float soak, float keep, float gain, int step, int last) {{
   int j=at/N, k=at%N, c=(i*2*N+j)*N+k; float2 I=D[i], J=D[j], K=D[k], r[3], t[3];
@@ -116,7 +118,8 @@ static inline void chebyshevZ(float2 *x, float2 *y, float2 *z, int i, int at, co
 #undef PICK
 #define PICK(x,y,z) (m==0?(x):m==1?(y):(z))
   float2 P=PICK(I,J,K), Q=PICK(J,K,I), R=PICK(K,I,J), u=PICK(*x,*y,*z), v=PICK(*y,*z,*x), w=PICK(*z,*x,*y);
-  if(step>1) {{ DOWNWARD(t,u,v,w) u=t[0]; v=t[1]; w=t[2]; }}
+  if(step!=1) {{ DOWNWARD(t,u,v,w) u=t[0]; v=t[1]; w=t[2]; }}
+  if(step==0) {{ over/=N3; u*=over; v*=over; w*=over; *x=PICK(u,w,v); *y=PICK(v,u,w); *z=PICK(w,v,u); return; }}
   u*=over; v*=over; w*=over;
   t[1]=MUL(R,u)-MUL(P,w); t[2]=MUL(P,v)-MUL(Q,u);
   for(int d=1;d<3;d++, c+=N*N) {{
@@ -141,13 +144,15 @@ kernel void keepB({each('global const real *B#, ')}global float *past, int slot,
 kernel void keepP(global const real *p, global const real *Pi, global float *past, int slot, global const float *twin, int other) {{
   global float *o=past+((ulong)slot*PAST+{3*s})*N3; global const float *t=twin+((ulong)max(other,0)*PAST+{3*s})*N3; EACH {{
   int e=c+d*N3; o[e]=(float)(other<0?p[e]:p[e]-t[e]); o[e+3*N3]=(float)(other<0?Pi[e]:Pi[e]-t[e+3*N3]); }} }}
-kernel void recall(global const float *past, constant double *share, constant int *offset, constant int *slot, int slots, {each('global real *B#, ')}global const float *twin, int other) {{
+kernel void recall(global const float *past, constant double *share, constant int *offset, constant int *slot, int slots,
+    global const float *twin, int other, global float2 *Z) {{
   CUBE int i=c/(N*N), j=(c/N)%N, k=c%N; double t[{3*s}]; for(int d=0;d<{3*s};d++) t[d]=0;
   for(int m=0;m<slots;m++) {{ global const float *x=past+(ulong)slot[m]*PAST*N3+moved(i,j,k,offset+3*m); constant double *w=share+m*{s*s};
     for(int d=0;d<3;d++) {{ {each('float a#=x[(d+#*3)*N3]; ')}
       {''.join(f"t[{3*i}+d]+={'+'.join(f'w[{i*s+j}]*a{j}' for j in range(s))}; " for i in range(s))}}} }}
   global const float *u=twin+(ulong)max(other,0)*PAST*N3;
-  for(int d=0;d<3;d++) {{ {each('B#[c+d*N3]=other<0?t[#*3+d]:t[#*3+d]+u[c+(d+#*3)*N3]; ')}}} }}
+  for(int d=0;d<3;d++) {{ float {', '.join(f'l{i}=other<0?t[{3*i}+d]:t[{3*i}+d]+u[c+(d+{3*i})*N3]' for i in range(s))};
+    {mix} }} }}
 /* The largest change of log(1 - q) between two stages. */
 kernel void swing(global const real *p, global const real *o, global int *most) {{ WHERE real a=0, b=0;
   for(int d=0;d<3;d++) {{ int m=c+d*N3, e=d==0?im:d==1?jm:km; a+=(SQ(p[m])+SQ(p[m+e]))/2; b+=(SQ(o[m])+SQ(o[m+e]))/2; }}
@@ -328,12 +333,14 @@ class Stages:
     def fit(self, H, new):
         """[(past interval, share)] that together start where this one does, and how much of the start they miss."""
         self.run("keepP", "p", "Pi", "past", new, "twin", self.other)
-        use = [q for q in self.past if q["H"] > .99*H and q["whole"] == (self.other < 0)]
-        slots = [q["slot"] for q in use]+[new]
+        # Take the products with every interval kept, also those that are no use here. A later one may use two of them together.
+        slots = [q["slot"] for q in self.past]+[new]
         self.write("slot", np.array(slots, np.int32))
-        self.write("offset", (-np.array([self.gone, *(q["gone"] for q in use), self.gone]) % self.gpu.n).astype(np.int32))
+        self.write("offset", (-np.array([self.gone, *(q["gone"] for q in self.past), self.gone]) % self.gpu.n).astype(np.int32))
         M, m = self.gram, len(slots)
         M[new, slots] = M[slots, new] = self.total("dots", "past", new, "slot", "offset", m, 3*self.s, 6, slots=m)
+        use = [q for q in self.past if q["H"] > .99*H and q["whole"] == (self.other < 0)]
+        slots = [q["slot"] for q in use]+[new]
         if not use:
             return [], 1.
         base, rest, new = slots[-2:-1], slots[:-2], slots[-1:]
@@ -351,18 +358,28 @@ class Stages:
         return list(zip(use, [*share, 1-share.sum()])), left
 
     def guess(self, mixture, H):
-        """A first guess at B: a mixture of past intervals, on top of the twin's answer if there is one."""
-        g = self.gpu
+        """A first guess at B: a mixture of past intervals, on top of the twin's answer if there is one.
+
+        The past is kept in single precision, so the mixture has some divergence, more of it the larger the shares. The sweeps
+        cannot see that. Left in, it would be kept for the next guess and grow, and the loss would pass it on to Pi. So only a
+        potential of the rest is used, like that of a correction."""
+        for x in self.names("B"):
+            self.gpu.run("zero", x, items=3*self.gpu.n3)
         if not mixture and self.other < 0:
-            for x in self.names("B"):
-                g.run("zero", x, items=3*g.n3)
             return
         same = lambda q: abs(q["H"]-H) < 1e-9
         if mixture:
             self.write("share", np.array([w*(np.eye(self.s) if same(q) else carry(self.c*q["H"], self.c*H)) for q, w in mixture]))
-            self.write("offset", np.array([(self.gone-q["gone"]) % g.n for q, _ in mixture], np.int32))
+            self.write("offset", np.array([(self.gone-q["gone"]) % self.gpu.n for q, _ in mixture], np.int32))
             self.write("slot", np.array([q["slot"] for q, _ in mixture], np.int32))
-        self.run("recall", "past", "share", "offset", "slot", len(mixture), *self.names("B"), "twin", self.other)
+        self.run("recall", "past", "share", "offset", "slot", len(mixture), "twin", self.other, "Z")
+        for a in range(len(self.l)):
+            self.run("rowsF", "Z", "X", a, "tw")
+            self.run("columnsF", "X", "tw")
+            self.run("core", "X", "D", "first", "now", "old", "wave", a, 0., 0., 0., 0., 0, 1, "tw")
+            self.run("columnsB", "X", "tw")
+            self.run("rowsB", "X", "Z", a, "tw")
+        self.run("improve", "Z", *self.names("B"))
 
     def go(self, steps):
         """Move p and Pi on by a number of solver steps, in as few intervals as is safe."""
