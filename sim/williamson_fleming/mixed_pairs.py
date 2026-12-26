@@ -262,13 +262,21 @@ def study():
 TABLES = dict(lasting=6, slow=3, brief=5, apart=5)     # columns in each
 
 
+def numbers(row, count):
+    return isinstance(row, (list, tuple)) and len(row) == count and all(type(x) in (int, float) and math.isfinite(x) for x in row)
+
+
 def check(data):
     """Raise ValueError unless the lab can fill its tables from this."""
+    laws = data.get("laws") or {}
     for name, columns in TABLES.items():
+        words = name in ("lasting", "apart")        # the first column names a law
         rows = data.get(name)
-        if not rows or any(len(r) != columns for r in rows):
-            raise ValueError(f"mixed_pairs.json needs {columns} columns in every row of {name}")
-    if {(law, d) for law, d, *_ in data["lasting"]} != {(law, d) for law in data["laws"] for d in SPREADS} or set(data["laws"]) != {"share", "barrier"}:
+        if not rows or not all(numbers(r[words:], columns-words) and (not words or r[0] in laws) for r in rows):
+            raise ValueError(f"mixed_pairs.json needs {columns} columns of numbers in every row of {name}")
+    if not all(numbers(r, n) and min(r) > 0 for r, n in (([data.get("rate")], 1), *((v, 2) for v in laws.values()))):
+        raise ValueError("mixed_pairs.json needs the pairs' rate, and for each law the light's rate and y")
+    if {(law, d) for law, d, *_ in data["lasting"]} != {(law, d) for law in laws for d in SPREADS} or set(laws) != {"share", "barrier"}:
         raise ValueError("mixed_pairs.json needs every spread for both laws")
     if 1e-4 not in [r[0] for r in data["slow"]]:
         raise ValueError("mixed_pairs.json needs the case of one slow pair in 10,000")

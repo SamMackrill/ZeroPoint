@@ -87,7 +87,11 @@ class MixedPairs(unittest.TestCase):
     def test_the_lab_refuses_incomplete_results(self):
         data = json.loads(mp.OUT.read_text(encoding="utf-8"))
         mp.check(data)
-        for damage in (lambda d: d.pop("slow"), lambda d: d["lasting"].pop(), lambda d: d["brief"][0].pop(), lambda d: d["slow"].pop(2)):
+        for damage in (lambda d: d.pop("slow"), lambda d: d["lasting"].pop(), lambda d: d["brief"][0].pop(), lambda d: d["slow"].pop(2),
+                       lambda d: d.pop("rate"), lambda d: d.update(rate=math.nan), lambda d: d.update(rate=0.), lambda d: d.pop("laws"),
+                       lambda d: d["laws"].update(share=None), lambda d: d["laws"]["barrier"].pop(), lambda d: d["laws"]["share"].__setitem__(1, -.3),
+                       lambda d: d["lasting"][3].__setitem__(5, None), lambda d: d["brief"][2].__setitem__(4, "0.1"),
+                       lambda d: d["apart"][1].__setitem__(0, "other")):
             broken = copy.deepcopy(data)
             damage(broken)
             with self.assertRaises(ValueError):
