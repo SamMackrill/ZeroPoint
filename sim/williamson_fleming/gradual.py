@@ -164,7 +164,7 @@ def halfway(jump, law="share", n=64, length=2., align=.9):
     return [rate(q, other) for other in (1, -1) for q in P]
 
 
-def ringing(apart=0., law="share", n=64, length=2., align=.9, small=.02):
+def ringing(apart=0., law="share", n=96, length=3., align=.9, small=.02):
     """How the charge's own field swings once a handover has disturbed it, with its two halves `apart`, all settled.
 
     [apart, then turns per T0 and energy left by one quick step / step^2 for each swing] that is faster than any wave in
@@ -190,18 +190,18 @@ def ringing(apart=0., law="share", n=64, length=2., align=.9, small=.02):
     return [apart, *(x for q in swings if q[1] > .01*float(e.sum()) for x in q)]
 
 
-def builds_up(c, ringing, slowing=1.):
+def builds_up(c, ringing):
     """Most energy a run of steps should leave ringing in the charge's own field, if every step's push simply adds up.
 
     `ringing` has a row for each distance in APART. The swings slow down while the charge is split, so a step takes them
-    through fewer turns. `slowing` is how much of that slowing they feel, as the pairs have no time to settle."""
+    through fewer turns."""
     u = np.linspace(0, 1, 1001)
     split = 4*(3*u**2-2*u**3)*(1-3*u**2+2*u**3)
     total = 0
     whole, near, far = ringing
     for i in range(1, len(whole), 2):
         f, e, a, b = whole[i], whole[i+1], near[i], far[i]
-        slowed = slowing*(f-a)*(c.jump/APART[1])**math.log2((f-b)/(f-a))
+        slowed = (f-a)*(c.jump/APART[1])**math.log2((f-b)/(f-a))
         rate = f-slowed*split
         turns = np.concatenate([[0], np.cumsum((rate[1:]+rate[:-1])/2*np.diff(u))])
         swing, most = 0, []
@@ -273,7 +273,7 @@ SPLITS = (("share", .05, 64, 2.), ("share", .1, 64, 2.), ("share", .2, 80, 2.5),
 
 
 APART = 0., .05, .1     # how far apart the charge's halves are for ringing()
-SLOWING = .55           # for builds_up(): fits the walks timed at 2.3, 2.5, 2.7 and 2.9 T0, before 2.46 and 2.87 were run
+RINGS = dict(ringing=("share", 2), ringing_stiffest=("barrier", 3))     # law, and how many swings it has
 
 
 def splits(file, reuse=True):
@@ -319,9 +319,10 @@ def check(data):
     half = data.get("halfway") or []
     if [tuple(row[:4]) for row in half] != list(SPLITS) or not all(len(row) == 8 and all(map(number, row[4:])) for row in half) or not number(data.get("ceiling")):
         raise ValueError("The results lack a rate halfway through a step")
-    rings = data.get("ringing") or []
-    if [row[0] for row in rings] != list(APART) or not all(len(row) == 5 and all(map(number, row)) for row in rings):
-        raise ValueError("The results lack a rate at which the charge's own field rings")
+    for name, (_, swings) in RINGS.items():
+        rings = data.get(name) or []
+        if [row[0] for row in rings] != list(APART) or not all(len(row) == 1+2*swings and all(map(number, row)) for row in rings):
+            raise ValueError("The results lack a rate at which the charge's own field rings")
 
 
 def path(name):
@@ -372,7 +373,8 @@ def main():
     record(cases(), path, lambda c: ho.simulate(c, log=False, moves=moves(c), judge=held), args)
     if not args.only:
         half = splits(fr.CACHE/f"gradual{SOLVER}_halfway.json", args.reuse)
-        pack(OUT, dict(columns=ho.COLUMNS, ceiling=fa.band_top(.06), halfway=half, ringing=[ringing(x) for x in APART],
+        pack(OUT, dict(columns=ho.COLUMNS, ceiling=fa.band_top(.06), halfway=half,
+                       **{name: [ringing(x, law) for x in APART] for name, (law, _) in RINGS.items()},
                        runs=collect(cases(), path)), check)
 
 

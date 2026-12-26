@@ -114,12 +114,12 @@ class HeldLightTests(unittest.TestCase):
         self.assertLess(gr.held(self.sim, self.p0, ripple, [1e-9*x for x in ripple])["held"], .02*energy)
 
     def test_the_charge_rings_at_two_rates_of_its_own(self):
-        apart, slow, _, fast, _ = gr.ringing(n=40)
+        apart, slow, _, fast, _ = gr.ringing(n=40, length=2.)
         self.assertEqual(apart, 0)
         self.assertGreater(slow, 1.02*fa.band_top(self.sim.a))
         self.assertAlmostEqual(slow, 2.45, delta=.03)
         self.assertAlmostEqual(fast, 2.81, delta=.05)
-        self.assertAlmostEqual(min(gr.ringing(law="barrier", n=40)[1::2], key=lambda f: abs(f-3.2)), 3.21, delta=.02)
+        self.assertAlmostEqual(min(gr.ringing(law="barrier", n=40, length=2.)[1::2], key=lambda f: abs(f-3.2)), 3.21, delta=.02)
 
     def test_light_turns_more_slowly_with_the_charge_split(self):
         alike = gr.halfway(.1, n=32)[:2]
@@ -165,6 +165,7 @@ class ArchiveTests(unittest.TestCase):
         for change in (dict(columns=None), dict(columns=ho.COLUMNS[1:]), dict(ceiling=None), dict(halfway=None),
                        dict(halfway=self.data["halfway"][1:]), dict(halfway=[row[:7] for row in self.data["halfway"]]),
                        dict(ringing=None), dict(ringing=self.data["ringing"][1:]), dict(ringing=[row[:3] for row in self.data["ringing"]]),
+                       dict(ringing_stiffest=None), dict(ringing_stiffest=self.data["ringing"]),
                        dict(runs={k: r for k, r in self.runs.items() if r is not run}), dict(runs=part(held=None)),
                        dict(runs=part(rough=None)), dict(runs=part(rows=[])),
                        dict(runs=part(rows=run["rows"][:-1])), dict(runs=part(rows=run["rows"][1:])), dict(runs=part(solver=SOLVER-1)),
@@ -184,17 +185,25 @@ class ArchiveTests(unittest.TestCase):
                          {"one/0.2/1": 22, "one/0.3/1": 2, "walk/0.05/2.5": 91, "timed/2.87": 80, "check/growstep": 95})
 
     def test_ringing_matches_the_study(self):
-        self.assertEqual([round(x, 2) for x in self.data["ringing"][0][1::2]], [2.45, 2.81])
+        self.assertEqual([round(x, 2) for x in self.data["ringing"][0][1::2]], [2.45, 2.83])
         light = lambda r: r["rows"][0][5]-r["rows"][0][7]
-        for name, expected, seen, held in (("timed/2.3", 0, .02, .97), ("timed/2.46", 22, .12, .97), ("walk/0.05/2.5", 7.6, None, None),
-                                           ("timed/2.7", 0, .02, .93), ("timed/2.87", 34, None, None), ("timed/2.9", .4, .42, .92),
-                                           ("uneven/0.05/2.5/1", 1.3, 1.8, .89), ("uneven/0.05/2.5/2", 4.2, 2.9, .79)):
+        for name, expected, seen, held in (("timed/2.3", 0, .02, .97), ("timed/2.46", 15, .12, .97), ("walk/0.05/2.5", 7.8, None, None),
+                                           ("timed/2.7", 0, .02, .93), ("timed/2.87", 28, None, None), ("timed/2.9", .5, .42, .92),
+                                           ("uneven/0.05/2.5/1", 1.3, 1.8, .89), ("uneven/0.05/2.5/2", 4.1, 2.9, .79)):
             r = self.runs[name]
-            most = gr.builds_up(dict(gr.cases())[name], self.data["ringing"], gr.SLOWING)/light(r)
+            most = gr.builds_up(dict(gr.cases())[name], self.data["ringing"])/light(r)
             self.assertAlmostEqual(most, expected, delta=.05+.02*expected, msg=name)
             if seen is not None:
                 self.assertAlmostEqual(r["rows"][-1][7]/light(r), seen, delta=.06, msg=name)
                 self.assertAlmostEqual(self.held[name], held, delta=.006, msg=name)
+
+    def test_ringing_under_the_stiffest_law_matches_the_study(self):
+        light = lambda r: r["rows"][0][5]-r["rows"][0][7]
+        for name, expected, seen in (("firm/0.1/5", .027, .014), ("firm/0.1/2.5", .59, .50), ("firm/0.2/5", .038, .010),
+                                     ("firm/0.2/10", .0003, .0002), ("firm/0.0008/0.02", 6.5, 2.3), ("check/firm", .027, .36)):
+            r = self.runs[name]
+            self.assertAlmostEqual(gr.builds_up(dict(gr.cases())[name], self.data["ringing_stiffest"])/light(r)/expected, 1, delta=.05, msg=name)
+            self.assertAlmostEqual(r["rows"][-1][7]/light(r)/seen, 1, delta=.2, msg=name)
 
     def test_which_answers_cannot_be_trusted(self):
         self.assertEqual(self.mixed, {"stiff/0.2/1", "firm/0.0008/0.02", "check/grow", "check/firm"})
