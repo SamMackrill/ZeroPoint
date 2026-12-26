@@ -37,29 +37,29 @@ SOURCE = r"""
 #define WHERE int c=get_global_id(0); if(c>=N3) return; int i=c/(N*N), j=(c/N)%N, k=c%N; AROUND(i,j,k)
 #define SQ(x) ((x)*(x))
 
-/* For one number of row `row` of a vector: its component a, the two others in turn, b and e, and the steps along each. */
-#define PICK(x,y,z) (a==0?(x):a==1?(y):(z))
-#define TURNS int a=row/(N*N), i=(row/N)%N, j=row%N, c=(row%(N*N))*N+k; AROUND(i,j,k) \
-  int b=PICK(1,2,0)*N3+c, e=PICK(2,0,1)*N3+c, ua=PICK(ip,jp,kp), ub=PICK(jp,kp,ip), ue=PICK(kp,ip,jp), db=PICK(jm,km,im), de=PICK(km,im,jm);
-
-/* [G v + a^2 curl(G curl v)]/g. The second part sums over the four faces that meet at this edge. */
-#define TURNED(name, T) static inline T name(global const T *v, global const T *G, int row, int k) { TURNS \
-  global const T *x=v+a*N3+c, *y=v+b, *z=v+e; G+=c; T g=G[0]+G[ua]; \
-  return (g/2*x[0]+(T)(A2*IH*IH/4)*( \
-     (g+G[ub]+G[ub+ua])*(y[ua]-y[0]-x[ub]+x[0])-(g+G[db]+G[db+ua])*(y[db+ua]-y[db]-x[0]+x[db]) \
-    -(g+G[ue]+G[ue+ua])*(x[ue]-x[0]-z[ua]+z[0])+(g+G[de]+G[de+ua])*(x[0]-x[de]-z[de+ua]+z[de])))/(T)GG; }
-TURNED(turned, float)
-TURNED(turned2, real)
-
-/* What B leaves of the momentum: Pi - B - curl s. */
-static inline float remains(global const real *Pi, global const real *B, global const real *s, int row, int k) { TURNS
-  return Pi[a*N3+c]-B[a*N3+c]-(s[e+ub]-s[e]-s[b+ue]+s[b])*IH; }
-
 #define CURL_B(v,o) o[0]=(v[c+2*N3]-v[c+2*N3+jm]-v[c+N3]+v[c+N3+km])*IH; o[1]=(v[c]-v[c+km]-v[c+2*N3]+v[c+2*N3+im])*IH; \
   o[2]=(v[c+N3]-v[c+N3+im]-v[c]+v[c+jm])*IH;
 kernel void curl(global const real *B, global real *v) { WHERE real t[3]; CURL_B(B,t) for(int d=0;d<3;d++) v[c+d*N3]=t[d]; }
 kernel void curlS(global const real *B, global float *v) { WHERE real t[3]; CURL_B(B,t) for(int d=0;d<3;d++) v[c+d*N3]=t[d]; }
-kernel void turn2(global const real *v, global const real *G, global real *s) { int c=get_global_id(0); if(c<3*N3) s[c]=turned2(v,G,c/N,c%N); }
+/* Curl of v = (x, y, z), times h, through the face next to c spanned by two steps, and four times the average of G there. */
+#define CX(c,j,k) (z[(c)+j]-z[c]-y[(c)+k]+y[c])
+#define CY(c,k,i) (x[(c)+k]-x[c]-z[(c)+i]+z[c])
+#define CZ(c,i,j) (y[(c)+i]-y[c]-x[(c)+j]+x[c])
+#define AT4(c,a,b) (G[c]+G[(c)+a]+G[(c)+b]+G[(c)+a+b])
+/* s = [G v + a^2 curl(G curl v)]/g */
+#define TURN(name, T, ROW) kernel void name(global const T *v, global const T *G, global T *s) { WHERE \
+  global const T *x=v, *y=v+N3, *z=v+2*N3; T most=(T)(A2*IH*IH/4/GG), half_=(T)(.5/GG); int r=c/N; \
+  T wx=AT4(c,jp,kp)*CX(c,jp,kp), wy=AT4(c,kp,ip)*CY(c,kp,ip), wz=AT4(c,ip,jp)*CZ(c,ip,jp); \
+  T s0=half_*(G[c]+G[c+ip])*x[c]+most*(wz-AT4(c+jm,ip,-jm)*CZ(c+jm,ip,-jm)-wy+AT4(c+km,-km,ip)*CY(c+km,-km,ip)); \
+  T s1=half_*(G[c]+G[c+jp])*y[c]+most*(wx-AT4(c+km,jp,-km)*CX(c+km,jp,-km)-wz+AT4(c+im,-im,jp)*CZ(c+im,-im,jp)); \
+  T s2=half_*(G[c]+G[c+kp])*z[c]+most*(wy-AT4(c+im,kp,-im)*CY(c+im,kp,-im)-wx+AT4(c+jm,-jm,kp)*CX(c+jm,-jm,kp)); \
+  s[r*(ROW)+k]=s0; s[(r+N*N)*(ROW)+k]=s1; s[(r+2*N*N)*(ROW)+k]=s2; }
+TURN(turn, float, 2*H)
+TURN(turn2, real, N)
+/* What B leaves of the momentum: Pi - B - curl s. */
+kernel void remains(global const real *Pi, global const real *B, global const real *v, global float *o) { WHERE
+  global const real *x=v, *y=v+N3, *z=v+2*N3; real t[3]={CX(c,jp,kp),CY(c,kp,ip),CZ(c,ip,jp)};
+  for(int d=0;d<3;d++) o[(c/N+d*N*N)*2*H+k]=Pi[c+d*N3]-B[c+d*N3]-t[d]*IH; }
 
 /* F, G = F^beta and Y = beta G (dF/dq)/F/g at the vertices. over[0] collects the largest q, as float bits. */
 kernel void align(global const real *p, global real *F, global real *G, global float *GS, global float *Y, volatile global int *over) { WHERE
@@ -78,13 +78,12 @@ kernel void align(global const real *p, global real *F, global real *G, global f
 /* pull at the vertices = F - Y (energy of turning per unit G) */
 kernel void pull(global const float *v, global const real *F, global const float *Y, global real *o) { WHERE
   if(BETA==0) { o[c]=F[c]; return; }
-  global const float *y=v+N3, *z=v+2*N3;
-#define WX(c,j,k) SQ(z[(c)+j]-z[c]-y[(c)+k]+y[c])
-#define WY(c,k,i) SQ(v[(c)+k]-v[c]-z[(c)+i]+z[c])
-#define WZ(c,i,j) SQ(y[(c)+i]-y[c]-v[(c)+j]+v[c])
-  float T=(SQ(v[c])+SQ(v[c+im])+SQ(y[c])+SQ(y[c+jm])+SQ(z[c])+SQ(z[c+km]))/2;
-  T+=(float)(A2*IH*IH/4)*(WX(c,jp,kp)+WX(c+jm,-jm,kp)+WX(c+km,jp,-km)+WX(c+jm+km,-jm,-km)
-     +WY(c,kp,ip)+WY(c+km,-km,ip)+WY(c+im,kp,-im)+WY(c+km+im,-km,-im)+WZ(c,ip,jp)+WZ(c+im,-im,jp)+WZ(c+jm,ip,-jm)+WZ(c+im+jm,-im,-jm));
+  global const float *x=v, *y=v+N3, *z=v+2*N3;
+  float T=(SQ(x[c])+SQ(x[c+im])+SQ(y[c])+SQ(y[c+jm])+SQ(z[c])+SQ(z[c+km]))/2;
+  T+=(float)(A2*IH*IH/4)*(
+     SQ(CX(c,jp,kp))+SQ(CX(c+jm,-jm,kp))+SQ(CX(c+km,jp,-km))+SQ(CX(c+jm+km,-jm,-km))
+    +SQ(CY(c,kp,ip))+SQ(CY(c+km,-km,ip))+SQ(CY(c+im,kp,-im))+SQ(CY(c+km+im,-km,-im))
+    +SQ(CZ(c,ip,jp))+SQ(CZ(c+im,-im,jp))+SQ(CZ(c+jm,ip,-jm))+SQ(CZ(c+im+jm,-im,-jm)));
   o[c]=F[c]-(real)(Y[c]*T); }
 
 /* The rates dp/dt = curl B and dPi/dt = -curl(pull p) - sigma B, used at once for the next state of the step:
@@ -202,14 +201,15 @@ def line_kernels(n):
         m *= r
     items, half = n//min(r for r, _ in passes), n//2+1
     barrier = "barrier(CLK_LOCAL_MEM_FENCE);\n"
-    def kernel(name, args, count, body, parts=1):
+    def kernel(name, args, count, body, parts=1, rows=False):
         nonlocal code
         lines = next(w for w in (16, 8, 4, 2, 1) if w*items <= 256 and w*n*8*parts <= 32768)
         sizes[name] = -(-count//lines), lines*items
         code += (f"kernel void {name}({args}, constant float2 *tw) {{ local float2 L[{parts*n*lines}];\n"
-                 f"  int me=get_local_id(0), b=me/{lines}, col=me%{lines}, at=get_group_id(0)*{lines}+col, on=at<{count}; if(!on) at=0;\n"
-                 f"{body.replace('LINES', str(lines))}}}\n")
-    local = lambda part=0: (lambda at: f"L[({at}+{part*n})*LINES+col]", lambda at, v: f"L[({at}+{part*n})*LINES+col]={v};")
+                 f"#define AT(at) {f'col*{n}+(at)' if rows else f'(at)*{lines}+col'}\n"
+                 f"  int me=get_local_id(0), b=me{'%' if rows else '/'}{items if rows else lines}, col=me{'/' if rows else '%'}{items if rows else lines}, "
+                 f"at=get_group_id(0)*{lines}+col, on=at<{count}; if(!on) at=0;\n{body}#undef AT\n}}\n")
+    local = lambda part=0: (lambda at: f"L[AT({at}+{part*n})]", lambda at, v: f"L[AT({at}+{part*n})]={v};")
     block = lambda r, text: f"  if(b<{n//r}) {{ {text} }}\n"
     def run(sign, read, write):
         """All the passes, from `read` to `write`."""
@@ -219,19 +219,17 @@ def line_kernels(n):
             out += block(r, one_pass(n, r, m, sign, read if i == 0 else get, write if i == len(order)-1 else put))
             out += barrier if i < len(order)-1 else ""
         return out
-    rows = "  int r1=2*at, r2=r1+1, two=r2<3*N*N;\n"
+    pair = "  int r1=2*at, r2=r1+1, two=r2<3*N*N;\n"
     pairs = (3*n*n+1)//2
-    for name, args, value in (("load", "global const real *Pi, global const real *B, global const real *s", "remains(Pi,B,s,{},{})"),
-                              ("turn", "global const float *v, global const float *G", "turned(v,G,{},{})")):
-        read = lambda at: f"(float2)({value.format('r1', at)},two?{value.format('r2', at)}:0)"
-        kernel(name, args+", global float2 *X", pairs, rows+run(-1, read, local()[1])+barrier+f"""  if(on) for(int k=b;k<H;k+={items}) {{
-    float2 s=L[k*LINES+col], t=L[(k?N-k:0)*LINES+col]; X[r1*H+k]=(float2)(s.x+t.x,s.y-t.y)/2; if(two) X[r2*H+k]=(float2)(s.y+t.y,t.x-s.x)/2; }}\n""")
+    kernel("forth", "global float2 *X", pairs, pair+"  global float *v=(global float *)X;\n"+run(-1, lambda at: f"(float2)(v[r1*2*H+{at}],two?v[r2*2*H+{at}]:0)", local()[1])
+           +barrier+f"""  if(on) for(int k=b;k<H;k+={items}) {{
+    float2 s=L[AT(k)], t=L[AT(k?N-k:0)]; X[r1*H+k]=(float2)(s.x+t.x,s.y-t.y)/2; if(two) X[r2*H+k]=(float2)(s.y+t.y,t.x-s.x)/2; }}\n""", rows=True)
     # The halves of the spectra of two real rows, x and y, put together as that of x + i y.
     code += """static inline float2 both(global const float2 *X, int r1, int r2, int two, int k) {
   int up=k>N/2; if(up) k=N-k; float2 x=X[r1*H+k], y=two?X[r2*H+k]:0; return up?(float2)(x.x+y.y,y.x-x.y):(float2)(x.x-y.y,x.y+y.x); }\n"""
     for name, args, put in (("back", "global float *v", "="), ("backB", "global real *v", "+=")):
-        kernel(name, "global const float2 *X, "+args, pairs, rows+run(
-            1, lambda at: f"both(X,r1,r2,two,{at})", lambda at, v: f"if(on) {{ v[r1*N+{at}]{put}{v}.x; if(two) v[r2*N+{at}]{put}{v}.y; }}"))
+        kernel(name, "global const float2 *X, "+args, pairs, pair+run(
+            1, lambda at: f"both(X,r1,r2,two,{at})", lambda at, v: f"if(on) {{ v[r1*N+{at}]{put}{v}.x; if(two) v[r2*N+{at}]{put}{v}.y; }}"), rows=True)
     for name, sign in (("acrossF", -1), ("acrossB", 1)):
         kernel(name, "global float2 *X", 3*n*half, "  X+=at/H*N*H+at%H;\n"+run(
             sign, lambda at: f"X[({at})*H]", lambda at, v: f"if(on) X[({at})*H]={v};"))
@@ -319,12 +317,13 @@ class HeavyGPU:
     def correct(self, Pi, rounds):
         """Take what B leaves of the momentum Pi and bring B closer by some Chebyshev rounds."""
         self.run("curl", "B", "v")
-        self.run("turn2", "v", "G", "s", items=3*self.n3)
-        self.run("load", Pi, "B", "s", "X", "tw")
+        self.run("turn2", "v", "G", "s")
+        self.run("remains", Pi, "B", "s", "X")
         for i, (keep, gain) in enumerate(self.plan[:rounds], 1):
             if i > 1:
                 self.run("back", "X", "V", "tw")
-                self.run("turn", "V", "GS", "X", "tw")
+                self.run("turn", "V", "GS", "X")
+            self.run("forth", "X", "tw")
             self.run("acrossF", "X", "tw")
             self.run("middle", "X", "D", "left", "now", "old", self.mean, keep, gain, i, int(i == rounds), "tw")
             self.swap("now", "old")
