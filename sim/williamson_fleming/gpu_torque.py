@@ -33,56 +33,62 @@ SOURCE = r"""
 /* Cell c and how far away its neighbours up and down each axis are. */
 #define UP(a) ((a)+1==N?1-N:1)
 #define DN(a) ((a)==0?N-1:-1)
-#define AROUND(i,j,k) int ip=UP(i)*N*N, im=DN(i)*N*N, jp=UP(j)*N, jm=DN(j)*N, kp=UP(k), km=DN(k);
-#define WHERE int c=get_global_id(0); if(c>=N3) return; int i=c/(N*N), j=(c/N)%N, k=c%N; AROUND(i,j,k)
+#define CELL(PLANE,ROW) int i=c/(N*N), j=(c/N)%N, k=c%N; int ip=UP(i)*(PLANE), im=DN(i)*(PLANE), jp=UP(j)*(ROW), jm=DN(j)*(ROW), kp=UP(k), km=DN(k);
+#define WHERE int c=get_global_id(0); if(c>=N3) return; CELL(N*N,N)
+/* In single precision the components of a plane come together, [n][4][n][2H], with G as the fourth. Rows of 2H also keep
+   neighbours from falling on the same place in the caches when n is a power of 2. */
+#define ROWS (2*H)
+#define PART (N*ROWS)
+#define SINGLE(c) (((c)/(N*N)*4*N+((c)/N)%N)*ROWS+(c)%N)
 #define SQ(x) ((x)*(x))
 
 #define CURL_B(v,o) o[0]=(v[c+2*N3]-v[c+2*N3+jm]-v[c+N3]+v[c+N3+km])*IH; o[1]=(v[c]-v[c+km]-v[c+2*N3]+v[c+2*N3+im])*IH; \
   o[2]=(v[c+N3]-v[c+N3+im]-v[c]+v[c+jm])*IH;
 kernel void curl(global const real *B, global real *v) { WHERE real t[3]; CURL_B(B,t) for(int d=0;d<3;d++) v[c+d*N3]=t[d]; }
-kernel void curlS(global const real *B, global float *v) { WHERE real t[3]; CURL_B(B,t) for(int d=0;d<3;d++) v[c+d*N3]=t[d]; }
+kernel void curlS(global const real *B, global float *V) { WHERE real t[3]; CURL_B(B,t) for(int d=0;d<3;d++) V[SINGLE(c)+d*PART]=t[d]; }
 /* Curl of v = (x, y, z), times h, through the face next to c spanned by two steps, and four times the average of G there. */
 #define CX(c,j,k) (z[(c)+j]-z[c]-y[(c)+k]+y[c])
 #define CY(c,k,i) (x[(c)+k]-x[c]-z[(c)+i]+z[c])
 #define CZ(c,i,j) (y[(c)+i]-y[c]-x[(c)+j]+x[c])
-#define AT4(c,a,b) (G[c]+G[(c)+a]+G[(c)+b]+G[(c)+a+b])
-/* s = [G v + a^2 curl(G curl v)]/g */
-#define TURN(name, T, ROW) kernel void name(global const T *v, global const T *G, global T *s) { WHERE \
-  global const T *x=v, *y=v+N3, *z=v+2*N3; T most=(T)(A2*IH*IH/4/GG), half_=(T)(.5/GG); int r=c/N; \
-  T wx=AT4(c,jp,kp)*CX(c,jp,kp), wy=AT4(c,kp,ip)*CY(c,kp,ip), wz=AT4(c,ip,jp)*CZ(c,ip,jp); \
-  T s0=half_*(G[c]+G[c+ip])*x[c]+most*(wz-AT4(c+jm,ip,-jm)*CZ(c+jm,ip,-jm)-wy+AT4(c+km,-km,ip)*CY(c+km,-km,ip)); \
-  T s1=half_*(G[c]+G[c+jp])*y[c]+most*(wx-AT4(c+km,jp,-km)*CX(c+km,jp,-km)-wz+AT4(c+im,-im,jp)*CZ(c+im,-im,jp)); \
-  T s2=half_*(G[c]+G[c+kp])*z[c]+most*(wy-AT4(c+im,kp,-im)*CY(c+im,kp,-im)-wx+AT4(c+jm,-jm,kp)*CX(c+jm,-jm,kp)); \
-  s[r*(ROW)+k]=s0; s[(r+N*N)*(ROW)+k]=s1; s[(r+2*N*N)*(ROW)+k]=s2; }
-TURN(turn, float, 2*H)
-TURN(turn2, real, N)
+/* s = [G v + a^2 curl(G curl v)]/g at cell c. The sums of G over a face share their pairs along an edge. */
+#define TURNED(name, T, PLANE, ROW, NEXT) static inline void name(global const T *x, global const T *G, int c, T *s) { CELL(PLANE,ROW) \
+  const T face=(T)(A2*IH*IH/4/GG), edge=(T)(.5/GG); c=i*(PLANE)+j*(ROW)+k; x+=c; G+=c; c=0; global const T *y=x+(NEXT), *z=y+(NEXT); \
+  T gi=G[0]+G[ip], gj=G[0]+G[jp], gk=G[0]+G[kp]; \
+  T wx=(gk+(G[jp]+G[jp+kp]))*CX(c,jp,kp), wy=(gi+(G[kp]+G[kp+ip]))*CY(c,kp,ip), wz=(gj+(G[ip]+G[ip+jp]))*CZ(c,ip,jp); \
+  s[0]=edge*gi*x[c]+face*(wz-wy-(gi+(G[jm]+G[jm+ip]))*CZ(c+jm,ip,-jm)+(gi+(G[km]+G[km+ip]))*CY(c+km,-km,ip)); \
+  s[1]=edge*gj*y[c]+face*(wx-wz-(gj+(G[km]+G[km+jp]))*CX(c+km,jp,-km)+(gj+(G[im]+G[im+jp]))*CZ(c+im,-im,jp)); \
+  s[2]=edge*gk*z[c]+face*(wy-wx-(gk+(G[im]+G[im+kp]))*CY(c+im,kp,-im)+(gk+(G[jm]+G[jm+kp]))*CX(c+jm,-jm,kp)); }
+TURNED(turned, float, 4*PART, ROWS, PART)
+TURNED(turned2, real, N*N, N, N3)
+kernel void turn2(global const real *v, global const real *G, global real *s) { int c=get_global_id(0); if(c>=N3) return;
+  real t[3]; turned2(v,G,c,t); for(int d=0;d<3;d++) s[c+d*N3]=t[d]; }
 /* What B leaves of the momentum: Pi - B - curl s. */
-kernel void remains(global const real *Pi, global const real *B, global const real *v, global float *o) { WHERE
-  global const real *x=v, *y=v+N3, *z=v+2*N3; real t[3]={CX(c,jp,kp),CY(c,kp,ip),CZ(c,ip,jp)};
-  for(int d=0;d<3;d++) o[(c/N+d*N*N)*2*H+k]=Pi[c+d*N3]-B[c+d*N3]-t[d]*IH; }
+static inline void remains(global const real *Pi, global const real *B, global const real *s, int c, float *o) { CELL(N*N,N)
+  global const real *x=s, *y=s+N3, *z=s+2*N3; real t[3]={CX(c,jp,kp),CY(c,kp,ip),CZ(c,ip,jp)};
+  for(int d=0;d<3;d++) o[d]=Pi[c+d*N3]-B[c+d*N3]-t[d]*IH; }
 
 /* F, G = F^beta and Y = beta G (dF/dq)/F/g at the vertices, from the polynomials of law_table(). top[0] collects the largest q,
    as float bits. */
 #define POLY(T, c, t) (c[0]+(T)(t)*(c[1]+(T)(t)*(c[2]+(T)(t)*(c[3]+(T)(t)*(c[4]+(T)(t)*(c[5]+(T)(t)*(c[6]+(T)(t)*c[7])))))))
 kernel void align(global const real *p, global const real *f, global const real *g, global const float *y,
-                  global real *F, global real *G, global float *GS, global float *Y, volatile global int *top) { WHERE
+                  global real *F, global real *G, global float *V, global float *Y, volatile global int *top) { WHERE
   global const real *u=p+N3, *w=p+2*N3;
   real x=1-(SQ(p[c])+SQ(p[c+im])+SQ(u[c])+SQ(u[c+jm])+SQ(w[c])+SQ(w[c+km]))/2; float q=1-x;
-  int full=!(q<1), bits=as_int(full?2.0f:q); if(bits>*top) atomic_max(top, bits); if(full) x=1;
+  int full=!(q<1), bits=as_int(!full?q:isfinite(q)?2.0f:4.0f); if(bits>*top) atomic_max(top, bits); if(full) x=1;
   int at=min(as_int((float)x), 0x3f7fffff)>>18, row=at-ROW0; real t=(x-as_float(at<<18|1<<17))*as_float(260-(at>>5)<<23);
   f+=8*row; g+=8*row; y+=8*row;
-  real a=POLY(real,f,t), b=BETA==1?a:POLY(real,g,t); F[c]=a; if(BETA!=1) G[c]=b; GS[c]=b; Y[c]=POLY(float,y,t); }
+  real a=POLY(real,f,t), b=BETA==1?a:POLY(real,g,t); F[c]=a; if(BETA!=1) G[c]=b; V[SINGLE(c)+3*PART]=b; Y[c]=POLY(float,y,t); }
 
 /* pull at the vertices = F - Y (energy of turning per unit G) */
-kernel void pull(global const float *v, global const real *F, global const float *Y, global real *o) { WHERE
+kernel void pull(global const float *V, global const real *F, global const float *Y, global real *o) { int at=get_global_id(0), c=at; if(c>=N3) return;
   if(BETA==0) { o[c]=F[c]; return; }
-  global const float *x=v, *y=v+N3, *z=v+2*N3;
+  CELL(4*PART,ROWS) global const float *x=V+SINGLE(c), *y=x+PART, *z=y+PART; c=0;
   float T=(SQ(x[c])+SQ(x[c+im])+SQ(y[c])+SQ(y[c+jm])+SQ(z[c])+SQ(z[c+km]))/2;
   T+=(float)(A2*IH*IH/4)*(
      SQ(CX(c,jp,kp))+SQ(CX(c+jm,-jm,kp))+SQ(CX(c+km,jp,-km))+SQ(CX(c+jm+km,-jm,-km))
     +SQ(CY(c,kp,ip))+SQ(CY(c+km,-km,ip))+SQ(CY(c+im,kp,-im))+SQ(CY(c+km+im,-km,-im))
     +SQ(CZ(c,ip,jp))+SQ(CZ(c+im,-im,jp))+SQ(CZ(c+jm,ip,-jm))+SQ(CZ(c+im+jm,-im,-jm)));
-  o[c]=F[c]-(real)(Y[c]*T); }
+  o[at]=F[at]-(real)(Y[at]*T); }
 
 /* The rates dp/dt = curl B and dPi/dt = -curl(pull p) - sigma B, used at once for the next state of the step:
    (p, Pi) + dt rates, or at the last stage the end of the step, which the three states before it add up to. */
@@ -112,7 +118,7 @@ kernel void zero(global real *o) { int c=get_global_id(0); if(c<3*N3) o[c]=0; }
    last step. D is the symbol of a difference up each axis. A difference down is -CONJ(D). */
 static inline void chebyshev(float2 *x, float2 *y, float2 *z, int i, int at, constant float2 *D, global float2 *left, global const float2 *b,
                              global float2 *old, float mean, float keep, float gain, int step, int last) {
-  int c=i*N*H+at, S=N*N*H; float2 I=D[i], J=D[at/H], K=D[at%H], r[3], t[3];
+  int c=(i*3*N+at/H)*H+at%H, S=N*H; float2 I=D[i], J=D[at/H], K=D[at%H], r[3], t[3];
   float q=dot(I,I)+dot(J,J)+dot(K,K); gain/=1+mean*(q+(float)A2*q*q)/(float)GG;
   if(step==1) {
     float2 s=q>0?(MUL(I,*x)+MUL(J,*y)+MUL(K,*z))/q:0;
@@ -190,18 +196,20 @@ def butterfly(x, sign):
     return "".join(code), out
 
 
-def one_pass(n, r, m, sign, read, write):
+def one_pass(n, r, m, sign, read, write, wait=""):
     """One pass of a transform of length n: butterfly `b` of n/r, of r numbers each, after passes that made up m. A transform
-    back runs the same passes in reverse, so the last pass forward and the first one back hold the same numbers."""
+    back runs the same passes in reverse, so the last pass forward and the first one back hold the same numbers. `wait` goes
+    between reading and writing, for when both use the same memory."""
     spread, packed = [f"b+{a*(n//r)}" for a in range(r)], [f"o+{d*m}" for d in range(r)]
     if sign > 0:
         spread, packed = packed, spread
     x = [f"t{next(names)}" for _ in range(r)]
     twiddle = lambda x: "".join(f"{x[a]}={'MUL' if sign > 0 else 'MULC'}({x[a]},tw[low*{a*(n//(m*r))}]);" for a in range(1, r) if m > 1)
-    before = twiddle(x) if sign < 0 else ""
     code, y = butterfly(x, sign)
-    return (f"int low=b%{m}, o=b/{m}*{m*r}+low;"+"".join(f"float2 {v}={read(at)};" for v, at in zip(x, spread))+before+code
-            +(twiddle(y) if sign > 0 else "")+"".join(write(at, v) for at, v in zip(packed, y)))
+    return (f"{{ int low=b%{m}, o=b/{m}*{m*r}+low; float2 {','.join(x)};\n    if(b<{n//r}) {{ "
+            +"".join(f"{v}={read(at)};" for v, at in zip(x, spread))+f" }} {wait}\n    if(b<{n//r}) {{ "
+            +(twiddle(x) if sign < 0 else "")+code+(twiddle(y) if sign > 0 else "")
+            +"".join(write(at, v) for at, v in zip(packed, y))+" } }\n")
 
 
 def line_kernels(n):
@@ -216,59 +224,63 @@ def line_kernels(n):
         m *= r
     items, half = n//min(r for r, _ in passes), n//2+1
     barrier = "barrier(CLK_LOCAL_MEM_FENCE);\n"
-    def kernel(name, args, count, body, parts=1, rows=False):
+    def kernel(name, args, count, body, parts=1, rows=False, enter=None):
+        """`count` lines, `parts` numbers held for each place on them. With `enter`, code that works out o, a vector at cell c, the
+        lines are pairs of rows and a group holds all three components of its pairs."""
         nonlocal code
-        lines = next(w for w in (16, 8, 4, 2, 1) if w*items <= 256 and w*n*8*parts <= 32768)
-        sizes[name] = -(-count//lines), lines*items
-        code += (f"kernel void {name}({args}, constant float2 *tw) {{ local float2 L[{parts*n*lines}];\n"
-                 f"#define AT(at) {f'col*{n}+(at)' if rows else f'(at)*{lines}+col'}\n"
-                 f"  int me=get_local_id(0), b=me{'%' if rows else '/'}{items if rows else lines}, col=me{'/' if rows else '%'}{items if rows else lines}, "
-                 f"at=get_group_id(0)*{lines}+col, on=at<{count}; if(!on) at=0;\n{body}#undef AT\n}}\n")
-    local = lambda part=0: (lambda at: f"L[AT({at}+{part*n})]", lambda at, v: f"L[AT({at}+{part*n})]={v};")
-    block = lambda r, text: f"  if(b<{n//r}) {{ {text} }}\n"
-    def run(sign, read, write):
-        """All the passes, from `read` to `write`."""
+        many = 3 if enter else 1
+        lines = next(w for w in (16, 8, 4, 2, 1) if w*many*items <= 256 and w*many*n*8*parts <= 32768)
+        size = lines*many*items
+        sizes[name] = -(-count//lines), size
+        at = f"col*{n}+(at)" if rows else f"(at)*{lines}+col"
+        code += f"#undef AT\n#define AT(at) ({at})\nkernel void {name}({args}, constant float2 *tw) {{ local float2 L[{parts*many*n*lines}];\n"
+        code += "  int me=get_local_id(0), g=get_group_id(0), "+(f"b=me%{items}, col=me/{items}" if rows else f"b=me/{lines}, col=me%{lines}")
+        code += f", at=g*{lines}+col%{lines}, on=at<{count}; if(!on) at=0;\n"
+        if enter:
+            code += f"""  for(int e=me;e<{2*lines*n};e+={size}) {{
+    int r=e/N, k=e%N, c=g*{2*lines*n}+e; float o[3]={{0,0,0}}; if(c<N3) {{ {enter} }}
+    for(int d=0;d<3;d++) ((local float *)L)[2*((d*{lines}+r/2)*N+k)+r%2]=o[d]; }}\n  """+barrier
+        code += body.replace("LINES", str(lines))+"}\n"
+    local = lambda at: f"L[AT({at})]", lambda at, v: f"L[AT({at})]={v};"
+    def run(sign, read=None, write=None):
+        """All the passes, from `read` to `write`, or in local memory."""
         order, out = passes[::1 if sign < 0 else -1], ""
         for i, (r, m) in enumerate(order):
-            get, put = local()
-            out += block(r, one_pass(n, r, m, sign, read if i == 0 else get, write if i == len(order)-1 else put))
-            out += barrier if i < len(order)-1 else ""
+            get, put = i == 0 and read or local[0], i == len(order)-1 and write or local[1]
+            out += (barrier if i else "")+one_pass(n, r, m, sign, get, put, barrier if (get, put) == local else "")
         return out
-    pair = "  int r1=2*at, r2=r1+1, two=r2<3*N*N;\n"
-    pairs = (3*n*n+1)//2
-    kernel("forth", "global float2 *X", pairs, pair+"  global float *v=(global float *)X;\n"+run(-1, lambda at: f"(float2)(v[r1*2*H+{at}],two?v[r2*2*H+{at}]:0)", local()[1])
-           +barrier+f"""  if(on) for(int k=b;k<H;k+={items}) {{
-    float2 s=L[AT(k)], t=L[AT(k?N-k:0)]; X[r1*H+k]=(float2)(s.x+t.x,s.y-t.y)/2; if(two) X[r2*H+k]=(float2)(s.y+t.y,t.x-s.x)/2; }}\n""", rows=True)
+    for name, args, enter in (("begin", "global const real *Pi, global const real *B, global const real *s", "remains(Pi,B,s,c,o);"),
+                              ("turn", "global const float *V", "turned(V,V+3*PART,c,o);")):
+        kernel(name, args+", global float2 *X", (n*n+1)//2, run(-1)+f"""  {barrier}  int r=2*at, two=r+1<N*N; r+=(r/N*2+col/LINES)*N;
+  if(on) for(int k=b;k<H;k+={items}) {{
+    float2 s=L[AT(k)], t=L[AT(k?N-k:0)]; X[r*H+k]=(float2)(s.x+t.x,s.y-t.y)/2; if(two) X[(r+1)*H+k]=(float2)(s.y+t.y,t.x-s.x)/2; }}\n""", rows=True, enter=enter)
+    pair, pairs = "  int r1=2*at, r2=r1+1, two=r2<3*N*N;\n", (3*n*n+1)//2
     # The halves of the spectra of two real rows, x and y, put together as that of x + i y.
     code += """static inline float2 both(global const float2 *X, int r1, int r2, int two, int k) {
   int up=k>N/2; if(up) k=N-k; float2 x=X[r1*H+k], y=two?X[r2*H+k]:0; return up?(float2)(x.x+y.y,y.x-x.y):(float2)(x.x-y.y,x.y+y.x); }\n"""
-    for name, args, put in (("back", "global float *v", "="), ("backB", "global real *v", "+=")):
+    for name, args, put, to in (("back", "global float *v", "=", "(r{0}/(3*N)*4*N+r{0}%(3*N))*ROWS"), ("backB", "global real *v", "+=", "(r{0}/N%3*N*N+r{0}/(3*N)*N+r{0}%N)*N")):
         kernel(name, "global const float2 *X, "+args, pairs, pair+run(
-            1, lambda at: f"both(X,r1,r2,two,{at})", lambda at, v: f"if(on) {{ v[r1*N+{at}]{put}{v}.x; if(two) v[r2*N+{at}]{put}{v}.y; }}"), rows=True)
+            1, lambda at: f"both(X,r1,r2,two,{at})", lambda at, v: f"if(on) {{ v[{to.format(1)}+{at}]{put}{v}.x; if(two) v[{to.format(2)}+{at}]{put}{v}.y; }}"), rows=True)
     for name, sign in (("acrossF", -1), ("acrossB", 1)):
         kernel(name, "global float2 *X", 3*n*half, "  X+=at/H*N*H+at%H;\n"+run(
             sign, lambda at: f"X[({at})*H]", lambda at, v: f"if(on) X[({at})*H]={v};"))
     # Along the first axis and back, with the Chebyshev step between, all three components together.
-    far = lambda d: (lambda at: f"X[({at}+{d*n})*N*H+at]", lambda at, v: f"if(on) X[({at}+{d*n})*N*H+at]={v};")
-    first, (r, m) = passes[:-1], passes[-1]
-    body = ""
-    for i, (s, k) in enumerate(first):
-        body += block(s, "".join("{"+one_pass(n, s, k, -1, (far if i == 0 else local)(d)[0], local(d)[1])+"}" for d in range(3)))+barrier
-    source, target = (local, local) if first else (far, far)
-    text, held = "", [[f"w{d}_{a}" for a in range(r)] for d in range(3)]
-    text += "float2 "+",".join(sum(held, []))+";"
-    for d in range(3):
-        slot = iter(held[d])
-        text += "{"+one_pass(n, r, m, -1, source(d)[0], lambda at, v: f"{next(slot)}={v};")+"}"
-    text += "int low=b%M, o=b/M*M*R+low;".replace("M", str(m)).replace("R", str(r))
-    for a in range(r):
-        text += f"chebyshev(&w0_{a},&w1_{a},&w2_{a},o+{a*m},at,D,left,now,old,mean,keep,gain,step,last);"
-    for d in range(3):
-        slot = iter(held[d])
-        text += "{"+one_pass(n, r, m, 1, lambda at: next(slot), target(d)[1])+"}"
-    body += block(r, text)
-    for i, (s, k) in enumerate(first[::-1]):
-        body += barrier+block(s, "".join("{"+one_pass(n, s, k, 1, local(d)[0], (far if i == len(first)-1 else local)(d)[1])+"}" for d in range(3)))
+    far = lambda d: (lambda at: f"X[(({at})*3+{d})*N*H+at]", lambda at, v: f"if(on) X[(({at})*3+{d})*N*H+at]={v};")
+    near = lambda d: (lambda at: f"L[AT({at}+{d*n})]", lambda at, v: f"L[AT({at}+{d*n})]={v};")
+    def three(i, sign, get, put):
+        (r, m), ends = passes[i], (0, len(passes)-1)
+        wait = barrier if get == put == near else ""
+        return "".join(one_pass(n, r, m, sign, get(d)[0], put(d)[1], wait) for d in range(3))
+    last = len(passes)-1
+    r, m = passes[last]
+    held = [[f"w{d}_{a}" for a in range(r)] for d in range(3)]
+    kept = lambda d: (lambda at, x=iter(held[d]): next(x), lambda at, v, x=iter(held[d]): f"{next(x)}={v};")
+    body = "".join(three(i, -1, near if i else far, near)+barrier for i in range(last))
+    body += "float2 "+",".join(sum(held, []))+";"+three(last, -1, near if last else far, kept)
+    body += f"if(b<{n//r}) {{ int o=b%{m}+b/{m}*{m*r};"+"".join(
+        f"chebyshev(&w0_{a},&w1_{a},&w2_{a},o+{a*m},at,D,left,now,old,mean,keep,gain,step,last);" for a in range(r))+"}\n"
+    body += three(last, 1, kept, near if last else far)
+    body += "".join(barrier+three(i, 1, near, near if i else far) for i in range(last-1, -1, -1))
     kernel("middle", "global float2 *X, constant float2 *D, global float2 *left, global const float2 *now, global float2 *old, "
            "float mean, float keep, float gain, int step, int last", n*half, body, 3)
     return code, sizes
@@ -295,7 +307,7 @@ class HeavyGPU:
         self.buffers = {k: ctx.empty(real) for k in ("p", "Pi", "p1", "Pi1", "p2", "Pi2", "p3", "Pi3", "B", "v", "s", "half", "whole")}
         self.buffers |= {k: ctx.empty(waves) for k in ("X", "left", "now", "old")}
         self.buffers |= {k: ctx.empty(real//3) for k in ("F", "pull")}
-        self.buffers |= {"V": ctx.empty(real//2), "GS": ctx.empty(real//6), "Y": ctx.empty(real//6)}
+        self.buffers |= {"V": ctx.empty(waves//3*4), "Y": ctx.empty(real//6)}
         self.buffers["G"] = self.buffers["F"] if cpu.beta == 1 else ctx.empty(real//3)
         sigma = np.zeros((3, 3, n))         # the loss is a sum of one function of each coordinate
         for x, out in zip(cpu.sigma or (), sigma):
@@ -306,6 +318,7 @@ class HeavyGPU:
         self.buffers["tw"], self.buffers["D"] = pair(t), pair((t-1)/cpu.h)
         self.buffers |= zip(("f", "g", "y"), map(ctx.from_numpy, law_table(cpu.law, cpu.beta, cpu.g)))
         self.buffers["top"] = ctx.from_numpy(np.zeros(1, np.int32))
+        self.none = np.zeros(1, np.int32)
         self.kernels = {}
 
     def run(self, name, *args, items=None):
@@ -323,7 +336,7 @@ class HeavyGPU:
                     (k.set_f32 if name == "middle" else k.set_f64)(i, a)
                 elif new:
                     (k.set_i32 if isinstance(a, int) else k.set_buf)(i, a)
-        groups, local = self.sizes.get(name, (-(-(items or self.n3)//64), 64))
+        groups, local = self.sizes.get(name, (-(-(items or self.n3)//256), 256))
         k.launch_1d(self.queue, groups*local, local)
 
     def swap(self, a, b):
@@ -333,12 +346,11 @@ class HeavyGPU:
         """Take what B leaves of the momentum Pi and bring B closer by some Chebyshev rounds."""
         self.run("curl", "B", "v")
         self.run("turn2", "v", "G", "s")
-        self.run("remains", Pi, "B", "s", "X")
+        self.run("begin", Pi, "B", "s", "X", "tw")
         for i, (keep, gain) in enumerate(self.plan[:rounds], 1):
             if i > 1:
                 self.run("back", "X", "V", "tw")
-                self.run("turn", "V", "GS", "X")
-            self.run("forth", "X", "tw")
+                self.run("turn", "V", "X", "tw")
             self.run("acrossF", "X", "tw")
             self.run("middle", "X", "D", "left", "now", "old", self.mean, keep, gain, i, int(i == rounds), "tw")
             self.swap("now", "old")
@@ -358,9 +370,10 @@ class HeavyGPU:
         self.steps += stage == 3
 
     def stage(self, i):
-        """Stage i of a step, from the state it starts at to the next one."""
+        """Stage i of a step, from the state it starts at to the next one. The last one gives the largest |p|^2 of the four."""
         at = str(i or "")
         self.align("p"+at)
+        top = self.most() if i == 3 else None
         if self.fresh:
             self.run("zero", "B", items=3*self.n3)
             self.correct("Pi"+at, min(2, max(self.rounds)))
@@ -374,17 +387,23 @@ class HeavyGPU:
         to = str(min(i+1, 3))
         self.run("next", "p"+at, "pull", "B", "sigma", "p", "Pi", "p"+to, "Pi"+to, "p1", "Pi1", "p2", "Pi2",
                  self.dt*(.5, .5, 1., 1/6)[i], int(i == 3))
+        return top and top()
 
     def align(self, p):
-        self.run("align", p, "f", "g", "y", "F", "G", "GS", "Y", "top")
+        self.run("align", p, "f", "g", "y", "F", "G", "V", "Y", "top")
 
     def most(self):
-        """The largest |p|^2 since it was last asked for."""
-        top = float(self.buffers["top"].read(self.queue, np.zeros(1, np.int32)).view(np.float32)[0])
-        self.buffers["top"].write(self.queue, np.zeros(1, np.int32))
-        if top >= 1:
-            raise FloatingPointError("The pairs passed full alignment")
-        return top
+        """Ask for the largest |p|^2 since the last time. The answer is a function that waits for it, so that the card can be
+        given more to do meanwhile."""
+        self.asked = np.zeros(1, np.float32)
+        wait = self.buffers["top"].read_later(self.queue, self.asked)
+        self.buffers["top"].write(self.queue, self.none, blocking=False)
+        def answer():
+            top = float(wait()[0])
+            if top >= 1:
+                raise FloatingPointError("The pairs passed full alignment")
+            return top
+        return answer
 
     def tune(self, top):
         """Plan the inner solve. After the average operator is inverted what is left lies within 1 -/+ s for the
@@ -410,14 +429,17 @@ class HeavyGPU:
             for i in range(3):
                 self.buffers[k].write(self.queue, x[i].numpy(), offset=i*size)
         self.align("p")
-        self.tune(self.most())
+        self.tune(self.most()())
         self.fresh = True       # solve once from scratch, which drops any divergence that rounding has left in B
         for step in range(steps):
-            for i in range(4):
-                self.stage(i)
-            self.tune(self.most())
-        out = [[torch.from_numpy(self.buffers[k].read(self.queue, np.empty((self.n,)*3), offset=i*size)) for i in range(3)]
-               for k in ("p", "Pi")]
-        if not all(bool(x.isfinite().all()) for x in out[0]):
+            top = [self.stage(i) for i in range(4)][-1]
+            self.tune(top)
+        self.align("p")
+        self.most()
+        out = np.empty((2, 3)+(self.n,)*3)
+        for k, x in zip(("p", "Pi"), out):
+            self.buffers[k].read(self.queue, x, blocking=False)
+        self.ctx.finish(self.queue)
+        if self.asked[0] > 2:   # not a number
             raise FloatingPointError("The pairs passed full alignment")
-        return tuple(out)
+        return tuple(list(torch.from_numpy(x)) for x in out)
