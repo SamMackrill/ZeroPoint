@@ -142,7 +142,7 @@ kernel void zero(global real *o) { int c=get_global_id(0); if(c<3*N3) o[c]=0; }
 #define MULC(a,b) ((float2)((a).x*(b).x+(a).y*(b).y,(a).y*(b).x-(a).x*(b).y))
 #define CONJ(a) ((float2)((a).x,-(a).y))
 /* One Chebyshev step at one wave: b += keep (last change in b) + gain (what is left)/(average operator).
-   *x, *y, *z hold what was left at first (step 1) or the turning term of the present b. They become curl b, and after the last
+   *x, *y, *z hold what was left at first (step 1), or its curl (step 0), or the turning term of the present b. They become curl b, and after the last
    step b (last = 1) or the potential whose curl is b (2). D is the symbol of a difference up each axis. A difference down is
    -CONJ(D). b has no divergence, so two of its components give the third. Only those two are kept: not the one along the axis
    where D is largest, so that working it out never divides by a small number. The axes are taken in turn from there, as P, Q, R. */
@@ -154,10 +154,11 @@ static inline void chebyshev(float2 *x, float2 *y, float2 *z, int i, int at, con
 #define PICK(x,y,z) (a==0?(x):a==1?(y):(z))
   float2 P=PICK(I,J,K), Q=PICK(J,K,I), R=PICK(K,I,J), u=PICK(*x,*y,*z), v=PICK(*y,*z,*x), w=PICK(*z,*x,*y);
 #define DOWNWARD(o,x,y,z) o[0]=MULC(y,R)-MULC(z,Q); o[1]=MULC(z,P)-MULC(x,R); o[2]=MULC(x,Q)-MULC(y,P);
-  if(step==1) { DOWNWARD(t,u,v,w) u=t[0]*over; v=t[1]*over; w=t[2]*over; }      /* curl curl/q leaves the part without divergence */
+  if(step==1) { DOWNWARD(t,u,v,w) u=t[0]; v=t[1]; w=t[2]; }
+  if(step<2) { u*=over; v*=over; w*=over; }     /* curl curl/q leaves the part without divergence */
   t[1]=MUL(R,u)-MUL(P,w); t[2]=MUL(P,v)-MUL(Q,u);
   for(int d=1;d<3;d++, c+=S) {
-    if(step==1) { left[c]=t[d]; r[d]=gain*t[d]; }
+    if(step<2) { left[c]=t[d]; r[d]=gain*t[d]; }
     else { float2 now=b[c]; r[d]=now+gain*(left[c]-now-t[d])+keep*(step>2?now-old[c]:now); }
     old[c]=r[d]; r[d]*=(last<2?1:over)/N3; }
   r[0]=MULC(MUL(Q,r[1])+MUL(R,r[2]),P)*(q>0?-1/dot(P,P):0);
@@ -321,6 +322,7 @@ def line_kernels(n):
     w = Lines(n)
     items, half = w.items, n//2+1
     for name, args, enter in (("begin", "global const real *Pi, global const real *B, global const real *s", "remains(Pi,B,s,c,o);"),
+                              ("resume", "global const real *v", "for(int d=0;d<3;d++) o[d]=v[c+d*N3];"),
                               ("turn", "global const float *V", "turned(V,V+3*PART,c,o);")):
         # Row r of plane i goes to row r + (2i + component) n of the spectrum.
         w.kernel(name, args+", global float2 *X", (n*n+1)//2, w.run(-1)+f"""  {BARRIER}  int r1=2*at, r2=r1+1, two=r2<N*N;
@@ -405,23 +407,26 @@ class HeavyGPU:
 
     def correct(self, Pi, rounds, more=False):
         """Take what B leaves of the momentum Pi, in double precision, and bring B closer by some Chebyshev rounds in single.
-        `more` says that another go follows, so that this one is large."""
-        self.run("curl", "B", "v")
-        self.run("turn2", "v", "G", "s")
-        self.run("begin", Pi, "B", "s", "X", "tw")
+        `more` says that another go follows, so that this one is large. With no Pi, the curl of what is left is already in v."""
+        if Pi:
+            self.run("curl", "B", "v")
+            self.run("turn2", "v", "G", "s")
+            self.run("begin", Pi, "B", "s", "X", "tw")
+        else:
+            self.run("resume", "v", "X", "tw")
         for i, (keep, gain) in enumerate(self.plan[:rounds], 1):
             if i > 1:
                 self.run("back", "X", "V", "tw")
                 self.run("turn", "V", "X", "tw")
             self.run("acrossF", "X", "tw")
-            self.run("middle", "X", "D", "left", "now", "old", self.mean, keep, gain, i, (1+more)*(i == rounds), "tw")
+            self.run("middle", "X", "D", "left", "now", "old", self.mean, keep, gain, i if Pi or i > 1 else 0, (1+more)*(i == rounds), "tw")
             self.swap("now", "old")
             self.run("acrossB", "X", "tw")
         self.run("back", "X", "V", "tw")
         self.run("add", "V", "B", int(more))
 
     def measure(self, Pi, spare):
-        """Work out what B leaves of the momentum Pi, for missed()."""
+        """Work out what B leaves of the momentum Pi, for missed(). Its curl is left in v."""
         for x, name in ((Pi, "size"), ("B", "rest")):
             self.run("curl", x, "v")
             if x == "B":
@@ -574,15 +579,19 @@ class HeavyGPU:
         self.most()
         return list(torch.from_numpy(self.buffers["B"].read(self.queue, np.empty((3,)+(self.n,)*3))))
 
-    def find(self, Pi, spare, close=1e-9, enough=1e-5):
+    def find(self, Pi, spare, close=1e-9, enough=1e-7):
         """Correct B until next to nothing is left of the momentum Pi, or no less than before. The part of Pi with divergence, which
-        only the edge makes, can keep single precision from going further. That is no harm if it is `enough`."""
-        left, last = 1., math.inf
-        while close < left < .5*last:
-            for _ in range(2):
-                self.correct(Pi, len(self.plan), more=True)
+        only the edge makes, is dropped in double precision here, or it would keep single precision from getting that far."""
+        last = math.inf
+        while True:
             self.measure(Pi, spare)
-            left, last = self.missed(), left
+            left = self.missed()
+            if left <= close:
+                return
+            if not left < .5*last:
+                break
+            self.correct(None, len(self.plan), more=True)
+            last = left
         if not left < enough:
             raise RuntimeError(f"The field was not found: {left:.0e} of the momentum is left")
 

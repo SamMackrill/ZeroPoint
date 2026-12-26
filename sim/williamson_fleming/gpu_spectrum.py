@@ -77,7 +77,7 @@ def lanczos(sim, p0, B, rounds):
         """M B = Pi"""
         g.align("p")        # G of the settled field
         g.run("zero", "B", items=3*n3)
-        g.find(Pi, "Pi3", enough=1e-7)
+        g.find(Pi, "Pi3")
 
     b["B"].write(q, torch.stack(list(B)).numpy())
     momentum("B", "Pi2")
