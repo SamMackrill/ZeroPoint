@@ -67,6 +67,14 @@ static inline void remains(global const real *Pi, global const real *B, global c
   global const real *x=s, *y=s+N3, *z=s+2*N3; real t[3]={CX(c,jp,kp),CY(c,kp,ip),CZ(c,ip,jp)};
   for(int d=0;d<3;d++) o[d]=Pi[c+d*N3]-B[c+d*N3]-t[d]*IH; }
 
+/* Add the correction to B. A large one comes as a potential, whose curl is taken in double precision. Then rounding gives B no
+   divergence, which the loss would pass on to Pi and no later correction could take out again. */
+kernel void add(global const float *V, global real *B, int potential) { int at=get_global_id(0), c=at; if(c>=N3) return; CELL(4*PART,ROWS)
+  global const float *A=V+SINGLE(c); c=0;
+  if(!potential) { for(int d=0;d<3;d++) B[at+d*N3]+=A[d*PART]; return; }
+  B[at]+=IH*((real)A[2*PART+jp]-A[2*PART]-A[PART+kp]+A[PART]); B[at+N3]+=IH*((real)A[kp]-A[0]-A[2*PART+ip]+A[2*PART]);
+  B[at+2*N3]+=IH*((real)A[PART+ip]-A[PART]-A[jp]+A[0]); }
+
 /* F, G = F^beta and Y = beta G (dF/dq)/F/g at the vertices, from the polynomials of law_table(). top[0] collects the largest q,
    as float bits. */
 #define POLY(T, c, t) (c[0]+(T)(t)*(c[1]+(T)(t)*(c[2]+(T)(t)*(c[3]+(T)(t)*(c[4]+(T)(t)*(c[5]+(T)(t)*(c[6]+(T)(t)*c[7])))))))
@@ -114,22 +122,22 @@ kernel void zero(global real *o) { int c=get_global_id(0); if(c<3*N3) o[c]=0; }
 #define MULC(a,b) ((float2)((a).x*(b).x+(a).y*(b).y,(a).y*(b).x-(a).x*(b).y))
 #define CONJ(a) ((float2)((a).x,-(a).y))
 /* One Chebyshev step at one wave: b += keep (last change in b) + gain (what is left)/(average operator).
-   x, y, z hold what was left at first (step 1) or the turning term of the present b. They become curl b, or b itself after the
-   last step. D is the symbol of a difference up each axis. A difference down is -CONJ(D). */
+   x, y, z hold what was left at first (step 1) or the turning term of the present b. They become curl b, and after the last
+   step b (last = 1) or the potential whose curl is b (2). D is the symbol of a difference up each axis. A difference down is -CONJ(D). */
 static inline void chebyshev(float2 *x, float2 *y, float2 *z, int i, int at, constant float2 *D, global float2 *left, global const float2 *b,
                              global float2 *old, float mean, float keep, float gain, int step, int last) {
   int c=(i*3*N+at/H)*H+at%H, S=N*H; float2 I=D[i], J=D[at/H], K=D[at%H], r[3], t[3];
-  float q=dot(I,I)+dot(J,J)+dot(K,K); gain/=1+mean*(q+(float)A2*q*q)/(float)GG;
-  if(step==1) {
-    float2 s=q>0?(MUL(I,*x)+MUL(J,*y)+MUL(K,*z))/q:0;
-    r[0]=q>0?*x-MULC(s,I):0; r[1]=q>0?*y-MULC(s,J):0; r[2]=q>0?*z-MULC(s,K):0;
-    for(int d=0;d<3;d++) { left[c+d*S]=r[d]; r[d]*=gain; }
+  float q=dot(I,I)+dot(J,J)+dot(K,K), over=q>0?1/q:0; gain/=1+mean*(q+(float)A2*q*q)/(float)GG;
+#define UPWARD(o,x,y,z) o[0]=MUL(J,z)-MUL(K,y); o[1]=MUL(K,x)-MUL(I,z); o[2]=MUL(I,y)-MUL(J,x);
+#define DOWNWARD(o,x,y,z) o[0]=MULC(y,K)-MULC(z,J); o[1]=MULC(z,I)-MULC(x,K); o[2]=MULC(x,J)-MULC(y,I);
+  if(step==1) {     /* only the part without divergence, which is curl curl/q */
+    DOWNWARD(t,*x,*y,*z) UPWARD(r,t[0],t[1],t[2]) for(int d=0;d<3;d++) { r[d]*=over; left[c+d*S]=r[d]; r[d]*=gain; }
   } else {
-    t[0]=MUL(J,*z)-MUL(K,*y); t[1]=MUL(K,*x)-MUL(I,*z); t[2]=MUL(I,*y)-MUL(J,*x);
+    UPWARD(t,*x,*y,*z)
     for(int d=0;d<3;d++) { float2 now=b[c+d*S]; r[d]=now+gain*(left[c+d*S]-now-t[d])+keep*(step>2?now-old[c+d*S]:now); }
   }
-  for(int d=0;d<3;d++) { old[c+d*S]=r[d]; r[d]*=1.0f/N3; }
-  *x=last?r[0]:MULC(r[1],K)-MULC(r[2],J); *y=last?r[1]:MULC(r[2],I)-MULC(r[0],K); *z=last?r[2]:MULC(r[0],J)-MULC(r[1],I); }
+  for(int d=0;d<3;d++) { old[c+d*S]=r[d]; r[d]*=(last<2?1:over)/N3; }
+  DOWNWARD(t,r[0],r[1],r[2]) *x=last==1?r[0]:t[0]; *y=last==1?r[1]:t[1]; *z=last==1?r[2]:t[2]; }
 """
 
 
@@ -258,9 +266,9 @@ def line_kernels(n):
     # The halves of the spectra of two real rows, x and y, put together as that of x + i y.
     code += """static inline float2 both(global const float2 *X, int r1, int r2, int two, int k) {
   int up=k>N/2; if(up) k=N-k; float2 x=X[r1*H+k], y=two?X[r2*H+k]:0; return up?(float2)(x.x+y.y,y.x-x.y):(float2)(x.x-y.y,x.y+y.x); }\n"""
-    for name, args, put, to in (("back", "global float *v", "=", "(r{0}/(3*N)*4*N+r{0}%(3*N))*ROWS"), ("backB", "global real *v", "+=", "(r{0}/N%3*N*N+r{0}/(3*N)*N+r{0}%N)*N")):
-        kernel(name, "global const float2 *X, "+args, pairs, pair+run(
-            1, lambda at: f"both(X,r1,r2,two,{at})", lambda at, v: f"if(on) {{ v[{to.format(1)}+{at}]{put}{v}.x; if(two) v[{to.format(2)}+{at}]{put}{v}.y; }}"), rows=True)
+    to = "V[(r{0}/(3*N)*4*N+r{0}%(3*N))*ROWS+{1}]={2};"
+    kernel("back", "global const float2 *X, global float *V", pairs, pair+run(
+        1, lambda at: f"both(X,r1,r2,two,{at})", lambda at, v: f"if(on) {{ {to.format(1, at, v+'.x')} if(two) {to.format(2, at, v+'.y')} }}"), rows=True)
     for name, sign in (("acrossF", -1), ("acrossB", 1)):
         kernel(name, "global float2 *X", 3*n*half, "  X+=at/H*N*H+at%H;\n"+run(
             sign, lambda at: f"X[({at})*H]", lambda at, v: f"if(on) X[({at})*H]={v};"))
@@ -342,8 +350,9 @@ class HeavyGPU:
     def swap(self, a, b):
         self.buffers[a], self.buffers[b] = self.buffers[b], self.buffers[a]
 
-    def correct(self, Pi, rounds):
-        """Take what B leaves of the momentum Pi and bring B closer by some Chebyshev rounds."""
+    def correct(self, Pi, rounds, more=False):
+        """Take what B leaves of the momentum Pi, in double precision, and bring B closer by some Chebyshev rounds in single.
+        `more` says that another go follows, so that this one is large."""
         self.run("curl", "B", "v")
         self.run("turn2", "v", "G", "s")
         self.run("begin", Pi, "B", "s", "X", "tw")
@@ -352,10 +361,11 @@ class HeavyGPU:
                 self.run("back", "X", "V", "tw")
                 self.run("turn", "V", "X", "tw")
             self.run("acrossF", "X", "tw")
-            self.run("middle", "X", "D", "left", "now", "old", self.mean, keep, gain, i, int(i == rounds), "tw")
+            self.run("middle", "X", "D", "left", "now", "old", self.mean, keep, gain, i, (1+more)*(i == rounds), "tw")
             self.swap("now", "old")
             self.run("acrossB", "X", "tw")
-        self.run("backB", "X", "B", "tw")
+        self.run("back", "X", "V", "tw")
+        self.run("add", "V", "B", int(more))
 
     def guess(self, stage):
         """A first guess at B for this stage. The stages fall at 0, 1/2, 1/2 and 1 of the step, so only the second
@@ -376,11 +386,13 @@ class HeavyGPU:
         top = self.most() if i == 3 else None
         if self.fresh:
             self.run("zero", "B", items=3*self.n3)
-            self.correct("Pi"+at, min(2, max(self.rounds)))
+            self.correct("Pi"+at, min(2, len(self.plan)), more=True)
             self.fresh, self.steps = False, 0
         else:
             self.guess(i)
-        self.correct("Pi"+at, self.rounds[i > 0 if self.steps else 2])
+        goes = self.rounds[i > 0 if self.steps else 2]
+        for j, rounds in enumerate(goes, 1):
+            self.correct("Pi"+at, rounds, more=j < len(goes))
         if self.cpu.beta:
             self.run("curlS", "B", "V")
         self.run("pull", "V", "F", "Y", "pull")
@@ -412,11 +424,16 @@ class HeavyGPU:
         self.mean = math.ceil(50+50*G)/100
         s = max((self.mean-1)/self.mean, 1e-3)
         c = (1-math.sqrt(1-s*s))/s
-        # The first guess is good to about 1e-3 at the start of a step and 1e-2 within it, or 1e-1 with no history.
-        # With beta = 0 the average operator is the operator, and one round is enough.
-        self.rounds = [self.fixed or max(2, math.ceil(math.log(x)/math.log(c))) if self.cpu.beta else 1 for x in (5e-5, 5e-6, 5e-7)]
+        # The first guess is good to about 1e-3 at the start of a step and 1e-2 within it, or 1e-1 with no history. One go in
+        # single precision takes off no more than all but 1e-6 or so of the error, times the unevenness of G. Where more is
+        # asked for, the rounds are shared out over goes that each start from what is really left. Starting again costs a factor 2.
+        self.rounds = []
+        for x in (5e-5, 5e-6, 5e-7):
+            goes = max(1, math.ceil(math.log(x)/math.log(min(7e-7*self.mean, .1)))) if self.cpu.beta and not self.fixed else 2
+            rounds = self.fixed or max(2, math.ceil(math.log(x/2**(goes-1))/math.log(c))) if self.cpu.beta else 2
+            self.rounds.append([-(-rounds//goes)]*goes)
         self.plan, rho = [(0., 1.)], s
-        for _ in range(max(self.rounds)-1):
+        for _ in range(max(map(max, self.rounds))-1):
             new = 1/(2/s-rho)
             self.plan.append((new*rho, 2*new/s))
             rho = new
