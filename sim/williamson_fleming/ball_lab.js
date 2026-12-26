@@ -430,7 +430,7 @@ const ballLab=(()=>{
   // What the handover tables are worked out from: energies of held light, and turns per T0 with the charge split between two places.
   rows.push("run,held,rough,broke,rest_energy");for(const [kind,set] of [["gradual",gradual],["own light",born]])for(const [k,r] of Object.entries(set.runs))rows.push([kind+" "+k,r.held??"",r.rough??"",r.failed??"",r.rest].join(","));
   rows.push("law,step,grid,box,alike_1,alike_2,opposite_1,opposite_2,ceiling");for(const q of gradual.halfway)rows.push([...q,gradual.ceiling].join(","));
-  rows.push("charge_split_by,rings_at_1,energy_per_step2_1,rings_at_2,energy_per_step2_2",...gradual.ringing.map(q=>q.join(",")));
+  rows.push("charge_split_by,turns_per_T0_1,energy_per_step2_1,turns_per_T0_2,energy_per_step2_2",...gradual.ringing.map(q=>q.join(",")));
   const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([rows.join("\n")+"\n"],{type:"text/csv"}));a.download="trapped-light.csv";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)
  };
  ringSetup();reseed();readBall();$("Holds").children[0].click();$("Launch").children[0].click();buttons();

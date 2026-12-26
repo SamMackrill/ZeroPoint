@@ -32,7 +32,7 @@ class ScheduleTests(unittest.TestCase):
                     gone += m[2]
 
     def test_a_step_that_does_not_fit_the_solver_is_refused(self):
-        for c in (gr.Relay(.2, .105, 20), gr.Relay(.2, .004), gr.Relay(.2, 0.)):
+        for c in (gr.Relay(.2, .105, 20), gr.Relay(.2, .004), gr.Relay(.2, 0.), gr.Uneven(.001, .01, 4, seed=0)):
             with self.assertRaises(ValueError):
                 gr.moves(c)
         for _, c in gr.cases():

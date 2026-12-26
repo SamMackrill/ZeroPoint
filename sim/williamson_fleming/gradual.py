@@ -62,7 +62,10 @@ def lasts(c):
     if not isinstance(c, Uneven):
         return [whole]*c.hops
     ends = np.cumsum(np.random.default_rng(c.seed).uniform(.5, 1.5, c.hops))
-    return np.diff(np.rint(ends/ends[-1]*whole*c.hops).astype(int), prepend=0).tolist()
+    steps = np.diff(np.rint(ends/ends[-1]*whole*c.hops).astype(int), prepend=0).tolist()
+    if min(steps) < 1:
+        raise ValueError("Steps this quick are too short to vary: one of them would take no time at all")
+    return steps
 
 
 def moves(c):
