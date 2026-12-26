@@ -53,7 +53,7 @@ Share of the light within four loop radii of the middle, after 2 turns of the li
   space can have. Such light can't be carried off as waves of its own rate. It is the kind of light that [a charge can hold](full_aether.md), shaken out of the launch.
 - **With a charge along the path** the same thing happens, at 2.46 turns per T₀ and with 97% above the ceiling.
 - **With only the ends put back**, 9.0% stays. With them as strong beside the light as in the drawing it is 2.9%.
-- **Light shaped to fit the charge** ("held") stays: 100% after 4 turns.
+- **Light shaped to fit the charge** ("held") stays: 99.7% after 8 T₀, which is 19 of its own turns.
 - **Smaller loops** keep more for longer. Their waves are shorter, and near the ceiling short waves travel slowly. These
   runs are shorter too, since they last as many turns of the light. The smallest loop was still losing light when its runs ended.
 

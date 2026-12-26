@@ -1126,6 +1126,11 @@ test('trapped light opens first and replays the recorded patches and pulses offl
   expect(csv).toContain(`\nown light steady/1,,,${fresh.failed},${fresh.rest}\n`);
   expect(csv).toContain(`\n${gradual.halfway[0].join(',')},${gradual.ceiling}\n`);
   expect(csv).toContain(`\n${gradual.ringing[0].join(',')}\n`);
+  // Williamson's loop, and light slowed near a charge
+  const loop = JSON.parse(await readFile(new URL('double_loop.json', lab), 'utf8')), slowLight = JSON.parse(await readFile(new URL('slow_light.json', lab), 'utf8'));
+  for (const row of [loop.spin[0], ['ring', ...loop.left.ring], ['both', ...loop.slowed.both[6]], ['electric', ...loop.slowed.electric.at(-1)],
+    ['share', 1, .9, 'through', 2, 1, ...slowLight.runs['share/1/0.9/through/2'][10].slice(0, 2), slowLight.ceiling],
+    ['share', 1, .9, 'round', 1, 1, '', '', slowLight.ceiling], ['share', 1, 'through', 2, .9, slowLight.limits['share/1/through/2']]]) expect(csv).toContain(`\n${row.join(',')}\n`);
   await page.goto(lab.href + '#ball/pulses');
   await expect(page.locator('#blBeam')).toBeVisible();
   await page.locator('#pages').getByText('720° loop').click();
@@ -1282,9 +1287,13 @@ test('Williamson’s loop shows what each recorded launch keeps, and what a slow
       await expect(page.locator(`#blLoopHeart [data-k=${hearts[i]}]`)).toHaveAttribute('aria-pressed', 'true');
       await page.locator('#blLoopSeek').fill('1000');
       const run = runs[name];
-      const end = Math.min(1, Math.max(0, run.rows.at(-1)[2] / run.rows[0][1]));
+      // The held light's film stops after 2 T₀, and its clock counts its own turns.
+      const last = shape === 'held' ? run.rows.find((row: number[]) => row[0] === 2) : run.rows.at(-1);
+      const end = Math.min(1, Math.max(0, last[2] / run.rows[0][1]));
+      await expect(page.locator('#blLoopClock')).toHaveText(`${(last[0] * (shape === 'held' ? run.f : 1 / run.config.wavelength)).toFixed(2)} turns`);
       expect(Math.abs(parseFloat(await kept.innerText()) - 100 * end)).toBeLessThanOrEqual(.51);
     }
+    await expect(page.locator('#blLoopSay')).toContainText('After 19.4 turns 99.7% is still there');
     // The held light was only launched with a charge, so any other middle goes back to their loop.
     await light.selectOption('held');
     await page.locator('#blLoopHeart [data-k=ring]').click();
@@ -1299,6 +1308,10 @@ test('Williamson’s loop shows what each recorded launch keeps, and what a slow
       if (shares.at(-1) >= .01) await expect(page.locator('#blLoopSlowKept')).toHaveText(`${(100 * shares.at(-1)).toFixed(0)}%`);
     }
   }
+  // A link that names the charge doesn't start the film for someone who asked for less motion.
+  await page.goto(lab.href + '#ball/williamson/charge');
+  await expect(page.locator('#blLoopHeart [data-k=charge]')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('#blLoopPlay')).toHaveText(/Play/);
   // It plays, stops at the end, and turns when asked.
   await page.locator('#blLoopSeek').press('Home');
   await page.locator('#blLoopPlay').click();

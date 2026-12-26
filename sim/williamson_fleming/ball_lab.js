@@ -575,15 +575,22 @@ const ballLab=(()=>{
    "pair_length,charge_pull,push,life,lean_to_one_side,lined_up,net_turning",...oneWay.leaning.map(q=>q.join(",")),
    "time,net_turning_new_pairs_at_rest,new_pairs_keep_turning,new_pairs_carry_on",...oneWay.fading.rest.map((q,i)=>[i,q,oneWay.fading.turning[i],oneWay.fading.same[i]].join(",")),
    "spread,life_in_own_turns,spin_kept_lost_per_turn,spin_kept_shaking_gained_per_turn,energy_kept_lost_per_turn",...mixed.brief.map(q=>q.join(",")),"law,torque_within_one_kind,spread,turns_per_T0,energy_after_400",...mixed.apart.map(q=>q.join(",")));
+  // Williamson's loop: its spin, what stays, and the path slowed by hand. Then the light a charge holds when it slows light near it.
+  rows.push("twists,spin_as_drawn,spin_without_magnetic_ends,spin_without_charge",...loopSpin.map(q=>q.join(",")),"loop,turns_of_the_loop,share_near,turns_per_T0_of_what_stays,share_of_swinging_above_the_ceiling",...Object.entries(loopLeft).map(([k,q])=>[k,...q].join(",")));
+  for(const [kind,set] of Object.entries(loopSlowed))rows.push("slowed_path,times_slower,"+set[0].slice(1).map((_,i)=>"share_after_"+i).join(","),...set.map(q=>[kind,...q].join(",")));
+  rows.push("law,beta,lined_up,light,crests,magnetic_rise,turns_per_T0,half_radius,ceiling");
+  for(const [k,set] of Object.entries(slowData.runs))set.forEach((q,i)=>rows.push([...k.split("/"),slowData.dials[i],q?.[0]??"",q?.[1]??"",slowData.ceiling].join(",")));
+  rows.push("law,beta,light,crests,lined_up,lost_once_the_magnetic_rise_is");for(const [k,v] of Object.entries(slowData.limits))rows.push([...k.split("/"),.9,v??"over 4"].join(","));
   const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([rows.join("\n")+"\n"],{type:"text/csv"}));a.download="trapped-light.csv";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)
  };
  ringSetup();turnSetup();move.setup();story.setup();live.setup();williamson.setup();slow.setup();quantaSetup();reseed();readBall();$("Holds").children[0].click();$("Launch").children[0].click();buttons();
  $("Seek").value=0;
+ const calm=()=>matchMedia("(prefers-reduced-motion:reduce)").matches;
  function init(view){
   // A link may name a part of a view too: "pairs/mix"
   const [name,part]=(view||"").split("/"),i=names.indexOf(name);
-  if(part&&i>=0){active=true;if(i!==mode||$("View_"+name).hidden)setMode(i);if(name==="move")move.show(part);else if(name==="live")live.show(part);else if(name==="williamson")williamson.show(part);else if(name==="slow")slow.show(part);else document.getElementById("ball_"+part)?.scrollIntoView();return}
-  if(!active){active=true;setMode(i<0?10:i);if([0,4,6,8,9,10,11,12,13].includes(mode)&&!matchMedia("(prefers-reduced-motion:reduce)").matches)toggle()}
+  if(part&&i>=0){active=true;if(i!==mode||$("View_"+name).hidden)setMode(i);if(name==="move")move.show(part);else if(name==="live")live.show(part);else if(name==="williamson")williamson.show(part);else if(name==="slow")slow.show(part);else document.getElementById("ball_"+part)?.scrollIntoView();if(calm())pause();return}
+  if(!active){active=true;setMode(i<0?10:i);if([0,4,6,8,9,10,11,12,13].includes(mode)&&!calm())toggle()}
   else if(i>=0&&i!==mode)setMode(i)
  }
  if(!document.getElementById("pages")){

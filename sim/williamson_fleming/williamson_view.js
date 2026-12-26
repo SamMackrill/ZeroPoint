@@ -5,7 +5,8 @@
   let heart="none",clock=0,yaw=-.5,pitch=.72,held=false;
   const HEARTS=["none","charge","ring"],NAMES={"3":["free/3","charge/3","ring"],"2":["free/2","charge/2"],"1":["free/1","charge/1"],strong:["strong","strong/charge","ring/strong"],back:["back","back/charge"],held:[null,"held"]};
   const name=()=>NAMES[$("LoopLight").value][HEARTS.indexOf(heart)],now=()=>loops[name()];
-  const turn=r=>r.config.wavelength,end=r=>r.failed??r.rows.at(-1)[LC.t],share=(r,row)=>row[LC.near]/r.rows[0][LC.energy];
+  // One turn of the light, in T₀. The held light has a rate of its own. Its later pictures are over half a turn apart, too few to show it turning, so its film stops before them.
+  const own=r=>r.config.kind==="held",turn=r=>own(r)?1/r.f:r.config.wavelength,end=r=>own(r)?2:r.failed??r.rows.at(-1)[LC.t],share=(r,row)=>row[LC.near]/r.rows[0][LC.energy];
   function at(rows,t){let i=0;while(i<rows.length-2&&rows[i+1][0]<=t)i++;const u=rows.length<2?0:clamp((t-rows[i][0])/(rows[i+1][0]-rows[i][0]),0,1);return [i,u]}
   const value=(r,t)=>{const [i,u]=at(r.rows,t),a=share(r,r.rows[i]),b=share(r,r.rows[Math.min(i+1,r.rows.length-1)]);return a+u*(b-a)};
   async function open(key){
@@ -40,26 +41,26 @@
    }
    plane(0,[1,0,0],[0,1,0]);
    if(r.config.align&&r.config.kind!=="ring"){const [x,y]=see(0,0,0),R=11;g.fillStyle="#3d7dd8";g.beginPath();g.arc(x,y,R,0,7);g.fill();g.strokeStyle="#fff";g.lineWidth=2;g.beginPath();g.moveTo(x-R*.45,y);g.lineTo(x+R*.45,y);g.stroke()}
-   if($("LoopPath").checked&&r.config.kind!=="held"){
+   if($("LoopPath").checked&&!own(r)){
     const p=curve(r),whole=p.at(-1)[3],s=clock/turn(r)%1*whole;
     if(r.config.kind==="ring"){g.lineCap="round";line(g,p.map(q=>see(...q)),"#3d7dd8a0",7);g.lineCap="butt"}
     g.lineWidth=1.6;
     for(let k=1;k<p.length;k++){const a=see(...p[k-1]),b=see(...p[k]);g.strokeStyle=`rgba(255,255,255,${clamp(.5-.9*b[2]/r.radius,.18,.85)})`;g.beginPath();g.moveTo(a[0],a[1]);g.lineTo(b[0],b[1]);g.stroke()}
     let k=1;while(k<p.length-1&&p[k][3]<s)k++;const w=(s-p[k-1][3])/(p[k][3]-p[k-1][3]),q=see(...[0,1,2].map(c=>p[k-1][c]+w*(p[k][c]-p[k-1][c]))),G=g.createRadialGradient(q[0],q[1],0,q[0],q[1],14);G.addColorStop(0,"#fff");G.addColorStop(.3,"#ffffffc0");G.addColorStop(1,"#ffffff00");g.fillStyle=G;g.beginPath();g.arc(q[0],q[1],14,0,7);g.fill()}
-   // A ruler one wavelength of the light long
-   const long=turn(r)/4*S;g.fillStyle="#bcd1df";g.font="11px system-ui,sans-serif";g.textAlign="left";line(g,[[16,H-18],[16+long,H-18]],"#bcd1df",2);g.fillText("¼ λ",22+long,H-14)
+   // A ruler a quarter of the loop's wavelength long. The held light has no wavelength of its own.
+   const long=r.config.wavelength/4*S;g.fillStyle="#bcd1df";g.font="11px system-ui,sans-serif";g.textAlign="left";line(g,[[16,H-18],[16+long,H-18]],"#bcd1df",2);g.fillText(own(r)?"¼ λ of their loop":"¼ λ",22+long,H-14)
   }
   function draw(){
    const r=now();stage();slowed();$("LoopClock").textContent=num(clock/turn(r),2)+" turns";const v=value(r,clock);$("LoopKept").textContent=pct(clamp(v,0,1),0);
    $("LoopSeek").value=Math.round(1000*clock/end(r));$("LoopSeek").setAttribute("aria-valuetext",num(clock/turn(r),1)+" turns");
    const words=say(r);if($("LoopSay").textContent!==words)$("LoopSay").textContent=words;
-   const [g,W,H]=fit($("LoopChart")),last=end(r)/turn(r),a=axes(g,W,H,{x0:0,x1:last,y0:0,y1:1.05,yt:[0,.25,.5,.75,1],yf:q=>pct(q,0),xt:Array.from({length:Math.floor(last)+1},(_,k)=>k),xl:"Turns of the light"}),plot=(q,color,w,dash)=>line(g,q.rows.filter(p=>p[0]<=last*turn(q)+1e-6).map(p=>[a.x(p[0]/turn(q)),a.y(share(q,p))]),color,w,dash);
+   const [g,W,H]=fit($("LoopChart")),last=end(r)/turn(r),a=axes(g,W,H,{x0:0,x1:last,y0:0,y1:1.05,yt:[0,.25,.5,.75,1],yf:q=>pct(q,0),xt:Array.from({length:Math.floor(last)+1},(_,k)=>k),xl:"Turns of the light"}),plot=(q,color,w,dash)=>line(g,q.rows.filter(p=>p[0]<=end(r)+1e-6).map(p=>[a.x(p[0]/turn(r)),a.y(share(q,p))]),color,w,dash);
    if(r!==loops.held)plot(loops.held,css("--lilac"),2,[5,4]);plot(r,css("--sea"),2.6);g.fillStyle=css("--ink");g.beginPath();g.arc(a.x(clock/turn(r)),a.y(v),4.5,0,7);g.fill()
   }
   const COMMON="Waves in open space can turn at any rate up to "+num(flatWorld.ceiling,2)+" times in each T₀";
   function say(r){
    const u=clock/turn(r),v=value(r,clock),gone=pct(clamp(1-v,0,1),0),done=clock>=end(r)-1e-6;
-   if(r.config.kind==="held")return "This light was shaped to fit the charge. It has nowhere to go, so it stays.";
+   if(own(r)){const z=r.rows.at(-1);return `This light was shaped to fit the charge. It has nowhere to go, so it stays. The film shows its first ${num(end(r)/turn(r),1)} turns. After ${num(z[LC.t]/turn(r),1)} turns ${pct(share(r,z),1)} is still there.`}
    if(r.failed!==null&&done)return "The light pushed some pairs past full alignment, and the model stops making sense there.";
    if(u<.02)return "The light is on their path, heading round it. The white dot shows where it would be if it stayed on.";
    const round=`The dot has been round ${num(2*u,1)} times, and ${gone} of the light has gone.`;
@@ -69,7 +70,7 @@
   }
   function why(r){
    const f=num(r.f,2),a=pct(r.config.align,0);
-   if(r.config.kind==="held")return `${COMMON}. This light turns ${f} times, which is faster, so no wave out there can carry it off. It isn’t their loop. It goes round the charge once in each turn.`;
+   if(own(r))return `${COMMON}. This light turns ${f} times, which is faster, so no wave out there can carry it off. It isn’t their loop. It goes round the charge once in each turn.`;
    const loop=`Their light turns ${f} times in each T₀. ${COMMON}, so there are always some that can carry it off.`;
    if(heart==="none")return loop+" Nothing about the path itself holds it.";
    const left=loopLeft[name()]?` What stays mostly turns ${num(loopLeft[name()][2],2)} times in each T₀, not ${f}. It is light that suits the lined-up pairs, and no longer their loop.`:"";
