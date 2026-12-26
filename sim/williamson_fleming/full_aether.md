@@ -17,6 +17,8 @@ Fleming's aether has none of these either. Earlier traps in this suite all neede
 - A charge can hand its light on from place to place, but only slowly and in tiny steps. In our main case the light is mostly lost near 3.6% of c.
 - Permanent pairs are a fair stand-in for pairs that come and go, but only if each new pair carries on
   the rotation of the one it replaces almost exactly.
+- Pairs needn't all be alike. The charge still holds its light if their rates are mixed, as long as none is as slow as the light.
+  But if they come and go quickly, a new pair must have nearly the same rate as the one it replaces.
 
 Units: λ₀ = T₀ = c = 1 and ω₀ = 10π, so the pairs' own rate is 5 turns per T₀.
 
@@ -663,11 +665,80 @@ The predictions come from the share of the light's energy held as pair rotation 
 **What this cannot test.** Alignment is always passed on, because at s = 0 it is the field itself. A new pair that
 forms pointing at random is outside this model. Nor does the model say how the handover would work.
 
+## What if the pairs aren't all alike?
+
+Every pair above swings at the same rate of its own, 5 turns per T₀. Fleming says "quantum fluctuation wavelengths exist in a
+continuum rather than being mono-energetic" (*Physical Constants*, p. 2), hypothetically "from the size of the visible universe to
+the Planck length" (*Electron Properties*, p. 5). `mixed_pairs.py` mixes the rates. His frequency is how often a pair forms and collapses. We assume
+that a pair's tilt swings faster or slower along with it. He gives no shares for the mix, so the ones below are ours.
+
+Kind j is a share w_j of the pairs, with its own rate u_j, tilt p_j and turning v_j. Neighbours of every kind still resist turning at
+different rates, so that torque acts on the average turning V = Σ w_j v_j. With both resistances growing equally (β = 1):
+
+    dv_j/dt / u_j² = −p_j − b dV/dt,    b = 1/(ω₀² y),    y = x/(1 − x),    x = (rate of the light / rate of the pairs)² when all are alike
+
+**The light keeps its shape exactly,** whatever the mix. Only the kinds are left to work out, so this needs no 3D run. Solving for every
+kind at every radius gives the same strength to within 0.1%, and the shape strays by less than 1 part in 10¹⁰.
+
+**Pairs that last.** Rates are spread evenly either side of 5. The light starts with all pairs in step. "Strength" is the swing of the average tilt.
+
+| Spread | Slowest pairs, turns per T₀ | Ceiling | Rate at which light is held | Strength after 100 T₀ | The same, `barrier` |
+|---|---:|---:|---:|---:|---:|
+| none | 5 | 2.289 | 2.422 | 100% | 100% |
+| ±20% | 4 | 2.276 | 2.405 | 99% | 98% |
+| ±40% | 3 | 2.220 | 2.335 | 95% | 79% |
+| ±50% | 2.5 | 2.152 | 2.246 | 84% | 24% |
+| ±60% | 2 | 1.969 | 1.991 | 18% | under 1% |
+| ±80% | 1 | – | – | under 1% | under 1% |
+| ±100% | 0 | – | – | under 1% | under 1% |
+
+- A mix does little harm until the slowest pairs are as slow as the light: 2.42 turns per T₀ for `share`, 2.98 for `barrier`.
+  Pairs that slow swing in time with the light and soak it up.
+- It takes very few. Suppose a small share of the pairs has rates spread evenly from 0 to 5 and the rest have 5:
+
+| Share of slow pairs | Energy of held light left after 400 T₀ | Ordinary light, 1 turn per T₀, loses half its energy in |
+|---:|---:|---:|
+| 1 in 1,000,000 | 99.7% | 360,000 wavelengths |
+| 1 in 100,000 | 97% | 36,000 |
+| 1 in 10,000 | 76% | 3,600 |
+| 1 in 1,000 | 7% | 360 |
+| 1 in 100 | none | 36 |
+
+- The last column has nothing to do with the trap. Any light dims if some pairs share its rate. Real space is far clearer than this, so in
+  this model the range can't reach down to the rate of any light that crosses space, unless those pairs give back what they take.
+  Fleming's range does reach that far down, so lasting pairs with rates of their own can't be the whole story.
+
+**Pairs that come and go.** A new pair is now usually of another kind than the one it replaces. It takes over the tilt. It can't also take over
+both the old one's spin and its energy, because its rate is different. Lifetimes are ours, as above: ħ/2E is 1/4π, about 1/12, of a pair's own turn, and h/2E is half a turn. Default law:
+
+| Spread | Pairs last, own turns | Spin taken over: light energy lost per turn | Energy of random shaking gained per turn | Energy taken over: light energy lost per turn |
+|---|---:|---:|---:|---:|
+| ±5% | ½ | 0.18% | 0.34% | 0.25% |
+| ±5% | about 1/12 | 0.04% | 1.1% | 0.14% |
+| ±10% | ½ | 0.73% | 1.4% | 1.0% |
+| ±10% | about 1/12 | 0.15% | 4.4% | 0.57% |
+| ±20% | ½ | 3.1% | 5.6% | 4.2% |
+| ±20% | about 1/12 | 0.61% | 19% | 2.3% |
+| ±50% | ½ | 32% | 43% | 38% |
+| ±50% | about 1/12 | 5.1% | 186% | 16% |
+
+- Taking over the spin is Fleming's rule. More of the light stays, but the pairs' random shaking gains energy from nowhere. Taking over the speed of turning gives the same figures.
+- Taking over the energy creates none, but the light fades faster.
+- So if pairs come and go this fast, either each new pair has the same rate as the one it replaces, or nearly all pairs are alike.
+- Fleming's own view may allow the first. The range "does not occur due to the frequency being stamped somewhere" on a pair, but "due to the instantaneous
+  variation in local energy of the quantum field" (*Electron Properties*, p. 5). A new pair in the same spot would then have the same rate while
+  its surroundings stay the same. We haven't modelled a rate that changes from moment to moment.
+
+**What this assumes.** That the torque between neighbours doesn't care what kind they are. If instead some of it acts only between pairs of one kind,
+kinds can turn against each other in short waves, which carry the light off. With two kinds at 5 ± 3%, and all of that torque kept within each kind, 99% of the light's energy is left
+after 400 T₀ for `share` and 4% for `barrier`. At ± 10% it is 76% and none. With β below 1 the light's shape would change with the mix, and we haven't tried that.
+The light is weak, the charge stays put, and every pair lines up equally with the charge's own field.
+
 ## Limits
 
 - The charge is put in by hand and smeared over 0.12 λ₀. An equal opposite charge is spread thinly through the box.
 - The three laws, the form of the torque and its reach are this lab's choices. The resistance to turning grows with tilt only in `torque_check.py`, `charge_torque.py`, `quantum_charge.py`, `handover.py`, `gradual.py`, `own_light.py` and two runs of `moving_light.py`.
-- Only frequencies near one resonance are modelled. Fleming's pairs have a wide range of wavelengths.
+- All pairs have one rate, except in `mixed_pairs.py`. Fleming's have a wide range of wavelengths.
 
 ## Reproduce
 
@@ -682,6 +753,7 @@ python -m sim.williamson_fleming.moving_light --reuse
 python -m sim.williamson_fleming.handover --reuse
 python -m sim.williamson_fleming.gradual --reuse
 python -m sim.williamson_fleming.own_light --reuse
+python -m sim.williamson_fleming.mixed_pairs
 python -m sim.williamson_fleming.vortex_lab --ball-only
-python -m unittest sim.williamson_fleming.tests.test_full_aether sim.williamson_fleming.tests.test_renewal_check sim.williamson_fleming.tests.test_free_light sim.williamson_fleming.tests.test_torque_check sim.williamson_fleming.tests.test_charge_torque sim.williamson_fleming.tests.test_quantum_charge sim.williamson_fleming.tests.test_moving_light sim.williamson_fleming.tests.test_handover sim.williamson_fleming.tests.test_gradual sim.williamson_fleming.tests.test_own_light
+python -m unittest sim.williamson_fleming.tests.test_full_aether sim.williamson_fleming.tests.test_renewal_check sim.williamson_fleming.tests.test_free_light sim.williamson_fleming.tests.test_torque_check sim.williamson_fleming.tests.test_charge_torque sim.williamson_fleming.tests.test_quantum_charge sim.williamson_fleming.tests.test_moving_light sim.williamson_fleming.tests.test_handover sim.williamson_fleming.tests.test_gradual sim.williamson_fleming.tests.test_own_light sim.williamson_fleming.tests.test_mixed_pairs
 ```

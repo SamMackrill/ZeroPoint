@@ -11,7 +11,7 @@ from pathlib import Path
 import numpy as np
 import torch
 
-from sim.williamson_fleming import gradual, own_light
+from sim.williamson_fleming import gradual, mixed_pairs, own_light
 from sim.williamson_fleming.run_phase2d import STATE
 from sim.williamson_fleming.trapped_states import TrapConfig, run_trap
 
@@ -22,15 +22,15 @@ TARGET = 5.3
 RADII = np.arange(21, 70, 3) / 100
 
 
-def archive(name, trade=(), check=None):
+def archive(name, trade=(), check=None, recorded=True):
     """A packed result, ready to sit inside a script. A damaged file, or one with no runs, stops the build.
 
     `trade` lists the (law, alignment) pairs the lab looks up in the table of top speeds and longest steps. `check` is
-    given the results and raises ValueError if the lab can't use them."""
+    given the results and raises ValueError if the lab can't use them. Set `recorded` to False for results without runs."""
     text = (OUT / name).read_text(encoding="utf-8").strip()
     data = json.loads(text)
     runs = data.get("runs")
-    if not runs or not all(isinstance(r, dict) for r in runs.values()):
+    if recorded and (not runs or not all(isinstance(r, dict) for r in runs.values())):
         raise ValueError(f"{name} holds no runs")
     rows = data.get("trade") or []
     if trade and (sorted(tuple(r[:2]) for r in rows) != sorted(trade) or any(len(r) != 4 for r in rows)):
@@ -263,9 +263,10 @@ def ball_view(template):
     handover = archive("handover.json", [(law, a) for law in ("share", "barrier") for a in (.3, .5, .6, .7, .8, .9, .95)])
     slow = archive("gradual.json", check=gradual.check)
     own = archive("own_light.json", check=own_light.check)
+    mixed = archive("mixed_pairs.json", check=mixed_pairs.check, recorded=False)
     free = archive("free_light.json")
     renew = archive("renewal_check.json")
-    script = (ROOT / "ball_lab.js").read_text(encoding="utf-8").replace("/*BALLS*/", data).replace("/*RINGS*/", rings).replace("/*PAIRS*/", pairs).replace("/*RENEW*/", renew).replace("/*FREE*/", free).replace("/*TORQUE*/", torque).replace("/*HELD*/", held).replace("/*ONE*/", one).replace("/*MOVING*/", moving).replace("/*HANDOVER*/", handover).replace("/*GRADUAL*/", slow).replace("/*OWN*/", own)
+    script = (ROOT / "ball_lab.js").read_text(encoding="utf-8").replace("/*BALLS*/", data).replace("/*RINGS*/", rings).replace("/*PAIRS*/", pairs).replace("/*RENEW*/", renew).replace("/*FREE*/", free).replace("/*TORQUE*/", torque).replace("/*HELD*/", held).replace("/*ONE*/", one).replace("/*MOVING*/", moving).replace("/*HANDOVER*/", handover).replace("/*GRADUAL*/", slow).replace("/*OWN*/", own).replace("/*MIXED*/", mixed)
     return offline_view(template, "BALL", view, script, "Trapped light", "trapped_light.html")
 
 

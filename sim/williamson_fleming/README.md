@@ -30,6 +30,7 @@ A charge can hand its light on from place to place, but only slowly, below about
 If the charge drains from one place as it builds up at the next, longer steps work too, but they lose more light, and at some even timings they break the pairs (`gradual.py`).
 If the new pair brings light of its own, in step with the old, the charge can go a whole wavelength in one step and keep most or all of it (`own_light.py`).
 Permanent pairs stand in fairly for ones that come and go if each new pair carries on the old one's rotation.
+Pairs of mixed rates still let a charge hold its light, as long as none is as slow as the light (`mixed_pairs.py`).
 See [Pairs only](full_aether.md), `full_aether.py`, `full_aether_runs.py`,
 `free_light.py`, `free_light_runs.py` and `renewal_check.py`.
 

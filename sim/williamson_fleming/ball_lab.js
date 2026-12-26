@@ -1,7 +1,7 @@
 const ballLab=(()=>{
  const root=document.getElementById("ballLab");if(!root)return {draw(){},pause(){}};
  const $=k=>document.getElementById("bl"+k);
- const data=/*BALLS*/,rings=/*RINGS*/,pairs=/*PAIRS*/,renew=/*RENEW*/,free=/*FREE*/,torque=/*TORQUE*/,held=/*HELD*/,one=/*ONE*/,moving=/*MOVING*/,handover=/*HANDOVER*/,gradual=/*GRADUAL*/,born=/*OWN*/;
+ const data=/*BALLS*/,rings=/*RINGS*/,pairs=/*PAIRS*/,renew=/*RENEW*/,free=/*FREE*/,torque=/*TORQUE*/,held=/*HELD*/,one=/*ONE*/,moving=/*MOVING*/,handover=/*HANDOVER*/,gradual=/*GRADUAL*/,born=/*OWN*/,mixed=/*MIXED*/;
  const {medium:M,family:F,runs}=data,col=Object.fromEntries(data.columns.map((c,i)=>[c,i]));
  const cpt=M.w0/(2*Math.PI),f0=cpt*M.edges[0],f1=cpt*M.edges[1];
  const names=["inside","hold","band","pulses","charge","rings","pairs","free"];
@@ -294,8 +294,51 @@ const ballLab=(()=>{
   for(const [k,c,dash] of [["push/none","--sea",[]],["push/96","--blue",[]],["hold/bare","--amber",[]],["hold/plain","--lilac",[5,4]]]){const r=pairs.runs[k];line(d,r.rows.map(p=>[a.x(p[0]),a.y(p[PC.wave]/r.rows[0][PC.wave])]),css(c),2.2,dash)}
   const [e,w2,h2]=fit($("PairBand")),b=axes(e,w2,h2,{x0:0,x1:60,y0:0,y1:5.2,yt:[0,1,2,3,4,5],yf:v=>v,xt:[0,3,6,9].map(v=>v*2*Math.PI),xf:v=>num(v/(2*Math.PI),0),xl:"Waves per λ₀"});
   line(e,pairs.band.map(p=>[b.x(p.k),b.y(p.bare)]),css("--line"),2,[5,4]);line(e,pairs.band.map(p=>[b.x(p.k),b.y(p.f)]),css("--blue"),2.4);
-  line(e,[[b.L,b.y(s.f)],[b.right,b.y(s.f)]],css("--sea"),2.4);e.fillStyle=css("--sea");e.textAlign="right";e.font="600 11px system-ui,sans-serif";e.fillText("trapped round the charge",b.right-4,b.y(s.f)-6)
+  line(e,[[b.L,b.y(s.f)],[b.right,b.y(s.f)]],css("--sea"),2.4);e.fillStyle=css("--sea");e.textAlign="right";e.font="600 11px system-ui,sans-serif";e.fillText("trapped round the charge",b.right-4,b.y(s.f)-6);
+  mixView()
  }
+ // Pairs of mixed rates: the same sum as follow() in mixed_pairs.py. The light keeps its shape, so only the kinds matter.
+ let mixDone="",mixCurve=[];
+ function mixFollow(spread,y,life,keep){
+  const n=!spread?1:life?400:Math.max(400,Math.ceil(1600*spread)),h=life?.005:.01,e=h/2,m=!life?0:keep==="spin"?2:1,b=1/(M.w0*M.w0*y);
+  const p=new Float64Array(n).fill(1),[s,turn,push,U,often,pool,D,flow]=Array.from({length:8},()=>new Float64Array(n));
+  let mean=0,all=0;
+  for(let j=0;j<n;j++){
+   const rate=mixed.rate*(1+spread*((j+.5)/n*2-1)),u=2*Math.PI*rate;U[j]=u*u;turn[j]=u**m;push[j]=u**(2-m);mean+=U[j]/n;
+   if(life){often[j]=rate/life;all+=often[j];D[j]=1/(1+e*often[j]);flow[j]=turn[j]*often[j]*D[j]/n}
+  }
+  const jolt=b/(1+b*mean),out=[];let a11=0,a12=0,a21=0,a22=1;
+  if(life)for(let j=0;j<n;j++){pool[j]=often[j]/all;a11+=pool[j]*D[j];a12+=e*pool[j]*D[j]*push[j]*jolt;a21-=flow[j];a22-=e*flow[j]*push[j]*jolt}
+  const det=a11*a22-a12*a21,kick=()=>{let a=0;for(let j=0;j<n;j++)a+=U[j]*p[j];a*=jolt/n;for(let j=0;j<n;j++)s[j]-=e*push[j]*(p[j]-a)};
+  for(let t=0;t<100;t++){
+   let peak=0;
+   for(let i=Math.round(1/h);i--;){
+    kick();for(let j=0;j<n;j++)p[j]+=h*turn[j]*s[j];kick();
+    if(life){
+     let ps=0,x=0,z=0;for(let j=0;j<n;j++){ps+=pool[j]*D[j]*p[j];x+=pool[j]*D[j]*s[j];z-=flow[j]*s[j]}
+     const mid=(a22*x-a12*z)/det,J=(a11*z-a21*x)/det;ps/=a11;
+     for(let j=0;j<n;j++){s[j]=2*D[j]*(s[j]+e*(often[j]*mid-jolt*push[j]*J))-s[j];p[j]=2*D[j]*(p[j]+e*often[j]*ps)-p[j]}
+    }
+    let q=0;for(let j=0;j<n;j++)q+=p[j];peak=Math.max(peak,Math.abs(q/n))
+   }
+   out.push(peak)
+  }
+  return out
+ }
+ function mixView(){
+  const d=+$("MixSpread").value/100,life=+$("MixLife").value,law=$("MixLaw").value,keep=$("MixKeep").value,[f,y]=mixed.laws[law],key=[d,life,law,life&&keep].join();
+  if(key!==mixDone){mixCurve=mixFollow(d,y,life,keep);mixDone=key}
+  $("MixSpreadOut").textContent="±"+pct(d,0);$("MixKeep").disabled=!life;
+  const left=Math.max(...mixCurve.slice(-10));$("MixLeft").textContent=left<.01?"under 1%":pct(left,0);
+  const [g,W,H]=fit($("MixChart")),a=axes(g,W,H,{x0:0,x1:100,y0:0,y1:1.05,yt:[0,.25,.5,.75,1],yf:v=>pct(v,0),xt:[0,25,50,75,100],xl:"Time · T₀"});
+  line(g,[[a.x(0),a.y(1)],[a.x(100),a.y(1)]],css("--line"),2,[5,4]);line(g,[[a.x(0),a.y(1)],...mixCurve.map((v,i)=>[a.x(i+.5),a.y(v)])],css("--sea"),2.6);
+  const [e,w,h]=fit($("MixRates")),b=axes(e,w,h,{x0:0,x1:10,y0:0,y1:1,yt:[],yf:v=>v,xt:[0,2,4,6,8,10],xl:"Turns per T₀"}),lo=mixed.rate*(1-d),hi=mixed.rate*(1+d);
+  e.fillStyle=css("--blband");e.fillRect(b.x(lo)-1,b.T+20,Math.max(2,b.x(hi)-b.x(lo)),b.bottom-b.T-20);line(e,[[b.x(f),b.T+14],[b.x(f),b.bottom]],css("--sea"),2.6);
+  e.font="600 11px system-ui,sans-serif";e.textAlign="center";e.fillStyle=css("--sea");e.fillText("light",b.x(f),b.T+9);e.fillStyle=css("--ink");e.fillText("pairs",b.x(mixed.rate),b.T+40);
+  $("MixNote").textContent=!d?"All pairs alike, as in the rest of this view.":life?"Each new pair is of a kind drawn afresh, so pairs that were in step fall out of it.":lo<=f?"Some pairs are as slow as the light. They soak it up.":"Every pair is faster than the light, so most of it stays."
+ }
+ let mixWait=0;
+ for(const k of ["MixSpread","MixLife","MixKeep","MixLaw"])$(k).oninput=()=>{$("MixSpreadOut").textContent="±"+$("MixSpread").value+"%";clearTimeout(mixWait);mixWait=setTimeout(()=>{if(!root.hidden)mixView()},60)};
  const FC=Object.fromEntries(free.columns.map((c,i)=>[c,i]));
  const FREE_ROWS=[["coarse/hold","Resting patch"],["coarse/push","Pushed at random"],["coarse/bright","10% stronger"],["coarse/bright1.3","30% stronger"],["coarse/faint","10% weaker"],["coarse/faint0.7","30% weaker"],["coarse/nolimit","No limit on alignment"],["coarse/share","Default alignment law"],["room/hold","Resting patch"],["room/push","Pushed at random"],["room/nolimit","No limit on alignment"]];
  function freeView(){
@@ -374,6 +417,10 @@ const ballLab=(()=>{
   for(const k of ["hold/0","hold/0.5","hold/1","hold/1.5","hold/1.75","hold/2","hold/bare","push/1","push/fine","push/1.5","plain/0.2fine","strong/0.2fine","plain/0.2push","strong/0.2push","plain/0.3","strong/0.3","plain/0.3fine","strong/0.3fine"]){
    const r=held.runs[k],c=r.config,a=r.rows[0],z=r.rows.at(-1);
    fill("HeldRows",[num(c.beta,2)+(c.bare?", no charge":""),num(c.amplitude,2)+(c.push?", pushed":""),c.n+"³",...(r.failed?["broke by "+num(r.failed,0),"–","–"]:[num(z[0],0),pct(z[HC.energy]/a[HC.energy],0),pct(z[HC.wave]/a[HC.wave],0)])])}
+  for(const [law,d,slowest,,,left] of mixed.lasting)if(law==="share"){
+   const say=v=>v<.01?"under 1%":pct(v,0),other=mixed.lasting.find(q=>q[0]==="barrier"&&q[1]===d);fill("MixRows",[d?"±"+pct(d,0):"none",num(slowest,1),say(left),say(other[5])])}
+  for(const [d,life,lost,gained,faded] of mixed.brief){const say=v=>pct(v,v<.1?2:0);fill("MixBrief",["±"+pct(d,0),life<.1?"about 1/12":"1/2",say(lost),say(gained),say(faded)])}
+  $("MixFar").textContent="Ordinary light, at 1 turn per T₀, would lose half its energy in about "+Number(mixed.slow.find(q=>q[0]===1e-4)[2].toPrecision(2)).toLocaleString("en-GB")+" wavelengths.";
   for(const [k,label] of RENEW_ROWS){const r=renew.runs[k],z=r.rows.at(-1),life=r.config.renewal.life*r.f;fill("RenewRows",[label,life<.5?"1/"+num(1/life,0)+" turn":num(life,life<10?1:0)+" turns",pct(z[PC.energy]/r.rows[0][PC.energy],1),pct(Math.exp(-r.predicted*z[0]),1)])}
   for(const [k,label] of ROWS){const r=rings.runs["charge/"+k],z=r.rows.at(-1);fill("ShellRows",[label,r.config.n+"³",num(z[0],0),pct(left(r),2),pct(wave(r,z),1)])}
  }
@@ -431,6 +478,8 @@ const ballLab=(()=>{
   rows.push("run,held,rough,broke,rest_energy");for(const [kind,set] of [["gradual",gradual],["own light",born]])for(const [k,r] of Object.entries(set.runs))rows.push([kind+" "+k,r.held??"",r.rough??"",r.failed??"",r.rest].join(","));
   rows.push("law,step,grid,box,alike_1,alike_2,opposite_1,opposite_2,ceiling");for(const q of gradual.halfway)rows.push([...q,gradual.ceiling].join(","));
   rows.push("charge_split_by,turns_per_T0_1,energy_per_step2_1,turns_per_T0_2,energy_per_step2_2",...gradual.ringing.map(q=>q.join(",")));
+  rows.push("law,spread,slowest_pairs,ceiling,light,strength_after_100",...mixed.lasting.map(q=>q.join(",")),"slow_pairs,energy_after_400,wavelengths_to_half",...mixed.slow.map(q=>q.join(",")),
+   "spread,life_in_own_turns,spin_kept_lost_per_turn,spin_kept_shaking_gained_per_turn,energy_kept_lost_per_turn",...mixed.brief.map(q=>q.join(",")),"law,torque_within_one_kind,spread,turns_per_T0,energy_after_400",...mixed.apart.map(q=>q.join(",")));
   const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([rows.join("\n")+"\n"],{type:"text/csv"}));a.download="trapped-light.csv";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)
  };
  ringSetup();reseed();readBall();$("Holds").children[0].click();$("Launch").children[0].click();buttons();
