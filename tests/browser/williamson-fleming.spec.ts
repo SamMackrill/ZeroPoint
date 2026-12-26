@@ -1314,6 +1314,7 @@ test('films of a moving charge show each recorded run, and the reasons agree wit
     await page.locator('#blMoveLate').fill(String(i));
     await ends('jump/' + late);
   }
+  await page.locator('#blMoveLate').fill('0');
   // This charge goes over in a single step at 1 T₀, so just before that it is all still in the old place.
   await seek.fill('0.9');
   await expect(page.locator('#blMoveGone')).toHaveText('0.00 λ₀');
