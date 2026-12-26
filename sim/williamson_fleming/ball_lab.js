@@ -534,7 +534,7 @@ const ballLab=(()=>{
   // What the handover tables are worked out from: energies of held light, and turns per T0 with the charge split between two places.
   rows.push("run,held,rough,broke,rest_energy");for(const [kind,set] of [["gradual",gradual],["own light",born]])for(const [k,r] of Object.entries(set.runs))rows.push([kind+" "+k,r.held??"",r.rough??"",r.failed??"",r.rest].join(","));
   rows.push("law,step,grid,box,alike_1,alike_2,opposite_1,opposite_2,ceiling");for(const q of gradual.halfway)rows.push([...q,gradual.ceiling].join(","));
-  rows.push("charge_split_by,turns_per_T0_1,energy_per_step2_1,turns_per_T0_2,energy_per_step2_2",...gradual.ringing.map(q=>q.join(",")));
+  rows.push("charge_split_by,turns_per_T0_1,energy_per_step2_1,turns_per_T0_2,energy_per_step2_2",...gradual.ringing.map(q=>q.join(",")),"the_same_under_the_stiffest_law_with_a_third_swing",...gradual.ringing_stiffest.map(q=>q.join(",")));
   rows.push("law,spread,slowest_pairs,ceiling,light,strength_after_100",...mixed.lasting.map(q=>q.join(",")),"slow_pairs,energy_after_400,wavelengths_to_half",...mixed.slow.map(q=>q.join(",")),
    "drag,"+oneWay.lives.map(q=>"turning_passed_on_if_pairs_last_"+q).join(","),...oneWay.dragged.map(q=>[q[0],...q[1]].join(",")),"drag,"+oneWay.lives.map(q=>"the_same_if_new_pairs_start_turning_"+q).join(","),...oneWay.joined.map(q=>[q[0],...q[1]].join(",")),"drag,push,net_turning_64,net_turning_256,net_turning_1024,net_turning_4096",...oneWay.sizes.map(q=>[q[0],q[1],...q[2]].join(",")),
    "pair_length,charge_pull,push,life,lean_to_one_side,lined_up,net_turning",...oneWay.leaning.map(q=>q.join(",")),

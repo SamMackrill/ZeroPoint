@@ -163,8 +163,10 @@ unless named. Radii hold half of the light and are in λ₀.
   Strength can vary continuously, so nothing picks out one energy.
 
 Limits: 200 T₀ is not for ever, and most runs were still losing energy slowly. The 30% stronger run shrinks to two cells across and is not resolved. A second solver breaks it up. The control's
-later shrinking comes from waves turning back near the box edge. The search on each grid stops at a slightly different strength,
-so the two grids start from slightly different patches.
+later shrinking comes from waves turning back near the box edge.
+
+**The two grids don't start from the same patch.** The search was run on each grid by itself. The one it found on the finer grid is 30% wider, with a half radius of 0.39 λ₀
+and not 0.30. So the 128³ rows, here and in the tables below, show that another such patch behaves the same way. They don't show how much the grid itself matters.
 
 ## When the resistance to turning grows too
 
@@ -200,7 +202,7 @@ For the shape of the found patch the limit is **β = 1.17**. Below it, stronger 
 | `barrier` | 1 | 2.2× | 96³ | yes | 0.30 → 0.64 | 87% | broke by 140 T₀ |
 | `barrier` | 1 | 2.5× | 96³ |  | 0.30 → 0.33 | 99% | broke by 30 T₀ |
 | `barrier` | 1 | 2.5× | 96³ | yes | 0.30 → 0.37 | 97% | broke by 30 T₀ |
-| `barrier` | 1 | 2.5× | 96³ |  | 0.30 → 0.33 | 99% | broke by 30 T₀ |
+| `barrier` | 1 | 2.5× | 96³ | step ⅔ | 0.30 → 0.33 | 99% | broke by 30 T₀ |
 | `barrier` | 1 | 2.5× | 128³ |  | 0.38 → 0.57 | 89% | broke by 180 T₀ |
 | `barrier` | 1 | 2.5× | 128³ | yes | 0.38 → 0.58 | 88% | broke by 130 T₀ |
 | `barrier` | 1 | 2.8× | 128³ |  | 0.38 → 0.39 | 97% | broke by 55 T₀ |
@@ -215,7 +217,7 @@ For the shape of the found patch the limit is **β = 1.17**. Below it, stronger 
 | none | – | 2.5× | 96³ |  | 0.31 → 1.48 | 77% | to 200 T₀ |
 
 Weaker patches swell widely and leak, though less than the control. Stronger ones hold tightly for a while, then some pairs are driven to full alignment
-and the model breaks. No run at β = 1 was both tight and lasting. At β = 1.5 light spreads as the control does, as expected.
+and the model breaks. No run at β = 1 was both tight and lasting. The row marked ⅔ takes shorter time steps, two thirds as long, and ends the same way. At β = 1.5 light spreads as the control does, as expected.
 
 **The patch with β = 0, for twice as long.**
 
@@ -397,8 +399,9 @@ about a wavelength further on (*Quantum jumps*, sections 3 and 4). `handover.py`
 where it was and opens it at the new place. Only the field along the step changes, and the pairs stay where they are. He gives no rule for when a step
 comes or which way it goes, so we set both.
 
-**There is a top speed.** Held light turns only a little above the ceiling for waves in open space. When the charge moves, a wave can keep step
-with the light and carry it off. That is first possible at 3.6% of c for the default charge at β = 1, worked out before the runs.
+**There is a speed where the loss becomes fast.** Held light turns only a little above the ceiling for waves in open space. When the charge moves, a wave can keep step
+with the light and carry it off. For waves longer than 0.1 λ₀ that is first possible at 3.6% of c for the default charge at β = 1, worked out before the runs.
+We call that the predicted limit. Shorter waves can keep step at any speed, so it isn't a strict one. We left them out because light this wide has almost nothing at such short waves.
 Here the steps are tiny, ten or more in each T₀. Runs last 100 T₀, or 140 T₀ with a gentler start.
 
 | Law | Ratio β | Speed, of c | Speed ÷ predicted limit | Grid | | Light still with the charge | Light's momentum × c ÷ its energy |
@@ -437,7 +440,8 @@ Here the steps are tiny, ten or more in each T₀. Runs last 100 T₀, or 140 T�
 - Up to a third of the limit, at least 96% of the light goes with the charge. At the limit and above, a third or less does.
 - It is a gradual loss, not a cliff. It is plain by about 60% of the limit in two of the three settings.
 - The finer grid, wider box, half step and gentler start agree, to within 1 point at 2% of c and 10 points at 3% and 4%.
-- At 3% of c the loss slows once about half has gone. The wave that takes the light travels at the charge's own speed, so much of it may simply stay alongside.
+- At 3% of c the loss slows once about half has gone. The formula for the waves suggests why. At the predicted limit, the wave that can just keep step carries its energy
+  at exactly the charge's speed and in the same direction, so it stays alongside. We haven't checked that this is what happens at 3%, a little below the limit.
   What stays has momentum against the motion, as the free moving shapes do. We first guessed that one half of the light was safe. At 3% of c both halves lose the same.
 
 **Long steps break it.** All of these average 1% of c, at β = 1.
@@ -459,7 +463,7 @@ than this weak light has. At 0.01 λ₀ the shaking swamps the light.
 
 **So holding light and moving freely pull against each other.** From the equations, for a charge smeared over 0.12 λ₀, at β = 1:
 
-| Pairs lined up by the charge | Top speed, `share` | Top speed, `barrier` | Longest single step, λ₀ |
+| Pairs lined up by the charge | Predicted limit on speed, `share` | The same, `barrier` | Longest single step, λ₀ |
 |---:|---:|---:|---:|
 | 30% | 0.1% | 0.5% | 0.13 |
 | 50% | 0.4% | 2.0% | 0.062 |
@@ -469,10 +473,12 @@ than this weak light has. At 0.01 λ₀ the shaking swamps the light.
 | 90% | 3.6% | 17.1% | 0.0092 |
 | 95% | 5.1% | 20.7% | 0.0045 |
 
-**Inertia.** Fleming puts inertia down to the rotation a moving body sets up in the pairs round it (*The Zero-Point Universe*, ch. 10). The charge's own field does this. Its momentum is
+**Momentum.** Fleming puts a body's inertia down to pairs set turning by its moving *matter*, most of them inside the body. The force "cannot be electromagnetic", he says. "It must be
+mattermagnetic" (*The Zero-Point Universe*, ch. 10). This model has no matter field, so it can't test that. What it has is the electric counterpart: a moving charge sets the pairs round it
+turning. He calls that "something akin to inertia for electric forces" (ch. 6). The charge's own field behaves that way. Its momentum is
 proportional to speed, to within 0.5% from 0.5% to 6% of c, and at steady speed its energy stays within 1% (2% under the stiffest law).
 Under the default law it comes to 1.4 times the energy of the settled field ÷ c², close to the textbook 4/3 for a charge. Under the stiffest it is 1.2 times.
-The light does not. At 1% of c or less its momentum is 7 to 40 times its energy × speed ÷ c². By 2% it is near zero or backwards. So here it does not add inertia in proportion to its energy.
+The light does not. At 1% of c or less its momentum is 7 to 40 times its energy × speed ÷ c². By 2% it is near zero or backwards. So it does not act like added mass.
 
 **So** a charge can hand its light on, but only slowly and in tiny steps. Electrons can move at nearly c, so this is not how an electron holds together.
 
@@ -532,25 +538,30 @@ Light counts as held if it turns faster than that ceiling, so that it can't leav
 light that was still going along with the charge, and it damped the shaking that breaks the pairs. The 2% row read 95%, 90% and 61%, the 3% row 49%, and the stiffest
 law 67% and 50% at 2% and 49% at 4%. These walks now have 3 λ₀, or 3.75 λ₀ at 3% of c.
 
-**Timing matters too.** Once a handover has disturbed it, the charge's own field rings, at 2.45 and 2.81 turns per T₀. Both are above the ceiling, so the ringing can't leave.
+**Timing matters too.** Once a handover has disturbed it, the charge's own field rings, at 2.45 and 2.83 turns per T₀. Both are above the ceiling, so the ringing can't leave.
 It is not the light, which has another pattern and turns at 2.42. Even steps every 2.5 T₀ push at every multiple of 0.4 per T₀, and 2.8 is one of them. Pushes that keep time with the
 ringing should add up, as they do on a swing. So we tried even steps of other lengths in time, all at 2% of c:
 
 | Step, λ₀ | One every, T₀ | Ringing we expected at most, ÷ the light's energy | Ringing left 30 T₀ after the last step | Light held |
 |---:|---:|---:|---:|---:|
 | 0.046 | 2.3 | under 0.1 | 0.02 | 97% |
-| 0.0492 | 2.46 | 22 | 0.1 | 97% |
+| 0.0492 | 2.46 | 15 | 0.1 | 97% |
 | 0.05 | 2.5 | 8 | – | pairs broke at 91 T₀ |
 | 0.054 | 2.7 | under 0.1 | 0.02 | 93% |
-| 0.0574 | 2.87 | 34 | – | pairs broke at 80 T₀ |
-| 0.058 | 2.9 | 0.4 | 0.4 | 92% |
+| 0.0574 | 2.87 | 28 | – | pairs broke at 80 T₀ |
+| 0.058 | 2.9 | 0.5 | 0.4 | 92% |
 | 0.05 | 2.5 on average, at random | 1.3 | 1.8 | 89% |
-| 0.05 | the same, another try | 4.2 | 2.9 | 79% |
+| 0.05 | the same, another try | 4.1 | 2.9 | 79% |
 
-- We first expected 2.3 and 2.7 T₀ to be fine and 2.9 to go wrong. 2.9 was fine. We then tuned one number to fit those runs: how far the ringing slows while the charge is split.
-  The table's expected values use it. That picked out 2.46 and 2.87 as the next bad timings. 2.87 broke the pairs. 2.46 did no harm.
-- So keeping time with the faster ringing breaks the pairs. Keeping time with the slower doesn't seem to, and we don't know why.
-- Under the stiffest law the charge rings at 3.21 turns per T₀. Steps every 5 T₀ push at 3.2, which would explain why the ringing keeps growing in that law's 0.1 λ₀ walk.
+- The expected values take the charge's own field in a box as wide as the walks', and let the ringing slow down while the charge is split. Nothing is tuned to fit the walks.
+- They pick out the two timings that broke the pairs, 2.5 and 2.87 T₀, and come within a factor of 1.5 of the ringing seen at 2.9 T₀ and in the uneven walks.
+- They are wrong about 2.46 T₀, which keeps time with the slower ringing. Hardly any built up. So keeping time with the faster ringing breaks the pairs, and keeping time with
+  the slower doesn't seem to. We don't know why.
+- **Correction, 26 December 2026.** We first worked this out in a box 2 λ₀ wide, and it then needed one number tuned to the walks at 2.3, 2.5, 2.7 and 2.9 T₀. In the right box it doesn't.
+  The first version is the one that picked out 2.46 and 2.87 as the next timings to try.
+- The same sum does fairly well under the stiffest law, where the charge rings at 2.44, 3.25 and 5.19 turns per T₀. Steps of 0.1 λ₀ every 2.5 T₀ should leave at most 0.6 times the light's
+  energy, and leave 0.5. The other walks in a 3 λ₀ box leave 0.3 to 0.6 of the most expected. But it fails for the 0.1 λ₀ walk at 2% of c in the 3.75 λ₀ box: at most 0.03 expected, 0.36 seen.
+  So something other than pushes adding up feeds the ringing there. We first blamed the steps keeping time with it, and that was wrong.
 - The bad timings are narrow. A step every 2.9 T₀ instead of 2.87 loses only 8% of the light.
 - With random timing the pairs survived both times. It doesn't always help the light, though: with 0.1 λ₀ steps 57% is held, against 67% with even ones.
   Fleming gives no rule for when a jump comes.
@@ -587,6 +598,7 @@ Before the runs we expected the new light to arrive in full anyway, and the ener
 | 1/2 | 99% | 4.8 | 2.3 | 5.0 |
 | 3/4 | 99% | 2.9 | 1.7 | 3.0 |
 
+- The second column is the strength of the light's own pattern round the charge. The next table gives energy instead: all the light turning too fast to leave, ÷ the light at the start.
 - The new light arrives in full whatever its timing. What suffers is the old light. It isn't cancelled, and with its charge gone it drifts off.
 - A quarter of a turn out, the jump throws off about twice the energy the electron's light holds. Fleming's electron "can jump from place to place without absorbing or
   emitting photons" (*Quantum jumps*, p. 2). In this model that needs the new electron to be in step with the old.
@@ -612,13 +624,14 @@ The new light builds up with it. It either turns at the rate of settled light, o
   some of it during the step. In 4 and 5 λ₀ boxes a 2 T₀ step leaves about 30%, not 20%. This light is so weak that even 20% is about 2,000 times its energy. Nearly all of the
   shaking leaves within 20 T₀. There is none if the pair arrives with its field in place, as in the first table.
 - Under the stiffest law less is held: 38% over 5 T₀, against 71%.
+- If the pair's positron brings no opposite light, 87% is held, not 83%. But the old light isn't cancelled, and light energy ends at 1.16 times the start.
 - Half a turn out of step over 2 T₀, light energy is 3.6 times the start just after the step, and too much of it turns near the ceiling to say what is held.
 
-**One jump after another.** Four steps of 1 λ₀, one every 5 T₀, average 20% of c. The top speed for light passed on in tiny steps was 3.6%.
+**One jump after another.** Four steps of 1 λ₀, one every 5 T₀, average 20% of c. For light passed on in tiny steps the predicted limit was 3.6%.
 
 - Steps of 2 T₀, with new light that falls in step: 84% is held at the end, against 83% after one step. The losses don't add up, because each new electron brings a full share.
 - Steps all at once, each out of step by a random amount (0.51, 0.95, 0.14 and 0.95 turns): the light with the charge ends at 100% of its first strength.
-  But each jump leaves some behind, and light energy reaches 4.8 times the start. If the timing really is random, a jump should throw off about twice the energy the light
+  That is its pattern's strength, as in the first table. But each jump leaves some behind, and light energy reaches 4.8 times the start. If the timing really is random, a jump should throw off about twice the energy the light
   holds, on average.
 
 **Checks.** For the 1 λ₀ step in 2 T₀, a finer grid, a wider box, half the time step and a step along the light's spin each give 82% to 84%, against 83%.
@@ -738,6 +751,8 @@ The light is weak, the charge stays put, and every pair lines up equally with th
 
 - The charge is put in by hand and smeared over 0.12 λ₀. An equal opposite charge is spread thinly through the box.
 - The three laws, the form of the torque and its reach are this lab's choices. The resistance to turning grows with tilt only in `torque_check.py`, `charge_torque.py`, `quantum_charge.py`, `handover.py`, `gradual.py`, `own_light.py` and two runs of `moving_light.py`.
+- Our charges line up most of the pairs close in, usually 90% of them, because less holds light too loosely. Fleming has a charge turn only "a small percentage" of them, "and most are only
+  oriented to a slight degree" (*The Zero-Point Universe*, ch. 6). He means a unit charge, and one of those can't hold light here.
 - All pairs have one rate, except in `mixed_pairs.py`. Fleming's have a wide range of wavelengths.
 
 ## Reproduce
