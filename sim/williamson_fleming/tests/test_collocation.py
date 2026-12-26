@@ -7,7 +7,7 @@ import numpy as np
 from sim.williamson_fleming import collocation as co, full_aether as fa, gradual as gr, handover as ho
 from sim.williamson_fleming.gpu_backend import gpu_available
 from sim.williamson_fleming.gpu_torque import HeavyGPU
-from sim.williamson_fleming.tests.test_torque_check import TorqueTests
+from sim.williamson_fleming.tests import test_torque_check
 from sim.williamson_fleming.torque_check import Heavy
 
 
@@ -50,7 +50,7 @@ class SolverTests(unittest.TestCase):
     def test_strong_waves_are_followed_better_than_by_runge_kutta(self):
         for law, size in (("share", .4), ("share", .8), ("barrier", .6), ("barrier", .9)):
             sim = Heavy(20, 1., 1., dt=.01, law=law)
-            p, B = TorqueTests().start(sim, 1.)
+            p, B = test_torque_check.TorqueTests().start(sim, 1.)
             k = size/float(sim.q(p).max())**.5
             p, B = [k*x for x in p], [k*x for x in B]
             Pi = sim.momentum(B, fa.stiffness(sim.q(p), law))

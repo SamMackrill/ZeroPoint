@@ -98,6 +98,10 @@ def _configure_prototypes(cl: Any) -> None:
     cl.clEnqueueWriteBuffer.restype = i32
     cl.clEnqueueCopyBuffer.argtypes = [vp, vp, vp, sz, sz, sz, u32, vp, vp]
     cl.clEnqueueCopyBuffer.restype = i32
+    cl.clWaitForEvents.argtypes = [u32, vp]
+    cl.clWaitForEvents.restype = i32
+    cl.clReleaseEvent.argtypes = [vp]
+    cl.clReleaseEvent.restype = i32
 
     cl.clCreateProgramWithSource.argtypes = [vp, u32, p(ctypes.c_char_p), p(sz), vp]
     cl.clCreateProgramWithSource.restype = vp
@@ -143,24 +147,36 @@ class CLBuffer:
             except Exception:
                 pass
 
-    def write(self, queue: int, arr: np.ndarray, blocking: bool = True) -> None:
+    def write(self, queue: int, arr: np.ndarray, blocking: bool = True, offset: int = 0) -> None:
         a = np.ascontiguousarray(arr)
         if a.nbytes == 0:
             return
         err = self._cl.clEnqueueWriteBuffer(
             queue, self._mem, CL_TRUE if blocking else CL_FALSE,
-            0, a.nbytes, ctypes.c_void_p(a.ctypes.data), 0, None, None,
+            offset, a.nbytes, ctypes.c_void_p(a.ctypes.data), 0, None, None,
         )
         _check(err, "clEnqueueWriteBuffer")
 
-    def read(self, queue: int, out: np.ndarray, nbytes: int | None = None, blocking: bool = True) -> np.ndarray:
+    def read(self, queue: int, out: np.ndarray, nbytes: int | None = None, blocking: bool = True, offset: int = 0) -> np.ndarray:
         nb = out.nbytes if nbytes is None else nbytes
         err = self._cl.clEnqueueReadBuffer(
             queue, self._mem, CL_TRUE if blocking else CL_FALSE,
-            0, nb, ctypes.c_void_p(out.ctypes.data), 0, None, None,
+            offset, nb, ctypes.c_void_p(out.ctypes.data), 0, None, None,
         )
         _check(err, "clEnqueueReadBuffer")
         return out
+
+    def read_later(self, queue: int, out: np.ndarray) -> Any:
+        """Queue a read into `out` and return a function that waits for just that read and returns `out`."""
+        event = ctypes.c_void_p()
+        _check(self._cl.clEnqueueReadBuffer(queue, self._mem, CL_FALSE, 0, out.nbytes, ctypes.c_void_p(out.ctypes.data),
+                                            0, None, ctypes.byref(event)), "clEnqueueReadBuffer")
+
+        def wait() -> np.ndarray:
+            _check(self._cl.clWaitForEvents(1, ctypes.byref(event)), "clWaitForEvents")
+            self._cl.clReleaseEvent(event)
+            return out
+        return wait
 
     def copy_to(self, queue: int, dst: CLBuffer, nbytes: int | None = None) -> None:
         nb = self.nbytes if nbytes is None else nbytes
