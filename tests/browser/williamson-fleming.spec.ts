@@ -1444,6 +1444,12 @@ test('a charge with no mass can be pushed, and carries on by itself', async ({ p
   await page.locator('#blPushPair [data-k=alike]').click();
   await expect(say).toContainText('as far apart as this flat world has room for', { timeout: 30_000 });
   await expect(play).toHaveText(/Play/);
+  // An arrow key starts them again and pulls one of them at once.
+  await stage.focus();
+  await page.keyboard.down('ArrowRight');
+  await expect(say).toContainText('You are pulling one of them');
+  await page.keyboard.up('ArrowRight');
+  await expect(say).toContainText('Nobody is pushing');
   expect(errors).toEqual([]);
 });
 

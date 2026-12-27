@@ -363,8 +363,8 @@ def main():
                 print(name, f"still {q['still']:.5f} inertia {q['inertia'][0]:.5f}+{q['inertia'][1]:.5f} | speed {v:.5f} .. {speed(q['rows'], c.periods-4, c.periods):.5f} push/speed {c.force*q['size']*c.push/v:.5f} | energy {q['rows'][-1][1]:.3e} work {c.force*q['size']*next(r for r in q['rows'] if abs(r[0]-c.push) < 1e-6)[3]:.3e} lost {q['rows'][-1][2]:.2e} y {q['rows'][-1][4]:.4f}", flush=True)
     if not a.only:
         data = pack(runs)
-        OUT.write_text(json.dumps(data, separators=(",", ":"), allow_nan=False), encoding="utf-8")
-        check(data)
+        check(data)                         # the last good results stay until the new ones pass
+        fr.save(OUT, data)
 
 
 if __name__ == "__main__":

@@ -2172,6 +2172,7 @@ const ballLab=(()=>{
    if(now.tracks.length>1){
     if(now.events.length)return "They met and cancelled. The energy they had gained is left in the pairs, and flies off as a ripple of light.";
     if(apart)return "They are as far apart as this flat world has room for. Start again to see it once more.";
+    if(now.pull)return "You are pulling one of them. The other goes where the pairs pull it.";
     if(now.t<.05)return pair==="unlike"?"Two opposite charges, held still for a moment. Press Play to let them go.":"Two charges of the same kind, held still for a moment. Press Play to let them go.";
     if(v.every(q=>q<.005)&&now.t>1)return "They hardly move. The jumps come too far apart for the pairs to carry them on.";
     return pair==="unlike"?`Nobody is pushing. The pairs between them pull each towards the other, and they are ${num(gap(now),2)} λ₀ apart.`:`Nobody is pushing. The pairs drive them apart, and they are ${num(gap(now),2)} λ₀ from each other now.`
@@ -2234,7 +2235,7 @@ const ballLab=(()=>{
    c.onpointerdown=e=>{if(!current())return;if(seen.broke!==null||apart){again();return}place(e);const at=ends(seen).map(q=>see(q[1],q[2]));which=at.length>1&&Math.hypot(aim[0]-at[1][0],aim[1]-at[1][1])<Math.hypot(aim[0]-at[0][0],aim[1]-at[0][1])?1:0;c.setPointerCapture(e.pointerId);if(!playing)toggle()};
    c.onpointermove=e=>{if(aim&&!key)place(e)};c.onpointerup=c.onpointercancel=drop;
    const WAY={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,1],ArrowDown:[0,-1]};
-   c.onkeydown=e=>{const d=WAY[e.key];if(!d||!current())return;e.preventDefault();if(e.repeat)return;key=e.key;which=0;worker.postMessage({pull:{which:0,f:d.map(v=>.012*v)}});if(!playing)toggle()};
+   c.onkeydown=e=>{const d=WAY[e.key];if(!d||!current())return;e.preventDefault();if(e.repeat)return;key=e.key;which=0;if(!playing)toggle();worker.postMessage({pull:{which:0,f:d.map(v=>.012*v)}})};      // starting may begin afresh, which drops any pull
    c.onkeyup=e=>{if(e.key===key){key=null;worker?.postMessage({pull:null})}};c.onblur=()=>{if(key){key=null;worker?.postMessage({pull:null})}};
    $("PushHonest").textContent=`Worked out in your browser as you watch, in the flat world of “Try it live”, on a grid of 64 × 64 that is 4 λ₀ across. The view follows the charge, and the faint lines stay still. The charge lines up ${pct(ALIGN,0)} of the pairs beside it. After a sudden push the jumps come long and short by turns, so the speed shown is over several of them. Our careful runs, which the charts below come from, agree with it.`;
    words();controls()
