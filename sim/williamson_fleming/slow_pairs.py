@@ -222,6 +222,9 @@ class Kit(ho.Kit):
         return [float(y.sum())*sims[0].h**3 for y in (d, d[near])]
 
 
+SPEEDS = (.001, 1100), (.002, 1100), (.004, 500), (.006, 500), (.01, 500), (.02, 500), (.03, 500)       # of a gentle start: length of a step, steps
+
+
 def cases():
     # Weak to strong. Round a charge that lines pairs up by 90%, a swing of about .14 is as strong as this light can be.
     for m in (0., 1.):
@@ -252,10 +255,10 @@ def cases():
     for d, hops in ((.001, 1000), (.002, 1000), (.004, 500), (.006, 400), (.01, 300)):
         for m in (0., 1.):
             yield f"glide/{m:g}/{d:g}", Walk(d, .1, hops, slow=m, after=10., **wide)
-    # The two fastest again, sped up gently
-    for d in (.006, .01):
+    # The same, sped up gently, and up to 30% of c
+    for d, hops in SPEEDS:
         for m in (0., 1.):
-            yield f"gentle/{m:g}/{d:g}", Walk(d, .1, 500, slow=m, after=0., ramp=20., **wide)
+            yield f"gentle/{m:g}/{d:g}", Walk(d, .1, hops, slow=m, after=0., ramp=20., **wide)
     # And in steps of a tenth of a wavelength.
     for m in (0., 1.):
         yield f"walk/{m:g}/2%", Walk(.1, 5., 20, slow=m, after=10., **wide)
@@ -473,7 +476,7 @@ def unpack(film):
 # {run: time between frames}. Light round a still charge is filmed as it is run. A moving charge keeps shaking its light from
 # one shape to another, which takes many more frames, so the first part of the trip is run again to film it.
 FILMS = {"last/1/0.02/128": 3., "last/1/0.03/160": 1., "last/1/0.05/160": .5,
-         **{f"glide/{m}/{d:g}": .25 if m else .5 for m in (0, 1) for d in (.001, .002, .004)}, "glide/0/0.006": .5}
+         **{f"gentle/{m}/{d:g}": .25 if m else .5 for m in (0, 1) for d, _ in SPEEDS}}
 TRIP = 30.
 
 
@@ -506,7 +509,7 @@ def film(name):
     c = trip(name)
     camera = Camera(c, FILMS[name])
     r = ho.simulate(c, log=False, moves=gr.moves(c), kit=Kit(), watch=camera)
-    return dict(config=asdict(c), solver=SOLVER, rows=r["rows"], film=camera.pack())
+    return dict(config=asdict(c), solver=SOLVER, rows=r["rows"], failed=r["failed"], film=camera.pack())
 
 
 def apart(name, r):
@@ -605,10 +608,12 @@ def check(data):
     for name, every in FILMS.items():
         r, c = films[name], shot(name)
         camera, frames = Camera(c, every), []
-        for t, _, gone in samples(c, dict(failed=None)):
+        for t, _, gone in samples(c, r):
             if len(frames)*every <= t+1e-9:
                 frames.append((round(t, 3), camera.window(gone)))
-        if r.get("seal") != seal(r) or r["config"] != settings(c) or not 0 <= r["differs"] < CLOSE:
+        broke, end = runs[name]["failed"], c.periods+c.step
+        # The run and its film take their readings at other times, so one may notice a little later that the pairs have broken.
+        if r.get("seal") != seal(r) or r["config"] != settings(c) or not 0 <= r["differs"] < CLOSE or abs(min(broke or end, end)-min(r["failed"] or end, end)) > .1:
             raise ValueError(f"The film of {name} is damaged, or isn't of the recorded run")
         if (r["side"], r["apart"]) != (2*camera.side+1, camera.apart) or list(zip(r["t"], r["first"])) != frames or not 0 < r["top"] < 1 or unpack(r).shape != (6, len(frames), r["side"], r["side"]):
             raise ValueError(f"The film of {name} lacks frames, or has them out of place")
@@ -630,7 +635,7 @@ def main():
         r = ho.simulate(c, moves=gr.moves(c), kit=Kit()) if isinstance(c, Walk) else follow(c) if isinstance(c, Path) else simulate(c, watch=camera)
         fr.save(path(name), r)
         if camera:
-            fr.save(path(name, "slowfilm"), dict(config=asdict(c), solver=SOLVER, rows=r["rows"], film=camera.pack()))
+            fr.save(path(name, "slowfilm"), dict(config=asdict(c), solver=SOLVER, rows=r["rows"], failed=r["failed"], film=camera.pack()))
     for name in FILMS:
         if isinstance(shot(name), Walk) and asked(name) and not (args.reuse and recorded(path(name, "slowfilm"), shot(name))):
             print("film of", name, flush=True)
@@ -641,7 +646,7 @@ def main():
             raise SystemExit("Nothing was packed. No finished run of: "+", ".join(lost))
         films = {n: recorded(path(n, "slowfilm"), shot(n)) for n in FILMS}
         data = dict(solver=SOLVER, columns=COLUMNS_KEPT, runs={n: dict(config=asdict(c), **brief(c, recorded(path(n), c))) for n, c in cases()},
-                    films={n: dict(config=asdict(shot(n)), differs=float(f"{apart(n, r):.2g}"), **r["film"]) for n, r in films.items()})
+                    films={n: dict(config=asdict(shot(n)), failed=r.get("failed"), differs=float(f"{apart(n, r):.2g}"), **r["film"]) for n, r in films.items()})
         for r in data["films"].values():
             r["seal"] = seal(json.loads(json.dumps(r)))
         check(json.loads(json.dumps(data)))

@@ -2,17 +2,18 @@
  const slowRuns=/*SLOWRUNS*/;
  const lasting=(()=>{
   const TAU=2*Math.PI,{runs,films}=slowRuns,clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),lerp=(a,b,u)=>a+u*(b-a);
-  const SIZES=[.02,.03,.05],SPEEDS=[.01,.02,.04,.06,.1],REACH=.41;
+  const SIZES=[.02,.03,.05],SPEEDS=[.01,.02,.04,.06,.1,.2,.3],REACH=.41;
   let way="still",clock=0,turned=0,yaw=-.5,pitch=.95,opened="";
   const ready=new Map(),waiting=new Set();
   // The finest grid on which light of this strength was run, and every grid
-  const grids=size=>Object.entries(runs).filter(([k,r])=>k.startsWith("last/1/")&&r.config.amplitude===size).sort((p,q)=>p[1].config.n-q[1].config.n);
+  const grids=size=>Object.entries(runs).filter(([k,r])=>/^last\/1\/[\d.]+(\/\d+)?$/.test(k)&&r.config.amplitude===size).sort((p,q)=>p[1].config.n-q[1].config.n);
   const best=size=>grids(size).at(-1)[0],size=()=>SIZES[$("LastSize").value],speed=()=>SPEEDS[$("LastSpeed").value];
-  const trip=(v,slows)=>`glide/${slows?1:0}/${Object.values(runs).find(r=>r.speed===v).config.jump}`;
+  const trip=(v,slows)=>`gentle/${slows?1:0}/${+(v/10).toFixed(4)}`;
   const name=()=>way==="still"?best(size()):trip(speed(),$("LastSlow").checked);
   const cols=r=>r.speed===undefined?{near:1}:{place:1,light:2,near:3},end=r=>r.failed??r.rows.at(-1)[0];
-  // How far the charge has gone
-  const gone=t=>{const r=runs[name()];return r.speed===undefined?0:r.speed*Math.min(t,r.config.hops*r.config.fade)};
+  // The charge gets up to speed gently. How far it has gone by some time, and how fast it is going then
+  const gone=t=>{const {speed:u,config:c}=runs[name()];if(u===undefined)return 0;const s=Math.min(t/c.ramp,1);return u*(c.ramp*(s**3-s**4/2)+Math.max(t-c.ramp,0))};
+  const pace=(r,t)=>{const s=Math.min(t/r.config.ramp,1);return r.speed*(3*s*s-2*s**3)};
   const filmed=key=>films[key]?.t.at(-1)??0,until=()=>Math.max(filmed(name()),.01);
 
   // --- Reading a film ---------------------------------------------------------
@@ -101,8 +102,8 @@
   // --- The readings beside it ---------------------------------------------------
   const COLOURS=["--sea","--amber","--lilac"];
   function chart(){
-   const [g,W,H]=fit($("LastChart")),here=name(),still=way==="still",T=still?300:110,top=still?1.1:1.8;
-   const a=axes(g,W,H,{x0:0,x1:T,y0:0,y1:top,yt:still?[0,.25,.5,.75,1]:[0,.5,1,1.5],yf:v=>pct(v,0),xt:still?[0,50,100,150,200,250,300]:[0,25,50,75,100],xl:"Time · T₀"});
+   const [g,W,H]=fit($("LastChart")),here=name(),still=way==="still",T=still?300:110,top=still?1.1:1.2;
+   const a=axes(g,W,H,{x0:0,x1:T,y0:0,y1:top,yt:[0,.25,.5,.75,1],yf:v=>pct(v,0),xt:still?[0,50,100,150,200,250,300]:[0,25,50,75,100],xl:"Time · T₀"});
    const drawn=still?SIZES.map((s,i)=>[best(s),COLOURS[i],[]]):SPEEDS.flatMap(v=>[[trip(v,true),"--sea",[]],[trip(v,false),"--amber",[]]]);
    for(const [k,color,dash] of [...drawn].sort((p,q)=>(p[0]===here)-(q[0]===here))){
     const r=runs[k],n=cols(r).near,on=k===here,mate=!still&&r.speed===speed();g.globalAlpha=on?1:still||mate?.55:.18;
@@ -120,11 +121,10 @@
     if(!r.tenth_gone)return `It stays. After ${num(z[0],0)} T₀, about ${turns(r,z[0])} turns, ${pct(z[1],0)} of the light is still near the charge, and it has kept ${pct(z[2],0)} of its shape.`;
     return `It holds its shape for a while. Then fine ripples grow, it breaks up and much of it flies off. A tenth has gone by ${num(r.tenth_gone,0)} T₀, about ${turns(r,r.tenth_gone)} turns. By ${num(z[0],0)} T₀ ${pct(z[1],0)} is left. What is left is weaker, and leaves more slowly.`
    }
-   const other=runs[trip(speed(),!$("LastSlow").checked)],slows=$("LastSlow").checked;
-   if(r.failed!==null)return `Too fast. After ${num(r.failed,2)} T₀ some pairs are pushed past full alignment, and the model stops making sense.${slows&&other.failed===null?" Without the slowing, the charge can go at this speed.":""}`;
-   const kept=z[3];
-   return kept>=.95?`The light goes along with the charge, handed from pair to pair. The charge has gone ${num(z[1],1)} λ₀ by the end, and its light with it.${kept>1.1?" By then the light swings the pairs near the charge harder than it did at the start.":""} But its first shape doesn’t last. The motion shakes it into others.`:
-    `The charge gets away from part of its light. By the end ${pct(kept,0)} of its swing is near the charge${other.failed===null?`, against ${pct(other.rows.at(-1)[3],0)} ${slows?"without":"with"} the slowing`:""}.`
+   const other=runs[trip(speed(),!$("LastSlow").checked)],slows=$("LastSlow").checked,kept=z[3],against=other.failed===null?`, against ${pct(other.rows.at(-1)[3],0)} ${slows?"without":"with"} the slowing`:"";
+   if(r.failed!==null)return `The pairs break. After ${num(r.failed,1)} T₀ the charge has reached ${pct(pace(r,r.failed),0)} of light speed, and some pairs are pushed past full alignment. The model stops making sense there.${slows&&other.failed===null?" Without the slowing, the charge can go on.":""}`;
+   if(kept<.5)return `The charge leaves its light behind. By the end only ${pct(kept,0)} of the light is near it.`;
+   return `${kept<.9?"Most of the light goes":"The light goes"} along with the charge, handed from pair to pair. The charge has gone ${num(z[1],1)} λ₀ by the end, and ${pct(kept,0)} of the light is near it${against}. But its first shape doesn’t last. The motion shakes it into others.`
   }
   function readings(){
    const r=runs[name()],now=between(r.rows,Math.min(clock,end(r)))[cols(r).near];
@@ -134,9 +134,9 @@
    const key=name(),r=runs[key],film=films[key];press("LastWay",b=>b.dataset.k===way);$("Last_still").hidden=way!=="still";$("Last_moving").hidden=way!=="moving";
    $("LastSizeOut").textContent=pct(size(),0)+" of full alignment";$("LastSize").setAttribute("aria-valuetext",$("LastSizeOut").textContent);
    $("LastSpeedOut").textContent=pct(speed(),0)+" of light speed";$("LastSpeed").setAttribute("aria-valuetext",$("LastSpeedOut").textContent);
-   $("LastWhat").textContent=way==="still"?"Light still near the charge":"Light near the charge, by the square of its swing";
+   $("LastWhat").textContent="Light still near the charge";
    $("LastSeek").max=until();$("LastSeek").disabled=$("LastPlay").disabled=!film;$("LastNoFilm").hidden=!!film;$("LastCrestBars").hidden=!film;$("LastNoFilm").textContent=r.failed===null?"This run wasn’t filmed.":`The pairs broke after ${num(r.failed,2)} T₀, so there is no film to show.`;$("LastSay").textContent=verdict();
-   $("LastHonest").textContent=film?`Recorded in 3D, on a grid of ${r.config.n}³. The pairs drawn are ${num(2*film.apart,3)} λ₀ apart and keep their places. The light really swings them by ${pct(film.top,0)} of full alignment at most, so its part is drawn far larger. It turns ${num(r.f,1)} times in each T₀, slowed here so you can follow it.${way==="moving"?` The film shows the first ${num(until(),0)} T₀.`:""}`:"";
+   $("LastHonest").textContent=film?`Recorded in 3D, on a grid of ${r.config.n}³. The pairs drawn are ${num(2*film.apart,3)} λ₀ apart and keep their places. The light really swings them by ${pct(film.top,0)} of full alignment at most, so its part is drawn far larger. It turns ${num(r.f,1)} times in each T₀, slowed here so you can follow it.${way==="moving"?` The charge takes ${r.config.ramp} T₀ to get up to speed. The film shows the first ${num(until(),0)} T₀.`:""}`:"";
    $("LastKey").replaceChildren(...(way==="still"?SIZES.map((s,i)=>[COLOURS[i],`Swing of ${pct(s,0)}`]):[["--sea","The charge slows light"],["--amber","It doesn’t"]]).map(([c,label])=>{const s=document.createElement("span"),i=document.createElement("i");i.style.background=`var(${c})`;s.append(i,label);return s}))
   }
   function grid(){
@@ -160,7 +160,7 @@
    for(const [k,label] of [["bare","4 crests, but no charge there"],["crests/1","1 crest"],["crests/2","2 crests"],["crests/3","3 crests"],["finer","4 crests"],["crests/5","5 crests"]])fill("LastCrests",[label,pct(runs[k].rows.at(-1)[1],1)]);
    $("LastLoop").textContent=LOOP_SAY();
   }
-  const GRID_SAY=says=>{const at=(i,j)=>num(says[i][1].at(j)[1],0),[weak,mid,strong]=says.map(q=>pct(q[0],0));return `A grid with cells too big for the light shakes it apart by itself. So we ran each strength on finer and finer grids, and marked when the light had lost a tenth of its shape. At ${strong} the two finest give much the same answer, ${at(2,-2)} and ${at(2,-1)} T₀. So there the size of the cells isn’t what sets it. At ${mid} it comes later on each finer grid, ${at(1,-2)} T₀ and then ${at(1,-1)}, so the last is only rough. At ${weak} the finest grid shows no sign of it in ${num(runs[best(SIZES[0])].rows.at(-1)[0],0)} T₀.`};
+  const GRID_SAY=says=>{const at=(i,j)=>num(says[i][1].at(j)[1],0),[weak,mid,strong]=says.map(q=>pct(q[0],0));return `A grid with cells too big for the light shakes it apart by itself. So we ran each strength on finer and finer grids, and marked when the light had lost a tenth of its shape. At ${strong} the two finest agree on about ${at(2,-1)} T₀. So do a box a quarter wider and light tilted 45° to the grid, so neither the box nor the grid sets when that light breaks up. At ${mid} it comes later on each finer grid, ${at(1,-2)} T₀ and then ${at(1,-1)}, so the last is only rough. At ${weak} the finest grid shows no sign of it in ${num(runs[best(SIZES[0])].rows.at(-1)[0],0)} T₀.`};
   const LOOP_SAY=()=>{const left=k=>pct(runs["loop/"+k].rows.at(-1)[1],0);return `This doesn’t keep Williamson’s loop together either. With a charge spread along its path, ${left(0)} of its light was still near after ${num(runs["loop/0"].rows.at(-1)[0],0)} turns of the light if the charge didn’t slow it, and only ${left(1)} if it did.`};
   return {draw,setup,choose,tick(dt){if(!ready.has(name())&&films[name()])return true;turned+=dt*.45;const last=until();clock=Math.min(last,clock+dt*wait());$("LastSeek").value=clock;stage();readings();return clock<last},
    start(){if(clock>=until()-1e-6){clock=0;$("LastSeek").value=0}},show(part){way=part==="moving"?"moving":"still";choose()}}

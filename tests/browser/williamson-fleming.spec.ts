@@ -1444,13 +1444,13 @@ test('slowed light can be watched in 3D, round a still charge and a moving one',
     await page.locator('#blLastWay [data-k="moving"]').click();
     for (const slows of [true, false]) {
       await page.locator('#blLastSlow').setChecked(slows);
-      for (const [i, jump] of ['0.001', '0.002', '0.004', '0.006', '0.01'].entries()) {
-        const run = runs[`glide/${slows ? 1 : 0}/${jump}`], kept = run.rows.at(-1)[3];
+      for (const [i, jump] of ['0.001', '0.002', '0.004', '0.006', '0.01', '0.02', '0.03'].entries()) {
+        const run = runs[`gentle/${slows ? 1 : 0}/${jump}`], kept = run.rows.at(-1)[3];
         await page.locator('#blLastSpeed').fill(String(i));
-        await expect(page.locator('#blLastSpeedOut')).toHaveText(`${[1, 2, 4, 6, 10][i]}% of light speed`);
-        await expect(say).toContainText(run.failed !== null ? `After ${run.failed.toFixed(2)} T₀ some pairs are pushed past full alignment` : kept < .95 ? `${percent(kept)} of its swing is near the charge` : 'and its light with it');
-        await expect(page.locator('#blLastPlay')).toBeEnabled({ enabled: run.failed === null || run.failed > 30 });
-        if (run.failed !== null && run.failed < 30) await expect(page.locator('#blLastNoFilm')).toHaveText(`The pairs broke after ${run.failed.toFixed(2)} T₀, so there is no film to show.`);
+        await expect(page.locator('#blLastSpeedOut')).toHaveText(`${[1, 2, 4, 6, 10, 20, 30][i]}% of light speed`);
+        await expect(say).toContainText(run.failed !== null ? `After ${run.failed.toFixed(1)} T₀ the charge has reached` : kept < .5 ? `only ${percent(kept)} of the light is near it` : `${percent(kept)} of the light is near it`);
+        await expect(page.locator('#blLastPlay')).toBeEnabled();
+        await expect(page.locator('#blLastNoFilm')).toBeHidden();
       }
     }
     await expect(page.locator('#blLastCrests tr')).toHaveCount(6);

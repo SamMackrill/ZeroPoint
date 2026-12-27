@@ -223,22 +223,22 @@ class ArchiveTests(unittest.TestCase):
         spoil(lambda d: d["runs"]["glide/1/0.002"]["rows"][9].__setitem__(1, 0.))
         spoil(lambda d: d["runs"]["glide/0/0.01"].update(broke=None))
         spoil(lambda d: d["columns"].update(still=["t", "shape", "near"]))
-        other = self.data["films"]["glide/0/0.002"]
-        spoil(lambda d: d["films"]["glide/0/0.001"].update(blob=other["blob"]))
-        spoil(lambda d: d["films"]["glide/1/0.002"].update(apart=.05))
-        spoil(lambda d: d["films"]["glide/1/0.002"]["first"].__setitem__(5, 0))
+        other = self.data["films"]["gentle/0/0.002"]
+        spoil(lambda d: d["films"]["gentle/0/0.001"].update(blob=other["blob"]))
+        spoil(lambda d: d["films"]["gentle/1/0.002"].update(apart=.05))
+        spoil(lambda d: d["films"]["gentle/1/0.002"]["first"].__setitem__(5, 0))
         # Even with a fresh seal
         def reseal(name, **change):
             def spoiled(d):
                 d["films"][name].update(change)
                 d["films"][name]["seal"] = sp.seal(d["films"][name])
             return spoiled
-        film = self.data["films"]["glide/1/0.002"]
-        spoil(reseal("glide/1/0.002", first=[film["first"][0]]*len(film["first"])))
-        spoil(reseal("glide/1/0.002", t=[film["t"][0], *film["t"][:-1]]))
-        spoil(reseal("glide/1/0.002", side=film["side"]-2))
-        spoil(lambda d: d["films"]["glide/1/0.002"].update(differs=.2))
-        spoil(lambda d: d["films"]["glide/1/0.002"]["t"].pop(5))
+        film = self.data["films"]["gentle/1/0.002"]
+        spoil(reseal("gentle/1/0.002", first=[film["first"][0]]*len(film["first"])))
+        spoil(reseal("gentle/1/0.002", t=[film["t"][0], *film["t"][:-1]]))
+        spoil(reseal("gentle/1/0.002", side=film["side"]-2))
+        spoil(lambda d: d["films"]["gentle/1/0.002"].update(differs=.2))
+        spoil(lambda d: d["films"]["gentle/1/0.002"]["t"].pop(5))
 
     def test_the_rates_match_the_ones_worked_out_from_the_shape(self):
         for name, k in (("finer", 4), ("crests/2", 2), ("crests/3", 3), ("crests/5", 5)):
@@ -246,17 +246,31 @@ class ArchiveTests(unittest.TestCase):
             self.assertAlmostEqual(self.runs[name]["f"], f, places=9)
 
     def test_what_the_study_says(self):
-        near = lambda name: self.runs[name]["rows"][-1][-1 if name.startswith(("glide", "walk")) else 1]
+        near = lambda name: self.runs[name]["rows"][-1][3 if name.startswith(("glide", "gentle", "walk")) else 1]
         lasts = self.runs["last/1/0.02/128"]
         self.assertIsNone(lasts["tenth_gone"])
         self.assertGreater(lasts["rows"][-1][2], .98)
         self.assertLess(near("bare"), .06)
         self.assertLess(near("crests/1"), .01)
         self.assertGreater(min(near(f"crests/{k}") for k in (2, 3, 5)), .95)
-        self.assertGreater(min(near("glide/1/0.001"), near("glide/1/0.002")), .99)
-        self.assertLess(near("glide/1/0.004"), .7)
-        self.assertGreater(min(near(f"glide/0/{d}") for d in (.001, .002, .004, .006)), .99)
-        self.assertEqual({k for k in self.runs if k.startswith("glide") and self.runs[k]["failed"] is not None}, {"glide/1/0.006", "glide/1/0.01", "glide/0/0.01"})
+        # Strong light breaks up at the same time on the two finest grids, in a wider box, and askew to the grid
+        ends = [self.runs["last/1/0.05"+k]["shape_tenth_gone"] for k in ("/128", "/160", "/wider", "/askew")]
+        self.assertLessEqual(max(ends)-min(ends), 1)
+        at = lambda name, t: np.interp(t, *np.array(self.runs[name]["rows"])[:, :2].T)
+        self.assertAlmostEqual(at("last/1/0.05/128", 40), at("last/1/0.05/160", 40), delta=.02)
+        # A charge sped up gently takes its light along at up to 10% of c if it doesn't slow it, and loses some if it does
+        self.assertGreater(min(near(f"gentle/0/{d:g}") for d in (.001, .002, .004, .006, .01)), .95)
+        self.assertLess(max(near(f"gentle/0/{d:g}") for d in (.02, .03)), .05)
+        for d in (.004, .006):
+            self.assertTrue(.7 < near(f"gentle/1/{d:g}") < .85)
+        broken = {k for k in self.runs if k.startswith("gentle") and self.runs[k]["failed"] is not None}
+        self.assertEqual(broken, {"gentle/1/0.01", "gentle/1/0.02", "gentle/1/0.03"})
+        for name in broken:         # all at about a tenth of c
+            r = self.runs[name]
+            s = r["failed"]/r["config"]["ramp"]
+            self.assertTrue(.095 < r["speed"]*(3*s*s-2*s**3) < .11)
+            self.assertEqual(r["broke"], "with light")
+        self.assertGreater(near("glide/0/0.004"), 1.2)      # set off at once, the light gains energy
         self.assertGreater(self.runs["loop/0"]["rows"][-1][1], 5*self.runs["loop/1"]["rows"][-1][1])
 
 
