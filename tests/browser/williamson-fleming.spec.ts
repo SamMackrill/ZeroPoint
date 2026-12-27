@@ -1130,10 +1130,11 @@ test('trapped light opens first and replays the recorded patches and pulses offl
   expect(csv).toContain(`\n${gradual.halfway[0].join(',')},${gradual.ceiling}\n`);
   expect(csv).toContain(`\n${gradual.ringing[0].join(',')}\n`);
   // Williamson's loop, and light slowed near a charge
-  const loop = JSON.parse(await readFile(new URL('double_loop.json', lab), 'utf8')), slowLight = JSON.parse(await readFile(new URL('slow_light.json', lab), 'utf8'));
+  const loop = JSON.parse(await readFile(new URL('double_loop.json', lab), 'utf8')), slowLight = JSON.parse(await readFile(new URL('slow_light.json', lab), 'utf8')), slowRuns = JSON.parse(await readFile(new URL('slow_pairs.json', lab), 'utf8')).runs;
   for (const row of [loop.spin[0], ['ring', ...loop.left.ring], ['both', ...loop.slowed.both[6]], ['electric', ...loop.slowed.electric.at(-1)],
     ['share', 1, .9, 'through', 2, 1, ...slowLight.runs['share/1/0.9/through/2'][10].slice(0, 2), slowLight.ceiling],
-    ['share', 1, .9, 'round', 1, 1, '', '', slowLight.ceiling], ['share', 1, 'through', 2, .9, slowLight.limits['share/1/through/2']]]) expect(csv).toContain(`\n${row.join(',')}\n`);
+    ['share', 1, .9, 'round', 1, 1, '', '', slowLight.ceiling], ['share', 1, 'through', 2, .9, slowLight.limits['share/1/through/2']],
+    ['slowed_light last/1/0.02/128', ...slowRuns['last/1/0.02/128'].rows.at(-1)], ['slowed_light glide/1/0.004', ...slowRuns['glide/1/0.004'].rows.at(-1)]]) expect(csv).toContain(`\n${row.join(',')}\n`);
   const made = JSON.parse(await readFile(new URL('letting_go.json', lab), 'utf8'));
   for (const run of ['base', 'turn/180', 'long/0.8/90.0']) expect(csv).toContain(`\n${[run, ...made.runs[run]].join(',')}\n`);
   await page.goto(lab.href + '#ball/pulses');
@@ -1382,6 +1383,65 @@ test('slow light shows which light a charge can hold at every setting', async ({
   const before = await look();
   await page.locator('#blSlowStage').press('ArrowLeft');
   expect(await look()).not.toBe(before);
+  await page.setViewportSize({ width: 360, height: 780 });
+  await page.addStyleTag({ content: '#ballLab *{font-family:monospace!important}' });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+  expect(errors).toEqual([]);
+});
+
+test('slowed light can be watched in 3D, round a still charge and a moving one', async ({ page, context }) => {
+  const expect = patient;
+  test.setTimeout(180_000);
+  const { runs, films } = JSON.parse(await readFile(new URL('slow_pairs.json', lab), 'utf8'));
+  const errors: string[] = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await context.setOffline(true);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const left = page.locator('#blLastLeft'), say = page.locator('#blLastSay'), seek = page.locator('#blLastSeek'), stage = page.locator('#blLastStage');
+  const look = () => stage.evaluate((c: HTMLCanvasElement) => c.toDataURL());
+  const percent = (v: number) => `${(100 * v).toFixed(0)}%`;
+  for (const edition of [lab, new URL('trapped_light.html', lab)]) {
+    await page.goto(edition.href + '#ball/slow/lasts');
+    await expect(page.locator('#blSlowShape')).toBeHidden();
+    // Round a still charge, on the finest grid that light of each strength was run on
+    for (const [i, key] of ['last/1/0.02/128', 'last/1/0.03/160', 'last/1/0.05/160'].entries()) {
+      await page.locator('#blLastSize').fill(String(i));
+      await expect(page.locator('#blLastHonest')).toContainText(`on a grid of ${runs[key].config.n}³`);
+      await expect(left).toHaveText('100%');
+      const end = films[key].t.at(-1);
+      await seek.fill(String(end));
+      const row = runs[key].rows.findLast((r: number[]) => r[0] <= end + 1e-9);
+      expect(Math.abs(parseFloat(await left.innerText()) - 100 * row[1])).toBeLessThan(3);
+      await expect(say).toContainText(runs[key].tenth_gone === null ? 'It stays.' : `gone by ${runs[key].tenth_gone.toFixed(0)} T₀`);
+    }
+    await page.locator('#blLastWay [data-k="moving"]').click();
+    for (const slows of [true, false]) {
+      await page.locator('#blLastSlow').setChecked(slows);
+      for (const [i, jump] of ['0.001', '0.002', '0.004', '0.006', '0.01'].entries()) {
+        const run = runs[`glide/${slows ? 1 : 0}/${jump}`], kept = run.rows.at(-1)[3];
+        await page.locator('#blLastSpeed').fill(String(i));
+        await expect(page.locator('#blLastSpeedOut')).toHaveText(`${[1, 2, 4, 6, 10][i]}% of light speed`);
+        await expect(say).toContainText(run.failed !== null ? `After ${run.failed.toFixed(2)} T₀ some pairs are pushed past full alignment` : kept < .95 ? `${percent(kept)} is near the charge` : 'none of the light’s energy is missing');
+      }
+    }
+    await expect(page.locator('#blLastCrests tr')).toHaveCount(6);
+    await expect(page.locator('#blLastLoop')).toContainText(percent(runs['loop/1'].rows.at(-1)[1]));
+  }
+  // The film plays, and can be looked at from another side
+  await page.locator('#blLastSlow').setChecked(true);
+  await page.locator('#blLastSpeed').fill('1');
+  await expect.poll(async () => (await page.locator('#blLastCrestBars').evaluate((c: HTMLCanvasElement) => c.getContext('2d')!.getImageData(0, 0, c.width, c.height).data.some(v => v > 0)))).toBe(true);
+  const still = await look();
+  await page.locator('#blLastPlay').click();
+  await expect.poll(async () => parseFloat(await page.locator('#blLastClock').innerText())).toBeGreaterThan(1);
+  await page.locator('#blLastPlay').click();
+  const before = await look();
+  expect(before).not.toBe(still);
+  await stage.press('ArrowLeft');
+  expect(await look()).not.toBe(before);
+  await page.locator('#blSlowPart [data-k="shape"]').click();
+  await expect(page.locator('#blSlowHeld')).toBeVisible();
+  await page.locator('#blSlowPart [data-k="runs"]').click();
   await page.setViewportSize({ width: 360, height: 780 });
   await page.addStyleTag({ content: '#ballLab *{font-family:monospace!important}' });
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);

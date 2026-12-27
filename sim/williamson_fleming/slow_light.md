@@ -69,6 +69,51 @@ Roughly how far m can go before the charge lets go, for all the rules, at 90%:
   along the pairs, where lining up is hardest. This doesn't go on for ever: with 15 crests or more the charge can't hold it at m = 1.
 - Past m = 1 every long wave near the charge is slower than c, and light with three or more crests is still held.
 
+## Does it last? In 3D
+
+All of that is for weak light round a still charge, worked out from its shape alone. `slow_pairs.py` runs the same rule in full on a grid in 3D, for light of any
+strength and pairs that lie any way. Everything here has `share`, β = 1, pairs lined up by up to 90% and, unless we say so, m = 1 and light with four crests.
+
+Once M depends on how the pairs lie, energy is only kept if the magnetic field pulls the pairs further into line, by M'|H|² with H = B/M. That isn't a further guess. It
+follows from the energy above. It does next to nothing with weak light round a still charge, but matters more and more as fields get stronger.
+
+**Weak light lasts.** Light that swings the pairs by up to 2% of full alignment was followed for 300 T₀, about 830 turns. All of its energy was still near the charge, and
+it had kept 98.7% of its shape. The same light with no charge has lost half its energy in 3 T₀.
+
+| Light round a still charge | Energy left near it after 100 T₀ |
+|---|---:|
+| 1 crest | 0.1% |
+| 2 crests | 95.9% |
+| 3 crests | 99.9% |
+| 4 crests | 100.0% |
+| 5 crests | 99.8% |
+| 4 crests, no charge | 4.5% |
+
+These bear out the table above: one crest gets away and two to five stay. All but the four-crest run use a coarse grid, on which the light slowly changes shape but doesn't leave.
+
+**Stronger light breaks up.** @@STRONG@@
+
+**Light goes along with a charge that moves slowly.** Here the charge is handed on from pair to pair in tiny steps, ten in each T₀, as in
+[our earlier runs](full_aether.md). The light has four crests and swings the pairs by 2%.
+
+| Speed of the charge | Light still near it, with slowing | Without |
+|---:|---:|---:|
+| 1% of c | 104% after 1 λ₀ | 112% |
+| 2% | 102% after 2 λ₀ | 158% |
+| 4% | 65% after 2 λ₀ | 144% |
+| 6% | pairs pass full alignment at once | 154% after 2.4 λ₀ |
+| 10% | pairs pass full alignment at once | pairs pass it after 2.2 T₀ |
+
+- More than 100% means that the light has gained energy. The pairs give it some as they pass the charge on.
+- The light doesn't keep its shape. The motion shakes it from four crests into anything from two to seven, and a little goes round backwards. Light with
+  one crest can't be held at all, and by our reckoning light with two can't keep up beyond about 2.5% of c, since waves in open space then keep pace with it and carry it off. That would explain what is lost at 4%.
+- In steps of 0.1 λ₀, one every 5 T₀, half the light is left behind over 2 λ₀ with the slowing, and 6% without.
+- A charge that slows light can't itself be handed on as fast. A moving charge has a magnetic field, and now that field pulls the pairs further into line. At 90% they
+  have little room left. We set the charge off at full speed, so we can't say whether it would get further if it sped up gently.
+
+**Williamson's loop still leaks.** With a charge spread along [his path](double_loop.md) and lining pairs up by 90%, 21% of the light was near after six of its turns when the charge
+didn't slow light, and only 2% when it did. With m = 2 the pairs passed full alignment within half a turn.
+
 ## Checks
 
 - With m = 0 the light along the shells matches the older radial solver, and the one-crest light matches the ringing heard in 3D: 2.83 turns per T₀ for `share`,
@@ -77,10 +122,12 @@ Roughly how far m can go before the charge lets go, for all the rules, at 90%:
 - A finer grid changes the rates by less than 0.1%, in four cases that include the stiffest rule at 95%.
 - Light close to the ceiling reaches far out. So whenever a rate comes within 2% of it, the light is worked out again in a box twice as wide.
   The m at which the charge lets go is good to about 0.01.
+- In 3D the solver keeps energy to within 0.03% on a grid with no soaking edge. Leave out the pull M'|H|² and it misses by more than ten times that. The graphics card and a plain Runge-Kutta solver
+  agree to 2 parts in a million. With m = 0 it gives the same answer as the solver used everywhere else.
 
 ## What this doesn't show
 
-- The light is weak and the charge stays still. Whether such light lasts when it is strong, or when the charge moves on, needs 3D runs with M in them.
+- The 3D runs are for one rule, one alignment and one value of m, and mostly for four crests.
 - None of this light has a spin of ½ħ.
 - Raising only the density of pairs near a charge, or both constants together by the same factor, slows long waves too. But it lowers the highest local
   rate as well, so a charge couldn't hold light above the ceiling that way. Gemini worked this out when we asked it for other rules, and we haven't tested it.

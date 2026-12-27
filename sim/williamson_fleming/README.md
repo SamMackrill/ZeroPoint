@@ -24,7 +24,7 @@ Rebuild it with `python -m sim.williamson_fleming.vortex_lab --ball-only`.
 Nearly all the light leaves. A charge keeps some of it, but mostly as light of another kind (`double_loop.py`, [study](double_loop.md)).
 
 **Slow light** asks what a charge can hold if light goes slower near it, as Fleming says it does near matter. The light in our earlier runs gets away. Light
-that swings to and from the charge, with two to five crests, still stays (`slow_light.py`, [study](slow_light.md)). It is worked out for weak light round a still charge.
+that swings to and from the charge, with two to five crests, still stays (`slow_light.py`, [study](slow_light.md)). Runs in 3D bear that out: such light lasts while it is weak, and goes along with a charge at up to about 2% of light speed. Stronger light breaks up (`slow_pairs.py`).
 
 **Light makes charge** is live too. A pair turned past a set limit lets go, and its ends join its neighbours' ends. A ring of light closing in on one spot
 then leaves charge behind, always as much positive as negative (`letting_go.py`, [study](letting_go.md)). Weaker rings can wipe it away, and strong light breaks up a charge that is already there. If a charge has to stay in one piece, strong light that goes round in circles draws it in to its middle. If charge can only come whole, strong light frees one of each kind and weaker light frees none
