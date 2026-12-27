@@ -290,9 +290,9 @@ at 0.86 and 0.63 c for wavenumbers 6 and 12, where the wave formula gives 0.86 a
 
 | Launch | Ratio β | Grid | At its set speed, λ₀ | It moved, λ₀ | Half radius, start → end | Energy left | Outcome |
 |---|---:|---:|---:|---:|---:|---:|---|
-| Shape made for 1% of c | 0 | 96³ | 0.7 | 0.996 | 0.34 → 0.18 | 99% | broke by 62 T₀ |
-| Shape made for 2% of c | 0 | 96³ | 0.7 | 0.890 | 0.34 → 0.40 | 67% | to 200 T₀ |
-| Shape made for 3% of c | 0 | 96³ | 0.7 | 0.725 | 0.31 → 0.57 | 62% | to 200 T₀ |
+| Shape made for 1% of c | 0 | 96³ | 0.6 | 0.996 | 0.34 → 0.18 | 99% | broke by 62 T₀ |
+| Shape made for 2% of c | 0 | 96³ | 4.0 | 0.890 | 0.34 → 0.40 | 67% | to 200 T₀ |
+| Shape made for 3% of c | 0 | 96³ | 6.0 | 0.725 | 0.31 → 0.57 | 62% | to 200 T₀ |
 | Shape made for 5% of c | 0 | 96³ | 1.0 | 1.020 | 0.33 → 0.22 | 100% | broke by 22 T₀ |
 | Shape made for 5% of c | 0 | 128³ | 1.4 | 1.509 | 0.37 → 0.22 | 100% | broke by 30 T₀ |
 | Shape made for 5% of c, half step | 0 | 96³ | 1.0 | 1.019 | 0.33 → 0.22 | 100% | broke by 22 T₀ |
@@ -327,7 +327,7 @@ a trap that weakens as β grows and is gone by about β = 1.75.
 | 0.5 | 0.02 | 64³ |  | 100 | 99.6% | 99% |
 | 1 | 0.02 | 64³ |  | 100 | 98.7% | 99% |
 | 1 | 0.02 | 96³ |  | 100 | 98.5% | 99% |
-| 1, `barrier` | 0.02 | 64³ |  | 100 | 98.4% | 98% |
+| 1, `barrier` | 0.02 | 64³ |  | 100 | 100.0% | 98% |
 | 1.5 | 0.02 | 64³ |  | 100 | 79% | 88% |
 | 1.75 | 0.02 | 64³ |  | 100 | 15% | 33% |
 | 2 | 0.02 | 64³ |  | 100 | 0% | 0% |
@@ -395,7 +395,7 @@ or a multiple of it, goes in the middle, smeared over 0.15 λ₀. With β = 1 th
 | 0 | 0% | 1 | `share` | 3.6× | 96³ |  | 0.29 → 0.56 | 88% | to 200 T₀ |
 | 100 | 54% | 1 | `share` | 3.6× | 96³ |  | 0.29 → 0.36 | 86% | to 200 T₀ |
 
-- **One electron's charge changes almost nothing,** whichever resistance grows. It lines up at most 0.3% of the pairs.
+- **One electron's charge changes almost nothing,** whichever resistance grows. Even right beside it only about 0.3% of the pairs are lined up.
 - **It takes between 30 and 60 charges** to stop light swelling at β = 1. With 60 the half radius stays between 0.26 and 0.32 λ₀. With 100 it stays tight for 400 T₀ after a push, and for 200 T₀ on the
   finer grid, at half the time step and under both laws. It also steadies the 2.2× light, which with one charge swells to 0.61 λ₀ and loses a quarter of its energy.
 - **Too much charge hurts.** At 300 the light is thrown out of shape and loses a quarter of its energy.
@@ -423,7 +423,7 @@ Here the steps are tiny, ten or more in each T₀. Runs last 100 T₀, or 140 T�
 
 | Law | Ratio β | Speed, of c | Speed ÷ predicted limit | Grid | | Light still with the charge | Light's momentum × c ÷ its energy |
 |---|---:|---:|---:|---:|---|---:|---:|
-| `share` | 1 | 0.5% | 0.14 | 64³ |  | 97% | +0.22 |
+| `share` | 1 | 0.5% | 0.14 | 64³ |  | 98% | +0.22 |
 | `share` | 1 | 1% | 0.28 | 64³ |  | 98% | +0.21 |
 | `share` | 1 | 2% | 0.56 | 64³ |  | 94% | −0.19 |
 | `share` | 1 | 3% | 0.84 | 64³ |  | 46% | −0.83 |
@@ -470,8 +470,8 @@ Here the steps are tiny, ten or more in each T₀. Runs last 100 T₀, or 140 T�
 | 90%, `share` | 0.02 | broke by step 1 | – |
 | 90%, `share` | 0.03 | broke by step 1 | – |
 | 60%, `barrier` | 0.005 | lasted all 190 steps | 54× |
-| 60%, `barrier` | 0.01 | lasted all 95 steps | 138× |
-| 60%, `barrier` | 0.02 | broke by step 16 | 162× |
+| 60%, `barrier` | 0.01 | lasted all 95 steps | 137× |
+| 60%, `barrier` | 0.02 | broke by step 16 | 163× |
 | 60%, `barrier` | 0.03 | broke by step 4 | 289× |
 | 60%, `barrier` | 0.04 | broke by step 1 | 539× |
 
@@ -517,8 +517,8 @@ Light counts as held if it turns faster than that ceiling, so that it can't leav
 
 | Step, λ₀ | Law | 1 T₀ | 2 T₀ | 5 T₀ | 10 T₀ | 20 T₀ | 40 T₀ | 80 T₀ | Shortest we expected, T₀ |
 |---:|---|---:|---:|---:|---:|---:|---:|---:|---:|
-| 0.05 | `share` | 97% | – | 99% | 100% | 99% | 99% | – | 8 |
-| 0.1 | `share` | 91% | – | 94% | 99% | 99% | 99% | – | 10 |
+| 0.05 | `share` | 98% | – | 99% | 100% | 99% | 99% | – | 8 |
+| 0.1 | `share` | 92% | – | 94% | 99% | 99% | 99% | – | 10 |
 | 0.2 | `share` | pairs broke | – | 85% | 88% | 95% | 99% | 99% | 18 |
 | 0.3 | `share` | pairs broke | 73% | 76% | 78% | 83% | 89% | 96% | 33 |
 | 0.5 | `share` | – | 37% | – | – | can't tell | – | can't tell | 65 |
@@ -527,7 +527,8 @@ Light counts as held if it turns faster than that ceiling, so that it can't leav
 | 0.3 | `barrier` | – | – | 70% | 78% | – | – | – | 8 |
 
 - Up to 0.2 λ₀ the guess is about right: given that long, 95% or more stays. At 0.3 λ₀ it is too short. Even 40 T₀ keeps only 89%.
-  There, halfway, the light is shared about equally between two rates, and we go by the slower. The faster would give 24 T₀.
+  There, halfway, the light is shared about equally between two rates. Going by the strongest, as we first did, gave 24 T₀, but which of the two that is turned on rounding.
+  So where rates have nearly equal shares we now go by the slowest.
 - Under the stiffest law a 0.2 λ₀ step takes about half as long for the same share.
 - **Over a whole λ₀ the charge arrives without its light.** We expected that. Halfway, light that is alike at both places and light that is opposite at the two
   turn at the same rate, to within 0.001 turns per T₀. So light would need 500 T₀ or more to cross.
@@ -569,7 +570,7 @@ ringing should add up, as they do on a swing. So we tried even steps of other le
 | 0.0574 | 2.87 | 28 | – | pairs broke at 80 T₀ |
 | 0.058 | 2.9 | 0.5 | 0.4 | 92% |
 | 0.05 | 2.5 on average, at random | 1.3 | 1.8 | 89% |
-| 0.05 | the same, another try | 4.1 | 2.9 | 79% |
+| 0.05 | the same, another try | 4.1 | 2.8 | 79% |
 
 - The expected values take the charge's own field in a box as wide as the walks', and let the ringing slow down while the charge is split. Nothing is tuned to fit the walks.
 - They pick out the two timings that broke the pairs, 2.5 and 2.87 T₀, and come within a factor of 1.5 of the ringing seen at 2.9 T₀ and in the uneven walks.
@@ -585,6 +586,7 @@ ringing should add up, as they do on a swing. So we tried even steps of other le
   Fleming gives no rule for when a jump comes.
 
 **Checks.** For single steps, a wider box, a finer grid, half the time step, steps along the light's spin and 120 T₀ of waiting instead of 30 each change the share by 3 points or less.
+Each is set against a run alike in all else. Steps of 0.5 λ₀ are left out, as there it can't be told.
 At 1% of c a wider box changes a walk by 2 points or less. At 2%, 0.1 λ₀ steps keep 61%, 67% and 67% in boxes of 2, 3 and 3.75 λ₀. Under the stiffest law that check fails, as above.
 The walk with a step every 2.5 T₀ breaks 5 T₀ later with half the time step. In a 4 λ₀ box its pairs last, but it ends mixed up, so when it goes wrong depends on the box.
 Long steps need wide boxes, because halfway the light spreads out. The instalments must also come often enough. Under the stiffest law, ten in each T₀ fed
@@ -630,10 +632,10 @@ The new light builds up with it. It either turns at the rate of settled light, o
 | 1 | `share` | 1.5 | – | 78% | 85% | 47% |
 | 1 | `share` | 2 | 0% | 72% | 83% | 20% |
 | 1 | `share` | 3 | – | 57% | 77% | 3.1% |
-| 1 | `share` | 5 | – | 36% | 71% | 0.4% |
+| 1 | `share` | 5 | – | 33% | 71% | 0.4% |
 | 1 | `share` | 10 | – | – | 63% | under 0.1% |
 | 0.5 | `share` | 2 | 37% | – | 82% | 5.2% |
-| 0.3 | `share` | 2 | 73% | – | 87% | 1.8% |
+| 0.3 | `share` | 2 | 73% | – | 88% | 1.8% |
 | 1 | `barrier` | 2 | – | – | mixed up | 15% |
 | 1 | `barrier` | 5 | – | – | 38% | 0.3% |
 

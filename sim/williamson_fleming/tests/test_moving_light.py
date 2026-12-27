@@ -5,7 +5,7 @@ import unittest
 
 import numpy as np
 
-from sim.williamson_fleming import full_aether as fa, moving_light as ml, torque_check as tc
+from sim.williamson_fleming import full_aether as fa, moving_light as ml
 
 
 def pulse(k0, h, a=.06, size=.5):
@@ -60,7 +60,7 @@ class ArchiveTests(unittest.TestCase):
 
     def test_archive_matches_the_code(self):
         self.assertEqual({k: r["config"] for k, r in self.data["runs"].items()}, {k: asdict(c) for k, c in ml.cases()})
-        self.assertTrue(all(tc.stands(r["solver"], r["config"]) for r in self.data["runs"].values()))
+        self.assertEqual({r["solver"] for r in self.data["runs"].values()}, {ml.SOLVER})
         self.assertEqual(tuple(self.data["columns"]), ml.COLUMNS)
 
     def test_control_pulses_move_as_the_wave_formula_says(self):

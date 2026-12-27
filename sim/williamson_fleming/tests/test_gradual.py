@@ -9,7 +9,7 @@ import torch
 
 from sim.williamson_fleming import charge_torque as ct, full_aether as fa, gradual as gr, handover as ho
 from sim.williamson_fleming.solver_3d import _yee_curl_B
-from sim.williamson_fleming.torque_check import Heavy
+from sim.williamson_fleming.torque_check import SOLVER, Heavy
 
 
 class ScheduleTests(unittest.TestCase):
@@ -127,6 +127,15 @@ class HeldLightTests(unittest.TestCase):
         self.assertLess(max(alike), self.f)
 
 
+class RateTests(unittest.TestCase):
+    def test_a_swing_shared_between_two_rates_goes_by_the_slower(self):
+        rate = lambda *share: gr.main_rate(np.array([2.30, 2.32, 2.33]), np.array(share))
+        self.assertEqual(rate(.05, .28, .29), 2.32)     # near enough equal
+        self.assertEqual(rate(.05, .29, .28), 2.32)
+        self.assertEqual(rate(.05, .25, .29), 2.33)     # one is clearly the larger
+        self.assertEqual(rate(.05, .29, .25), 2.32)
+
+
 class RingingTests(unittest.TestCase):
     """Pushes that keep time with a swing add up."""
     ringing = [[0., 2.5, 1.], [.05, 2.5-1e-9, 1.], [.1, 2.5-4e-9, 1.]]
@@ -168,7 +177,7 @@ class ArchiveTests(unittest.TestCase):
                        dict(ringing_stiffest=None), dict(ringing_stiffest=self.data["ringing"]),
                        dict(runs={k: r for k, r in self.runs.items() if r is not run}), dict(runs=part(held=None)),
                        dict(runs=part(rough=None)), dict(runs=part(rows=[])),
-                       dict(runs=part(rows=run["rows"][:-1])), dict(runs=part(rows=run["rows"][1:])), dict(runs=part(solver=1)),
+                       dict(runs=part(rows=run["rows"][:-1])), dict(runs=part(rows=run["rows"][1:])), dict(runs=part(solver=SOLVER-1)),
                        dict(runs=part("one/0.2/1", rows=broken["rows"][:-1])), dict(runs=part(config=dict(run["config"], fade=11.)))):
             with self.assertRaises(ValueError):
                 gr.check(dict(self.data, **change))

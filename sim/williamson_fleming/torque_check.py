@@ -337,23 +337,15 @@ class Heavy:
 SOLVER = 3      # raise when the numbers change for the same settings. 1 stopped the inner solve too soon at large tilt, 2 lost energy
 
 
-def stands(solver, config):
-    """Whether what this version recorded with these settings (a dict) still holds. We made 104 of the 106 runs of gradual.py and own_light.py
-    with both 2 and 3. The 88 under `share` gave the same light near the charge, to 0.4 points at every sample, but for three in which a small
-    disturbance grows, and those end alike. Those under `barrier` were out by up to 13 points, and by more where the light swells. Strong light
-    with no charge to hold it goes another way after about 100 T0, so recordings of that by 2 don't stand either."""
-    return solver == SOLVER or solver == 2 and config["law"] == "share" and "align" in config and not config.get("bare")
-
-
 def recorded(file, config):
-    """The finished recording of these settings, by a solver whose numbers still stand, or None."""
+    """The finished recording of these settings by the present solver, or None."""
     if not file.exists():
         return None
     try:
         r = json.loads(file.read_text(encoding="utf-8"))
     except ValueError:          # damaged, so record it again
         return None
-    return r if r["config"] == asdict(config) and stands(r.get("solver"), r["config"]) else None
+    return r if r["config"] == asdict(config) and r.get("solver") == SOLVER else None
 
 
 def finished(file, config):

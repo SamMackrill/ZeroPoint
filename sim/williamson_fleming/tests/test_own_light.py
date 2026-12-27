@@ -6,7 +6,7 @@ import numpy as np
 import torch
 
 from sim.williamson_fleming import charge_torque as ct, full_aether as fa, gradual as gr, handover as ho, own_light as ol
-from sim.williamson_fleming.torque_check import Heavy
+from sim.williamson_fleming.torque_check import SOLVER, Heavy
 
 
 class ScheduleTests(unittest.TestCase):
@@ -137,7 +137,7 @@ class ArchiveTests(unittest.TestCase):
     def test_archive_matches_the_code(self):
         ol.check(self.data)
         for change in (dict(columns=None), dict(runs={}), dict(runs={k: r for k, r in self.runs.items() if k != "walk/2"}),
-                       dict(runs=dict(self.runs, **{"steady/2": dict(self.runs["steady/2"], solver=1)})),
+                       dict(runs=dict(self.runs, **{"steady/2": dict(self.runs["steady/2"], solver=SOLVER-1)})),
                        dict(runs=dict(self.runs, **{"steady/2": dict(self.runs["steady/2"], rest=None)}))):
             with self.assertRaises(ValueError):
                 ol.check(dict(self.data, **change))
