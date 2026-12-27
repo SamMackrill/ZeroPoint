@@ -11,7 +11,7 @@ from pathlib import Path
 import numpy as np
 import torch
 
-from sim.williamson_fleming import double_loop, gradual, inertia, letting_go, mixed_pairs, move_films, one_way, own_light, slow_light, slow_pairs, whole_pairs
+from sim.williamson_fleming import double_loop, gradual, inertia, letting_go, mixed_pairs, move_films, one_way, own_light, push3d, slow_light, slow_pairs, whole_pairs
 from sim.williamson_fleming.run_phase2d import STATE
 from sim.williamson_fleming.trapped_states import TrapConfig, run_trap
 
@@ -273,7 +273,7 @@ def ball_view(template):
     view = view.replace("<!--LIVE-->", (ROOT / "live_view.html.in").read_text(encoding="utf-8"))
     flat = json.loads((OUT / "flat_light.json").read_text(encoding="utf-8"))
     # The live view starts its solver in a worker from this text, so that the page stays one file.
-    source = (ROOT / "flat_light.js").read_text(encoding="utf-8").replace("export const", "const", 1)+(ROOT / "live_worker.js").read_text(encoding="utf-8")
+    source = "".join((ROOT / name).read_text(encoding="utf-8").replace("export const", "const", 1) for name in ("flat_light.js", "ball_world.js", "live_worker.js"))
     loops = archive("double_loop.json", check=double_loop.check)
     view = view.replace("<!--WILLIAMSON-->", (ROOT / "williamson_view.html.in").read_text(encoding="utf-8"))
     slowed = archive("slow_light.json", check=slow_light.check, recorded=False)
@@ -283,6 +283,7 @@ def ball_view(template):
     freed = archive("whole_pairs.json", check=whole_pairs.check, recorded=False)
     view = view.replace("<!--MAKE-->", (ROOT / "make_view.html.in").read_text(encoding="utf-8"))
     pushed = archive("inertia.json", check=inertia.check, recorded=False)
+    round_pushed = archive("push3d.json", check=push3d.check, recorded=False)
     view = view.replace("<!--PUSH-->", (ROOT / "push_view.html.in").read_text(encoding="utf-8"))
     free = archive("free_light.json")
     renew = archive("renewal_check.json")
@@ -293,7 +294,7 @@ def ball_view(template):
     script = script.replace("/*SLOW_SCRIPT*/", "".join((ROOT / name).read_text(encoding="utf-8") for name in ("slow_runs.js", "slow_view.js")))
     script = script.replace("/*SLOW*/", slowed).replace("/*SLOWRUNS*/", lasting)
     script = script.replace("/*MAKE_SCRIPT*/", (ROOT / "make_view.js").read_text(encoding="utf-8")).replace("/*MAKE*/", made).replace("/*FREED*/", freed)
-    script = script.replace("/*PUSH_SCRIPT*/", (ROOT / "push_view.js").read_text(encoding="utf-8")).replace("/*PUSH*/", pushed)
+    script = script.replace("/*PUSH_SCRIPT*/", (ROOT / "push_view.js").read_text(encoding="utf-8")).replace("/*PUSH*/", pushed).replace("/*PUSH3D*/", round_pushed)
     script = script.replace("/*FLAT*/", json.dumps({k: v for k, v in flat.items() if k != "checks"}, separators=(",", ":")))
     script = script.replace("/*FLAT_SOURCE*/", json.dumps(source, ensure_ascii=False).replace("<", r"\u003c"))
     script = script.replace("/*FILMS*/", films).replace("/*BALLS*/", data).replace("/*RINGS*/", rings).replace("/*PAIRS*/", pairs).replace("/*RENEW*/", renew).replace("/*FREE*/", free).replace("/*TORQUE*/", torque).replace("/*HELD*/", held).replace("/*ONE*/", one).replace("/*MOVING*/", moving).replace("/*HANDOVER*/", handover).replace("/*GRADUAL*/", slow).replace("/*OWN*/", own).replace("/*MIXED*/", mixed).replace("/*ONEWAY*/", ways)

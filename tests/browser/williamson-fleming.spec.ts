@@ -1483,8 +1483,12 @@ test('slowed light can be watched in 3D, round a still charge and a moving one',
 
 test('a charge with no mass can be pushed, and carries on by itself', async ({ page, context }) => {
   const expect = patient;
-  test.setTimeout(180_000);
-  const { runs, forces, checks, met } = JSON.parse(await readFile(new URL('inertia.json', lab), 'utf8')), hardest = runs[`force/${forces.at(-1)}`];
+  test.setTimeout(300_000);
+  const read = async (name: string) => JSON.parse(await readFile(new URL(name, lab), 'utf8')), round = await read('push3d.json'), flat = await read('inertia.json');
+  const worlds = [
+    { name: 'round', data: round, hardest: round.runs[round.pushes.at(-1)[1]], rest: 'A ball of charge at rest', same: 'aim/1.31' },
+    { name: 'flat', data: flat, hardest: flat.runs[`force/${flat.forces.at(-1)}`], rest: 'A charge at rest', same: 'force/0.032' },
+  ];
   const errors: string[] = [];
   page.on('pageerror', error => errors.push(error.message));
   await context.setOffline(true);
@@ -1494,21 +1498,26 @@ test('a charge with no mass can be pushed, and carries on by itself', async ({ p
   const past = (t: number) => expect.poll(time, { timeout: 60_000 }).toBeGreaterThan(t);
   for (const edition of [lab, new URL('trapped_light.html', lab)]) {
     await page.goto(edition.href + '#ball/push');
-    await expect(page.locator('#blPushRows tr')).toHaveCount(checks.length);
-    await expect(page.locator('#blPushFastSay')).toContainText(`only gets it to ${hardest.speed.toFixed(2)} c`);
-    await expect(page.locator('#blPushFastSay')).toContainText(`${Math.round(100 * (hardest.top - 1))}% past light speed`);
-    // Nothing runs until it is asked to, for someone who asked for less movement.
-    await expect(play).toHaveText(/Play/);
-    await expect(say).toContainText('A charge at rest');
-    // At a set pace, so that it's read soon after the push. Flat out, it can be 70 T₀ on by then, and the edges have slowed it.
-    await page.locator('#blPushPace').selectOption('2');
-    await page.locator('#blPushHard').click();
-    await expect(say).toContainText('You are pushing');
-    await expect(say).toContainText('Nobody is pushing now, and it carries on', { timeout: 60_000 });
-    const now = await time();
-    await past(now + 1);
-    await play.click();
-    expect(Math.abs(await speed() / runs['force/0.032'].speed - 1)).toBeLessThan(.08);
+    for (const { name, data, hardest, rest, same } of worlds) {
+      // It opens in 3D. The flat world is a press away.
+      if (name === 'round') await expect(page.locator('#blPushWorld [data-k=round]')).toHaveAttribute('aria-pressed', 'true');
+      else await page.locator('#blPushWorld [data-k=flat]').click();
+      await expect(page.locator('#blPushRows tr')).toHaveCount(data.checks.length);
+      await expect(page.locator('#blPushFastSay')).toContainText(`only gets it to ${hardest.speed.toFixed(2)} c`);
+      await expect(page.locator('#blPushFastSay')).toContainText(`${Math.round(100 * (hardest.top - 1))}% past light speed`);
+      await expect(say).toContainText(rest);
+      // Nothing runs until it is asked to, for someone who asked for less movement.
+      if (name === 'round') await expect(play).toHaveText(/Play/);
+      // At a set pace, so that it's read soon after the push. Flat out, it can be 70 T₀ on by then, and the edges have slowed it.
+      await page.locator('#blPushPace').selectOption('2');
+      await page.locator('#blPushHard').click();
+      await expect(say).toContainText('You are');
+      await expect(say).toContainText('Nobody is pushing now, and it carries on', { timeout: 60_000 });
+      const now = await time();
+      await past(now + 1);
+      await play.click();
+      expect(Math.abs(await speed() / data.runs[same].speed - 1)).toBeLessThan(.08);
+    }
   }
   // Pressing beside the charge pulls it that way until you let go.
   await page.locator('#blPushAgain').click();
@@ -1539,7 +1548,7 @@ test('a charge with no mass can be pushed, and carries on by itself', async ({ p
   await expect(page.locator('#blPushHow')).toHaveValue('keep');
   await expect(say).toContainText('They met and cancelled', { timeout: 30_000 });
   await expect(page.locator('#blPushSpeed')).toHaveText('None left');
-  await expect(page.locator('#blPushTwoSay')).toContainText(`meet after ${met.toFixed(2)} T₀`);
+  await expect(page.locator('#blPushTwoSay')).toContainText(`meet after ${flat.met.toFixed(2)} T₀`);
   await page.locator('#blPushPair [data-k=alike]').click();
   await expect(say).toContainText('as far apart as this flat world has room for', { timeout: 30_000 });
   await expect(play).toHaveText(/Play/);
@@ -1549,6 +1558,28 @@ test('a charge with no mass can be pushed, and carries on by itself', async ({ p
   await expect(say).toContainText('You are pulling one of them');
   await page.keyboard.up('ArrowRight');
   await expect(say).toContainText('Nobody is pushing');
+  // In 3D it can also slow light, which makes it heavier, and two still charges can be weighed against each other at any distance.
+  await page.locator('#blPushWorld [data-k=round]').click();
+  await expect(page.locator('#blPushSlowRows tr')).toHaveCount(round.slowed.length);
+  await page.locator('#blPushSlowShow').click();
+  await expect(page.locator('#blPushSlow')).toBeChecked();
+  await expect(say).toContainText('You are');
+  for (const [far, kind, words] of [['0.8', 'unlike', 'pull together'], ['1', 'alike', 'push apart']] as const) {
+    await page.locator('#blPushKind').selectOption(kind);
+    await page.locator('#blPushFar').fill(far);
+    const law = page.locator('#blPushLawNow');
+    await expect(law).toContainText(words);
+    const times = parseFloat((await law.innerText()).match(/with ([\d.]+) times/)![1]!);
+    expect(Math.abs(times - round.law[kind][round.law.gaps.indexOf(+far)])).toBeLessThan(.02);
+  }
+  await page.locator('#blPushKind').selectOption('unlike');
+  await page.locator('#blPushFar').fill('0.8');
+  await page.locator('#blPushLawGo').click();
+  await expect(say).toContainText('They met and cancelled', { timeout: 60_000 });
+  // A strange font in a narrow window must not push the page out sideways.
+  await page.setViewportSize({ width: 360, height: 780 });
+  await page.addStyleTag({ content: '#ballLab *{font-family:monospace!important}' });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
   expect(errors).toEqual([]);
 });
 

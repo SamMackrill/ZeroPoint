@@ -4,7 +4,7 @@ const spin=()=>({shape:light.shape,f:light.f,m:light.m*set.way});
 function begin(){
  if(set.kind==="push"){
   // Charges with no mass, which nobody moves. Two are let go gently: what holds them still at first fades over half a T₀.
-  world=new FlatWorld({length:4,step:.02});origin=[0,0];goal=null;hurry=[0,0];owed=0;pull=null;due=set.wait;pushed=[0,0];const d=set.pair==="alike"?.2:.4;
+  world=set.round?new BallWorld({step:.02,slow:set.slow?1:0}):new FlatWorld({length:4,step:.02});origin=[0,0];goal=null;hurry=[0,0];owed=0;pull=null;due=set.wait;pushed=[0,0];const d=(set.gap??(set.pair==="alike"?.4:.8))/2;
   world.charges=set.pair==="one"?[{x:0,y:0,align:set.align}]:[{x:-d,y:0,align:set.align},{x:d,y:0,align:set.pair==="unlike"?-set.align:set.align}];
   world.begin();grip=world.charges.length>1?world.tug():[];tracks=[];track();show(true);return
  }
@@ -75,7 +75,7 @@ function show(must){
  if(!seen&&!must)return;seen=false;sent=performance.now();
  if(set.kind==="make"){world.look();const out=[Float32Array.from(world.px),Float32Array.from(world.py),world.magnetic(),world.left().map,world.gone??new Float32Array(world.N)];if(world.unit)out.push(world.gathered());if(world.gone)world.gone=new Float32Array(world.N);
   postMessage({id,t:world.time,broke:world.broke,rate,rings,coming:coming.length,wiped,tracks:tracks?.map(({sign,there,path,gone})=>({sign,there,path,gone}))??null,events:world.events,nearest:world.nearest,...now,fields:out},out.map(v=>v.buffer));return}
- if(set.kind==="push"){world.look();const out=[Float32Array.from(world.px),Float32Array.from(world.py),world.magnetic()];
+ if(set.kind==="push"){world.look();const out=world.slice?world.slice():[Float32Array.from(world.px),Float32Array.from(world.py),world.magnetic()];
   postMessage({id,t:world.time,origin:[...origin],broke:world.broke,rate,pull,pushed,events:world.events,tracks:tracks.map(({sign,there,path,gone})=>({sign,there,path,gone})),fields:out},out.map(v=>v.buffer));return}
  const N=world.N,a=new Float64Array(N),b=new Float64Array(N);world.light(light.f,a,b);
  const out=[world.px,world.py,a,b].map(v=>Float32Array.from(v));
@@ -90,7 +90,13 @@ function run(){
  if(performance.now()-sent>(set.kind==="make"?32:15))show();
  setTimeout(run,owed>0?0:6)
 }
+// How hard two still charges pull on each other, over the product of their strengths, in a box wide enough not to matter much
+function weigh({id,gap,kind,align}){
+ const w=new BallWorld({out:4,long:8});w.charges=[{x:-gap/2,y:0,align},{x:gap/2,y:0,align:kind==="unlike"?-align:align}];w.begin();
+ postMessage({pulled:{id,gap,kind,pull:w.broke===null?Math.abs(w.tug()[0][0])/w.strength({align})**2:null}})
+}
 onmessage=({data})=>{
+ if(data.weigh){weigh(data.weigh);return}
  if(data.seen){seen=true;return}
  if(data.light)light=data.light;
  if(data.set){set={...set,...data.set}}
