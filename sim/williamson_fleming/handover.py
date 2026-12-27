@@ -133,7 +133,22 @@ def shifted(x, distance, h, axis):
     return torch.fft.irfft(torch.fft.rfft(x, dim=axis)*torch.exp(-1j*k.reshape(shape)*distance), n, dim=axis)
 
 
-def simulate(c, log=True, moves=None, judge=None, bring=None, watch=None):
+class Kit:
+    """What simulate() needs to know about the law. slow_pairs.py has another."""
+    solver = SOLVER
+
+    def make(self, c):
+        return Heavy(c.n, c.length, c.beta, dt=c.step, law=c.law)
+
+    def start(self, sim, c):
+        """The settled field, how settled it is, the light's two patterns, its turns per T0, its half radius and its B."""
+        return ct.start(sim, ct.Held(c.beta, n=c.n, law=c.law, align=c.align, width=c.width, amplitude=c.amplitude, step=c.step, length=c.length))
+
+    def engine(self, sim):
+        return HeavyGPU(sim) if gpu_available("float64") else sim
+
+
+def simulate(c, log=True, moves=None, judge=None, bring=None, watch=None, kit=Kit()):
     """`moves` gives {solver step: (from, to, share of the charge, where it now counts as being)}. Without it the
     charge goes all at once from each of places(c) to the next. `judge` is asked about the light at the end, given
     the solver, the settled field round the charge, the light and how fast the light is changing. `bring` lets each
@@ -142,12 +157,11 @@ def simulate(c, log=True, moves=None, judge=None, bring=None, watch=None):
     `watch` is called at each sample with (solver step, cells the box has gone, the charge's own field, the light, how
     fast the light is changing, its angular rate)."""
     began = time.perf_counter()
-    held = ct.Held(c.beta, n=c.n, law=c.law, align=c.align, width=c.width, amplitude=c.amplitude, step=c.step, length=c.length)
-    sims = [Heavy(c.n, c.length, c.beta, dt=c.step, law=c.law) for _ in range(2)]
+    sims = [kit.make(c) for _ in range(2)]
     sim = sims[0]
-    p0, left, P, f, half, B = ct.start(sim, held)
+    p0, left, P, f, half, B = kit.start(sim, c)
     w, h = math.tau*f, sim.h
-    engines = [HeavyGPU(s) if gpu_available("float64") else s for s in sims]
+    engines = [kit.engine(s) for s in sims]
     charge = Charge(p0, h, c.axis, getattr(c, "whole", False))
     if c.part != "both":        # a half swings to and fro, so it starts at full tilt and at rest
         P = [P["xy".index(c.part)]]*2
@@ -155,7 +169,7 @@ def simulate(c, log=True, moves=None, judge=None, bring=None, watch=None):
     if c.flip:
         P, B = [[-x for x in q] for q in P], [-x for x in B]
     p = [a+b for a, b in zip(p0, P[0])]
-    engines[0].load(p, sim.momentum(B, fa.stiffness(sim.q(p), c.law)**c.beta))
+    engines[0].load(p, sim.begin(p, B))
     engines[1].load(p0, [torch.zeros_like(x) for x in p0])
     engines[0].follow(engines[1])       # so the copy without light always goes first
     along = [torch.from_numpy(e[c.axis]) for e in (np.meshgrid(*e, indexing="ij") for e in sim.base.edges())]
@@ -201,7 +215,7 @@ def simulate(c, log=True, moves=None, judge=None, bring=None, watch=None):
         (total, _, _), (bare, _, _) = (s.energy(*x, e.solved()) for s, x, e in zip(sims, states, engines))
         push = [momentum(q, Pi, c.axis, h) for q, Pi in states]
         light = [a-b for a, b in zip(states[0][0], states[1][0])]
-        moving = [a-b for a, b in zip(*(_yee_curl_B(*s.B, 1/h) for s in sims))]
+        moving = [a-b for a, b in zip(*(s.motion() for s in sims))]
         d = [a*a+(b/w)**2 for a, b in zip(light, moving)]
         size = sum(float(y.sum()) for y in d)
         # Weigh place by the square of the density, so thin light thrown off counts for little.
@@ -233,7 +247,7 @@ def simulate(c, log=True, moves=None, judge=None, bring=None, watch=None):
             engines = e = None      # their room on the graphics card is needed
             gc.collect()
             extra = judge(sim, [shifted(y, here, h, c.axis) for y in p0], *light)
-    return dict(config=asdict(c), solver=SOLVER, f=f, half=half, settle=left, rest=rest, failed=failed, top=top, **extra,
+    return dict(config=asdict(c), solver=kit.solver, f=f, half=half, settle=left, rest=rest, failed=failed, top=top, **extra,
                 seconds=time.perf_counter()-began, rows=[[float(f"{z:.9g}") for z in r] for r in rows])
 
 

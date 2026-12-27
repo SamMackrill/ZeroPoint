@@ -256,6 +256,7 @@ class Stages:
         space = .75*gpu.ctx.vram_bytes/gpu.n3-2*500-800     # bytes a cell for the past of two copies
         keep = max(3, min(keep, int(space/(8*(3*s+6)))-1))
         self.gpu, self.s, self.keep, self.sweeps, self.most, self.log = gpu, s, keep, sweeps, most, log
+        self.give_up = .3       # an interval is too long if a sweep leaves more than this much of what the last one found
         self.tolerance = max(1e-9, tolerance*(gpu.dt/.01)**4)
         self.c, self.b, self.A = gauss(s)
         l, V = np.linalg.eig(self.A.astype(complex))
@@ -454,7 +455,7 @@ class Stages:
             self.flow()
             left.append(self.correct(k == 0))
             self.top = max(self.top, self.highest())
-            if not math.isfinite(left[k]) or k > 1 and left[k] > .3*left[k-1]:
+            if not math.isfinite(left[k]) or k > 1 and left[k] > self.give_up*left[k-1]:
                 if self.log is not None:
                     self.log.append(("stuck", H, left))
                 raise Stuck
