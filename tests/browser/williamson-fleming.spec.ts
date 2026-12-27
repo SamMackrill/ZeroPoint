@@ -1390,6 +1390,32 @@ test('slow light shows which light a charge can hold at every setting', async ({
   expect(errors).toEqual([]);
 });
 
+test('light on a film is sorted by how many crests go round', async () => {
+  const code = await readFile(new URL('../slow_runs.js', lab), 'utf8');
+  const start = code.indexOf('  function sortCrests('), end = code.indexOf('  const BARS=');
+  const sortCrests = new Function(`${code.slice(start, end)};return sortCrests`)() as (parts: Float32Array[], side: number, frame: number, x0: number) => number[];
+  // In-and-out light with these crests and strengths, on a sheet whose charge sits x0 cells in. Negative crests go backwards.
+  const side = 27, film = (x0: number, waves: [number, number][]) => {
+    const parts = [0, 1, 2, 3].map(() => new Float32Array(2 * side * side));
+    for (let p = 0; p < side; p++) for (let q = 0; q < side; q++) {
+      const x = p - x0, y = q - 13, a = side * side + p * side + q, f = Math.atan2(y, x), R = Math.hypot(x, y);
+      for (const [k, size] of waves) for (const [i, turn] of [[0, 0], [2, Math.PI / 2]]) {
+        const v = size * R * Math.exp(-R * R / 60) * Math.cos(k * f - turn);
+        parts[i][a] += v * Math.cos(f);
+        parts[i + 1][a] += v * Math.sin(f);
+      }
+    }
+    return parts;
+  };
+  const near = (got: number[], want: Record<number, number>) => got.forEach((v, i) => expect(Math.abs(v - (want[i] ?? 0)), `part ${i} is ${v}`).toBeLessThan(.02));
+  for (const x0 of [13, 12.6]) {
+    near(sortCrests(film(x0, [[4, 1]]), side, 1, x0), { 5: 1 });
+    near(sortCrests(film(x0, [[-4, 1]]), side, 1, x0), { 0: 1 });
+    near(sortCrests(film(x0, [[4, 2], [2, 1]]), side, 1, x0), { 5: .8, 3: .2 });
+    near(sortCrests(film(x0, [[4, 1], [-3, 1]]), side, 1, x0), { 5: .5, 0: .5 });
+  }
+});
+
 test('slowed light can be watched in 3D, round a still charge and a moving one', async ({ page, context }) => {
   const expect = patient;
   test.setTimeout(180_000);
@@ -1422,7 +1448,9 @@ test('slowed light can be watched in 3D, round a still charge and a moving one',
         const run = runs[`glide/${slows ? 1 : 0}/${jump}`], kept = run.rows.at(-1)[3];
         await page.locator('#blLastSpeed').fill(String(i));
         await expect(page.locator('#blLastSpeedOut')).toHaveText(`${[1, 2, 4, 6, 10][i]}% of light speed`);
-        await expect(say).toContainText(run.failed !== null ? `After ${run.failed.toFixed(2)} T₀ some pairs are pushed past full alignment` : kept < .95 ? `${percent(kept)} is near the charge` : 'none of the light’s energy is missing');
+        await expect(say).toContainText(run.failed !== null ? `After ${run.failed.toFixed(2)} T₀ some pairs are pushed past full alignment` : kept < .95 ? `${percent(kept)} of its swing is near the charge` : 'and its light with it');
+        await expect(page.locator('#blLastPlay')).toBeEnabled({ enabled: run.failed === null || run.failed > 30 });
+        if (run.failed !== null && run.failed < 30) await expect(page.locator('#blLastNoFilm')).toHaveText(`The pairs broke after ${run.failed.toFixed(2)} T₀, so there is no film to show.`);
       }
     }
     await expect(page.locator('#blLastCrests tr')).toHaveCount(6);
@@ -1431,7 +1459,7 @@ test('slowed light can be watched in 3D, round a still charge and a moving one',
   // The film plays, and can be looked at from another side
   await page.locator('#blLastSlow').setChecked(true);
   await page.locator('#blLastSpeed').fill('1');
-  await expect.poll(async () => (await page.locator('#blLastCrestBars').evaluate((c: HTMLCanvasElement) => c.getContext('2d')!.getImageData(0, 0, c.width, c.height).data.some(v => v > 0)))).toBe(true);
+  await expect(page.locator('#blLastCrestBars')).toHaveAttribute('aria-label', 'Crests going round: 4 100%');
   const still = await look();
   await page.locator('#blLastPlay').click();
   await expect.poll(async () => parseFloat(await page.locator('#blLastClock').innerText())).toBeGreaterThan(1);
