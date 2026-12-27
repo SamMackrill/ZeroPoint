@@ -113,7 +113,7 @@ Distances from the middle of the light, in λ₀. Weak light, at 30% of the limi
 **What it rests on.** How near a pair must be to count is our choice, and it sets the pace. With 0.3 λ₀ the charge is 0.12 λ₀ from the middle after three rings. With 0.1 λ₀ it hardly comes in at all (0.60).
 How we add up what pairs would hand on matters too. We go round several times in each step and count it all. Counting only the first time round gives 0.51 after three rings, and counting only
 the change left at the end gives 0.38 (single runs on a 64 grid). The charge comes in each time, so the pace is ours and only the direction seems to be more than that.
-The rule only moves a charge that is there. It can't make a new whole one, and light in an empty world leaves nothing. The rings are sent in on purpose, all at one place, so this isn't yet
+The rule only moves a charge that is there. [whole_pairs.md](whole_pairs.md) goes on from here and lets light free new ones. The rings are sent in on purpose, all at one place, so this isn't yet
 light that a charge keeps for itself.
 
 ## Could Williamson's light do this for itself?
@@ -134,7 +134,7 @@ These rings start further out (2.8 λ₀) with shorter waves (0.75 λ₀). Each 
 between plus and minus, with the usual lone charge as the unit. It swings with the timing much as a sine does, and the table gives the size of that swing. It falls away steeply once the train is longer than about one wave. The charge itself doesn't: it is left in patches of
 both kinds, about a sixth of a λ₀ across. The longest train here is only two and a half waves, so this points towards steady light but doesn't reach it.
 
-It can't make an electron alone either. Plus and minus come in equal amounts, and nothing here pulls them apart, picks out one electron's worth, or keeps a charge whole when strong light passes.
+It can't make an electron alone either. Plus and minus come in equal amounts, and nothing here says how big one electron's charge should be.
 
 ## Could the charge it leaves hold light?
 
@@ -144,6 +144,5 @@ would turn 2.295 times, with nine tenths of it within 0.9 λ₀. The lone charge
 ## Next
 
 - Can strong light that a charge holds for itself keep a whole charge in its middle, with no new rings sent in?
-- A rule that makes new charges whole: nothing until there is enough for one of each kind, then both at once.
 - Let the ends of a pair that has come apart live for a while and drift opposite ways in a weak outside field before they pair up again. Do plus and minus stay apart once the field is off?
 - The same in 3D, where a ring becomes a shell of light.

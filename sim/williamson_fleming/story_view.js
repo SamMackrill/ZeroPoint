@@ -8,6 +8,9 @@
   function minus(g,x,y,r,alpha=1){
    g.globalAlpha=alpha;g.fillStyle="#3d7dd8";g.beginPath();g.arc(x,y,r,0,7);g.fill();g.strokeStyle="#fff";g.lineWidth=Math.max(1,r*.22);g.beginPath();g.moveTo(x-r*.45,y);g.lineTo(x+r*.45,y);g.stroke();g.globalAlpha=1
   }
+  function plus(g,x,y,r){
+   g.fillStyle="#d4543f";g.beginPath();g.arc(x,y,r,0,7);g.fill();g.strokeStyle="#fff";g.lineWidth=Math.max(1,r*.22);g.beginPath();g.moveTo(x-r*.45,y);g.lineTo(x+r*.45,y);g.moveTo(x,y-r*.45);g.lineTo(x,y+r*.45);g.stroke()
+  }
   // Light tips the pairs up on one side and down on the other, and the pattern goes round.
   function light(g,x,y,R,turn,alpha){
    if(alpha<.01)return;g.globalCompositeOperation="lighter";
@@ -72,6 +75,14 @@
      for(let j=0;j<3;j++){const u=(t*.8+j/3)%1,R=H*(.75*(1-u)+.06);g.lineWidth=H*.07;g.strokeStyle=`rgba(${j%2?"150,118,255":"255,205,95"},${.5*u*(1-u)*2.4})`;g.beginPath();g.arc(x,y,R,0,7);g.stroke()}
      for(let a=0;a<18;a++)for(const r of [.3,.62]){const q=TAU*(a+r)/18,p=[x+H*r*1.25*Math.cos(q),y+H*r*1.25*Math.sin(q)];if(Math.hypot(p[0]-X,p[1]-Y)>H*.13)needle(g,...p,q+Math.PI/2*(Math.sin(t*4-r*6)>0?1:-1),12,.55)}
      line(g,path.slice(0,i+1).map(at).concat([[X,Y]]),"#ffe9b0",2);line(g,[[x-6,y],[x+6,y]],"#fff",1.4);line(g,[[x,y-6],[x,y+6]],"#fff",1.4);minus(g,X,Y,H*.075)}},
+   {q:"Can light free a whole pair of charges?",chip:"Yes, if it’s strong enough",tone:"part",to:"make/free",
+    text:()=>{const D=freedData.runs,up=freedData.shares.find(s=>D["strength/"+s][0]>0);return `Suppose charge only comes in whole charges, all of one size. Ends left by pairs that let go then have to gather until there are enough. The weakest ring that did it here turned pairs ${pct(up,0)} of the way to their limit, and freed one charge of each kind. Rings any weaker freed none. Another ring, upside down, can push the two back together, and they cancel. We chose the size of a charge ourselves, and this is a flat world.`},
+    draw(g,W,H,s){const t=(s%9)*8/7.5,x=W/2,y=H/2,S=H*1.05,tracks=freedData.tracks.meet,[born,met]=freedData.events.meet.map(e=>e[0]);
+     for(const t0 of [0,4]){const u=t-t0;if(u<0||u>3.4)continue;const R=S*Math.abs(1.1-u*.85),flip=t0?1:0;g.lineWidth=H*.07;for(const k of [0,1]){g.strokeStyle=`rgba(${(k+flip)%2?"150,118,255":"255,205,95"},${(t0?.45:.6)*Math.max(0,1-u/3.4)})`;for(const half of [0,1]){g.beginPath();g.arc(x,y,Math.max(1,R+(k?H*.08:0)),Math.PI*half-.95,Math.PI*half+.95);g.stroke()}}}
+     const at=(path)=>{let p=path[0];for(const q of path)if(q[0]<=t)p=q;return [x+S*p[1],y-S*p[2]]},spots=t>=born&&t<met?tracks.map(q=>[q[0],...at(q[2])]):[];
+     for(let i=-6;i<=6;i++)for(let j=-2;j<=2;j++){const X=x+i*W/14,Y=y+j*H/5.4;if(spots.some(p=>Math.hypot(X-p[1],Y-p[2])<H*.13))continue;let ex=.0,ey=.0;for(const [q,a,b] of spots){const r2=(X-a)**2+(Y-b)**2+200;ex+=q*(X-a)/r2;ey+=q*(Y-b)/r2}const on=Math.min(1,Math.hypot(ex,ey)*60),a=i*2.3+j*4.1;needle(g,X,Y,on>.1?Math.atan2(ey,ex):a,13,.35+.6*on)}
+     for(const [q,X,Y] of spots)(q>0?minus:plus)(g,X,Y,H*.08);
+     for(const when of [born,met]){const u=(t-when)/.7;if(u>0&&u<1){g.strokeStyle=`rgba(255,255,255,${.8*(1-u)})`;g.lineWidth=2.5;g.beginPath();g.arc(x,y,H*(.1+.4*u),0,7);g.stroke()}}}},
    {q:"Could one electron’s charge hold one quantum?",chip:"No, far too weak",tone:"no",to:"free/quantum",
     text:()=>"One electron’s charge lines up at most 0.3% of the pairs inside a quantum of this light. When turning gets harder as fast as lining up, it takes between 30 and 60 such charges to stop the light swelling.",
     draw(g,W,H,s){const u=ease((s%6)/4.5);

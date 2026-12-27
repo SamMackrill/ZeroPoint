@@ -1,10 +1,11 @@
 // Runs the flat world beside the page and sends it a picture whenever it is ready for one.
-let world,light,id=0,met=[0,0],set={},play=false,origin=[0,0],goal=null,hurry=[0,0],now=null,first=1,owed=0,last=0,seen=true,sent=0,read=0,rate=0,since=[0,0],rings=[],coming=[],wiped=0,trail=null;
+let world,light,id=0,met=[0,0],set={},play=false,origin=[0,0],goal=null,hurry=[0,0],now=null,first=1,owed=0,last=0,seen=true,sent=0,read=0,rate=0,since=[0,0],rings=[],coming=[],wiped=0,tracks=null;
 const spin=()=>({shape:light.shape,f:light.f,m:light.m*set.way});
 function begin(){
  if(set.kind==="make"){
-  world=new FlatWorld({n:128,length:4,step:.02,limit:set.limit,whole:!!(set.near&&set.whole)});origin=[0,0];goal=null;hurry=[0,0];owed=0;coming=[];wiped=0;
-  if(set.near)world.charges=[{x:0,y:-.6,align:set.near}];trail=world.whole?[[0,-.6]]:null;
+  // Where charge only comes whole, every charge is as big as one that is there from the start.
+  world=new FlatWorld({n:128,length:4,step:.02,limit:set.limit,whole:!!set.whole,unit:set.whole?set.near||set.unit:0});origin=[0,0];goal=null;hurry=[0,0];owed=0;coming=[];wiped=0;
+  if(set.near)world.charges=[{x:0,y:-.6,align:set.near}];tracks=world.whole?[]:null;track();
   world.ring(set.ring);rings=[0];measure();show(true);return
  }
  world=new FlatWorld({length:4,step:set.size>.25?.01:.02});origin=[0,0];met=[0,0];goal=null;hurry=[0,0];owed=0;
@@ -46,13 +47,18 @@ function follow(){
  if(world.charges.length!==1||set.kind==="make")return;const c=world.charges[0],i=Math.round(c.x/world.h),j=Math.round(c.y/world.h);
  if(Math.abs(i)<3&&Math.abs(j)<3)return;world.roll(i,j);origin[0]+=i*world.h;origin[1]+=j*world.h
 }
-// Where a charge that stays whole has been
-function track(){if(!trail)return;const {x,y}=world.charges[0],e=trail.at(-1);if(x!==e[0]||y!==e[1])trail.push([x,y]);if(trail.length>4000)trail.shift()}
-function ring(q){world.ring(q);rings.push(world.time);measure();show(true)}
+// Where each whole charge has been, as [t, x, y], and whether it is still there
+function track(){
+ if(!tracks)return;for(const c of world.charges)if(!tracks.some(q=>q.c===c))tracks.push({c,sign:Math.sign(c.align),there:true,path:[]});
+ for(const q of tracks){if(!q.there)continue;const {x,y}=q.c,e=q.path.at(-1);if(!e||x!==e[1]||y!==e[2])q.path.push([world.time,x,y]);if(q.path.length>4000)q.path.shift();q.there=world.charges.includes(q.c);if(!q.there)q.gone=world.time}
+ // The page draws the last 40 T₀, so let go of anything older.
+ const old=world.time-60;tracks=tracks.filter(q=>!(q.gone<old));world.events=world.events.filter(e=>e.t>=old)
+}
+function ring(q){world.nearest=0;world.ring(q);track();rings.push(world.time);measure();show(true)}
 function show(must){
  if(!seen&&!must)return;seen=false;sent=performance.now();
- if(set.kind==="make"){world.look();const out=[Float32Array.from(world.px),Float32Array.from(world.py),world.magnetic(),world.left().map,world.gone??new Float32Array(world.N)];if(world.gone)world.gone=new Float32Array(world.N);
-  postMessage({id,t:world.time,broke:world.broke,rate,rings,coming:coming.length,wiped,trail,...now,fields:out},out.map(v=>v.buffer));return}
+ if(set.kind==="make"){world.look();const out=[Float32Array.from(world.px),Float32Array.from(world.py),world.magnetic(),world.left().map,world.gone??new Float32Array(world.N)];if(world.unit)out.push(world.gathered());if(world.gone)world.gone=new Float32Array(world.N);
+  postMessage({id,t:world.time,broke:world.broke,rate,rings,coming:coming.length,wiped,tracks:tracks?.map(({sign,there,path,gone})=>({sign,there,path,gone}))??null,events:world.events,nearest:world.nearest,...now,fields:out},out.map(v=>v.buffer));return}
  const N=world.N,a=new Float64Array(N),b=new Float64Array(N);world.light(light.f,a,b);
  const out=[world.px,world.py,a,b].map(v=>Float32Array.from(v));
  postMessage({id,t:world.time,origin:[...origin],charges:world.charges.map(c=>({x:c.x+origin[0],y:c.y+origin[1],sign:Math.sign(c.align)})),
