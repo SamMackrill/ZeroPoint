@@ -19,7 +19,7 @@ import numpy as np
 from sim.williamson_fleming import charge_torque as ct, free_light_runs as fr, full_aether as fa, gpu_spectrum, handover as ho
 from sim.williamson_fleming.gpu_backend import gpu_available
 from sim.williamson_fleming.solver_3d import _yee_curl_B, _yee_curl_E, sample_steps
-from sim.williamson_fleming.torque_check import SOLVER, Heavy, finished, recorded
+from sim.williamson_fleming.torque_check import SOLVER, Heavy, finished, recorded, stands
 
 OUT = fr.ROOT/"output"/"gradual.json"
 FINEST = .003       # no instalment is worth more than a sudden step this long, in wavelengths, unless it is over in one solver step
@@ -295,8 +295,8 @@ def splits(file, reuse=True):
 
 
 def sound(r, c):
-    """Made with these settings by the present solver, and sampled right up to the end, or to when the pairs broke."""
-    if r.get("config") != asdict(c) or r.get("solver") != SOLVER or "failed" not in r or not number(r.get("rest")):
+    """Made with these settings by a solver whose numbers stand, and sampled right up to the end, or to when the pairs broke."""
+    if r.get("config") != asdict(c) or not stands(r.get("solver"), asdict(c)) or "failed" not in r or not number(r.get("rest")):
         return False
     times = sample_steps(c.periods, c.every, c.step)*c.step
     if r["failed"] is not None:

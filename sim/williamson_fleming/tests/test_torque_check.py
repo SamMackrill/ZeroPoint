@@ -128,13 +128,24 @@ class ReuseTests(unittest.TestCase):
         with TemporaryDirectory() as folder:
             file = Path(folder)/"run.json"
             self.assertFalse(tc.finished(file, c))
-            for record, good in ((dict(config=asdict(c)), False), (dict(config=asdict(c), solver=tc.SOLVER-1), False),
+            for record, good in ((dict(config=asdict(c)), False), (dict(config=asdict(c), solver=1), False),
                                  (dict(config=dict(asdict(c), beta=9.), solver=tc.SOLVER), False),
                                  (dict(config=asdict(c), solver=tc.SOLVER), True)):
                 file.write_text(json.dumps(record), encoding="utf-8")
                 self.assertEqual(tc.finished(file, c), good)
             file.write_text(file.read_text(encoding="utf-8")[:-5], encoding="utf-8")
             self.assertFalse(tc.finished(file, c))
+
+    def test_an_older_recording_stands_only_where_it_was_shown_to_agree(self):
+        held = dict(law="share", align=.9)
+        self.assertTrue(tc.stands(2, held))
+        self.assertTrue(tc.stands(2, dict(held, bare=False)))
+        for c in (dict(law="share"), dict(held, bare=True), dict(held, law="barrier"), dict(held, law="plain"), dict(held, law="rotor")):
+            self.assertFalse(tc.stands(2, c))
+        for c in (held, dict(law="barrier")):
+            self.assertTrue(tc.stands(tc.SOLVER, c))
+            self.assertFalse(tc.stands(1, c))
+            self.assertFalse(tc.stands(None, c))
 
     def test_saving_leaves_another_writers_draft_alone(self):
         with TemporaryDirectory() as folder:
@@ -149,7 +160,7 @@ class ReuseTests(unittest.TestCase):
 class ArchiveTests(unittest.TestCase):
     def test_archive_and_the_claims(self):
         data = json.loads(tc.OUT.read_text(encoding="utf-8"))
-        self.assertEqual({r["solver"] for r in data["runs"].values()}, {tc.SOLVER})
+        self.assertTrue(all(tc.stands(r["solver"], r["config"]) for r in data["runs"].values()))
         self.assertEqual({k: r["config"] for k, r in data["runs"].items()},
                          {k: json.loads(json.dumps(asdict(c))) for k, c in tc.cases()})
         widest = lambda k: max(row[2] for row in data["runs"][k]["rows"])

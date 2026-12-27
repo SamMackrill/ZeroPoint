@@ -6,7 +6,7 @@ import unittest
 import numpy as np
 import torch
 
-from sim.williamson_fleming import charge_torque as ct, handover as ho, moving_light as ml
+from sim.williamson_fleming import charge_torque as ct, handover as ho, moving_light as ml, torque_check as tc
 from sim.williamson_fleming.torque_check import Heavy
 
 
@@ -95,7 +95,7 @@ class ArchiveTests(unittest.TestCase):
 
     def test_archive_matches_the_code(self):
         self.assertEqual({k: r["config"] for k, r in self.runs.items()}, {k: asdict(c) for k, c in ho.cases()})
-        self.assertEqual({r["solver"] for r in self.runs.values()}, {ho.SOLVER})
+        self.assertTrue(all(tc.stands(r["solver"], r["config"]) for r in self.runs.values()))
         self.assertEqual(tuple(self.data["columns"]), ho.COLUMNS)
         for r in self.runs.values():
             c = r["config"]

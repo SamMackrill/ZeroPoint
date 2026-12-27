@@ -9,7 +9,7 @@ import torch
 
 from sim.williamson_fleming import charge_torque as ct, full_aether as fa, gradual as gr, handover as ho
 from sim.williamson_fleming.solver_3d import _yee_curl_B
-from sim.williamson_fleming.torque_check import SOLVER, Heavy
+from sim.williamson_fleming.torque_check import Heavy
 
 
 class ScheduleTests(unittest.TestCase):
@@ -168,7 +168,7 @@ class ArchiveTests(unittest.TestCase):
                        dict(ringing_stiffest=None), dict(ringing_stiffest=self.data["ringing"]),
                        dict(runs={k: r for k, r in self.runs.items() if r is not run}), dict(runs=part(held=None)),
                        dict(runs=part(rough=None)), dict(runs=part(rows=[])),
-                       dict(runs=part(rows=run["rows"][:-1])), dict(runs=part(rows=run["rows"][1:])), dict(runs=part(solver=SOLVER-1)),
+                       dict(runs=part(rows=run["rows"][:-1])), dict(runs=part(rows=run["rows"][1:])), dict(runs=part(solver=1)),
                        dict(runs=part("one/0.2/1", rows=broken["rows"][:-1])), dict(runs=part(config=dict(run["config"], fade=11.)))):
             with self.assertRaises(ValueError):
                 gr.check(dict(self.data, **change))

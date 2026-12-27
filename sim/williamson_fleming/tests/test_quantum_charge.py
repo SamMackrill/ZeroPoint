@@ -3,7 +3,7 @@ import json
 import math
 import unittest
 
-from sim.williamson_fleming import full_aether as fa, quantum_charge as qc
+from sim.williamson_fleming import full_aether as fa, quantum_charge as qc, torque_check as tc
 
 
 class ChargeTests(unittest.TestCase):
@@ -31,7 +31,7 @@ class ArchiveTests(unittest.TestCase):
         data = json.loads(qc.OUT.read_text(encoding="utf-8"))
         runs = data["runs"]
         self.assertEqual({k: r["config"] for k, r in runs.items()}, {k: asdict(c) for k, c in qc.cases()})
-        self.assertEqual({r["solver"] for r in runs.values()}, {qc.SOLVER})
+        self.assertTrue(all(tc.stands(r["solver"], r["config"]) for r in runs.values()))
         half, energy = data["columns"].index("half"), data["columns"].index("energy")
         widest = lambda k: max(row[half] for row in runs[k]["rows"])
         for none, single in (("alone/0", "alone/1"), ("both/0", "both/1")):
