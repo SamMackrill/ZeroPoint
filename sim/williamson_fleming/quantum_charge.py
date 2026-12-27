@@ -100,16 +100,18 @@ def simulate(c: One, log=True, keep=None):
         p, Pi, rows, done, spent = saved
         began -= spent
         sim.B = None
+    engine.load(p, Pi)
     for target in sample_steps(c.periods, c.every, c.step):
         if target <= done:
             continue
         try:
-            p, Pi = engine.advance(p, Pi, int(target-max(done, 0)))
+            engine.go(int(target-max(done, 0)))
+            p, Pi = engine.state()
         except FloatingPointError:
             failed = round(int(target)*c.step, 3)
             break
         done = target
-        total, _, peak = sim.energy(p, Pi)
+        total, _, peak = sim.energy(p, Pi, engine.solved())
         # Half radius of the light alone: |p - p0|^2 + |v/w|^2, steady over a turn of the field.
         vel = _yee_curl_B(*sim.B, 1/sim.h)
         s = np.cumsum(np.concatenate([((a-b)**2+(v/w)**2).numpy().ravel() for a, b, v in zip(p, p0, vel)])[order])

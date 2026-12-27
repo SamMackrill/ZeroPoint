@@ -24,11 +24,12 @@ from dataclasses import asdict, dataclass
 import json
 import math
 import time
+import warnings
 
 import numpy as np
 import torch
 
-from sim.williamson_fleming import free_light as fl, free_light_runs as fr, full_aether as fa
+from sim.williamson_fleming import collocation as co, free_light as fl, free_light_runs as fr, full_aether as fa
 from sim.williamson_fleming.gpu_backend import gpu_available
 from sim.williamson_fleming.gpu_torque import HeavyGPU
 from sim.williamson_fleming.solver_3d import _yee_curl_B, _yee_curl_E, sample_steps
@@ -145,7 +146,7 @@ class Heavy:
         base = fa.Aether(fa.Run(n=n, length=length, bare=True, law="barrier", reach=a))
         self.k2, self.base = base.k2, base
         self.sigma = [x/self.g for x in base.loss] if loss else None
-        self.B = None
+        self.B, self.pace = None, co.Pace(self)
 
     def q(self, p):
         return sum((x*x+back(x*x, i))/2 for i, x in enumerate(p))
@@ -180,12 +181,14 @@ class Heavy:
         def solve(x):
             return self.base._inverse(list(_yee_curl_E(*_yee_curl_B(*x, 1/self.h), 1/self.h)), symbol)
         B = self.B if self.B is not None else solve(Pi)
-        for self.rounds in range(1, 60):
+        for self.rounds in range(1, 500):
             change = solve([x-y for x, y in zip(Pi, self.momentum(B, G))])
             B = [b+x for b, x in zip(B, change)]
-            size = max(float(b.abs().max()) for b in B)
-            if max(float(x.abs().max()) for x in change) < tolerance*size:
+            size, last = (max(float(b.abs().max()) for b in y) for y in (B, change))
+            if last <= tolerance*size:
                 break
+        else:
+            warnings.warn(f"The field still changed by {last/size:.0e} after {self.rounds} rounds", RuntimeWarning, stacklevel=2)
         self.B = B
         return B
 
@@ -205,7 +208,9 @@ class Heavy:
             raise FloatingPointError("The pairs passed full alignment")
         F = fa.stiffness(q, self.law)
         G = F**self.beta
-        B = self.field(Pi, G)
+        return self.moves(p, self.field(Pi, G), q, F, G)
+
+    def moves(self, p, B, q, F, G):
         v = _yee_curl_B(*B, 1/self.h)
         T = self.turning_energy(v)
         # dV/dq = F/2 and dG/dq = beta G growth.
@@ -216,7 +221,63 @@ class Heavy:
         return v, [-x for x in push]
 
     def advance(self, p, Pi, steps):
-        dt = self.dt
+        """Move on by a number of solver steps, in intervals as long as is safe. See collocation.py."""
+        def solve(m):
+            nonlocal p, Pi
+            p, Pi = self.interval(p, Pi, m*self.dt)
+
+        def march(m):
+            nonlocal p, Pi
+            p, Pi = self.march(p, Pi, 1, m*self.dt)
+        co.cover(steps, self.pace.parts(float(self.q(p).max()), steps), solve, march)
+        return p, Pi
+
+    def interval(self, p, Pi, H, tolerance=1e-9, sweeps=40):
+        """One interval, solved plainly and tightly. HeavyGPU reaches the same answer with a better guess and inverse."""
+        s, n = co.STAGES, self.n
+        c, b, A = co.gauss(s)
+        l, V = np.linalg.eig(A)
+        U, V = (torch.from_numpy(x.astype(complex)) for x in (np.linalg.inv(V), V))
+        A, b, l = torch.from_numpy(H*A), torch.from_numpy(H*b), torch.from_numpy(l.astype(complex))[:, None, None, None, None]
+        mix = lambda W, x: torch.tensordot(W, x, 1)
+        k = (2*torch.sin(math.pi*torch.arange(n, dtype=torch.float64)/n)/self.h)**2
+        k2 = k[:, None, None]+k[None, :, None]+k[None, None, :]
+        k2[0, 0, 0] = 1
+        p, Pi = torch.stack(list(p)), torch.stack(list(Pi))
+        F = fa.stiffness(self.q(p), self.law)
+        B = torch.stack(self.field(Pi, F**self.beta)).expand(s, 3, n, n, n).clone()
+        found, M, sizes, shares = [], np.zeros((sweeps,)*2), [], []
+        for k in range(sweeps):
+            v = torch.stack([torch.stack(_yee_curl_B(*x, 1/self.h)) for x in B])
+            P, R, left, sway = p+mix(A, v), [], [], []
+            for x, y in zip(P, B):
+                q = self.q(x)
+                if not float(q.max()) < 1:
+                    raise co.Stuck
+                F = fa.stiffness(q, self.law)
+                G = F**self.beta
+                R.append(torch.stack(self.moves(x, y, q, F, G)[1]))
+                left.append(-torch.stack(self.momentum(y, G)))
+                sway.append(torch.log(1-q))
+            R = torch.stack(R)
+            left = Pi+mix(A, R)+torch.stack(left)
+            if sizes and sizes[-1] < tolerance*float(B.norm()):
+                self.pace.check(float((sway[-1]-sway[0]).abs().max()), H)
+                self.B = list(B[-1])
+                return tuple(list(x+mix(b, y)) for x, y in ((p, v), (Pi, R)))
+            left = torch.stack([torch.stack(_yee_curl_E(*_yee_curl_B(*x, 1/self.h), 1/self.h)) for x in left])
+            symbol = k2*(1+float(G.min()+G.max())/2*(k2+self.a**2*k2**2)/self.g+(H*l)**2*k2)
+            found.append(mix(V, torch.fft.ifftn(torch.fft.fftn(mix(U, left+0j), dim=(2, 3, 4))/symbol, dim=(2, 3, 4))).real)
+            M[k, :k+1] = M[:k+1, k] = [float((x*found[-1]).sum()) for x in found]
+            sizes.append(math.sqrt(M[k, k]))
+            if not math.isfinite(sizes[-1]) or k > 12 and sizes[-1] > .5*sizes[-9]:
+                raise co.Stuck
+            shares.append(co.mixed(M, shares))
+            B = B+sum(float(w)*x for w, x in zip(shares[-1], found))
+        raise co.Stuck
+
+    def march(self, p, Pi, steps, dt):
+        """The same by Runge-Kutta steps."""
         add = lambda a, b, c: [x+c*y for x, y in zip(a, b)]
         for _ in range(steps):
             a1, b1 = self.rates(p, Pi)
@@ -227,10 +288,43 @@ class Heavy:
             Pi = [x+dt/6*(k+2*l+2*m+n) for x, k, l, m, n in zip(Pi, b1, b2, b3, b4)]
         return p, Pi
 
-    def energy(self, p, Pi):
+    # HeavyGPU can be driven in these ways too, with its state on the graphics card.
+
+    def load(self, p, Pi, fresh=True):
+        self.now = p, Pi
+
+    def state(self):
+        return self.now
+
+    def go(self, steps):
+        self.now = self.advance(*self.now, steps)
+
+    def solved(self):
+        """B now."""
+        self.B = None
+        return self.field(self.now[1], fa.stiffness(self.q(self.now[0]), self.law)**self.beta)
+
+    def hand(self, change, share):
+        """Add a share of a change {axis: field} to p. Returns the largest q after it."""
+        p = [x+share*change[i] if i in change else x for i, x in enumerate(self.now[0])]
+        self.now = p, self.now[1]
+        return float(self.q(p).max())
+
+    def roll(self, cells, axis):
+        """Move the box on by whole cells."""
+        self.now = tuple([torch.roll(x, -cells, axis) for x in y] for y in self.now)
+        self.B = None
+
+    def follow(self, twin):
+        """HeavyGPU can start from the answer of a copy that differs only by some light. Here it changes nothing."""
+
+    def energy(self, p, Pi, B=None):
+        """Total, density at the edges and largest |p|. B can be given if it has been solved for already."""
         q = self.q(p)
         G = fa.stiffness(q, self.law)**self.beta
-        B = self.field(Pi, G)
+        if B is None:
+            B = self.field(Pi, G)
+        self.B = B
         v = _yee_curl_B(*B, 1/self.h)
         w = _yee_curl_E(*v, 1/self.h)
         pair = [x*x*y/(2*self.g) for x, y in zip(v, self.edges(G))]
@@ -240,7 +334,7 @@ class Heavy:
         return sum(float(x.sum()) for x in pair+face+[store])*self.h**3, density, float(q.max())**.5
 
 
-SOLVER = 2      # raise when the numbers change for the same settings. 1 stopped the inner solve too soon at large tilt
+SOLVER = 3      # raise when the numbers change for the same settings. 1 stopped the inner solve too soon at large tilt, 2 lost energy
 
 
 def recorded(file, config):
@@ -251,7 +345,7 @@ def recorded(file, config):
         r = json.loads(file.read_text(encoding="utf-8"))
     except ValueError:          # damaged, so record it again
         return None
-    return r if r.get("solver") == SOLVER and r["config"] == asdict(config) else None
+    return r if r["config"] == asdict(config) and r.get("solver") == SOLVER else None
 
 
 def finished(file, config):
@@ -331,20 +425,22 @@ def simulate(c: Torque, log=True, keep=None):
         p, Pi, rows, done, spent = saved
         start -= spent
         sim.B = None
+    engine.load(p, Pi)
     for target in sample_steps(c.periods, c.every, c.step):
         if target <= done:
             continue
         try:
-            p, Pi = engine.advance(p, Pi, int(target-max(done, 0)))
+            engine.go(int(target-max(done, 0)))
+            p, Pi = engine.state()
         except FloatingPointError:
             failed = round(int(target)*c.step, 3)
             break
         done = target
-        total, density, peak = sim.energy(p, Pi)
+        total, density, peak = sim.energy(p, Pi, engine.solved())
         s = np.cumsum(np.concatenate([y.numpy().ravel() for y in density])[order])
         rows.append([target*c.step, total, float(radius[order][np.searchsorted(s, s[-1]/2)]), peak])
         if log:
-            print("   ", *(round(float(y), 5) for y in rows[-1]), sim.rounds, f"{time.perf_counter()-start:.0f}s", flush=True)
+            print("   ", *(round(float(y), 5) for y in rows[-1]), f"{time.perf_counter()-start:.0f}s", flush=True)
         checkpoint.save(p, Pi, rows, done, time.perf_counter()-start)
     checkpoint.clear()
     return dict(config=asdict(c), solver=SOLVER, failed=failed, seconds=time.perf_counter()-start, rows=np.round(rows, 10).tolist())

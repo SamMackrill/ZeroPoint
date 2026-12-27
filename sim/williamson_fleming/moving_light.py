@@ -197,16 +197,18 @@ def simulate(c: Move, log=True, keep=None):
         p, Pi, rows, done, spent = saved
         began -= spent
         sim.B, gone = None, round(rows[-1][2]/sim.h)
+    engine.load(p, Pi)
     for target in sample_steps(c.periods, c.every, c.step):
         if target <= done:
             continue
         try:
-            p, Pi = engine.advance(p, Pi, int(target-max(done, 0)))
+            engine.go(int(target-max(done, 0)))
+            p, Pi = engine.state()
         except FloatingPointError:
             failed = round(int(target)*c.step, 3)
             break
         done = target
-        total, _, peak = sim.energy(p, Pi)
+        total, _, peak = sim.energy(p, Pi, engine.solved())
         d = [a*a+(b/w)**2 for a, b in zip(p, _yee_curl_B(*sim.B, 1/sim.h))]
         # Weigh position by the square of the density, so thin light thrown off counts for little.
         x = sum(float((y*y*z).sum()) for y, z in zip(d, along))/sum(float((y*y).sum()) for y in d)
@@ -218,7 +220,8 @@ def simulate(c: Move, log=True, keep=None):
             print("   ", *(f"{float(y):.6g}" for y in rows[-1]), f"{time.perf_counter()-began:.0f}s", flush=True)
         cells = round(rows[-1][2]/sim.h)-gone
         if cells:       # the box follows the light, so it never meets the absorbing edge
-            p, Pi, sim.B = ([torch.roll(y, -cells, c.axis) for y in z] for z in (p, Pi, sim.B))
+            engine.roll(cells, c.axis)
+            p, Pi = engine.state()
             gone += cells
         checkpoint.save(p, Pi, rows, done, time.perf_counter()-began)
     checkpoint.clear()

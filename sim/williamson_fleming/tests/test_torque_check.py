@@ -5,11 +5,12 @@ from dataclasses import asdict
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
+import numpy as np
 import torch
 
 from sim.williamson_fleming import full_aether as fa, torque_check as tc
 from sim.williamson_fleming.gpu_backend import gpu_available
-from sim.williamson_fleming.gpu_torque import HeavyGPU
+from sim.williamson_fleming.gpu_torque import HeavyGPU, law_table, split
 from sim.williamson_fleming.solver_3d import _yee_curl_B, _yee_curl_E
 
 
@@ -52,6 +53,37 @@ class TorqueTests(unittest.TestCase):
                 for x, y in ((p1, p2), (part(Pi1), part(Pi2))):
                     size = max(float(a.abs().max()) for a in x)
                     self.assertLess(max(float((a-b).abs().max()) for a, b in zip(x, y)), 1e-6*size)
+
+    @unittest.skipUnless(gpu_available("float64"), "needs a graphics card")
+    def test_every_kind_of_grid_gives_the_same_answer_each_time(self):
+        """Odd grids, each factor the transforms are made of, and a law without a limit. A race would differ from run to run."""
+        for n, beta, law in ((16, 1., "plain"), (18, 1., "share"), (25, 1., "barrier"), (27, 0., "plain"), (30, .5, "barrier"),
+                             (36, 1., "share")):
+            sim = tc.Heavy(n, n/20, beta, dt=.01, law=law)
+            p, B = self.start(sim, .2)
+            Pi = sim.momentum(B, fa.stiffness(sim.q(p), law)**beta)
+            engine = HeavyGPU(sim)
+            right, first, again = (torch.stack(e.advance(p, Pi, 5)[0]) for e in (sim, engine, engine))
+            self.assertTrue(torch.equal(first, again))
+            self.assertLess(float((first-right).abs().max()/right.abs().max()), 1e-7, (n, law))
+
+    def test_stiffness_tables_follow_the_law(self):
+        q = 1-np.geomspace(1e-3, .999, 4001)
+        half, octave = np.frexp(1-q)        # 32 intervals for each halving of 1-q, the last of 26 up to 1
+        at = (64*half).astype(int)-32
+        t = (128*half-2*at-65)[:, None]**np.arange(8)
+        for law in ("plain", "share", "barrier"):
+            F, d = fa.stiffness(q, law), 1e-5*(1-q)
+            slope = (fa.stiffness(q+d, law)-fa.stiffness(q-d, law))/(2*d)
+            for beta in (.5, 1.):
+                for table, right, off in zip(law_table(law, beta, 2.), (F, F**beta, beta*F**(beta-1)*slope/2), (1e-12, 1e-12, 1e-6)):
+                    np.testing.assert_allclose((table[32*(octave+25)+at]*t).sum(1), right, rtol=off, atol=1e-12)
+
+    def test_grids_are_split_into_short_transforms(self):
+        for n in (64, 80, 96, 120, 128, 25, 27):
+            self.assertEqual(math.prod(split(n)), n)
+            self.assertLessEqual(max(split(n)), 16)
+        self.assertRaises(ValueError, split, 77)
 
     @unittest.skipUnless(gpu_available("float64"), "needs a graphics card")
     def test_planned_solve_is_enough_close_to_full_alignment(self):

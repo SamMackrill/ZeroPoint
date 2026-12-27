@@ -16,7 +16,8 @@ import math
 
 import numpy as np
 
-from sim.williamson_fleming import charge_torque as ct, free_light_runs as fr, full_aether as fa, handover as ho
+from sim.williamson_fleming import charge_torque as ct, free_light_runs as fr, full_aether as fa, gpu_spectrum, handover as ho
+from sim.williamson_fleming.gpu_backend import gpu_available
 from sim.williamson_fleming.solver_3d import _yee_curl_B, _yee_curl_E, sample_steps
 from sim.williamson_fleming.torque_check import SOLVER, Heavy, finished, recorded
 
@@ -86,11 +87,8 @@ def moves(c):
     return out
 
 
-def spectrum(sim, p0, B, rounds=120):
-    """Weak light round the settled field p0, sorted by how fast it turns, by Lanczos steps.
-
-    With curl B the rate at which the pairs line up, light obeys K B = w^2 M B. Returns <B, M B>, then (turns per T0,
-    share of it) after all the rounds, and the same after half of them."""
+def lanczos(sim, p0, B, rounds):
+    """The steps of spectrum(): <B, M B>, and the two diagonals of K in the basis they build up."""
     G = fa.stiffness(sim.q(p0), sim.law)**sim.beta
     dot = lambda x, y: sum(float((a*b).sum()) for a, b in zip(x, y))
     less = lambda x, k, y: [a-k*b for a, b in zip(x, y)]
@@ -120,6 +118,15 @@ def spectrum(sim, p0, B, rounds=120):
         V.append([x/n for x in W])
         MV.append([x/n for x in MW])
     sim.B = None
+    return size, main, side
+
+
+def spectrum(sim, p0, B, rounds=120):
+    """Weak light round the settled field p0, sorted by how fast it turns, by Lanczos steps.
+
+    With curl B the rate at which the pairs line up, light obeys K B = w^2 M B. Returns <B, M B>, then (turns per T0,
+    share of it) after all the rounds, and the same after half of them."""
+    size, main, side = (gpu_spectrum.lanczos if gpu_available("float64") else lanczos)(sim, p0, B, rounds)
     lines = []
     for m in (rounds, rounds//2):
         x, U = np.linalg.eigh(np.diag(main[:m])+np.diag(side[:m-1], 1)+np.diag(side[:m-1], -1))
@@ -144,6 +151,12 @@ def held(sim, p0, light, moving):
     return dict(held=trapped[0], rough=trapped[1])
 
 
+def main_rate(f, share):
+    """The rate with the largest share of a swing. If others have nearly as much, rounding would pick between them. Then it is the slowest,
+    which is the nearest to the ceiling."""
+    return float(f[share > .9*share.max()].min())
+
+
 def halfway(jump, law="share", n=64, length=2., align=.9):
     """How fast light turns when half the charge is at one place and half is `jump` further on, all settled.
 
@@ -159,7 +172,7 @@ def halfway(jump, law="share", n=64, length=2., align=.9):
     def rate(swing, other):
         B = list(sim.base._inverse(list(_yee_curl_E(*split(swing, other), 1/sim.h)), k2))
         _, (f, share), _ = spectrum(sim, p, B)
-        return float(f[share.argmax()])
+        return main_rate(f, share)
 
     return [rate(q, other) for other in (1, -1) for q in P]
 
