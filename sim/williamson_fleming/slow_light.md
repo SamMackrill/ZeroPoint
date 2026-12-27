@@ -91,10 +91,8 @@ it had kept 98.7% of its shape. The same light with no charge has lost half its 
 
 These bear out the table above: one crest gets away and two to five stay. All but the four-crest run use a coarse grid, on which the light slowly changes shape but doesn't leave.
 
-**Stronger light breaks up.** Light that swings the pairs by 5% holds its shape for about 16 T₀, or 45 turns. Then fine ripples grow in it, with some 12 to 24 crests and going both ways round, and
-two thirds of it flies off. What is left is weaker and nearly all has four crests again, and it leaves more and more slowly. The two finest grids agree on this, so
-the size of the cells isn't the cause. At 3% the same thing happens later, and the light settles at much the same share. The time still creeps up from one grid to the next, so take 85 T₀ as rough.
-A grid that is too coarse breaks up light of any strength too soon.
+**Stronger light breaks up.** Light that swings the pairs by 5% holds its shape for about 17 T₀, or 45 turns. Then fine ripples grow in it, going both ways round, and
+two thirds of it flies off. What is left is weaker and nearly all has four crests again, and it leaves more and more slowly. At 3% the same thing happens later, and the light settles at much the same share.
 
 | Swing | Cells in each λ₀ | A tenth of the shape lost by | Light near the charge at the end |
 |---:|---:|---:|---:|
@@ -105,27 +103,37 @@ A grid that is too coarse breaks up light of any strength too soon.
 | 3% | 80 | 84.5 T₀ | 37% after 120 T₀ |
 | 5% | 48 | 12.5 T₀ | 14% after 60 T₀ |
 | 5% | 64 | 17 T₀ | 24% after 60 T₀ |
-| 5% | 80 | 16 T₀ | 31% after 40 T₀ |
+| 5% | 80 | 16.5 T₀ | 31% after 40 T₀ |
+| 5%, in a box a quarter wider | 64 | 16.5 T₀ | 33% after 40 T₀ |
+| 5%, tilted 45° to the grid | 64 | 16.5 T₀ | pairs pass full alignment at 31.5 T₀ |
 
-The ripples come in fours, which says that the square box or its grid sets them off. In rounder surroundings the same light might last longer.
+A grid that is too coarse breaks up light of any strength too soon. At 5% the finest two agree, and so do the wider box and the tilted light. So neither the box nor the grid sets when that light
+breaks up. The tilt does change what follows, so we can't say how much light would be left in open space. At 3% the time still creeps up from one grid to the next, so take 85 T₀ as rough.
 
-**Light goes along with a charge that moves slowly.** Here the charge is handed on from pair to pair in tiny steps, ten in each T₀, as in
-[our earlier runs](full_aether.md). The light has four crests and swings the pairs by 2%.
+**Light goes along with a moving charge.** Here the charge is handed on from pair to pair in tiny steps, ten in each T₀, as in [our earlier runs](full_aether.md). It gets up to speed
+gently, over 20 T₀. The light has four crests and swings the pairs by 2%. We count the energy of the light alone, with its own magnetic field.
 
-| Speed of the charge | Light still near it, with slowing | Without |
-|---:|---:|---:|
-| 1% of c | 104% after 1 λ₀ | 112% |
-| 2% | 102% after 2 λ₀ | 158% |
-| 4% | 65% after 2 λ₀ | 144% |
-| 6% | pairs pass full alignment at once | 154% after 2.4 λ₀ |
-| 10% | pairs pass full alignment at once | pairs pass it after 2.2 T₀ |
+| Speed of the charge | How far it goes | Light still near it, with slowing | Without |
+|---:|---:|---:|---:|
+| 1% of c | 1 λ₀ | 96% | 100% |
+| 2% | 2 λ₀ | 93% | 101% |
+| 4% | 1.6 λ₀ | 79% | 99% |
+| 6% | 2.4 λ₀ | 76% | 100% |
+| 10% | 4 λ₀ | pairs pass full alignment | 97% |
+| 20% | 8 λ₀ | pairs pass full alignment | 4% |
+| 30% | 12 λ₀ | pairs pass full alignment | 0.3% |
 
-- More than 100% means that the light has gained energy. The pairs give it some as they pass the charge on.
-- The light doesn't keep its shape. The motion shakes it from four crests into anything from two to seven, and a little goes round backwards. Light with
-  one crest can't be held at all, and by our reckoning light with two can't keep up beyond about 2.5% of c, since waves in open space then keep pace with it and carry it off. That would explain what is lost at 4%.
-- In steps of 0.1 λ₀, one every 5 T₀, half the light is left behind over 2 λ₀ with the slowing, and 6% without.
-- A charge that slows light can't itself be handed on as fast. A moving charge has a magnetic field, and now that field pulls the pairs further into line. At 90% they
-  have little room left. We set the charge off at full speed, so we can't say whether it would get further if it sped up gently.
+- **Without the slowing, this light keeps up at 10% of c, but not at 20%.** It falls behind as the charge goes from about 13% to 19%. That fits the speed at which waves in open space can first keep pace with
+  the light and carry it off: 14% for light with one crest, and 20 to 23% with two to five. The light we used [before](full_aether.md) was left behind above 3.6%.
+- **With the slowing, some light is lost even at low speeds.** By the same reckoning, light with two crests can be carried off above 2.5%, and light with one isn't held at all. The motion turns some of the light into both.
+- **A charge that slows light can't go faster than about 10% of c here.** The pairs passed full alignment when it reached 9.9%, 10.4% and 10.6% on its way to 10%, 20% and 30%. A moving charge has a magnetic
+  field, and with the slowing that field pulls the pairs further into line. At 90% they have little room left. In the copy without light, some were 95 to 98% lined up by then. Real electrons go far faster,
+  so this formula can't be the whole story.
+- **The light doesn't keep its shape.** On the sheet we filmed, four crests soon become a mixture, mostly of two to seven, and sooner the faster the charge goes. By 30 T₀ some 40 to 50% of it goes round
+  backwards at 4% and 6% of c with the slowing, and 35% at 10% without.
+- **A sudden start does more harm, and feeds the light.** Set off at full speed, a charge that slows light kept 55% of it at 4% of c, and broke at once at 6%. Without the slowing, the light gained energy: 43% by
+  2 λ₀ at 2% of c. Sped up gently, it gained next to none.
+- WALK
 
 **Williamson's loop still leaks.** With a charge spread along [his path](double_loop.md) and lining pairs up by 90%, 21% of the light was near after six of its turns when the charge
 didn't slow light, and only 2% when it did. With m = 2 the pairs passed full alignment within half a turn.
@@ -135,11 +143,13 @@ didn't slow light, and only 2% when it did. With m = 2 the pairs passed full ali
 - With m = 0 the light along the shells matches the older radial solver, and the one-crest light matches the ringing heard in 3D: 2.83 turns per T₀ for `share`,
   and 5.22 against 5.19 for `barrier`.
 - The energies of five of these lights, added up on a grid in x, y and z with every curl taken there, give the same rates within 2%.
+- In 3D the light turns 1 to 2% more slowly than its shape alone says. The gap shrinks with a finer grid and with a wider box.
 - A finer grid changes the rates by less than 0.1%, in four cases that include the stiffest rule at 95%.
 - Light close to the ceiling reaches far out. So whenever a rate comes within 2% of it, the light is worked out again in a box twice as wide.
   The m at which the charge lets go is good to about 0.01.
-- In 3D the solver keeps energy to within 0.03% on a grid with no soaking edge. Leave out the pull M'|H|² and it misses by more than ten times that. The graphics card and a plain Runge-Kutta solver
-  agree to 2 parts in a million. With m = 0 it gives the same answer as the solver used everywhere else.
+- In 3D the solver keeps energy to within 0.03% on a grid with no soaking edge. Leave out the pull M'|H|² and it misses by more than ten times that. With m = 0 it gives the same answer as the solver used everywhere else.
+- The graphics card and a plain Runge-Kutta solver agree to 2 parts in a million when both take short steps. At the longer step used here, light with a 2% swing drifts from that by 0.05% in 20 T₀.
+- The light sets off just as its pattern says, to a part in ten million. Our first runs started with a field that didn't quite fit. Made again, they came out the same to within 2 points.
 
 ## What this doesn't show
 
