@@ -1398,7 +1398,6 @@ test('a charge with no mass can be pushed, and carries on by itself', async ({ p
   await page.emulateMedia({ reducedMotion: 'reduce' });
   const say = page.locator('#blPushSay'), play = page.locator('#blPushPlay'), stage = page.locator('#blPushStage');
   const time = async () => parseFloat(await page.locator('#blPushClock').innerText()), speed = async () => parseFloat(await page.locator('#blPushSpeed').innerText());
-  const past = (t: number) => expect.poll(time, { timeout: 60_000 }).toBeGreaterThan(t);
   for (const edition of [lab, new URL('trapped_light.html', lab)]) {
     await page.goto(edition.href + '#ball/push');
     await expect(page.locator('#blPushRows tr')).toHaveCount(checks.length);
@@ -1412,10 +1411,11 @@ test('a charge with no mass can be pushed, and carries on by itself', async ({ p
     await page.locator('#blPushHard').click();
     await expect(say).toContainText('You are pushing');
     await expect(say).toContainText('Nobody is pushing now, and it carries on', { timeout: 60_000 });
-    const now = await time();
-    await past(now + 1);
+    // Its speed ripples by up to 8% as it goes, so take the average over a few T₀.
+    const now = await time(), speeds: number[] = [];
+    await expect.poll(async () => { speeds.push(await speed()); return time(); }, { timeout: 60_000, intervals: [100] }).toBeGreaterThan(now + 6);
     await play.click();
-    expect(Math.abs(await speed() / runs['force/0.032'].speed - 1)).toBeLessThan(.08);
+    expect(Math.abs(speeds.reduce((sum, v) => sum + v, 0) / speeds.length / runs['force/0.032'].speed - 1)).toBeLessThan(.06);
   }
   // Pressing beside the charge pulls it that way until you let go.
   await page.locator('#blPushAgain').click();
