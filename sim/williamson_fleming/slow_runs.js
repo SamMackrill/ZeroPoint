@@ -148,7 +148,7 @@
    for(const [k,label] of [["bare","4 crests, but no charge there"],["crests/1","1 crest"],["crests/2","2 crests"],["crests/3","3 crests"],["finer","4 crests"],["crests/5","5 crests"]])fill("LastCrests",[label,pct(runs[k].rows.at(-1)[1],1)]);
    $("LastLoop").textContent=LOOP_SAY();
   }
-  const GRID_SAY=says=>"";
+  const GRID_SAY=says=>{const at=(i,j)=>num(says[i][1].at(j)[1],0),[weak,mid,strong]=says.map(q=>pct(q[0],0));return `A grid with cells too big for the light shakes it apart by itself. So we ran each strength on finer and finer grids, and marked when the light had lost a tenth of its shape. At ${strong} the two finest agree, on ${at(2,-2)} and ${at(2,-1)} T₀, so that break-up is the light’s own. At ${mid} it comes later on each finer grid, ${at(1,-2)} T₀ and then ${at(1,-1)}, so the last is only rough. At ${weak} the finest grid shows no sign of it in ${num(runs[best(SIZES[0])].rows.at(-1)[0],0)} T₀.`};
   const LOOP_SAY=()=>{const left=k=>pct(runs["loop/"+k].rows.at(-1)[1],0);return `This doesn’t keep Williamson’s loop together either. With a charge spread along its path, ${left(0)} of its light was still near after ${num(runs["loop/0"].rows.at(-1)[0],0)} turns of the light if the charge didn’t slow it, and only ${left(1)} if it did.`};
   return {draw,setup,choose,tick(dt){if(!ready.has(name())&&films[name()])return true;turned+=dt*.45;const last=until();clock=Math.min(last,clock+dt*wait());$("LastSeek").value=clock;stage();readings();return clock<last},
    start(){if(clock>=until()-1e-6){clock=0;$("LastSeek").value=0}},show(part){way=part==="moving"?"moving":"still";choose()}}

@@ -92,11 +92,20 @@ it had kept 98.7% of its shape. The same light with no charge has lost half its 
 These bear out the table above: one crest gets away and two to five stay. All but the four-crest run use a coarse grid, on which the light slowly changes shape but doesn't leave.
 
 **Stronger light breaks up.** Light that swings the pairs by 5% holds its shape for about 16 T₀, or 45 turns. Then fine ripples grow in it, with some 12 to 24 crests and going both ways round, and
-two thirds of it flies off. What is left is weaker and nearly all has four crests again, and it leaves more and more slowly. The two finest grids agree on this, so the grid doesn't cause it. @@THREE@@
+two thirds of it flies off. What is left is weaker and nearly all has four crests again, and it leaves more and more slowly. The two finest grids agree on this, so
+the size of the cells isn't the cause. At 3% the same thing happens later, and the light settles at much the same share. The time still creeps up from one grid to the next, so take 85 T₀ as rough.
+A grid that is too coarse breaks up light of any strength too soon.
 
 | Swing | Cells in each λ₀ | A tenth of the shape lost by | Light near the charge at the end |
 |---:|---:|---:|---:|
-@@ROWS@@
+| 2% | 48 | 53 T₀ | 20% after 300 T₀ |
+| 2% | 64 | not in 300 T₀ | 100% after 300 T₀ |
+| 3% | 48 | 29.5 T₀ | 21% after 150 T₀ |
+| 3% | 64 | 70 T₀ | 35% after 150 T₀ |
+| 3% | 80 | 84.5 T₀ | 37% after 120 T₀ |
+| 5% | 48 | 12.5 T₀ | 14% after 60 T₀ |
+| 5% | 64 | 17 T₀ | 24% after 60 T₀ |
+| 5% | 80 | 16 T₀ | 31% after 40 T₀ |
 
 The ripples come in fours, which says that the square box or its grid sets them off. In rounder surroundings the same light might last longer.
 
