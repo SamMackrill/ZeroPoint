@@ -7,13 +7,14 @@
    <div class="blKey"><span><i style="background:#e8604a"></i>Positive charge left, and pairs’ positive ends</span><span><i style="background:#4f9bff"></i>Negative</span><span><i style="background:#ffd36b"></i>The light’s magnetic field, up</span><span><i style="background:#a68cff"></i>Down</span><span><i style="background:#fff"></i>Pairs letting go</span></div>
   </div>
   <div>
-   <div class="eyebrow">Charge of each kind left behind</div><div class="big" id="blMakeLeft"></div>
-   <p class="t" id="blMakeUnit"></p>
+   <div id="blMakeLeftBox"><div class="eyebrow">Charge of each kind left behind</div><div class="big" id="blMakeLeft"></div><p class="t" id="blMakeUnit"></p></div>
+   <div id="blMakeKeptBox" hidden><div class="eyebrow">Of the charge already there, still in its place</div><div class="big" id="blMakeKept"></div></div>
    <p class="t" id="blMakeSay" aria-live="polite"></p>
-   <canvas id="blMakeChart" class="blPlot" role="img" aria-label="Charge of each kind left behind, against time"></canvas>
-   <div class="blBar"><button id="blMakeSame">Send another ring</button><button id="blMakeFlip">Send one upside down</button></div>
+   <canvas id="blMakeChart" class="blPlot" role="img" aria-label="Charge, against time"></canvas>
+   <div class="blBar"><button id="blMakeSame">Send another ring</button><button id="blMakeFlip">Send one upside down</button><button id="blMakeWipe">Wipe the charge away</button></div>
    <div class="blBar"><label for="blMakeSize">Strength of the light</label><input id="blMakeSize" type="range" min="0" max="7" step="1" value="7"><output id="blMakeSizeOut" class="blClock"></output></div>
    <div class="blBar"><label for="blMakeTurn">Timing of the wave</label><input id="blMakeTurn" type="range" min="0" max="7" step="1" value="2"><output id="blMakeTurnOut" class="blClock"></output></div>
+   <div class="blBar"><label>To start with, there is <select id="blMakeNear"><option value="0">no charge</option><option value="0.2">a weak charge</option><option value="0.4">a middling charge</option><option value="0.6">a strong charge</option></select> below the middle</label></div>
    <div class="blBar"><label>A pair lets go when it is turned past <select id="blMakeLimit"><option value="0.8">80%</option><option value="0.7">70%</option><option value="0.6">60%</option><option value="0.5">50%</option><option value="">never</option></select> of full alignment</label></div>
   </div>
  </div>
@@ -24,6 +25,12 @@
   <div><h3>The light has to be strong enough</h3><canvas id="blMakeStrong" class="blPlot" role="img" aria-label="Charge left against the strength of the light"></canvas><p class="t" id="blMakeStrongSay"></p></div>
   <div><h3>The timing decides which way round it lies</h3><canvas id="blMakeWay" class="blPlot" role="img" aria-label="How far the charge left points up or down, against the timing of the wave"></canvas><p class="t">Above the line, there is more negative charge towards the top of the picture. Start the wave half a turn later and the two kinds change places exactly.</p></div>
  </div>
+ <h2>What does light do to charge that is already there?</h2>
+ <div class="blPair blTwo">
+  <div><h3>Strong light breaks a charge up</h3><canvas id="blMakeHit" class="blPlot" role="img" aria-label="How much of a charge stays in its place after one ring of light, against the strength of the light"></canvas><p class="t" id="blMakeHitSay"></p><div class="blBar"><button id="blMakeHitShow">▶ Send light past a charge</button></div></div>
+  <div><h3>Light can take away what light has left</h3><canvas id="blMakeWipes" class="blPlot" role="img" aria-label="Charge left after each ring, when each is like the first and when each is weaker and upside down"></canvas><p class="t" id="blMakeWipeSay"></p><div class="blBar"><button id="blMakeWipeShow">▶ Make some charge, then wipe it away</button></div></div>
+ </div>
+ <p class="t">Fleming has charge hop in much the same way. When a neutron decays, he writes, half of a zepton cancels the electron inside it, and the other half “is freed at some distance away” (<cite>The Zero-Point Universe</cite>, p. 203). There a whole charge goes at once. Ours goes in bits, because nothing in our rule keeps a charge in one piece. It would need that next, to make an electron.</p>
  <h2>Could Williamson’s light do this for itself?</h2>
  <div class="blPair"><div><p class="t">Probably not by this rule. In his electron the field points inwards all along the loop, all the time, and that is what looks like its charge. Light that starts with no charge can’t have such a field. At any one place, steady light swings as far one way as the other. If its whole pattern does that, each pair lets go as much one way as the other, and nothing builds up from turn to turn.</p><p class="t" id="blMakeLongSay"></p></div>
   <div class="scroll"><table><thead><tr><th>Length of the train of light</th><th>Let go in all</th><th>Charge left, of each kind</th><th>How far it lies to one side</th></tr></thead><tbody id="blMakeLongRows"></tbody></table></div></div>
@@ -33,6 +40,6 @@
  <h2>What is Fleming’s here, and what is ours?</h2>
  <p class="t">Fleming says light can set charges free. A zepton already holds an electron and a positron, he writes: “The particles are there all along.” If the light has enough energy they come apart, which is “a simple energy transition from virtual to stable or meta-stable particles” (<cite>The Zero-Point Universe</cite>, pp. 46–47). He adds that a photon needs matter nearby to take up its momentum. Our ring comes in from all sides, so it has none to lose.</p>
  <p class="t">The rest is our guess: that a pair comes apart when it is turned too far, that its ends join the neighbours’ ends, and where the limit lies. His light sets free one whole electron and one whole positron. Ours can leave any amount.</p>
- <details><summary>How sure are these runs?</summary><div class="scroll"><table><thead><tr><th>Main case</th><th>Charge of each kind</th><th>Pairs lined up by it, at most</th></tr></thead><tbody id="blMakeRows"></tbody></table></div>
+ <details><summary>How sure are these runs?</summary><div class="scroll"><table><thead><tr><th>Main case</th><th>Charge of each kind</th><th>Pairs lined up by it, at most</th><th>A charge passed by one strong ring, still in its place</th></tr></thead><tbody id="blMakeRows"></tbody></table></div>
   <p id="blMakeBudget"></p></details>
 </div>

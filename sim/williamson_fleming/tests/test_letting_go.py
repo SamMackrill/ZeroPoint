@@ -3,6 +3,8 @@ import copy
 import json
 import math
 import unittest
+from dataclasses import replace
+from unittest.mock import patch
 
 import numpy as np
 
@@ -55,6 +57,31 @@ class LettingGoTest(unittest.TestCase):
     def test_upside_down_swaps_the_charges(self):
         a, b = after(turn=90.).rho(), after(turn=270.).rho()
         np.testing.assert_allclose(a, -b, atol=1e-6*abs(a).max())
+
+    def test_strong_light_breaks_a_charge_up(self):
+        c = replace(lg.cases()["hit"], n=64, periods=2.5)
+        got, rho = lg.run(c)
+        first, last = got["rows"][0], got["rows"][-1]
+        self.assertAlmostEqual(first[6], 1, delta=.02)
+        self.assertLess(last[6], .6)
+        self.assertGreater(last[1], .2)
+        w = lg.LetGo(n=64, length=4.)
+        self.assertLess(abs(rho.sum()), 1e-9*abs(rho).sum())
+        weak, still = lg.run(replace(c, strength=.16, periods=1.5))
+        self.assertAlmostEqual(weak["rows"][-1][6], 1, places=9)
+        np.testing.assert_allclose(still, w.charge(0, -lg.NEAR, .4), atol=1e-6*abs(still).max())
+
+    def test_wiping_rings_get_weaker_and_turn_over(self):
+        sent = []
+        class Quiet(lg.LetGo):
+            def ring(self, strength, turn, *a):
+                sent.append((round(strength, 4), turn % 360))
+        with patch.object(lg, "LetGo", Quiet):
+            lg.run(lg.Case(n=16, rings=5, periods=.02, wipe=True))
+        self.assertEqual([q[1] for q in sent], [90., 270., 90., 270., 90.])
+        self.assertEqual(sent[0][0], .72)
+        self.assertAlmostEqual(sent[-1][0], .72*lg.FADE, places=4)
+        self.assertEqual(sorted(sent, reverse=True, key=lambda q: q[0]), sent)
 
     def test_light_that_goes_round_leaves_none(self):
         w = after(m=0, n=96)

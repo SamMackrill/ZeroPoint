@@ -5,7 +5,8 @@ Open [Light makes charge](output/trapped_light.html#ball/make) in the lab, where
 
 **In short.** In our main equations charge can move but never appear, so a charge always had to be put in by hand. Williamson's electron has to make its own out of light.
 Here a pair that is turned past a set limit comes apart, and its ends join its neighbours' ends. A strong ring of light closing in on one spot then leaves charge behind,
-and the charge stays when the light has gone. There is always as much positive as negative. Longer trains of light, a step nearer to Williamson's steady light, leave patches of both kinds with neither to one side.
+and the charge stays when the light has gone. There is always as much positive as negative. Rings that get weaker and turn over each time
+wipe it away again. Strong light also breaks up a charge that is already there: one ring takes half of it out of its place. Longer trains of light, a step nearer to Williamson's steady light, leave patches of both kinds with neither to one side.
 
 ## The rule
 
@@ -49,6 +50,30 @@ that. Charge is given as a share of the charge that lines up 90% of the pairs be
 Charge is added up after a blur of 0.05 λ₀. Without the blur, specks as small as the grid add to it. The browser works the same world out by a different method, and agrees to
 about 1 point in 100 at each half T₀ we compared (`tests/flat-light.test.ts`). Between steps a few pairs sit up to half a percent past the limit, because the grid can't follow the sharpest edges.
 
+## What light does to charge that is already there
+
+**It breaks a charge up.** Light whose field goes round in circles leaves almost nothing in an empty world (0.3%), so it makes a clean test. We put a charge that lines up 40% of the pairs
+0.6 λ₀ from the middle and sent one such ring past it. Afterwards 50% of that charge was still within 0.4 λ₀ of its place. After six rings, 17% was.
+
+- None of it is lost. Pairs that let go beside the charge hand their ends on round the circle, so unlike ends reach the charge and like ends turn up further along. The charge ends up smeared along the light's path.
+- It works the same way for charges half as strong (51% stays) and half as strong again (48%).
+- Weak light does nothing. At 30% of the limit the charge loses less than 0.1%, at 40% it loses 7%, and at 60% it loses 27%.
+
+| Check | Still in its place after one ring |
+|---|---:|
+| Main case, 96 × 96, steps of 0.02 T₀ | 50.4% |
+| 64 × 64 | 51.0% |
+| 144 × 144 | 50.7% |
+| Steps half as long | 50.2% |
+| Box 5 λ₀ across instead of 4 | 50.7% |
+| The wave a quarter turn earlier | 53.9% |
+
+Fleming has charge hop in much the same way. When a neutron decays, half of a zepton cancels the electron inside it and the other half "is freed at some distance away" (p. 203).
+There a whole charge goes at once. Ours goes in bits, because nothing in the rule keeps a charge in one piece.
+
+**It can take charge away.** Rings that are all alike build charge up. Send eight more that get weaker and weaker, down to 35% of the first, each upside down to the last and 4 T₀ after it, and
+the charge falls from 23% to 5%. With 6 T₀ between them it falls to 4%, and on a 64 × 64 grid to 7%. A magnet is wiped the same way, by a field that swings back and forth as it fades.
+
 ## Could Williamson's light do this for itself?
 
 Probably not by this rule. In his electron the field points inwards all along the loop, all the time, and that is what looks like its charge ([his loop](double_loop.md)). Light that
@@ -67,7 +92,7 @@ These rings start further out (2.8 λ₀) with shorter waves (0.75 λ₀). Each 
 between plus and minus, with the usual lone charge as the unit. It swings with the timing much as a sine does, and the table gives the size of that swing. It falls away steeply once the train is longer than about one wave. The charge itself doesn't: it is left in patches of
 both kinds, about a sixth of a λ₀ across. The longest train here is only two and a half waves, so this points towards steady light but doesn't reach it.
 
-It can't make an electron alone either. Plus and minus come in equal amounts, and nothing here pulls them apart or picks out one electron's worth.
+It can't make an electron alone either. Plus and minus come in equal amounts, and nothing here pulls them apart, picks out one electron's worth, or keeps a charge whole when strong light passes.
 
 ## Could the charge it leaves hold light?
 
@@ -76,5 +101,6 @@ would turn 2.295 times, with nine tenths of it within 0.9 λ₀. The lone charge
 
 ## Next
 
+- Give the rule something that keeps a charge whole, so that it hops all at once or not at all, as Fleming's do. Can strong light and its charge then stay together?
 - Let the ends of a pair that has come apart live for a while and drift opposite ways in a weak outside field before they pair up again. Do plus and minus stay apart once the field is off?
 - The same in 3D, where a ring becomes a shell of light.

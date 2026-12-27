@@ -27,7 +27,7 @@ Nearly all the light leaves. A charge keeps some of it, but mostly as light of a
 that swings to and from the charge, with two to five crests, still stays (`slow_light.py`, [study](slow_light.md)). It is worked out for weak light round a still charge.
 
 **Light makes charge** is live too. A pair turned past a set limit lets go, and its ends join its neighbours' ends. A ring of light closing in on one spot
-then leaves charge behind, always as much positive as negative (`letting_go.py`, [study](letting_go.md)). The rule is ours, built on Fleming's account of pair production.
+then leaves charge behind, always as much positive as negative (`letting_go.py`, [study](letting_go.md)). Weaker rings can wipe it away, and strong light breaks up a charge that is already there. The rule is ours, built on Fleming's account of pair production.
 
 **Pairs only** is the current direction. The pairs carry the whole field (s = 0),
 as in Fleming's aether, with no pivot. A limit on alignment and a reach for the van der Waals torque let a

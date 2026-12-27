@@ -7,7 +7,7 @@ type Part={re:Float64Array;im:Float64Array};
 interface World{n:number;step:number;time:number;broke:number|null;charges:Charge[];rho:Part;px:Float64Array;py:Float64Array;
  setCharge(out:Part,charges:Charge[]):void;see():void;shine(light:object):void;advance(move?:(c:Charge)=>number[]):boolean;
  jump(c:Charge,cells:number,late:number|null,f:number):void;measure(radius?:number):{near:number[];all:number;own:number;most:number};
- ring(light:object):void;left():{map:Float32Array;plus:number;lean:number};still(rounds?:number):number;look():void;passed:number}
+ ring(light:object):void;left():{map:Float32Array;plus:number;lean:number;kept:number|null};still(rounds?:number):number;look():void;passed:number}
 // The solver is plain JavaScript, so say here what the tests use of it.
 const FlatWorld=Solver as unknown as new(options:{length:number;step?:number;n?:number;limit?:number|null})=>World;
 
@@ -74,7 +74,7 @@ test("the live world obeys a lowered speed limit at once, and starts each world 
  expect(seen.at(-1)!.id).toBe(2);expect(seen.at(-1)!.t).toBeLessThan(.05);expect(seen.at(-1)!.charges[0]!.x).toBe(0);
 },30000);
 
-const made=JSON.parse(readFileSync("sim/williamson_fleming/output/letting_go.json","utf8")) as {rows:Row[]};
+const made=JSON.parse(readFileSync("sim/williamson_fleming/output/letting_go.json","utf8")) as {rows:Row[];wipe:number[];wiping:{rings:number;apart:number;last:number};runs:Record<string,number[]>};
 const closing=(rings:{turn?:number;m?:number;strength?:number}[],{each=3,limit=.8 as number|null,n=64}={})=>{
  const world=new FlatWorld({length:4,limit,n});for(const r of rings){world.ring({strength:.72,...r});const end=world.time+each;while(world.time<end-1e-9&&world.advance());}return world};
 
@@ -109,6 +109,18 @@ test("weak light, light that goes round and pairs that never let go leave no cha
  const round=closing([{m:0}],{n:128});expect(round.passed).toBeGreaterThan(.2);expect(round.left().plus).toBeLessThan(.01);
 },60000);
 
+test("strong light breaks a charge up, by as much as in the careful run",()=>{
+ const pass=(strength:number,align=.4)=>{const world=new FlatWorld({length:4,limit:.8});world.charges=[{x:0,y:-.6,align}];world.ring({strength,m:0});while(world.time<4-1e-9&&world.advance());return world};
+ const strong=pass(.72),[plus,lean,passed,still,kept]=made.runs.hit as [number,number,number,number,number],left=strong.left();
+ expect(Math.abs(left.plus-plus)).toBeLessThan(.01);expect(Math.abs(left.lean-lean)).toBeLessThan(.01);expect(Math.abs(strong.passed-passed)).toBeLessThan(.02);
+ expect(Math.abs(strong.still()-still)).toBeLessThan(.02);expect(Math.abs(left.kept!-kept)).toBeLessThan(.02);expect(kept).toBeLessThan(.6);
+ // None is made or lost: the map adds up to nothing, once the even charge that fills the box is counted.
+ expect(Math.abs(left.map.reduce((a,b)=>a+b))).toBeLessThan(1e-3*left.map.reduce((a,b)=>a+Math.abs(b)));
+ // The other kind of charge goes the same way, and weak light leaves a charge alone.
+ expect(pass(.72,-.4).left().kept).toBeCloseTo(left.kept!,6);
+ const weak=pass(.16);expect(weak.passed).toBe(0);expect(weak.left().kept).toBeCloseTo(1,9);expect(weak.still()).toBeCloseTo(.4,2);
+},60000);
+
 test("the live world sends rings of light, and says what each has left",()=>{
  type Seen={id:number;t:number;plus:number;passed:number;fields:Float32Array[]};
  const read=(name:string)=>readFileSync(`sim/williamson_fleming/${name}`,"utf8"),seen:Seen[]=[],due:(()=>void)[]=[];
@@ -124,6 +136,23 @@ test("the live world sends rings of light, and says what each has left",()=>{
  hear({data:{ring:{strength:.72,turn:270,m:1}}});until(6);expect(last().passed).toBeGreaterThan(one.passed+.1);
  hear({data:{set:{ring:{strength:.16,turn:90,m:1}},begin:2}});expect(last().id).toBe(2);expect(last().plus).toBe(0);expect(last().passed).toBe(0);
 },60000);
+
+test("weaker and weaker rings, each upside down to the last, wipe the charge away",()=>{
+ type Seen={t:number;plus:number;kept:number|null;coming:number;wiped:number;rings:number[]};
+ const read=(name:string)=>readFileSync(`sim/williamson_fleming/${name}`,"utf8"),seen:Seen[]=[],due:(()=>void)[]=[];
+ const start=new Function("postMessage","setTimeout",read("flat_light.js").replace("export const","const")+read("live_worker.js").replace("onmessage=","const hear=")+";return hear") as
+  (post:(m:Seen)=>void,later:(f:()=>void)=>void)=>(e:{data:object})=>void;
+ const hear=start(m=>{seen.push(m)},f=>{due.push(f)}),last=()=>seen.at(-1)!,{rings,apart,last:least}=made.wiping,ring={strength:.72,turn:90,m:1};
+ const until=(t:number)=>{for(let i=0;i<20000&&last().t<t;i++){hear({data:{seen:true}});due.shift()?.()}expect(last().t).toBeGreaterThanOrEqual(t)};
+ hear({data:{set:{kind:"make",pace:50,limit:.8,ring},begin:1,play:true}});until(1);
+ hear({data:{wipe:{rings,apart,last:least,ring}}});expect(last().coming).toBe(rings);
+ until(4);const one=last().plus;expect(one).toBeGreaterThan(.2);expect(last().kept).toBeNull();
+ until(4*(rings+1));expect(last().coming).toBe(0);expect(last().wiped).toBe(rings);
+ last().rings.forEach((t,k)=>expect(Math.abs(t-4*k)).toBeLessThan(.03));
+ expect(last().plus).toBeLessThan(one/2.5);expect(Math.abs(last().plus-made.wipe.at(-1)!)).toBeLessThan(.02);
+ // Starting afresh with a charge there forgets the wiping.
+ hear({data:{set:{ring,near:.4},begin:2}});expect(last().wiped).toBe(0);expect(last().rings).toEqual([0]);expect(last().kept).toBeCloseTo(1,6);
+},120000);
 
 test("light is held only above the ceiling for waves in open space",()=>{
  for(const l of flat.lights){expect(l.f).toBeGreaterThan(flat.ceiling);expect(l.limit).toBeGreaterThan(0);expect(l.limit).toBeLessThan(.06)}

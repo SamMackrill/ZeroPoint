@@ -1252,7 +1252,9 @@ test('the live world answers to its controls', async ({ page, context }) => {
   await expect(page.locator('#blLiveAlignBar')).toBeHidden();
   await expect.poll(kept, { timeout: 20_000 }).toBeLessThan(60);
   // Arrow keys send a charge off, and time can be stopped.
+  const old = await clock();
   await kind('one').click();
+  await expect.poll(clock, { timeout: 20_000 }).toBeLessThan(old);     // the new world is on show
   await page.locator('#blLiveStage').focus();
   await page.keyboard.press('ArrowRight');
   await expect(page.locator('#blLiveAuto')).toHaveAttribute('aria-pressed', 'false');
@@ -1374,7 +1376,7 @@ test('slow light shows which light a charge can hold at every setting', async ({
 
 test('light that turns pairs too far leaves charge, live', async ({ page, context }) => {
   test.setTimeout(300_000);     // it runs as fast as the machine can, and a busy one is slow
-  const { runs, long, shares } = JSON.parse(await readFile(new URL('letting_go.json', lab), 'utf8'));
+  const { runs, long, shares, wipe } = JSON.parse(await readFile(new URL('letting_go.json', lab), 'utf8'));
   const errors: string[] = [];
   page.on('pageerror', error => errors.push(error.message));
   await context.setOffline(true);
@@ -1422,6 +1424,21 @@ test('light that turns pairs too far leaves charge, live', async ({ page, contex
   await page.locator('#blMakeTurn').fill('6');
   await expect(page.locator('#blMakeTurnOut')).toHaveText('¾ turn');
   await expect.poll(() => chart('#blMakeWay')).not.toBe(before);
+  // Light sent past a charge breaks it up. The buttons bring back the careful runs' settings.
+  await page.locator('#blMakeHitShow').click();
+  await expect(page.locator('#blMakeNear')).toHaveValue('0.4');
+  await expect(page.locator('#blMakeTurn')).toHaveValue('2');
+  await past(3);
+  await expect(left).toBeHidden();
+  expect(Math.abs(parseFloat(await page.locator('#blMakeKept').innerText()) - 100 * runs.hit[4])).toBeLessThan(2.1);
+  await expect(say).toContainText('out of its place');
+  await expect(page.locator('#blMakeHitSay')).toContainText(`${(100 * (1 - runs.hit[4])).toFixed(0)}% of the charge out of its place`);
+  // Charge made by light can be wiped away by weaker rings.
+  await page.locator('#blMakeWipeShow').click();
+  await expect(left).toBeVisible();
+  await expect(say).toContainText('Wiping. 0 of 8 rings sent');
+  await expect(say).toContainText('Wiping. 2 of 8 rings sent', { timeout: 90_000 });
+  await expect(page.locator('#blMakeWipeSay')).toContainText(`from ${(100 * wipe[0]).toFixed(0)}% down to ${(100 * wipe.at(-1)).toFixed(0)}%`);
   await play.click();
   await page.setViewportSize({ width: 360, height: 780 });
   await page.addStyleTag({ content: '#ballLab *{font-family:monospace!important}' });
