@@ -155,6 +155,12 @@ def held(sim, p0, light, moving):
     return dict(held=trapped[0], rough=trapped[1])
 
 
+def main_rate(f, share):
+    """The rate with the largest share of a swing. If others have nearly as much, rounding would pick between them. Then it is the slowest,
+    which is the nearest to the ceiling."""
+    return float(f[share > .9*share.max()].min())
+
+
 def halfway(jump, law="share", n=64, length=2., align=.9):
     """How fast light turns when half the charge is at one place and half is `jump` further on, all settled.
 
@@ -170,7 +176,7 @@ def halfway(jump, law="share", n=64, length=2., align=.9):
     def rate(swing, other):
         B = list(sim.base._inverse(list(_yee_curl_E(*split(swing, other), 1/sim.h)), k2))
         _, (f, share), _ = spectrum(sim, p, B)
-        return float(f[share.argmax()])
+        return main_rate(f, share)
 
     return [rate(q, other) for other in (1, -1) for q in P]
 

@@ -1726,7 +1726,7 @@ test('films of a moving charge show each recorded run, and the reasons agree wit
     await page.locator('#blMovePace').selectOption(pace);
     await ends(`long/${step}/${pace}`);
   }
-  await expect(verdict).toContainText('After 91 T₀ some pairs are pushed past full alignment');
+  await expect(verdict).toContainText(`After ${films['long/0.05/2'].failed.toFixed(0)} T₀ some pairs are pushed past full alignment`);
   await page.locator('#blMoveStep').selectOption('0.2');
   await expect(page.locator('#blMovePace')).toHaveValue('1');
   await way('One jump');

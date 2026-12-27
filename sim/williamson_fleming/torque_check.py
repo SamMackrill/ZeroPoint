@@ -342,7 +342,7 @@ class Heavy:
         return sum(float(x.sum()) for x in pair+face+[store])*self.h**3, density, float(q.max())**.5
 
 
-SOLVER = 2      # raise when the numbers change for the same settings. 1 stopped the inner solve too soon at large tilt
+SOLVER = 3      # raise when the numbers change for the same settings. 1 stopped the inner solve too soon at large tilt, 2 lost energy
 
 
 def recorded(file, config):
@@ -353,7 +353,7 @@ def recorded(file, config):
         r = json.loads(file.read_text(encoding="utf-8"))
     except ValueError:          # damaged, so record it again
         return None
-    return r if r.get("solver") == SOLVER and r["config"] == asdict(config) else None
+    return r if r["config"] == asdict(config) and r.get("solver") == SOLVER else None
 
 
 def finished(file, config):
