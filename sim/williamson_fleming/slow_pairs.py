@@ -544,6 +544,18 @@ def thinned(rows):
     return thin if thin[-1] is rows[-1] else [*thin, rows[-1]]
 
 
+def heft(c, r):
+    """Once up to speed, the momentum of the charge's own field over its energy at rest x its speed, and that of the light over the
+    light's first energy x its speed: [field, light on average, least, most]. All would be 1 for a body with E = mc^2. None for
+    other runs."""
+    if not c.ramp or r["failed"] is not None:
+        return None
+    rows, v = [dict(zip(WEIGHED, q)) for q in r["rows"]], c.jump/c.fade
+    first, late = rows[0]["energy"]-rows[0]["bare_energy"], [q for q in rows if q["t"] >= c.ramp-1e-6]
+    light = [(q["momentum"]-q["bare_momentum"])/(first*v) for q in late]
+    return [round(float(x), 3) for x in (np.mean([q["bare_momentum"] for q in late])/(r["rest"]*v), np.mean(light), min(light), max(light))]
+
+
 def brief(c, r):
     """What the lab needs of a run. Light is a share of what there was at the start. `f` is how many times it should turn
     in each T0, and `turns` is how many times it did, over the first 10 T0."""
@@ -552,7 +564,7 @@ def brief(c, r):
         return dict(f=r["f"], failed=r["failed"], rows=[[round(x, 4) for x in q] for q in rows])
     if isinstance(c, Walk):
         t, place, x, near = (WEIGHED.index(k) for k in ("t", "charge", "x", "light_near"))
-        return dict(f=r["f"], failed=r["failed"], broke=r["broke"], speed=round(c.jump/c.fade, 6),
+        return dict(f=r["f"], failed=r["failed"], broke=r["broke"], speed=round(c.jump/c.fade, 6), heft=heft(c, r),
                     rows=[[round(z, 4) for z in (q[t], q[place], q[x], q[near]/rows[0][near])] for q in thinned(rows)])
     near, shape = COLUMNS.index("near"), COLUMNS.index("onward")
     rates = [q[COLUMNS.index("rate")] for q in rows if 0 < q[0] <= 10] or [r["f"]]
@@ -611,6 +623,9 @@ def check(data):
             raise ValueError(f"{name} doesn't start with all its light")
         if kind == "moving" and (r["speed"] != round(c.jump/c.fade, 6) or (r["broke"] is None) != (r["failed"] is None)):
             raise ValueError(f"{name} doesn't say how fast it went, or what broke")
+        if kind == "moving" and (r["heft"] is not None) != (c.ramp > 0 and r["failed"] is None) or r.get("heft") and not (
+                len(r["heft"]) == 4 and all(map(gr.number, r["heft"])) and r["heft"][0] > 0 and r["heft"][2] <= r["heft"][1] <= r["heft"][3]):
+            raise ValueError(f"{name} doesn't say how much momentum it had")
         for key, k, share in (("tenth_gone", 1, .9), ("half_gone", 1, .5), ("shape_tenth_gone", 2, .9)) if kind == "still" else ():
             t = r[key]
             if any(q[k] < share-1e-4 for q in rows if t is None or q[0] < t) or t is not None and not any(close(t, x) for x, *_ in samples(c, r)):

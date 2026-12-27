@@ -1453,6 +1453,10 @@ test('slowed light can be watched in 3D, round a still charge and a moving one',
         await expect(page.locator('#blLastNoFilm')).toBeHidden();
       }
     }
+    const hefts = ['0.001', '0.002', '0.004', '0.006', '0.01'].filter(d => runs[`gentle/1/${d}`].heft && runs[`gentle/0/${d}`].heft);
+    await expect(page.locator('#blLastHeftRows tr')).toHaveCount(hefts.length);
+    await expect(page.locator('#blLastHeftRows tr').first()).toHaveText(`1%${runs['gentle/1/0.001'].heft[0].toFixed(1)}${runs['gentle/0/0.001'].heft[0].toFixed(1)}−${Math.abs(runs['gentle/1/0.001'].heft[1]).toFixed(0)}+${runs['gentle/0/0.001'].heft[1].toFixed(0)}`);
+    await expect(page.locator('#blLastHeft')).toContainText('as if its mass were negative');
     await expect(page.locator('#blLastCrests tr')).toHaveCount(6);
     await expect(page.locator('#blLastLoop')).toContainText(percent(runs['loop/1'].rows.at(-1)[1]));
   }

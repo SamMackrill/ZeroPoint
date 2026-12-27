@@ -135,6 +135,21 @@ gently, over 20 T₀. The light has four crests and swings the pairs by 2%. We c
   2 λ₀ at 2% of c. Sped up gently, it gained next to none.
 - In steps of 0.1 λ₀, one every 5 T₀, a charge that slows light has 45% of it left after 2 λ₀. Without the slowing it has 92%.
 
+**Slowing light makes the charge heavier. The light it holds does not.** The table gives the momentum of the charge's own field, over its energy at rest × speed ÷ c², and then that of the light, over the
+light's energy × speed ÷ c². For anything that obeys E = mc² both would be 1. For the field of a charge the old sum gives 4/3.
+
+| Speed of the charge | Its own field, with slowing | Without | The light, with slowing | Without |
+|---:|---:|---:|---:|---:|
+| 1% of c | 2.51 | 1.40 | −118 | +13 |
+| 2% | 2.51 | 1.40 | −91 | +3 |
+| 4% | 2.48 | 1.36 | −53 | −6 |
+| 6% | 2.50 | 1.37 | −31 | −8 |
+
+These are averages from the time the charge is up to speed. Without the slowing, the light's figure swings between plus and minus tens as the light changes shape, so only its size means much. With the slowing it is
+negative in every reading up to 4% of c, and in nine out of ten at 6%. The light's momentum then points backwards, and it loses energy as it speeds up: 0.9% by 1% of c and 1.7% by 2%. So it acts as if it had
+a negative mass, and makes the charge a little easier to push. This light is weak, so that takes only about half a percent off. We found the same sign in [light that holds itself while it moves](full_aether.md).
+A real electron's mass can't be made of light that behaves like this.
+
 **Williamson's loop still leaks.** With a charge spread along [his path](double_loop.md) and lining pairs up by 90%, 21% of the light was near after six of its turns when the charge
 didn't slow light, and only 2% when it did. With m = 2 it was 3%.
 

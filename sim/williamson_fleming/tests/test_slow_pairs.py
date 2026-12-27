@@ -222,6 +222,8 @@ class ArchiveTests(unittest.TestCase):
         spoil(lambda d: d["runs"]["glide/1/0.002"].update(speed=.05))
         spoil(lambda d: d["runs"]["glide/1/0.002"]["rows"][9].__setitem__(1, 0.))
         spoil(lambda d: d["runs"]["glide/0/0.01"].update(broke=None))
+        spoil(lambda d: d["runs"]["gentle/1/0.002"].update(heft=None))
+        spoil(lambda d: d["runs"]["gentle/1/0.002"]["heft"].reverse())
         spoil(lambda d: d["columns"].update(still=["t", "shape", "near"]))
         other = self.data["films"]["gentle/0/0.002"]
         spoil(lambda d: d["films"]["gentle/0/0.001"].update(blob=other["blob"]))
@@ -272,6 +274,14 @@ class ArchiveTests(unittest.TestCase):
             s = r["failed"]/r["config"]["ramp"]
             self.assertTrue(.095 < r["speed"]*(3*s*s-2*s**3) < .11)
             self.assertEqual(r["broke"], "with light")
+        # Slowing light makes the charge heavier, but the light it holds has its momentum backwards
+        heft = lambda m: {r["speed"]: r["heft"] for k, r in self.runs.items() if k.startswith(f"gentle/{m}") and r["heft"]}
+        for v, (own, *_) in heft(0).items():
+            self.assertAlmostEqual(own, 1.4, delta=.05)
+        for v, (own, light, _, most) in heft(1).items():
+            self.assertAlmostEqual(own, 2.5, delta=.03)
+            self.assertLess(light, -30)
+            self.assertTrue(most < 0 or v == .06)
         self.assertGreater(near("glide/0/0.004"), 1.2)      # set off at once, the light gains energy
         self.assertGreater(self.runs["loop/0"]["rows"][-1][1], 5*max(self.runs[f"loop/{m}"]["rows"][-1][1] for m in (1, 2)))
         self.assertEqual({k for k in self.runs if k.startswith("glide") and self.runs[k]["broke"]}, {"glide/1/0.006", "glide/1/0.01", "glide/0/0.01"})
