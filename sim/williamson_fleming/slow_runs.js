@@ -63,7 +63,7 @@
 
   // --- How many crests go round ------------------------------------------------
   // The swing on each ring round the charge, out from it and along the ring, sorted into parts with a whole number of crests.
-  const BARS=[["back",-8,-1],["0",0,0],["1",1,1],["2",2,2],["3",3,3],["4",4,4],["5",5,5],["6",6,6],["7",7,7],["8+",8,10]],counted=new Map();
+  const BARS=[["back",-8,-1],["0",0,0],["1",1,1],["2",2,2],["3",3,3],["4",4,4],["5",5,5],["6",6,6],["7",7,7]],counted=new Map();
   function crests(){
    const key=name(),got=ready.get(key),film=films[key];if(!got)return null;
    let i=0;while(i<film.t.length-1&&film.t[i+1]<=clock+1e-9)i++;
@@ -76,13 +76,14 @@
     if(ring.length<4)return sum;const z=[0,0,0,0];
     for(const [f,v] of ring){const c=Math.cos(k*f),s=-Math.sin(k*f);for(const o of [0,2]){z[o]+=v[o]*c-v[o+1]*s;z[o+1]+=v[o]*s+v[o+1]*c}}
     return sum+z.reduce((t,q)=>t+q*q,0)/ring.length},0)/all,out=BARS.map(([,a,b])=>{let v=0;for(let k=a;k<=b;k++)v+=share(k);return v});
+   out.push(Math.max(0,1-out.reduce((p,q)=>p+q,0)));        // finer ripples, too fine to sort on so few places
    counted.set(id,out);return out
   }
   function bars(){
    const got=crests(),[g,W,H]=fit($("LastCrestBars"));if(!got)return;
-   const wide=W/BARS.length,floor=H-30,tall=floor-16;g.font="11px system-ui,sans-serif";g.textAlign="center";
+   const wide=W/got.length,floor=H-30,tall=floor-16;g.font="11px system-ui,sans-serif";g.textAlign="center";
    line(g,[[4,floor],[W-4,floor]],css("--line"),1);
-   got.forEach((v,i)=>{const x=(i+.5)*wide,h=Math.max(1,tall*Math.min(1,v)),k=BARS[i][0],lost=k==="0"||k==="1";g.fillStyle=css(k==="4"?"--sea":lost?"--amber":"--sub");g.globalAlpha=k==="4"||lost?1:.6;g.fillRect(x-wide*.32,floor-h,wide*.64,h);g.globalAlpha=1;
+   got.forEach((v,i)=>{const x=(i+.5)*wide,h=Math.max(1,tall*Math.min(1,v)),k=BARS[i]?.[0]??"more",lost=k==="0"||k==="1";g.fillStyle=css(k==="4"?"--sea":lost?"--amber":"--sub");g.globalAlpha=k==="4"||lost?1:.6;g.fillRect(x-wide*.32,floor-h,wide*.64,h);g.globalAlpha=1;
     g.fillStyle=css("--sub");if(v>=.045)g.fillText(pct(v,0),x,floor-h-4);g.fillText(k,x,floor+13)});
    g.fillText("Crests going round",W/2,H-3)
   }
@@ -106,7 +107,7 @@
    const r=runs[name()],z=r.rows.at(-1);
    if(way==="still"){
     if(!r.tenth_gone)return `It stays. After ${num(z[0],0)} T₀, about ${turns(r,z[0])} turns, ${pct(z[1],0)} of the light is still near the charge, and it has kept ${pct(z[2],0)} of its shape.`;
-    return `It holds its shape for a while. Then small ripples in it grow, it breaks up and part of it flies off. A tenth has gone by ${num(r.tenth_gone,0)} T₀, about ${turns(r,r.tenth_gone)} turns. What stays by the charge has lost most of its first shape.`
+    return `It holds its shape for a while. Then fine ripples grow, it breaks up and much of it flies off. A tenth has gone by ${num(r.tenth_gone,0)} T₀, about ${turns(r,r.tenth_gone)} turns. By ${num(z[0],0)} T₀ ${pct(z[1],0)} is left. What is left is weaker, and leaves more slowly.`
    }
    const other=runs[trip(speed(),!$("LastSlow").checked)],slows=$("LastSlow").checked;
    if(r.failed!==null)return `Too fast. After ${num(r.failed,2)} T₀ some pairs are pushed past full alignment, and the model stops making sense.${slows&&other.failed===null?" Without the slowing, the charge can go at this speed.":""}`;

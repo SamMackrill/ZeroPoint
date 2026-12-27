@@ -91,7 +91,14 @@ it had kept 98.7% of its shape. The same light with no charge has lost half its 
 
 These bear out the table above: one crest gets away and two to five stay. All but the four-crest run use a coarse grid, on which the light slowly changes shape but doesn't leave.
 
-**Stronger light breaks up.** @@STRONG@@
+**Stronger light breaks up.** Light that swings the pairs by 5% holds its shape for about 16 T₀, or 45 turns. Then fine ripples grow in it, with some 12 to 24 crests and going both ways round, and
+two thirds of it flies off. What is left is weaker and nearly all has four crests again, and it leaves more and more slowly. The two finest grids agree on this, so the grid doesn't cause it. @@THREE@@
+
+| Swing | Cells in each λ₀ | A tenth of the shape lost by | Light near the charge at the end |
+|---:|---:|---:|---:|
+@@ROWS@@
+
+The ripples come in fours, which says that the square box or its grid sets them off. In rounder surroundings the same light might last longer.
 
 **Light goes along with a charge that moves slowly.** Here the charge is handed on from pair to pair in tiny steps, ten in each T₀, as in
 [our earlier runs](full_aether.md). The light has four crests and swings the pairs by 2%.
