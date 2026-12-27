@@ -19,6 +19,7 @@ import argparse
 import base64
 from dataclasses import asdict, dataclass, replace
 import gzip
+import hashlib
 import json
 import math
 import time
@@ -32,10 +33,11 @@ from sim.williamson_fleming.ring_trap import tangential
 from sim.williamson_fleming.solver_3d import _yee_curl_B, _yee_curl_E, sample_steps
 from sim.williamson_fleming.torque_check import Heavy, ahead, back, growth
 
-SOLVER = 1
+SOLVER = 2      # 2 launches light whose B has no ends, so the pairs start off at just the speeds they should
 OUT = fr.ROOT/"output"/"slow_pairs.json"
 COLUMNS = ("t", "energy", "near", "onward", "rate", "peak")
 NEAR = .45
+WEIGHED = ho.COLUMNS+("light", "light_near")         # of a run with a moving charge
 
 
 class Slowed(Heavy):
@@ -167,6 +169,7 @@ class Slow:
     step: float = .01
     launch: float | None = None     # the light of this m instead, where m itself holds none
     bare: bool = False          # the same light with no charge
+    tilt: float = 0.            # angle between the light's axis and the grid's, in degrees
 
 
 @dataclass(frozen=True)
@@ -176,6 +179,10 @@ class Walk(gr.Relay):
     crests: int = 4
     launch: float | None = None
     bare: bool = False
+    ramp: float = 0.            # time the charge takes to get up to speed. 0 sets it off at full speed
+
+    def place(self, hop):
+        return hop*self.jump if not self.ramp else ho.travelled(ho.Carry(self.jump/self.fade, ramp=self.ramp), hop*self.fade)
 
 
 @dataclass(frozen=True)
@@ -205,6 +212,15 @@ class Kit(ho.Kit):
     def engine(self, sim):
         return engine(sim)
 
+    def weigh(self, sims, states, here, axis):
+        """Energy of the light, in the box and near the charge: what density() gives for how far the light swings the
+        pairs, with the part of B that the light brings. For a charge that stays put this is all the energy it adds."""
+        (p, _), (p0, _) = states
+        d = sims[0].density(p, [a-b for a, b in zip(sims[0].B, sims[1].B)], p0)
+        x = np.meshgrid(*(sims[0].base.xv,)*3, indexing="ij")
+        near = torch.from_numpy(sum((y-here*(i == axis))**2 for i, y in enumerate(x)) < NEAR**2)
+        return [float(y.sum())*sims[0].h**3 for y in (d, d[near])]
+
 
 def cases():
     # Weak to strong. Round a charge that lines pairs up by 90%, a swing of about .14 is as strong as this light can be.
@@ -228,11 +244,18 @@ def cases():
         yield f"last/1/{amplitude:g}/128", Slow(1., amplitude=amplitude, n=128, periods=periods)
     for amplitude, periods in ((.05, 40), (.03, 120)):
         yield f"last/1/{amplitude:g}/160", Slow(1., amplitude=amplitude, n=160, periods=periods)
+    # Does the box or the grid set off the break-up? A wider box, and light whose axis lies askew to the grid.
+    yield "last/1/0.05/wider", Slow(1., amplitude=.05, n=160, length=2.5, periods=40)
+    yield "last/1/0.05/askew", Slow(1., amplitude=.05, n=128, periods=60, tilt=45.)
     # The charge handed on in tiny steps, at 1% to 10% of c, with and without the slowing.
     wide = dict(n=96, length=3.)
     for d, hops in ((.001, 1000), (.002, 1000), (.004, 500), (.006, 400), (.01, 300)):
         for m in (0., 1.):
             yield f"glide/{m:g}/{d:g}", Walk(d, .1, hops, slow=m, after=10., **wide)
+    # The two fastest again, sped up gently
+    for d in (.006, .01):
+        for m in (0., 1.):
+            yield f"gentle/{m:g}/{d:g}", Walk(d, .1, 500, slow=m, after=0., ramp=20., **wide)
     # And in steps of a tenth of a wavelength.
     for m in (0., 1.):
         yield f"walk/{m:g}/2%", Walk(.1, 5., 20, slow=m, after=10., **wide)
@@ -248,39 +271,55 @@ def through(sim, c):
     X, base, A = tangential(c.crests, c.crests), sim.base, [[], []]
     for i, pts in enumerate(((base.xv, base.xc, base.xc), (base.xc, base.xv, base.xc), (base.xc, base.xc, base.xv))):
         x = np.meshgrid(*pts, indexing="ij")
-        part = X(*x)[i]*np.interp(np.sqrt(sum(y*y for y in x)), r, shape, left=0, right=0)
+        way = turned(getattr(c, "tilt", 0.))
+        part = sum(way[i, j]*y for j, y in enumerate(X(*np.tensordot(way.T, x, 1))) if way[i, j])*np.interp(np.sqrt(sum(y*y for y in x)), r, shape, left=0, right=0)
         for out, y in zip(A, (part.real, part.imag)):
             out.append(torch.from_numpy(y.copy()))
     P = [list(_yee_curl_B(*q, 1/sim.h)) for q in A]
     size = c.amplitude/math.sqrt(max(float((sim.q(P[0])+sim.q(P[1])).max()), 1e-300))
     A, P = ([[size*x for x in q] for q in y] for y in (A, P))
-    # p = curl(A), so H = dA/dt, and B follows once M is known for the pairs with the light in place.
-    H = [math.tau*f*x for x in A[1]]
-    p = [a+b for a, b in zip(p0, P[0])]
-    return p0, left, P, f, half, [x*y for x, y in zip(H, sim.faces(sim.stiff(p)[2]))]
+    return p0, left, P, f, half, launched(sim, p0, P, math.tau*f)
+
+
+def turned(degrees):
+    """The matrix that turns the z axis by this much towards y."""
+    c, s = math.cos(math.radians(degrees)), math.sin(math.radians(degrees))
+    return np.array([[1., 0, 0], [0, c, s], [0, -s, c]])
+
+
+def launched(sim, p0, P, w):
+    """The B of light in its first pattern, on its way to the second."""
+    M = sim.stiff([a+b for a, b in zip(p0, P[0])])[2]
+    return [w*x*y for x, y in zip(easiest(sim, P[1], M), sim.faces(M))]
 
 
 def easiest(sim, v, M, rounds=400):
-    """The H with curl H = v that costs the least energy M |H|^2/2. That is the one whose B = M H has no ends."""
-    k2, m, h = sim.k2.clone(), sim.faces(M), sim.h
+    """The H with curl H = v that costs the least energy M |H|^2/2. That is the one whose B = M H has no ends and no
+    average over the box, like any field that dies away outside."""
+    k2, m, h, cells = sim.k2.clone(), sim.faces(M), sim.h, M.numel()
     k2[0, 0, 0] = 1
     H = list(sim.base._inverse(list(_yee_curl_E(*v, 1/h)), k2))
-    rise = lambda s: [(s-back(s, i))/h for i in range(3)]
-    ends = lambda B: sum((ahead(x, i)-x)/h for i, x in enumerate(B))
-    ease = lambda s: torch.fft.irfftn(torch.fft.rfftn(s)/k2, s=s.shape)
-    s, left = torch.zeros_like(M), ends([x*y for x, y in zip(m, H)])
-    d = z = ease(left)
-    size, enough = float((left*z).sum()), 1e-18*sum(float((x*y*y).sum()) for x, y in zip(m, H))
+    # Anything without a curl may be added: the slope of some s, and a uniform field u.
+    add = lambda s, u: [(s-back(s, i))/h+u[i] for i in range(3)]
+    def pull(H):
+        B = [x*y for x, y in zip(m, H)]
+        return sum((ahead(x, i)-x)/h for i, x in enumerate(B)), -torch.stack([x.sum() for x in B])
+    ease = lambda s, u: (torch.fft.irfftn(torch.fft.rfftn(s)/k2, s=s.shape), u/cells)
+    dot = lambda a, b: sum(float((x*y).sum()) for x, y in zip(a, b))
+    more = lambda a, k, b: tuple(x+k*y for x, y in zip(a, b))
+    found, left = (torch.zeros_like(M), torch.zeros(3, dtype=M.dtype)), pull(H)
+    d = z = ease(*left)
+    size, enough = dot(left, z), 1e-18*sum(float((x*y*y).sum()) for x, y in zip(m, H))
     for _ in range(rounds):         # conjugate gradients
         if size <= enough:
-            break
-        a = -ends([x*y for x, y in zip(m, rise(d))])
-        t = size/float((d*a).sum())
-        s, left = s+t*d, left-t*a
-        z = ease(left)
-        size, old = float((left*z).sum()), size
-        d = z+size/old*d
-    return [x+y for x, y in zip(H, rise(s))]
+            return [x+y for x, y in zip(H, add(*found))]
+        a = pull(add(*d))
+        t = -size/dot(d, a)
+        found, left = more(found, t, d), more(left, t, a)
+        z = ease(*left)
+        size, old = dot(left, z), size
+        d = more(z, size/old, d)
+    raise RuntimeError("The launch was not found")
 
 
 def looped(sim, c):
@@ -305,7 +344,7 @@ def looped(sim, c):
     H = easiest(sim, P[1], M)
     moving = float((M*sim.flux(H)/2+G*sim.turning_energy(P[1])/(2*sim.g)).sum())
     w = math.sqrt(lined/moving)
-    return p0, P, w/math.tau, [w*x*y for x, y in zip(H, sim.faces(M))]
+    return p0, P, w/math.tau, launched(sim, p0, P, w)
 
 
 def follow(c: Path, log=True):
@@ -392,11 +431,15 @@ class Camera:
         self.apart = self.skip*c.length/c.n
         self.side = int(self.reach/self.apart+1e-9)
 
+    def window(self, gone):
+        """The first place in a frame once the box has gone this many cells, in lab places, so that they stay put as it goes along."""
+        return -(-(gone-self.side*self.skip)//self.skip)
+
     def __call__(self, i, gone, own, light, moving, w):
         if len(self.frames)*self.every > i*self.c.step+1e-9:
             return
         mid, skip = self.c.n//2, self.skip
-        first = -(-(gone-self.side*skip)//skip)         # in lab places, so that they stay put as the box goes along
+        first = self.window(gone)
         x = mid-gone+skip*np.arange(first, first+2*self.side+1)
         y = mid+skip*np.arange(-self.side, self.side+1)
         # Each component sits half a cell along its own direction, so take the average from both sides.
@@ -469,12 +512,12 @@ def film(name):
 def apart(name, r):
     """The most that a film's run differs from the recorded one in where the light is and how much is near the charge."""
     c = dict(cases())[name]
-    keep = [ho.COLUMNS.index(k) for k in ("x", "near")] if isinstance(c, Walk) else [2]
+    keep = [WEIGHED.index(k) for k in ("x", "light_near")] if isinstance(c, Walk) else [COLUMNS.index("near")]
     old = {round(row[0], 3): row for row in recorded(path(name), c)["rows"]}
     both = [(row, old[round(row[0], 3)]) for row in r["rows"] if round(row[0], 3) in old]
     if len(both) < 2:
         raise ValueError(f"The film of {name} shares no times with the recorded run")
-    scale = [1. if isinstance(c, Walk) else both[0][1][k] for k in keep]
+    scale = [1. if isinstance(c, Walk) and k == WEIGHED.index("x") else both[0][1][k] for k in keep]
     return max(abs(a[k]-b[k])/z for a, b in both for k, z in zip(keep, scale))
 
 
@@ -486,52 +529,89 @@ def falls(rows, k, share):
 ROWS = 150      # most rows kept for a chart
 
 
-def brief(name, c, r):
+def thinned(rows):
+    thin = rows[::-(-len(rows)//ROWS)]
+    return thin if thin[-1] is rows[-1] else [*thin, rows[-1]]
+
+
+def brief(c, r):
     """What the lab needs of a run. Light is a share of what there was at the start."""
     rows = r["rows"]
     if isinstance(c, Path):
         return dict(f=r["f"], failed=r["failed"], rows=[[round(x, 4) for x in q] for q in rows])
-    thin = rows[::-(-len(rows)//ROWS)]
-    thin = thin if thin[-1] is rows[-1] else [*thin, rows[-1]]
     if isinstance(c, Walk):
-        t, place, x, near = (ho.COLUMNS.index(k) for k in ("t", "charge", "x", "near"))
-        return dict(f=r["f"], failed=r["failed"], speed=round(c.jump/c.fade, 6), rows=[[round(q[i], 4) for i in (t, place, x, near)] for q in thin])
+        t, place, x, near = (WEIGHED.index(k) for k in ("t", "charge", "x", "light_near"))
+        return dict(f=r["f"], failed=r["failed"], broke=r["broke"], speed=round(c.jump/c.fade, 6),
+                    rows=[[round(z, 4) for z in (q[t], q[place], q[x], q[near]/rows[0][near])] for q in thinned(rows)])
     near, shape = COLUMNS.index("near"), COLUMNS.index("onward")
     return dict(f=r["f"], half=r["half"], failed=r["failed"], tenth_gone=falls(rows, near, .9), half_gone=falls(rows, near, .5), shape_tenth_gone=falls(rows, shape, .9),
-                rows=[[q[0], round(q[near]/rows[0][near], 4), round(q[shape]/rows[0][shape], 4)] for q in thin])
+                rows=[[q[0], round(q[near]/rows[0][near], 4), round(q[shape]/rows[0][shape], 4)] for q in thinned(rows)])
 
 
-COLUMNS_KEPT = dict(still=("t", "near", "shape"), moving=("t", "charge", "light", "near"), loop=("turns", "near", "peak"))
+COLUMNS_KEPT = dict(still=["t", "near", "shape"], moving=["t", "charge", "light", "near"], loop=["turns", "near", "peak"])
+CLOSE = .01     # most that a film's run may differ from the recorded one
+
+
+def samples(c, r):
+    """[(time, place of the charge, cells the box had gone)] for each reading of a run, up to where it broke."""
+    if isinstance(c, Path):
+        steps, scale = [round(k/4/r["f"]/c.step) for k in range(round(4*c.turns)+1)], c.step*r["f"]
+    else:
+        steps, scale = [int(i) for i in sample_steps(c.periods, c.every, c.step)], c.step
+    moves, out, at, gone = sorted(gr.moves(c).items(), reverse=True) if isinstance(c, Walk) else [], [], 0., 0
+    for i in steps:
+        if r["failed"] is not None and i*c.step > r["failed"]-1e-6:
+            break
+        while moves and moves[-1][0] <= i:
+            at = moves.pop()[1][3]
+        out.append((i*scale, at, gone))
+        gone = round(at*c.n/c.length)
+    return out
+
+
+def seal(film):
+    """A fingerprint of a film and what it was made with, to show if any of it has changed since."""
+    return hashlib.sha256(json.dumps({k: v for k, v in film.items() if k != "seal"}, sort_keys=True).encode()).hexdigest()
 
 
 def check(data):
     """Raise ValueError unless these are the results of today's cases, whole and sound."""
     wanted, runs, films = dict(cases()), data.get("runs") or {}, data.get("films") or {}
-    if data.get("solver") != SOLVER or set(runs) != set(wanted) or set(films) != set(FILMS):
+    if data.get("solver") != SOLVER or data.get("columns") != COLUMNS_KEPT or set(runs) != set(wanted) or set(films) != set(FILMS):
         raise ValueError("slow_pairs.json lacks a run or a film, or was made by another solver")
+    settings, close = lambda c: json.loads(json.dumps(asdict(c))), lambda x, y: math.isclose(x, y, abs_tol=2e-4)
     for name, c in wanted.items():
         r = runs[name]
         kind = "moving" if isinstance(c, Walk) else "loop" if isinstance(c, Path) else "still"
-        rows, until = r.get("rows") or [], c.turns if kind == "loop" else c.periods
-        if r.get("config") != json.loads(json.dumps(asdict(c))):
+        rows, sound = r.get("rows") or [], lambda x: gr.number(x) and x > 0
+        if r.get("config") != settings(c):
             raise ValueError(f"{name} was run with other settings")
-        if not rows or not all(len(q) == len(COLUMNS_KEPT[kind]) and all(gr.number(x) for x in q) for q in rows):
+        if not rows or not all(len(q) == len(COLUMNS_KEPT[kind]) and all(gr.number(x) for x in q) for q in rows) or not sound(r["f"]) or kind == "still" and not sound(r["half"]):
             raise ValueError(f"{name} has a damaged reading")
-        times = [q[0] for q in rows]
-        if times[0] != 0 or times != sorted(set(times)) or r["failed"] is None and abs(times[-1]-until) > .02 or r["failed"] is not None and not times[-1] <= r["failed"]*(r["f"] if kind == "loop" else 1) <= until+.02:
-            raise ValueError(f"{name} doesn't run to its end")
-        if kind == "still" and rows[0][1:] != [1, 1] or kind == "moving" and abs(rows[0][3]-1) > .005:
+        if r["failed"] is not None and not 0 < r["failed"] <= (c.turns/r["f"] if kind == "loop" else c.periods)+c.step:
+            raise ValueError(f"{name} breaks at a time it never reached")
+        due = samples(c, r)
+        due = due if kind == "loop" else thinned(due)
+        if len(rows) != len(due) or not all(close(q[0], t) and (kind != "moving" or close(q[1], at)) for q, (t, at, _) in zip(rows, due)):
+            raise ValueError(f"{name} lacks readings, or has them at the wrong times or places")
+        if not all(close(x, 1) for x in {"still": rows[0][1:], "moving": rows[0][3:], "loop": rows[0][1:2]}[kind]):
             raise ValueError(f"{name} doesn't start with all its light")
+        if kind == "moving" and (r["speed"] != round(c.jump/c.fade, 6) or (r["broke"] is None) != (r["failed"] is None)):
+            raise ValueError(f"{name} doesn't say how fast it went, or what broke")
+        for key, k, share in (("tenth_gone", 1, .9), ("half_gone", 1, .5), ("shape_tenth_gone", 2, .9)) if kind == "still" else ():
+            t = r[key]
+            if any(q[k] < share-1e-4 for q in rows if t is None or q[0] < t) or t is not None and not any(close(t, x) for x, *_ in samples(c, r)):
+                raise ValueError(f"{name} loses its light at another time than its readings say")
     for name, every in FILMS.items():
         r, c = films[name], shot(name)
-        t = r["t"]
-        if not (0 <= r["differs"] < CLOSE and unpack(r).shape == (6, len(t), r["side"], r["side"]) and len(r["first"]) == len(t) and 0 < r["top"] < 1):
+        camera, frames = Camera(c, every), []
+        for t, _, gone in samples(c, dict(failed=None)):
+            if len(frames)*every <= t+1e-9:
+                frames.append((round(t, 3), camera.window(gone)))
+        if r.get("seal") != seal(r) or r["config"] != settings(c) or not 0 <= r["differs"] < CLOSE:
             raise ValueError(f"The film of {name} is damaged, or isn't of the recorded run")
-        if t[0] != 0 or max(b-a for a, b in zip(t, t[1:])) > every+c.step or t[-1] < c.periods-every-c.step:
-            raise ValueError(f"The film of {name} has a gap")
-
-
-CLOSE = .01     # most that a film's run may differ from the recorded one
+        if (r["side"], r["apart"]) != (2*camera.side+1, camera.apart) or list(zip(r["t"], r["first"])) != frames or not 0 < r["top"] < 1 or unpack(r).shape != (6, len(frames), r["side"], r["side"]):
+            raise ValueError(f"The film of {name} lacks frames, or has them out of place")
 
 
 def main():
@@ -560,8 +640,10 @@ def main():
         if lost:
             raise SystemExit("Nothing was packed. No finished run of: "+", ".join(lost))
         films = {n: recorded(path(n, "slowfilm"), shot(n)) for n in FILMS}
-        data = dict(solver=SOLVER, columns=COLUMNS_KEPT, runs={n: dict(config=asdict(c), **brief(n, c, recorded(path(n), c))) for n, c in cases()},
-                    films={n: dict(differs=float(f"{apart(n, r):.2g}"), **r["film"]) for n, r in films.items()})
+        data = dict(solver=SOLVER, columns=COLUMNS_KEPT, runs={n: dict(config=asdict(c), **brief(c, recorded(path(n), c))) for n, c in cases()},
+                    films={n: dict(config=asdict(shot(n)), differs=float(f"{apart(n, r):.2g}"), **r["film"]) for n, r in films.items()})
+        for r in data["films"].values():
+            r["seal"] = seal(json.loads(json.dumps(r)))
         check(json.loads(json.dumps(data)))
         fr.save(OUT, data)
 

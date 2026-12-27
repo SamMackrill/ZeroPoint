@@ -147,6 +147,10 @@ class Kit:
     def engine(self, sim):
         return HeavyGPU(sim) if gpu_available("float64") else sim
 
+    def weigh(self, sims, states, here, axis):
+        """More readings to add to each row, from both copies, once each has its B."""
+        return []
+
 
 def simulate(c, log=True, moves=None, judge=None, bring=None, watch=None, kit=Kit()):
     """`moves` gives {solver step: (from, to, share of the charge, where it now counts as being)}. Without it the
@@ -186,16 +190,17 @@ def simulate(c, log=True, moves=None, judge=None, bring=None, watch=None, kit=Ki
             moves[i] = last, x, 1., x
             last = x
     newborn = bring(sim, P, w) if bring else None
-    rows, failed, done, at, gone, first, top = [], None, 0, 0., 0, None, 0.
+    rows, failed, broke, done, at, gone, first, top = [], None, None, 0, 0., 0, None, 0.
     marks = sorted({int(x) for x in steps} | set(moves))
     sampled = {int(x) for x in steps}
     for target in marks:
         try:
             if target > done:
-                for e in reversed(engines):
+                for e, broke in zip(reversed(engines), ("without light", "with light")):
                     e.go(target-done)
             if target in moves:
                 a, b, share, at = moves[target]
+                broke = "handing on"
                 before = [e.state() for e in engines] if newborn else None
                 full = [e.hand(charge.change(a-gone*h, b-gone*h), share) for e in engines]
                 if newborn:
@@ -231,7 +236,8 @@ def simulate(c, log=True, moves=None, judge=None, bring=None, watch=None, kit=Ki
         if watch:
             watch(target, gone, states[1][0], light, moving, w)
         rows.append([target*c.step, at, x+gone*h, math.sqrt((a[0]**2+a[1]**2+b[0]**2+b[1]**2)/2), close/first,
-                     total-rest, push[0], bare-rest, push[1], float(torch.sqrt(sum(back(y*y, i) for i, y in enumerate(light))).max())])
+                     total-rest, push[0], bare-rest, push[1], float(torch.sqrt(sum(back(y*y, i) for i, y in enumerate(light))).max()),
+                     *kit.weigh(sims, states, here, c.axis)])
         if log:
             print("   ", *(f"{float(z):.5g}" for z in rows[-1]), f"{time.perf_counter()-began:.0f}s", flush=True)
         cells = round(at/h)-gone
@@ -247,7 +253,7 @@ def simulate(c, log=True, moves=None, judge=None, bring=None, watch=None, kit=Ki
             engines = e = None      # their room on the graphics card is needed
             gc.collect()
             extra = judge(sim, [shifted(y, here, h, c.axis) for y in p0], *light)
-    return dict(config=asdict(c), solver=kit.solver, f=f, half=half, settle=left, rest=rest, failed=failed, top=top, **extra,
+    return dict(config=asdict(c), solver=kit.solver, f=f, half=half, settle=left, rest=rest, failed=failed, broke=None if failed is None else broke, top=top, **extra,
                 seconds=time.perf_counter()-began, rows=[[float(f"{z:.9g}") for z in r] for r in rows])
 
 

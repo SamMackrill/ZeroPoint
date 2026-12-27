@@ -7,10 +7,10 @@ import unittest
 import numpy as np
 import torch
 
-from sim.williamson_fleming import slow_light as sl, slow_pairs as sp
+from sim.williamson_fleming import gradual as gr, handover as ho, slow_light as sl, slow_pairs as sp
 from sim.williamson_fleming.gpu_backend import gpu_available
 from sim.williamson_fleming.solver_3d import _yee_curl_B, _yee_curl_E
-from sim.williamson_fleming.torque_check import Heavy
+from sim.williamson_fleming.torque_check import Heavy, ahead
 from sim.williamson_fleming.tests.test_torque_check import TorqueTests
 
 
@@ -69,10 +69,105 @@ class SolverTests(unittest.TestCase):
             k2 = sim.k2.clone()
             k2[0, 0, 0] = 1
             part = lambda x: sim.base._inverse(list(_yee_curl_E(*_yee_curl_B(*x, 1/sim.h), 1/sim.h)), k2)
-            slow, fast = sim.march(p, Pi, 40, .0025), sp.engine(sim, n == 24).advance(p, Pi, 10)
+            # The card takes up to ten steps in one, and its waves then slip by some millionths of a turn. Shorter steps leave that out.
+            slow, short = sim.march(p, Pi, 40, .0025), sp.Slowed(n, n/20, 1., dt=.005, law=law, slow=m)
+            fast = sp.engine(short, n == 24).advance(p, Pi, 20)
             for x, y in ((slow[0], fast[0]), (part(slow[1]), part(fast[1]))):
                 size = max(float(a.abs().max()) for a in x)
                 self.assertLess(max(float((a-b).abs().max()) for a, b in zip(x, y)), 2e-6*size, (law, m, n))
+
+
+class LaunchTests(unittest.TestCase):
+    def test_light_sets_off_just_as_its_pattern_says(self):
+        """Its B has no ends and no average, comes back from its own momentum, and moves the pairs as the second pattern says."""
+        far = lambda a, b: math.sqrt(sum(float(((x-y)**2).sum()) for x, y in zip(a, b))/sum(float((y**2).sum()) for y in b))
+        for c in (sp.Slow(1., amplitude=.05, n=40), sp.Slow(2., 3, amplitude=.02, n=40, tilt=45., launch=1.), sp.Path(1., amplitude=.05, n=40)):
+            sim = sp.Slowed(c.n, c.length, c.beta, law=c.law, slow=c.slow)
+            if isinstance(c, sp.Path):
+                p0, P, f, B = sp.looped(sim, c)
+            else:
+                p0, _, P, f, _, B = sp.through(sim, c)
+            top = max(float(x.abs().max()) for x in B)
+            self.assertLess(float(sum((ahead(x, i)-x) for i, x in enumerate(B)).abs().max()), 1e-6*top)
+            self.assertLess(max(abs(float(x.mean())) for x in B), 1e-9*top)
+            p = [a+b for a, b in zip(p0, P[0])]
+            _, G, M, _ = sim.stiff(p)
+            got = sim.field(sim.begin(p, B), G, M, 1e-9)
+            self.assertLess(far(got, B), 1e-7)
+            self.assertLess(far(_yee_curl_B(*sim.drive(got, M), 1/sim.h), [math.tau*f*x for x in P[1]]), 1e-7)
+
+    def test_a_launch_that_was_not_found_says_so(self):
+        sim, p, _ = begin(16, 1., 1.)
+        with self.assertRaises(RuntimeError):
+            sp.easiest(sim, _yee_curl_B(*p, 1/sim.h), sim.stiff(p)[2], rounds=1)
+
+    def test_light_askew_to_the_grid_is_the_same_light_turned(self):
+        """A quarter turn takes the grid to itself, so there light turned by it must match, place for place."""
+        c = sp.Slow(1., n=24)
+        sim = sp.Slowed(c.n, c.length, c.beta, law=c.law, slow=c.slow)
+        flat, up = (sp.through(sim, sp.Slow(1., n=24, tilt=t))[2] for t in (0., 90.))
+        # z goes to y, and y to -z. A z that was on a corner stays on one, so compare the parts along x, on faces of the same kind.
+        flip = lambda x: torch.roll(x.flip(2), 1, 2)
+        for a, b in zip(flat, up):
+            np.testing.assert_allclose(b[0][1:, 1:, 1:], flip(a[0].transpose(1, 2))[1:, 1:, 1:], atol=1e-12)
+
+
+class WalkTests(unittest.TestCase):
+    def test_a_gentle_start_gets_up_to_speed_and_no_faster(self):
+        c = sp.Walk(.01, .1, 500, after=0., ramp=20.)
+        places = np.array([c.place(k) for k in range(501)])
+        steps = np.diff(places)
+        self.assertEqual(places[0], 0)
+        self.assertLess(steps[0], 1e-5)
+        self.assertLessEqual(steps.max(), .01+1e-12)
+        np.testing.assert_allclose(steps[200:], .01)
+        moves = gr.moves(c)
+        self.assertAlmostEqual(sum(share*(b-a) for a, b, share, _ in moves.values()), places[-1])
+        self.assertEqual(gr.moves(sp.Walk(.01, .1, 30)), gr.moves(gr.Relay(.01, .1, 30)))
+
+    def test_moving_light_is_weighed_like_light_round_a_still_charge(self):
+        c = sp.Slow(1., amplitude=.05, n=32)
+        sim, bare = (sp.Slowed(c.n, c.length, c.beta, law=c.law, slow=c.slow) for _ in range(2))
+        p0, _, P, _, _, B = sp.through(sim, c)
+        p = [a+b for a, b in zip(p0, P[0])]
+        sim.B, bare.B = B, [torch.zeros_like(x) for x in B]
+        whole, near = sp.Kit().weigh([sim, bare], [(p, None), (p0, None)], 0., 0)
+        d = sim.density(p, B, p0)
+        self.assertAlmostEqual(whole, float(d.sum())*sim.h**3, delta=1e-12*whole)
+        x = np.meshgrid(*(sim.base.xv,)*3, indexing="ij")
+        self.assertAlmostEqual(near, float(d[torch.from_numpy(sum(y*y for y in x) < sp.NEAR**2)].sum())*sim.h**3, delta=1e-12*whole)
+
+    def test_a_run_says_which_copy_broke(self):
+        class Stub:
+            """Goes nowhere, and breaks when told to."""
+            def __init__(self, sim):
+                self.sim, self.fails = sim, False
+            def load(self, p, Pi, fresh=True):
+                self.now = p, Pi
+            def follow(self, other):
+                pass
+            def go(self, steps):
+                if self.fails:
+                    raise FloatingPointError
+            def hand(self, change, share):
+                return 2.
+            def state(self):
+                return self.now
+            def solved(self):
+                return [0*x for x in self.now[0]]
+        class Fragile(sp.Kit):
+            def engine(self, sim):
+                stub = Stub(sim)
+                stub.fails = self.fails == self.count
+                self.count += 1
+                return stub
+        for fails, says in ((0, "with light"), (1, "without light"), (None, "handing on")):
+            kit = Fragile()
+            kit.fails, kit.count = fails, 0
+            c = sp.Walk(.01, .1, 2, n=16, length=1., after=0.)
+            r = ho.simulate(c, log=False, moves=gr.moves(c), kit=kit)
+            self.assertEqual(r["broke"], says)
+            self.assertIsNotNone(r["failed"])
 
 
 class CameraTests(unittest.TestCase):
@@ -120,6 +215,28 @@ class ArchiveTests(unittest.TestCase):
         spoil(lambda d: d["runs"]["bare"]["config"].update(amplitude=.03))
         spoil(lambda d: d["runs"]["bare"]["rows"].pop())
         spoil(lambda d: d["runs"]["bare"]["rows"][3].__setitem__(1, None))
+        spoil(lambda d: d["runs"]["bare"].update(rows=[d["runs"]["bare"]["rows"][i] for i in (0, -1)]))
+        spoil(lambda d: d["runs"]["bare"].update(f=float("nan")))
+        spoil(lambda d: d["runs"]["bare"].update(half_gone=50.))
+        spoil(lambda d: d["runs"]["last/1/0.05/160"].update(shape_tenth_gone=None))
+        spoil(lambda d: d["runs"]["glide/1/0.002"].update(speed=.05))
+        spoil(lambda d: d["runs"]["glide/1/0.002"]["rows"][9].__setitem__(1, 0.))
+        spoil(lambda d: d["runs"]["glide/0/0.01"].update(broke=None))
+        spoil(lambda d: d["columns"].update(still=["t", "shape", "near"]))
+        other = self.data["films"]["glide/0/0.002"]
+        spoil(lambda d: d["films"]["glide/0/0.001"].update(blob=other["blob"]))
+        spoil(lambda d: d["films"]["glide/1/0.002"].update(apart=.05))
+        spoil(lambda d: d["films"]["glide/1/0.002"]["first"].__setitem__(5, 0))
+        # Even with a fresh seal
+        def reseal(name, **change):
+            def spoiled(d):
+                d["films"][name].update(change)
+                d["films"][name]["seal"] = sp.seal(d["films"][name])
+            return spoiled
+        film = self.data["films"]["glide/1/0.002"]
+        spoil(reseal("glide/1/0.002", first=[film["first"][0]]*len(film["first"])))
+        spoil(reseal("glide/1/0.002", t=[film["t"][0], *film["t"][:-1]]))
+        spoil(reseal("glide/1/0.002", side=film["side"]-2))
         spoil(lambda d: d["films"]["glide/1/0.002"].update(differs=.2))
         spoil(lambda d: d["films"]["glide/1/0.002"]["t"].pop(5))
 
