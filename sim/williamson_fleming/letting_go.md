@@ -39,12 +39,12 @@ that. Charge is given as a share of the charge that lines up 90% of the pairs be
 
 | Check | Charge of each kind | Lined up by it, at most |
 |---|---:|---:|
-| Main case, 96 × 96, steps of 0.02 T₀ | 23.5% | 42% |
-| 64 × 64 | 24.3% | 44% |
-| 144 × 144 | 23.5% | 43% |
-| Steps half as long | 23.5% | 42% |
-| Box 5 λ₀ across instead of 4 | 23.4% | 42% |
-| Lined-up pairs no harder to turn (β = 0) | 23.7% | 41% |
+| Main case, 96 × 96, steps of 0.02 T₀ | 23.5% | 41% |
+| 64 × 64 | 24.3% | 43% |
+| 144 × 144 | 23.5% | 42% |
+| Steps half as long | 23.5% | 41% |
+| Box 5 λ₀ across instead of 4 | 23.4% | 41% |
+| Lined-up pairs no harder to turn (β = 0) | 23.7% | 40% |
 
 Charge is added up after a blur of 0.05 λ₀. Without the blur, specks as small as the grid add to it. The browser works the same world out by a different method, and agrees to
 about 1 point in 100 at each half T₀ we compared (`tests/flat-light.test.ts`). Between steps a few pairs sit up to half a percent past the limit, because the grid can't follow the sharpest edges.
