@@ -2,12 +2,16 @@
 let world,light,id=0,met=[0,0],set={},play=false,origin=[0,0],goal=null,hurry=[0,0],now=null,first=1,owed=0,last=0,seen=true,sent=0,read=0,rate=0,since=[0,0];
 const spin=()=>({shape:light.shape,f:light.f,m:light.m*set.way});
 function begin(){
+ if(set.kind==="make"){
+  world=new FlatWorld({n:128,length:4,step:.02,limit:set.limit});origin=[0,0];goal=null;hurry=[0,0];owed=0;world.ring(set.ring);measure();show(true);return
+ }
  world=new FlatWorld({length:4,step:set.size>.25?.01:.02});origin=[0,0];met=[0,0];goal=null;hurry=[0,0];owed=0;
  const d=set.gap/2;
  world.charges=set.kind==="none"?[]:set.kind==="one"?[{x:0,y:0,align:set.align}]:[{x:-d,y:0,align:set.align},{x:d,y:0,align:set.kind==="unlike"?-set.align:set.align}];
  world.shine({...world.charges[0]||{x:0,y:0},...spin(),size:set.size});world.advance();first=1;first=measure().whole;measure();show(true)
 }
 function measure(){
+ if(set.kind==="make"){const m=world.measure(),{map,...left}=world.left();return now={energy:m.own+m.all,passed:world.passed,...left}}
  const bare=!world.charges.length;if(bare)world.charges=[{x:met[0],y:met[1],align:0}];
  const m=world.measure(set.kind==="alike"?.9:.45);if(bare)world.charges=[];
  // Light can sit between two opposite charges, so count what is round either of them.
@@ -42,6 +46,8 @@ function follow(){
 }
 function show(must){
  if(!seen&&!must)return;seen=false;sent=performance.now();
+ if(set.kind==="make"){world.look();const out=[Float32Array.from(world.px),Float32Array.from(world.py),world.magnetic(),world.left().map,world.gone??new Float32Array(world.N)];if(world.gone)world.gone=new Float32Array(world.N);
+  postMessage({id,t:world.time,broke:world.broke,rate,...now,fields:out},out.map(v=>v.buffer));return}
  const N=world.N,a=new Float64Array(N),b=new Float64Array(N);world.light(light.f,a,b);
  const out=[world.px,world.py,a,b].map(v=>Float32Array.from(v));
  postMessage({id,t:world.time,origin:[...origin],charges:world.charges.map(c=>({x:c.x+origin[0],y:c.y+origin[1],sign:Math.sign(c.align)})),
@@ -52,7 +58,7 @@ function run(){
  let n=0;while(owed>0&&performance.now()-start<14){if(!world.advance(onward))break;owed-=world.step;n++;follow();cancel();if(world.time-read>.2||world.time<read){read=world.time;measure()}}
  since[0]+=n*world.step;since[1]+=dt;if(since[1]>.5){rate=since[0]/since[1];since=[0,0]}
  if(world.broke!==null){play=false;show(true);return}
- if(performance.now()-sent>15)show();
+ if(performance.now()-sent>(set.kind==="make"?32:15))show();
  setTimeout(run,owed>0?0:6)
 }
 onmessage=({data})=>{
@@ -62,5 +68,6 @@ onmessage=({data})=>{
  if(data.begin){id=data.begin;begin()}
  if("goal" in data)goal=data.goal;
  if(data.jump)jump(data.jump);
+ if(data.ring&&world.broke===null){world.ring(data.ring);measure();show(true)}
  if("play" in data&&data.play!==play){play=data.play&&world.broke===null;if(play){last=performance.now();since=[0,0];run()}}
 };

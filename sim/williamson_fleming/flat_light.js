@@ -58,8 +58,9 @@ export const FlatWorld=(()=>{
  const reader=shape=>r=>{let i=0;while(i<shape.length-1&&shape[i+1][0]<r)i++;if(i===shape.length-1)return 0;const a=shape[i],b=shape[i+1];return a[1]+(b[1]-a[1])*Math.max(0,(r-a[0])/(b[0]-a[0]))};
 
  return class FlatWorld{
-  constructor({n=64,length=3,a=.06,step=.02,edge=.45,damp=20,width=.12}={}){
-   const N=n*n;Object.assign(this,{n,N,length,h:length/n,a,step,width,g:W0*W0,time:0,rounds:0,charges:[],broke:null});
+  constructor({n=64,length=3,a=.06,step=.02,edge=.45,damp=20,width=.12,limit=null}={}){
+   const N=n*n;Object.assign(this,{n,N,length,h:length/n,a,step,width,g:W0*W0,time:0,rounds:0,charges:[],broke:null,limit,passed:0});
+   this.laid=field(N);this.some=false;this.gone=limit?new Float32Array(N):null;   // charge left where pairs let go, whether there is any, and how much let go
    this.fft=transformer(n);
    const wave=i=>TAU/length*(i<=n/2?i:i-n);
    // Fourier arrays are transposed: [ky][kx]. A first derivative leaves out the shortest wave.
@@ -99,7 +100,9 @@ export const FlatWorld=(()=>{
    out.re[0]=out.im[0]=0
   }
   /** Brings px, py and uz up to date, if anything but a plain step has changed them. */
-  look(){if(this.known===2)return;this.setCharge(this.rho,this.charges);this.see(this.known===1);this.known=2}
+  look(){if(this.known===2)return;this.setCharge(this.rho,this.charges);
+   if(this.some){const {rho,laid}=this;for(let i=1;i<this.N;i++){rho.re[i]+=laid.re[i];rho.im[i]+=laid.im[i]}}
+   this.see(this.known===1);this.known=2}
   get charges(){return this.list}
   set charges(list){this.list=list;this.known=0}
   /** Real p and u, from the charges, the swirl and the light. */
@@ -198,6 +201,7 @@ export const FlatWorld=(()=>{
    for(let i=0;i<N;i++){psi.re[i]+=step*B.re[i];psi.im[i]+=step*B.im[i];u.re[i]+=step*v.re[i];u.im[i]+=step*v.im[i];
     px[i]+=step*keep[2].re[i];py[i]-=step*keep[1].im[i];uz[i]+=step*keep[0].re[i]}
    if(!this.row)this.known=0;
+   if(this.limit)this.letGo();
    if(move)for(const c of this.charges){const [dx,dy]=move(c)||[0,0];if(!dx&&!dy)continue;
     // The charge goes from one place to the next through a line of pairs along the step.
     this.known=Math.min(this.known,1);const hat=this.w1;this.setCharge(hat,[{x:c.x+dx/2,y:c.y+dy/2,align:c.align}]);c.x+=dx;c.y+=dy;
@@ -215,6 +219,50 @@ export const FlatWorld=(()=>{
    for(let i=1;i<N;i++){u.re[i]+=r1.re[i];u.im[i]+=r1.im[i];for(const q of [v,v1,v2]){q.re[i]+=r2.re[i];q.im[i]+=r2.im[i]}}
    this.begin()
   }
+  /** A pair turned past the limit comes apart, and one turned by just the limit starts in its place. The ends left over are charge.
+   *  Needs px, py and uz up to date. See letting_go.py. */
+  letGo(){
+   const {N,px,py,uz,limit,kx,ky,k2,psi,u,laid}=this,[z,w]=this.work;let any=false;
+   for(let i=0;i<N;i++){const q=Math.sqrt(px[i]*px[i]+py[i]*py[i]+uz[i]*uz[i]),k=q>limit?limit/q-1:0;
+    z.re[i]=k*px[i];z.im[i]=k*py[i];w.re[i]=k*uz[i];w.im[i]=0;if(k){any=true;this.passed-=k*q*this.h*this.h;this.gone[i]-=k*q}}
+   if(!any)return;
+   this.fft(z,1);this.fft(w,1);const {r1:X,r2:Y}=this;this.split(z,X,Y);
+   for(let i=1;i<N;i++){const x=kx[i],y=ky[i],f=1/k2[i];
+    laid.re[i]-=x*X.im[i]+y*Y.im[i];laid.im[i]+=x*X.re[i]+y*Y.re[i];
+    psi.re[i]+=f*(y*X.im[i]-x*Y.im[i]);psi.im[i]-=f*(y*X.re[i]-x*Y.re[i]);u.re[i]+=w.re[i];u.im[i]+=w.im[i]}
+   this.some=true;this.known=0
+  }
+  /** Adds a ring of light closing in on (x, y), with its pairs turned in the plane by `strength` at most. `turn` is in degrees. */
+  ring({x=0,y=0,strength,turn=90,m=1,wavelength=1.5,radius=1.1,thick=.25}){
+   const {n,N,h,length,step,a,g,kx,ky,k2,px,py,F,psi,B,B1,B2}=this,z=this.work[0],{r1,r2,d1}=this,k=TAU/wavelength,w=k/Math.sqrt(1+k*k/g+(a*k*k)**2/g),on=turn*Math.PI/180;
+   const wrap=d=>((d+length/2)%length+length)%length-length/2;
+   for(let i=0;i<n;i++)for(let j=0;j<n;j++){const X=wrap(i*h-length/2-x),Y=wrap(j*h-length/2-y),r=Math.hypot(X,Y),s=Math.exp(-((r-radius)**2)/(2*thick*thick))*Math.min(r/.2,1)**2*Math.cos(m*Math.atan2(Y,X));
+    z.re[i*n+j]=-s*Math.sin(k*(r-radius)+on);z.im[i*n+j]=-w*s*Math.cos(k*(r-radius)+on)}
+   this.fft(z,1);this.split(z,r1,r2);
+   const p=this.work[1];for(let i=0;i<N;i++){p.re[i]=-ky[i]*r1.im[i]+kx[i]*r1.re[i];p.im[i]=ky[i]*r1.re[i]+kx[i]*r1.im[i]}      // ∂y ψ - i ∂x ψ
+   this.fft(p,-1);let most=0;for(let i=0;i<N;i++)most=Math.max(most,p.re[i]**2+p.im[i]**2);
+   const f=strength/Math.sqrt(most),pull=sign=>{this.look();this.stiffen(0,true);for(let i=0;i<N;i++){d1.re[i]+=sign*F[i]*px[i];d1.im[i]+=sign*F[i]*py[i]}};
+   d1.re.fill(0);d1.im.fill(0);pull(-1);
+   for(let i=0;i<N;i++){psi.re[i]+=f*r1.re[i];psi.im[i]+=f*r1.im[i];r2.re[i]*=f;r2.im[i]*=f}
+   this.known=0;pull(1);
+   // Swirls are kept half a step behind, so take the ring's back by what the pairs' pull does to it in that time.
+   const back=this.w2;this.fft(d1,1);this.split(d1,back,this.w1);
+   for(let i=0;i<N;i++){const X=back,Y=this.w1,q=step/2/(1+(k2[i]+a*a*k2[i]*k2[i])/g),re=r2.re[i]+q*(ky[i]*X.im[i]-kx[i]*Y.im[i]),im=r2.im[i]+q*(kx[i]*Y.re[i]-ky[i]*X.re[i]);
+    for(const b of [B,B1,B2]){b.re[i]+=re;b.im[i]+=im}}
+   if(this.limit)this.letGo();this.begin()
+  }
+  /** The charge left behind, blurred by 0.05 λ₀ so that specks as small as the grid don't count: {map, plus, lean, still}. `plus` is how much of
+   *  either kind there is, and `lean` how far it points along y, both against the charge that lines up 90% of the pairs beside it. `still` is
+   *  the most it lines up the pairs once all is quiet. */
+  left(){
+   const {n,N,h,kx,ky,k2,laid,width}=this,[z,w]=this.work,one=TAU*.9*width*SPREAD/(h*h);
+   for(let i=0;i<N;i++){const f=k2[i]?1/k2[i]:0,x=kx[i]*f,y=ky[i]*f,r=laid.re[i],q=laid.im[i],soft=Math.exp(-k2[i]*.05**2/2);z.re[i]=soft*r;z.im[i]=soft*q;w.re[i]=x*q+y*r;w.im[i]=-x*r+y*q}
+   this.fft(z,-1);this.fft(w,-1);let plus=0,lean=0,still=0;
+   for(let i=0;i<N;i++){const r=z.re[i];if(r>0)plus+=r;lean+=r*(i%n-n/2)*h;still=Math.max(still,w.re[i]**2+w.im[i]**2)}
+   return {map:Float32Array.from(z.re),plus:plus/one,lean:lean/one,still:Math.sqrt(still)}
+  }
+  /** The real field of the swirl's magnetic part, half a step ago. */
+  magnetic(){const {B}=this,z=this.work[0];z.re.set(B.re);z.im.set(B.im);this.fft(z,-1);return Float32Array.from(z.re)}
   /** Works out the momenta afresh from the velocities, after something was put in. */
   begin(){
    const {v,B,s,S}=this;this.known=0;this.row=99;this.look();this.stiffen(0);
@@ -225,7 +273,7 @@ export const FlatWorld=(()=>{
   roll(across,up){
    const {n,N,h}=this,x=((across%n)+n)%n,y=((up%n)+n)%n;if(!x&&!y)return;
    const c=new Float64Array(n),s=new Float64Array(n);for(let i=0;i<n;i++){c[i]=Math.cos(TAU*i/n);s[i]=Math.sin(TAU*i/n)}
-   for(const k of ["u","s","psi","S","v","B","v1","B1","v2","B2"]){const {re,im}=this[k];
+   for(const k of ["u","s","psi","S","v","B","v1","B1","v2","B2","laid"]){const {re,im}=this[k];
     for(let j=0;j<n;j++)for(let i=0;i<n;i++){const o=j*n+i,a=(i*x+j*y)%n,p=re[o],q=im[o];re[o]=p*c[a]-q*s[a];im[o]=p*s[a]+q*c[a]}}
    for(const k of ["T","T1","T2"]){const from=this[k],to=new Float64Array(N);for(let i=0;i<n;i++)for(let j=0;j<n;j++)to[i*n+j]=from[(i+x)%n*n+(j+y)%n];this[k]=to}
    for(const q of this.charges){q.x-=across*h;q.y-=up*h}

@@ -1,0 +1,267 @@
+"""Can light make its own charge? The flat world of flat_light.py, where a pair turned too far lets go.
+
+A pair can only be turned so far. Past a set limit it comes apart: its two ends join the neighbours' ends, and a new pair starts
+in its place, turned by just the limit. Where many side by side let go, there are ends left over with no partner:
+
+    |(p, u)| > limit   ->   (p, u) limit/|(p, u)|          charge = div p
+
+Charge is only passed from place to place, so plus and minus always come in equal amounts. Fleming says the two charges
+are in the zepton "all along", and that light with enough energy sets them free: "a simple energy transition from virtual to stable
+or meta-stable particles" (The Zero-Point Universe, pp. 46-47). A limit on how far a pair can be turned, and ends that join their
+neighbours, are this lab's own way to put that into equations.
+
+The light is a ring that closes in on one spot, with p = curl(psi z) and
+
+    psi = -shape(r) sin(k(r - radius) + turn) cos(m angle)
+
+With m = 1 the pairs in the middle all point along y as it passes.
+
+    python -m sim.williamson_fleming.letting_go
+"""
+from __future__ import annotations
+
+import argparse
+from concurrent.futures import ProcessPoolExecutor
+from dataclasses import asdict, dataclass
+import hashlib
+import json
+import math
+from pathlib import Path
+
+import numpy as np
+
+from sim.williamson_fleming import flat_light as fl, full_aether as fa, full_aether_runs as fr
+
+OUT = Path(__file__).with_name("output")/"letting_go.json"
+ONE = .9                # charge is given as a share of the charge that lines up this much of the pairs
+BLUR = .05              # charge is added up after blurring it by this much, so that specks as small as the grid don't count
+SOLVER = 3
+
+
+class LetGo(fl.Flat):
+    def __init__(self, limit=.8, **k):
+        super().__init__(**k)
+        self.limit, self.passed, self.spent = limit, 0., 0.
+
+    def held_back(self, p, u):
+        """(p, u, how much was let go at each place) with every pair past the limit brought back to it."""
+        q = np.sqrt((p**2).sum(0)+u*u)
+        if not q.max() > self.limit:
+            return p, u, 0*q
+        k = np.minimum(1, self.limit/np.maximum(q, 1e-12))-1
+        f = np.fft.fft2(k*np.array([*p, u]))
+        f[:, self.n//2] = f[:, :, self.n//2] = 0           # the grid's shortest waves have no slope, so they can't carry charge
+        f[:, 0, 0] = 0                                     # and a field right across the box would have no charge to end on
+        d = np.fft.ifft2(f).real
+        return p+d[:2], u+d[2], -k*q
+
+    def rates(self, p, u, S, s):
+        # Within a step too, the pairs pull as if they were at the limit. Without this the answers settle half as fast.
+        return super().rates(*self.held_back(p, u)[:2], S, s)
+
+    def let_go(self, count=False):
+        """Pairs past the limit come back to it. `count` also adds up the energy that costs."""
+        before = self.total() if count else 0
+        self.p, self.u, gone = self.held_back(self.p, self.u)
+        self.passed += float(gone.sum())*self.h**2
+        if count and gone.any():
+            self.spent += before-self.total()
+
+    def step(self, dt, count=False):
+        self.advance(dt)
+        self.let_go(count)
+
+    def total(self):
+        return float(sum(e.sum() for e in self.energy()))*self.h**2
+
+    def rho(self, blur=0.):
+        f = np.fft.fft2(self.p[0])*self.kx+np.fft.fft2(self.p[1])*self.ky
+        return np.fft.ifft2(f*np.exp(-self.k2*blur**2/2)).real
+
+    def ring(self, strength, turn=90., m=1, wavelength=1.5, radius=1.1, thick=.25):
+        """A ring of light closing in on the middle, its pairs lined up by `strength` at most to start with."""
+        k = math.tau/wavelength
+        w = k/math.sqrt(1+k*k/self.g+(self.a*k*k)**2/self.g)
+        r, angle = np.hypot(self.x, self.y), np.arctan2(self.y, self.x)
+        shape = np.exp(-(r-radius)**2/(2*thick**2))*np.minimum(r/.2, 1)**2*np.cos(m*angle)
+        psi = -shape*np.sin(k*(r-radius)+math.radians(turn))
+        p = np.array([self.d(psi, self.ky), -self.d(psi, self.kx)])
+        size = strength/np.sqrt((p**2).sum(0)).max()
+        self.p = self.p+size*p
+        self.B = self.B-size*w*shape*np.cos(k*(r-radius)+math.radians(turn))
+        self.let_go()
+        self.S = self.own_momentum(self.B, self.stiff(self.p, self.u)[2])
+
+    def left(self):
+        """(plus charge, how far the charge points along y, the most it lines up the pairs once all is still)."""
+        rho, one = self.rho(BLUR), charge_of_one()
+        still = np.sqrt((self.settled(self.rho())**2).sum(0))
+        return float(rho[rho > 0].sum())*self.h**2/one, float((rho*self.y).sum())*self.h**2/one, float(still.max())
+
+
+def charge_of_one(align=ONE, width=.12):
+    top = 1.5852010652
+    return math.tau*align*width*top/(1-math.exp(-top*top/2))
+
+
+SHARES = (.2, .3, .4, .5, .6, .7, .8, .9)       # how hard the light turns the pairs to start with, over the limit
+
+LONG = (.2, .4, .6, .8)                         # half-lengths of trains of light, whose strength falls off as a Gaussian
+
+
+@dataclass(frozen=True)
+class Case:
+    strength: float = .72
+    limit: float = .8
+    turn: float = 90.
+    m: int = 1
+    rings: int = 1
+    beta: float = 1.
+    thick: float = .25
+    radius: float = 1.1
+    wavelength: float = 1.5
+    n: int = 96
+    length: float = 4.
+    step: float = .02
+    periods: float = 8.         # for each ring
+    count: bool = False
+
+
+def can_hold(p, length=4., top=1):
+    """Turns per T0 of the quickest weak light that a still field p can keep, tipping the pairs along z, and how much of it is
+    within 0.9 of the middle. Light quicker than every wave in open space (full_aether.band_top) can't get away."""
+    import torch
+    n = p.shape[1]
+    w = LetGo(n=n, length=length)
+    q, F, G = w.stiff(p, 0*p[0])
+    N, M = n*n, np.zeros((n*n, n*n))
+    never = np.zeros((n, n), bool)
+    never[n//2] = never[:, n//2] = never[0, 0] = True       # the shortest waves have no slope here, so they'd seem too quick
+    for i in range(0, N, 256):
+        e = np.zeros((min(256, N-i), N))
+        e[np.arange(len(e)), i+np.arange(len(e))] = 1
+        e = e.reshape(-1, n, n)
+        f = np.fft.fft2(e)
+        inner = sum(np.fft.ifft2(np.fft.fft2(G*np.fft.ifft2(f*k).real)*k).real for k in (w.kx, w.ky))
+        M[i:i+len(e)] = (np.fft.ifft2(np.where(never, 1e4*f, f/w.up)).real+(G*e-w.a**2*inner)/w.g).reshape(-1, N)
+    r = 1/np.sqrt(F.ravel())                                # F u = w^2 M u
+    x, V = torch.linalg.eigh(torch.from_numpy(r[:, None]*(M+M.T)/2*r))
+    u = (V[:, top-1].numpy()*r).reshape(n, n)**2
+    return 1/math.sqrt(float(x[top-1]))/math.tau, float(u[np.hypot(w.x, w.y) < .9].sum()/u.sum())
+
+
+def run(c: Case):
+    """Rows of [t, plus charge, how far it points along y, the most it lines up, energy, let go so far], every half T0."""
+    w = LetGo(c.limit, n=c.n, length=c.length, beta=c.beta)
+    rows, t, every = [], 0., round(.5/c.step)
+    note = lambda: rows.append([t, *w.left(), w.total(), w.passed])
+    for _ in range(c.rings):
+        w.ring(c.strength, c.turn, c.m, c.wavelength, c.radius, c.thick)
+        note()
+        for i in range(1, round(c.periods/c.step)+1):
+            w.step(c.step, c.count)
+            t += c.step
+            if i % every == 0:
+                note()
+    rho = w.rho()
+    still = float(fa.potential((w.settled(rho)**2).sum(0), "share").sum())*w.h**2
+    return dict(rows=[[float(f"{x:.6g}") for x in r] for r in rows], still=still, spent=w.spent), rho
+
+
+def cases():
+    out = {"base": Case(), "budget": Case(step=.005, count=True), "again": Case(rings=8, periods=6.), "law/0": Case(beta=0.)}
+    out |= {f"turn/{t}": Case(turn=float(t)) for t in range(0, 360, 45) if t != 90}
+    out |= {f"strength/{s}": Case(strength=round(s*.8, 3)) for s in SHARES if s != .9}
+    out |= {f"limit/{q}": Case(limit=q, strength=round(.9*q, 3)) for q in (.5, .6, .7)}
+    out |= {f"shape/{m}": Case(m=m) for m in (0, 2, 3)}
+    out |= {f"long/{q}/{t}": Case(thick=q, turn=t, radius=2.8, wavelength=.75, n=228, length=9.5, periods=6.) for q in LONG for t in (0., 90.)}
+    return out | {"check/coarse": Case(n=64), "check/fine": Case(n=144), "check/step": Case(step=.01), "check/box": Case(n=120, length=5.)}
+
+
+CHECKS = [("base", "As shown (96 × 96, steps of 0.02 T₀)"), ("check/coarse", "Grid of 64 × 64"), ("check/fine", "Grid of 144 × 144"), ("check/step", "Steps half as long"),
+          ("check/box", "A bigger box, 5 λ₀ across"), ("law/0", "Lined-up pairs no harder to turn (β = 0)")]
+
+
+def pack(runs, base):
+    """What the lab needs: [charge of each kind, how far it points along y, let go, lined up by it] for each run, and a few extras."""
+    at = lambda q: [round(q["rows"][-1][i], 5) for i in (1, 2, 5, 3)]
+    got = {k: at(q) for k, q in runs.items()}
+    got["strength/0.9"] = got["turn/90"] = got["base"]
+    # How far the charge points swings with the timing of the wave, so two timings a quarter turn apart give its size.
+    mean = lambda a, b: (a+b)/2
+    long = [[round(2*math.sqrt(2*math.log(2))*q/.75, 2), *(round(f(*(got[f"long/{q}/{t}"][i] for t in (0., 90.))), 5) for i, f in ((2, mean), (0, mean), (1, math.hypot)))] for q in LONG]
+    first = runs["budget"]["rows"][0][4]
+    return dict(shares=SHARES, runs=got, long=long, checks=CHECKS, budget=dict(spent=runs["budget"]["spent"]/first, still=runs["budget"]["still"]/first),
+                again=[[round(x, 5) for x in (q[1], q[2], q[3])] for q in runs["again"]["rows"][12::13]], rows=runs["base"]["rows"],
+                holds=[round(x, 5) for x in (*held_by(base), can_hold(lone(ONE))[0])])
+
+
+def check(data):
+    """Raise ValueError unless every run the lab draws on is here, with numbers that make sense."""
+    def need(ok, why):
+        if not ok:
+            raise ValueError(f"The letting-go results are damaged: {why}")
+    number = lambda x: isinstance(x, (int, float)) and not isinstance(x, bool) and math.isfinite(x)
+    need(isinstance(data, dict) and isinstance(data.get("runs"), dict), "a part is missing")
+    need(set(data["runs"]) == set(cases()) | {"strength/0.9", "turn/90"}, "a run is missing")
+    for name, q in data["runs"].items():
+        need(isinstance(q, list) and len(q) == 4 and all(map(number, q)) and q[0] >= 0 and q[2] >= 0 and 0 <= q[3] < 1, name)
+        need(abs(q[1]) <= 2*q[0]+1e-4, f"{name} points further than its charge allows")
+        need(q[2] > 0 or q[0] < 1e-6, f"{name} has charge though nothing let go")
+    for t in range(0, 180, 45):
+        a, b = data["runs"][f"turn/{t}"], data["runs"][f"turn/{t+180}"]
+        need(abs(a[0]-b[0]) < 1e-3 and abs(a[1]+b[1]) < 1e-3, "turning the light upside down should swap the two kinds of charge")
+    need(list(data.get("shares", [])) == list(SHARES) and [list(q) for q in data.get("checks", [])] == [list(q) for q in CHECKS], "they were made with other settings")
+    need(isinstance(data.get("long"), list) and len(data["long"]) == len(LONG) and all(len(q) == 4 and all(map(number, q)) for q in data["long"]), "the long trains are missing")
+    need(isinstance(data.get("holds"), list) and len(data["holds"]) == 3 and all(map(number, data["holds"])) and fa.band_top(.06) < data["holds"][0] < data["holds"][2] < 3
+         and 0 < data["holds"][1] <= 1, "what the charge could hold is wrong")
+    need(isinstance(data.get("again"), list) and len(data["again"]) == 8 and all(len(q) == 3 and all(map(number, q)) for q in data["again"]), "the rings in a row are missing")
+    need(isinstance(data.get("rows"), list) and len(data["rows"]) == 17 and all(len(q) == 6 and all(map(number, q)) for q in data["rows"]), "the main run is missing")
+    b = data.get("budget")
+    need(isinstance(b, dict) and all(number(b.get(k)) and 0 < b[k] < 1 for k in ("spent", "still")) and b["spent"]+b["still"] < 1, "the energies don't add up")
+
+
+def lone(align, n=64, length=4.):
+    w = LetGo(n=n, length=length)
+    return w.settled(w.charge(0, 0, align))
+
+
+def held_by(rho, length=4.):
+    """What `can_hold` says of the still field of this charge."""
+    return can_hold(LetGo(n=len(rho), length=length).settled(rho), length)
+
+
+def one(job):
+    name, c = job
+    fr.CACHE.mkdir(parents=True, exist_ok=True)
+    key = hashlib.sha1(json.dumps([SOLVER, asdict(c)], sort_keys=True).encode()).hexdigest()[:12]
+    path = fr.CACHE/f"letgo_{key}.npz"
+    if not path.exists():
+        try:
+            got, rho = run(c)
+        except FloatingPointError as e:
+            got, rho = dict(broke=str(e)), np.zeros((1, 1))
+        np.savez(path, got=json.dumps(got), rho=rho.astype("f4"))
+    d = np.load(path)
+    return name, json.loads(str(d["got"])), d["rho"]
+
+
+def main():
+    a = argparse.ArgumentParser()
+    a.add_argument("--only", default="")
+    a.add_argument("--workers", type=int, default=2)
+    a = a.parse_args()
+    jobs, runs = [(k, c) for k, c in cases().items() if k.startswith(a.only)], {}
+    left = {}
+    with ProcessPoolExecutor(a.workers) as pool:
+        for name, got, rho in pool.map(one, jobs):
+            runs[name], left[name] = got, rho
+            print(name, got.get("broke") or [round(q, 4) for q in got["rows"][-1]], flush=True)
+    if not a.only:
+        data = pack(runs, left["check/coarse"])
+        check(data)
+        OUT.write_text(json.dumps(data, separators=(",", ":")), encoding="utf-8")
+
+
+if __name__ == "__main__":
+    main()

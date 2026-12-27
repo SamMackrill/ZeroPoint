@@ -1,0 +1,109 @@
+ // --- Can light make its own charge? The flat world again, where a pair turned too far lets go -----------------------
+ const makeData=/*MAKE*/;
+ const make=(()=>{
+  const TAU=2*Math.PI,n=128,L=4,SHARES=makeData.shares,R=makeData.runs,clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+  let worker=null,seen=null,id=0,shape=1,view=.95,rows=[],sent=[],flash=new Float32Array(n*n);
+  const limit=()=>+$("MakeLimit").value||null,strength=()=>SHARES[$("MakeSize").value]*(limit()??.8),turn=()=>45*$("MakeTurn").value;
+  const ring=(more=0)=>({strength:strength(),turn:(turn()+more)%360,m:shape}),current=()=>seen?.id===id?seen:null;
+  function begin(){
+   if(!worker){
+    worker=new Worker(URL.createObjectURL(new Blob([flatSource],{type:"text/javascript"})));
+    worker.onmessage=({data})=>{
+     worker.postMessage({seen:true});if(data.id!==id)return;seen=data;
+     const gone=data.fields[4];for(let i=0;i<n*n;i++)flash[i]=Math.max(flash[i],Math.min(1,gone[i]*8));
+     if(!rows.length||data.t-rows.at(-1)[0]>.04)rows.push([data.t,data.plus]);if(rows.length>4000)rows.splice(0,rows.length-4000);
+     if(data.broke!==null&&playing)pause();
+     if(!playing&&!root.hidden)draw()}
+   }
+   rows=[];sent=[0];flash.fill(0);worker.postMessage({set:{kind:"make",pace:+$("MakePace").value,limit:limit(),ring:ring()},begin:++id})
+  }
+  function send(more){
+   if(!worker||current()?.broke!==null){again();return}
+   sent.push(seen.t);worker.postMessage({ring:ring(more)});if(!playing)toggle()
+  }
+
+  // --- The stage ---------------------------------------------------------------------------------
+  const layer=document.createElement("canvas");layer.width=layer.height=n;const pen=layer.getContext("2d"),picture=pen.createImageData(n,n);
+  function paint(map,color){                // rows of the picture run from far (large y) to near
+   const P=picture.data;for(let i=0;i<n;i++)for(let j=0;j<n;j++){const [r,g,b,a]=color(map[i*n+j]),q=4*((n-1-j)*n+i);P[q]=r;P[q+1]=g;P[q+2]=b;P[q+3]=a}
+   pen.putImageData(picture,0,0)
+  }
+  let S=1,box=[0,0];
+  const see=(x,y)=>[box[0]/2+S*x,box[1]/2-S*y*Math.sin(view)];
+  function lay(g,mode){const h=L/n,[X,Y]=see(-L/2-h/2,L/2-h/2);g.globalCompositeOperation=mode;g.imageSmoothingEnabled=true;g.imageSmoothingQuality="high";g.drawImage(layer,X,Y,S*L,S*L*Math.sin(view));g.globalCompositeOperation="source-over"}
+  function stage(){
+   const [g,W,H]=fit($("MakeStage"));box=[W,H];const back=g.createLinearGradient(0,0,0,H);back.addColorStop(0,"#050f1a");back.addColorStop(1,"#0b2033");g.fillStyle=back;g.fillRect(0,0,W,H);
+   if(!seen){g.fillStyle="#bcd1df";g.font="13px system-ui,sans-serif";g.textAlign="center";g.fillText("Starting…",W/2,H/2);return}
+   const [px,py,B,laid]=seen.fields,h=L/n;S=Math.max(W/3,H/(3*Math.sin(view)));
+   if($("MakeGlow").checked){paint(B,v=>{const s=Math.min(1,Math.abs(v)/.45);return v>0?[255,205,95,200*s**.8]:[150,118,255,200*s**.8]});lay(g,"lighter")}
+   if($("MakeCharge").checked){paint(laid,v=>{const s=Math.min(1,Math.abs(v)/2.2);return v<0?[232,80,58,235*s**.75]:[62,140,255,235*s**.75]});lay(g,"source-over")}
+   if($("MakePairs").checked){
+    const LEVELS=7,bins=[0,1].map(()=>Array.from({length:LEVELS},()=>[])),len=3.6*h;
+    for(let i=2;i<n;i+=4)for(let j=2+(i>>2&1)*2;j<n;j+=4){const o=i*n+j,at=see((i-n/2)*h,(j-n/2)*h);if(at[0]<-9||at[0]>W+9||at[1]<-9||at[1]>H+9)continue;
+     const p=Math.hypot(px[o],py[o]),k=p>1e-6?len*(.35+.65*Math.min(1,p*1.4))/p/2:0,x=-px[o]*k,y=-py[o]*k,l=Math.min(LEVELS-1,Math.floor(LEVELS*(.12+.88*Math.min(1,(p/.6)**.7))));
+     for(const w of [0,1]){const s=w?1:-1;bins[w][l].push(at,[at[0]+s*S*x,at[1]-s*S*y*Math.sin(view)])}}
+    g.lineCap="round";g.lineWidth=clamp(S*h*.62,1.4,4);["#7fc4ff","#ff8f7d"].forEach((color,w)=>bins[w].forEach((v,l)=>{if(!v.length)return;g.globalAlpha=.2+.8*(l+.5)/LEVELS;g.strokeStyle=color;g.beginPath();for(let k=0;k<v.length;k+=2){g.moveTo(...v[k]);g.lineTo(...v[k+1])}g.stroke()}));
+    g.globalAlpha=1;g.lineCap="butt"
+   }
+   paint(flash,v=>[255,255,255,210*v]);lay(g,"lighter");
+   line(g,[[16,H-16],[16+S/2,H-16]],"#bcd1df",2);g.fillStyle="#bcd1df";g.font="11px system-ui,sans-serif";g.textAlign="left";g.fillText("½ λ₀",22+S/2,H-12);
+   if(seen.broke!==null){g.fillStyle="#081928e0";g.fillRect(W/2-170,14,340,36);g.fillStyle="#ffb36f";g.textAlign="center";g.font="600 15px system-ui,sans-serif";g.fillText("The pairs broke at "+num(seen.broke,1)+" T₀",W/2,37)}
+  }
+
+  // --- What it says ------------------------------------------------------------------------------
+  function say(){
+   const now=current(),since=now?now.t-sent.at(-1):0,some=now?.plus>.004;
+   if(!now)return "";
+   if(now.broke!==null)return "With no limit, the light pushed some pairs past full alignment, so the model stops here. Try weaker light, or let the pairs let go.";
+   if(since<.5&&sent.length<2)return "A ring of light is closing in on the middle. It gets stronger as it shrinks.";
+   if(since<2.4)return now.passed>0?"White marks where pairs have been turned too far and let go. Their ends join the neighbours’ ends.":"The light is passing through the middle.";
+   if(!now.passed)return limit()?"No pair was turned past the limit, so the light left nothing behind.":"Pairs never let go here, so no charge can appear.";
+   if(shape===0&&!some)return "Plenty of pairs let go, but each handed its ends to the next one round the circle. No ends are left over, so there is no charge.";
+   if(sent.length>1)return `That is ${["","","two","three","four","five","six"][sent.length]??sent.length} rings. Each one makes pairs let go afresh, so it can add to the charge or undo some of it. In our careful runs, rings sent every 6 T₀ built it up to about ${pct(makeData.again.at(-1)[0],0)} and then hardly added more.`;
+   return `The light has gone by and the charge has stayed. It keeps the pairs near it lined up by up to ${pct(now.still,0)}. Nothing here can move it but more light.`
+  }
+  function readings(){
+   if(!seen)return;$("MakeLeft").textContent=pct(seen.plus,seen.plus<.1&&seen.plus>=.0005?1:0);$("MakeClock").textContent=num(seen.t,1)+" T₀";const words=say();if($("MakeSay").textContent!==words)$("MakeSay").textContent=words;
+   const [g,W,H]=fit($("MakeChart")),end=Math.max(8,seen.t),from=Math.max(0,end-40),most=Math.max(.3,...rows.map(q=>q[1]*1.1)),gap=end-from>20?10:2,xt=[];for(let t=Math.ceil(from/gap)*gap;t<=end;t+=gap)xt.push(t);
+   const a=axes(g,W,H,{x0:from,x1:end,y0:0,y1:most,yt:[0,.1,.2,.3,.4,.5].filter(v=>v<=most),yf:v=>pct(v,0),xt,xl:"Time · T₀"});
+   for(const t of sent)if(t>=from)line(g,[[a.x(t),a.T],[a.x(t),a.bottom]],css("--sub"),1,[4,4]);
+   line(g,rows.filter(q=>q[0]>=from).map(q=>[a.x(q[0]),a.y(q[1])]),css("--sea"),2.6)
+  }
+  function charts(){
+   const main=shape===1&&limit()===.8,dot=(g,x,y)=>{g.strokeStyle=css("--ink");g.lineWidth=2;g.beginPath();g.arc(x,y,6,0,7);g.stroke()};
+   {const [g,W,H]=fit($("MakeStrong")),a=axes(g,W,H,{x0:0,x1:1,y0:0,y1:.3,yt:[0,.1,.2,.3],yf:v=>pct(v,0),xt:[0,.2,.4,.6,.8,1],xf:v=>pct(v,0),xl:"How far the light turns the pairs at the start, over the limit"}),q=[[0,0],...SHARES.map(s=>[s,R["strength/"+s][0]])];
+    line(g,q.map(([x,y])=>[a.x(x),a.y(y)]),css("--sea"),2.6);g.fillStyle=css("--sea");for(const [x,y] of q.slice(1)){g.beginPath();g.arc(a.x(x),a.y(y),3.2,0,7);g.fill()}if(main&&turn()===90){const s=SHARES[$("MakeSize").value];dot(g,a.x(s),a.y(R["strength/"+s][0]))}}
+   {const top=.12,[g,W,H]=fit($("MakeWay")),a=axes(g,W,H,{x0:0,x1:360,y0:-top,y1:top,yt:[-.1,0,.1],yf:v=>num(v,1),xt:[0,90,180,270,360],xf:v=>v?["","¼","½","¾","1"][v/90]:"0",xl:"How much later the wave starts, in turns"}),q=Array.from({length:9},(_,i)=>[45*i,R["turn/"+45*(i%8)][1]]);
+    line(g,[[a.x(0),a.y(0)],[a.x(360),a.y(0)]],css("--sub"),1.2);line(g,q.map(([x,y])=>[a.x(x),a.y(y)]),css("--lilac"),2.6);g.fillStyle=css("--lilac");for(const [x,y] of q){g.beginPath();g.arc(a.x(x),a.y(y),3.2,0,7);g.fill()}
+    if(main&&+$("MakeSize").value===SHARES.indexOf(.9))dot(g,a.x(turn()),a.y(R["turn/"+turn()][1]))}
+  }
+  const TURNS=["on time","⅛ turn","¼ turn","⅜ turn","½ turn","⅝ turn","¾ turn","⅞ turn"];
+  function controls(){
+   press("MakeShape",b=>+b.dataset.k===shape);const s=pct(strength(),0);$("MakeSizeOut").textContent=s;$("MakeSize").setAttribute("aria-valuetext",s+" of full alignment");
+   const w=TURNS[$("MakeTurn").value];$("MakeTurnOut").textContent=w;$("MakeTurn").setAttribute("aria-valuetext",w+($("MakeTurn").value==="0"?"":" later"));$("MakeSide").textContent=view>1.4?"At an angle":"From above"
+  }
+  const again=()=>{seen=null;controls();charts();begin();if(playing)worker.postMessage({play:true});else toggle()};
+  function draw(){if(!worker)begin();stage();readings();charts()}
+  function tick(dt){for(let i=0;i<n*n;i++)flash[i]*=Math.exp(-5*dt);if(!worker)begin();stage();readings();return !(seen&&seen.broke!==null)}
+  function start(){if(!worker)begin();if(seen&&seen.broke!==null){seen=null;begin()}worker.postMessage({play:true})}
+  function stop(){worker?.postMessage({play:false})}
+  function setup(){
+   for(const b of $("MakeShape").children)b.onclick=()=>{shape=+b.dataset.k;again()};
+   $("MakeAgain").onclick=again;$("MakeSame").onclick=()=>send(0);$("MakeFlip").onclick=()=>send(180);
+   for(const k of ["MakeSize","MakeTurn","MakeLimit"])$(k).onchange=again;for(const k of ["MakeSize","MakeTurn"])$(k).oninput=()=>{controls();charts()};
+   $("MakePace").onchange=()=>worker?.postMessage({set:{pace:+$("MakePace").value}});$("MakeSide").onclick=()=>{view=view>1.4?.95:Math.PI/2;controls();draw()};for(const k of ["MakePairs","MakeGlow","MakeCharge"])$(k).onchange=()=>stage();
+   const c=$("MakeStage");c.onclick=()=>send(0);c.onkeydown=e=>{if(e.key!==" "&&e.key!=="Enter")return;e.preventDefault();send(0)};
+   $("MakeUnit").textContent="100% would be the charge that lines up 90% of the pairs beside it, as in the other views.";
+   $("MakeHonest").textContent="Worked out in your browser as you watch, in the same flat world as “Try it live”, so a charge is a rod seen end on. The light’s field lies in the picture here and its magnetic field points out of it. The grid is 128 × 128, 4 λ₀ across, with steps of 0.02 T₀. Charge is added up after a blur of 0.05 λ₀.";
+   const first=SHARES.find(s=>R["strength/"+s][2]>0),quiet=SHARES.filter(s=>s<first).at(-1),top=R["strength/0.9"];
+   $("MakeStrongSay").textContent=`Light that starts at ${pct(quiet,0)} of the limit leaves nothing, because no pair is ever turned past it. At ${pct(first,0)} some are, in the middle. The strongest light here left ${pct(top[0],0)} of each kind, which lines up the pairs by up to ${pct(top[3],0)}.`;
+   for(const q of makeData.long)fill("MakeLongRows",[num(q[0],1)+" waves",num(q[1],1),pct(q[2],0),num(q[3],2)]);
+   $("MakeLongSay").textContent="Longer trains are more like steady light, so we sent some in. They make more pairs let go and still leave charge, but in ever finer patches of plus and minus. By two and a half waves hardly any of it lies to one side.";
+   for(const [k,label] of makeData.checks)fill("MakeRows",[label,pct(R[k][0],1),pct(R[k][3],1)]);
+   const b=makeData.budget;const h=makeData.holds;$("MakeHold").textContent=`Only loosely. The charge from one strong ring keeps the pairs near it lined up, so weak light there can turn ${num(h[0],3)} times in each T₀. That is just faster than the ceiling of ${num(flatWorld.ceiling,3)}, the quickest any wave can go in open space, so it can’t get away. A lone charge that lines up 90% of the pairs holds light at ${num(h[2],2)}. We worked this out for light put there afterwards. The ring itself mostly leaves.`;
+   $("MakeBudget").textContent=`Of the energy the main ring starts with, ${pct(b.spent,0)} goes in letting go and ${pct(b.still,0)} stays in the field of the charge it leaves. The rest flies off as light or still shakes the pairs when the run ends.`;
+   controls()
+  }
+  function show(part){if(!["0","1","2"].includes(part))return;shape=+part;controls();if(worker)again()}
+  return {draw,tick,start,stop,setup,show}
+ })();
