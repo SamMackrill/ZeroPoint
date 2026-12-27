@@ -22,7 +22,7 @@ from __future__ import annotations
 
 import argparse
 from concurrent.futures import ProcessPoolExecutor
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, replace
 import hashlib
 import json
 import math
@@ -36,6 +36,9 @@ OUT = Path(__file__).with_name("output")/"letting_go.json"
 ONE = .9                # charge is given as a share of the charge that lines up this much of the pairs
 BLUR = .05              # charge is added up after blurring it by this much, so that specks as small as the grid don't count
 SOLVER = 4
+NEAR = .6                # how far from the middle a charge already there sits
+WIPES = 8               # how many rings it takes to wipe charge away here
+FADE = .35              # how strong the last wiping ring is, over the first
 
 
 class LetGo(fl.Flat):
@@ -104,9 +107,9 @@ class LetGo(fl.Flat):
             p = p0+np.array([np.fft.ifft2(psi*self.ky).real, -np.fft.ifft2(psi*self.kx).real])
         return p
 
-    def left(self):
-        """(plus charge, how far the charge points along y, the most it lines up the pairs once all is still)."""
-        rho, one = self.rho(BLUR), charge_of_one()
+    def left(self, first=0.):
+        """(plus charge, how far the charge points along y, the most it lines up the pairs once all is still). `first` is what was there before."""
+        rho, one = self.rho(BLUR)-first, charge_of_one()
         still = np.sqrt((self.at_rest(self.rho())**2).sum(0))
         return float(rho[rho > 0].sum())*self.h**2/one, float((rho*self.y).sum())*self.h**2/one, float(still.max())
 
@@ -137,6 +140,9 @@ class Case:
     step: float = .02
     periods: float = 8.         # for each ring
     count: bool = False
+    charge: float = 0.          # start with a charge NEAR below the middle that lines up this much of the pairs
+    wipe: bool = False          # after the first ring, send weaker and weaker ones
+    flip: float = 180.          # how much later than the last each of those is, in degrees of a turn
 
 
 def can_hold(p, length=4., rounds=160):
@@ -171,12 +177,18 @@ def can_hold(p, length=4., rounds=160):
 
 
 def run(c: Case):
-    """Rows of [t, plus charge, how far it points along y, the most it lines up, energy, let go so far], every half T0."""
+    """Rows of [t, plus charge, how far it points along y, the most it lines up, energy, let go so far], every half T0. If a charge
+    was there to start with, the first two are what the light has added to it, and a seventh says how much of it is still in its place."""
     w = LetGo(c.limit, n=c.n, length=c.length, beta=c.beta)
     rows, t, every = [], 0., round(.5/c.step)
-    note = lambda: rows.append([t, *w.left(), w.total(), w.passed])
-    for _ in range(c.rings):
-        w.ring(c.strength, c.turn, c.m, c.wavelength, c.radius, c.thick)
+    if c.charge:
+        w.p = w.settled(w.charge(0, -NEAR, c.charge))
+    first, place = w.rho(BLUR), np.hypot(w.x, w.y+NEAR) < NEAR*2/3
+    kept = lambda: [float(w.rho(BLUR)[place].sum()/first[place].sum())] if c.charge else []
+    note = lambda: rows.append([t, *w.left(first), w.total(), w.passed, *kept()])
+    for k in range(c.rings):
+        weaker = 1-(1-FADE)*k/(c.rings-1) if c.wipe else 1
+        w.ring(c.strength*weaker, c.turn+(c.flip*k%360)*c.wipe, c.m, c.wavelength, c.radius, c.thick)
         note()
         for i in range(1, round(c.periods/c.step)+1):
             w.step(c.step, c.count)
@@ -195,7 +207,15 @@ def cases():
     out |= {f"limit/{q}": Case(limit=q, strength=round(.9*q, 3)) for q in (.5, .6, .7)}
     out |= {f"shape/{m}": Case(m=m) for m in (0, 2, 3)}
     out |= {f"long/{q}/{t}": Case(thick=q, turn=t, radius=2.8, wavelength=.75, n=228, length=9.5, periods=6.) for q in LONG for t in (0., 90.)}
-    return out | {"check/coarse": Case(n=64), "check/fine": Case(n=144), "check/step": Case(step=.01), "check/box": Case(n=120, length=5.)}
+    out |= {"check/coarse": Case(n=64), "check/fine": Case(n=144), "check/step": Case(step=.01), "check/box": Case(n=120, length=5.)}
+    # Light that goes round in circles, which leaves nothing by itself, meets a charge.
+    hit = Case(m=0, charge=.4, periods=4.)
+    out |= {"hit": hit, "hit/again": replace(hit, rings=6), "hit/turn": replace(hit, turn=0.), "hit/coarse": replace(hit, n=64), "hit/fine": replace(hit, n=144),
+            "hit/far": replace(hit, n=144, length=6., radius=2.), "hit/late": replace(hit, turn=270.), "hit/step": replace(hit, step=.01), "hit/box": replace(hit, n=120, length=5.)}
+    out |= {f"hit/strength/{s}": replace(hit, strength=round(s*.8, 3)) for s in SHARES if s != .9}
+    out |= {f"hit/charge/{q}": replace(hit, charge=q) for q in (.2, .6)}
+    return out | {"wipe": Case(rings=1+WIPES, periods=4., wipe=True), "wipe/slow": Case(rings=1+WIPES, periods=6., wipe=True), "wipe/coarse": Case(n=64, rings=1+WIPES, periods=4., wipe=True),
+                  "wipe/same": Case(rings=1+WIPES, periods=4., wipe=True, flip=0.)}
 
 
 CHECKS = [("base", "As shown (96 × 96, steps of 0.02 T₀)"), ("check/coarse", "Grid of 64 × 64"), ("check/fine", "Grid of 144 × 144"), ("check/step", "Steps half as long"),
@@ -204,15 +224,18 @@ CHECKS = [("base", "As shown (96 × 96, steps of 0.02 T₀)"), ("check/coarse", 
 
 def pack(runs, left):
     """What the lab needs: [charge of each kind, how far it points along y, let go, lined up by it] for each run, and a few extras."""
-    at = lambda q: [round(q["rows"][-1][i], 5) for i in (1, 2, 5, 3)]
+    at = lambda q: [round(x, 5) for x in (*(q["rows"][-1][i] for i in (1, 2, 5, 3)), *q["rows"][-1][6:])]
     got = {k: at(q) for k, q in runs.items()}
     got["strength/0.9"] = got["turn/90"] = got["base"]
+    got["hit/strength/0.9"] = got["hit/charge/0.4"] = got["hit"]
+    after = lambda name: runs[name]["rows"][(k := len(runs[name]["rows"])//cases()[name].rings)-1::k]       # how it stands as each ring has gone by
     # How far the charge lies to one side swings with the timing of the wave, much like a sine. Two timings a quarter turn apart then give its size.
     mean = lambda a, b: (a+b)/2
     long = [[round(2*math.sqrt(2*math.log(2))*q/.75, 2), *(round(f(*(got[f"long/{q}/{t}"][i] for t in (0., 90.))), 5) for i, f in ((2, mean), (0, mean), (1, math.hypot)))] for q in LONG]
     first = runs["budget"]["rows"][0][4]
     return dict(shares=SHARES, runs=got, long=long, checks=CHECKS, budget=dict(spent=runs["budget"]["spent"]/first, still=runs["budget"]["still"]/first),
-                again=[[round(x, 5) for x in (q[1], q[2], q[3])] for q in runs["again"]["rows"][12::13]], rows=runs["base"]["rows"],
+                again=[[round(x, 5) for x in (q[1], q[2], q[3])] for q in after("again")], kept=[round(q[6], 5) for q in after("hit/again")],
+                wipe=[round(q[1], 5) for q in after("wipe")], wiping=dict(rings=WIPES, apart=4., last=FADE), rows=runs["base"]["rows"],
                 holds=[round(x, 5) for x in (*held_by(left["base"]), can_hold(lone(ONE))[0])],
                 again_held=[[round(x, 5) for x in held_by(left[f"check/{k}"], cases()[f"check/{k}"].length)] for k in ("coarse", "fine", "box")])
 
@@ -224,9 +247,9 @@ def check(data):
             raise ValueError(f"The letting-go results are damaged: {why}")
     number = lambda x: isinstance(x, (int, float)) and not isinstance(x, bool) and math.isfinite(x)
     need(isinstance(data, dict) and isinstance(data.get("runs"), dict), "a part is missing")
-    need(set(data["runs"]) == set(cases()) | {"strength/0.9", "turn/90"}, "a run is missing")
+    need(set(data["runs"]) == set(cases()) | {"strength/0.9", "turn/90", "hit/strength/0.9", "hit/charge/0.4"}, "a run is missing")
     for name, q in data["runs"].items():
-        need(isinstance(q, list) and len(q) == 4 and all(map(number, q)) and q[0] >= 0 and q[2] >= 0 and 0 <= q[3] < 1, name)
+        need(isinstance(q, list) and len(q) == 4+name.startswith("hit") and all(map(number, q)) and q[0] >= 0 and q[2] >= 0 and 0 <= q[3] < 1, name)
         need(abs(q[1]) <= 2*q[0]+1e-4, f"{name} points further than its charge allows")
         need(q[2] > 0 or q[0] < 1e-6, f"{name} has charge though nothing let go")
     for t in range(0, 180, 45):
@@ -239,6 +262,13 @@ def check(data):
     need(isinstance(data.get("again_held"), list) and len(data["again_held"]) == 3 and all(abs(q[0]-data["holds"][0]) < .002 for q in data["again_held"]), "what the charge could hold depends on the grid")
     need(isinstance(data.get("again"), list) and len(data["again"]) == 8 and all(len(q) == 3 and all(map(number, q)) for q in data["again"]), "the rings in a row are missing")
     need(isinstance(data.get("rows"), list) and len(data["rows"]) == 17 and all(len(q) == 6 and all(map(number, q)) for q in data["rows"]), "the main run is missing")
+    for k, n in (("kept", 6), ("wipe", 1+WIPES)):
+        need(isinstance(data.get(k), list) and len(data[k]) == n and all(number(x) and 0 < x < 1 for x in data[k]), f"the rings of {k} are missing")
+    need(max(data["wipe"][-1], data["runs"]["wipe/slow"][0], data["runs"]["wipe/coarse"][0]) < data["wipe"][0]/2, "wiping doesn't take the charge away")
+    need(data["runs"]["wipe/same"][0] > data["wipe"][0], "fading rings that aren't turned over should leave the charge")
+    need(data["runs"]["hit/far"][4] < .55, "the ring from further out should break the charge up too")
+    need(all(abs(data["runs"][f"hit/{k}"][4]-data["runs"]["hit"][4]) < .02 for k in ("coarse", "fine", "step", "box")), "how far a charge is broken up depends on the grid")
+    need(data.get("wiping") == dict(rings=WIPES, apart=4., last=FADE), "the wiping was made with other settings")
     b = data.get("budget")
     need(isinstance(b, dict) and all(number(b.get(k)) and 0 < b[k] < 1 for k in ("spent", "still")) and b["spent"]+b["still"] < 1, "the energies don't add up")
 
@@ -256,7 +286,7 @@ def held_by(rho, length=4.):
 def one(job):
     name, c = job
     fr.CACHE.mkdir(parents=True, exist_ok=True)
-    key = hashlib.sha1(json.dumps([SOLVER, asdict(c)], sort_keys=True).encode()).hexdigest()[:12]
+    key = hashlib.sha1(json.dumps([SOLVER, {k: v for k, v in asdict(c).items() if k not in ("charge", "wipe", "flip") or v != getattr(Case, k)}], sort_keys=True).encode()).hexdigest()[:12]
     path = fr.CACHE/f"letgo_{key}.npz"
     if not path.exists():
         try:

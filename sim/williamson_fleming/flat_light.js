@@ -251,21 +251,23 @@ export const FlatWorld=(()=>{
     for(const b of [B,B1,B2]){b.re[i]+=re;b.im[i]+=im}}
    if(this.limit)this.letGo();this.begin()
   }
-  /** The charge left behind, blurred by 0.05 λ₀ so that specks as small as the grid don't count: {map, plus, lean}. `plus` is how much of
-   *  either kind there is, and `lean` how far it points along y, both against the charge that lines up 90% of the pairs beside it. */
-  left(){
-   const {n,N,h,k2,laid,width}=this,z=this.work[0],one=TAU*.9*width*SPREAD/(h*h);
-   for(let i=0;i<N;i++){const soft=Math.exp(-k2[i]*.05**2/2);z.re[i]=soft*laid.re[i];z.im[i]=soft*laid.im[i]}
-   this.fft(z,-1);let plus=0,lean=0;
-   for(let i=0;i<N;i++){const r=z.re[i];if(r>0)plus+=r;lean+=r*(i%n-n/2)*h}
-   return {map:Float32Array.from(z.re),plus:plus/one,lean:lean/one}
+  /** The charge left behind, blurred by 0.05 λ₀ so that specks as small as the grid don't count: {map, plus, lean, kept}. `plus` is how much of
+   *  either kind there is, and `lean` how far it points along y, both against the charge that lines up 90% of the pairs beside it. The map also
+   *  shows any charge that was there from the start, and `kept` is how much of the first of those is still within `near` of its place. */
+  left(near=.4){
+   this.look();const {n,N,h,k2,laid,rho,width,length}=this,z=this.work[0],one=TAU*.9*width*SPREAD/(h*h),c=this.charges[0];
+   for(let i=0;i<N;i++){const soft=Math.exp(-k2[i]*.05**2/2),re=soft*laid.re[i],im=soft*laid.im[i],Re=soft*rho.re[i]-re,Im=soft*rho.im[i]-im;z.re[i]=re-Im;z.im[i]=im+Re}
+   this.fft(z,-1);let plus=0,lean=0,first=0,now=0;
+   for(let i=0;i<N;i++){const r=z.re[i];if(r>0)plus+=r;lean+=r*(i%n-n/2)*h;
+    if(c&&Math.hypot(Math.floor(i/n)*h-length/2-c.x,i%n*h-length/2-c.y)<near){first+=z.im[i];now+=r+z.im[i]}}
+   return {map:Float32Array.from(z.re,(r,i)=>r+z.im[i]),plus:plus/one,lean:lean/one,kept:c?now/first:null}
   }
-  /** The most the charge left behind will line up the pairs once all is still. The pairs' pull F p then swirls nowhere. */
+  /** The most the charge will line up the pairs once all is still. The pairs' pull F p then swirls nowhere. */
   still(rounds=3){
-   if(!this.some)return 0;
-   const {N,kx,ky,k2,laid,r1:X,r2:Y,d1:swirl}=this,[z]=this.work;swirl.re.fill(0);swirl.im.fill(0);let most=0;
+   if(!this.some&&!this.charges.length)return 0;
+   this.look();const {N,kx,ky,k2,rho,r1:X,r2:Y,d1:swirl}=this,[z]=this.work;swirl.re.fill(0);swirl.im.fill(0);let most=0;
    for(let k=0;;k++){
-    for(let i=0;i<N;i++){const f=k2[i]?1/k2[i]:0,x=kx[i]*f,y=ky[i]*f,r=laid.re[i],q=laid.im[i],a=swirl.re[i],b=swirl.im[i];
+    for(let i=0;i<N;i++){const f=k2[i]?1/k2[i]:0,x=kx[i]*f,y=ky[i]*f,r=rho.re[i],q=rho.im[i],a=swirl.re[i],b=swirl.im[i];
      const xr=x*q-ky[i]*b,xi=-x*r+ky[i]*a,yr=y*q+kx[i]*b,yi=-y*r-kx[i]*a;z.re[i]=xr-yi;z.im[i]=xi+yr}
     this.fft(z,-1);most=0;let low=9,high=0;for(let i=0;i<N;i++)most=Math.max(most,z.re[i]**2+z.im[i]**2);
     if(k===rounds||!(most<1))return Math.sqrt(most);
