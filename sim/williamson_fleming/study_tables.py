@@ -12,6 +12,7 @@ import math
 import sys
 
 from sim.williamson_fleming import free_light_runs as fr, gradual as gr, handover as ho, own_light as ow
+from sim.williamson_fleming.torque_check import SOLVER
 
 STUDY = fr.ROOT/"full_aether.md"
 FIRST, LAST = "## When the resistance to turning grows too", "**One jump after another.**"
@@ -28,7 +29,10 @@ def percent(x, places=0):
 
 
 def runs(name):
-    return json.loads((fr.ROOT/"output"/f"{name}.json").read_text(encoding="utf-8"))
+    data = json.loads((fr.ROOT/"output"/f"{name}.json").read_text(encoding="utf-8"))
+    if old := [k for k, r in data["runs"].items() if r.get("solver") != SOLVER]:
+        raise ValueError(f"{name}.json has runs from another solver: {', '.join(old)}. Make them again first")
+    return data
 
 
 def outcome(r):
@@ -185,15 +189,20 @@ def compare(text):
         if end-head-1 != len(cells):
             raise ValueError(f"The table at line {head} has {end-head-1} rows where {len(cells)} were expected")
         split = lambda i: [q.strip() for q in lines[i].strip("|").split("|")]
+        was, now = [], []
         for i, new in zip(range(head+1, end), cells):
             old = split(i)
             if len(old) != len(split(head-1)):
                 raise ValueError(f"Line {i+1} has {len(old)} cells where its table has {len(split(head-1))}")
             fresh = old[:len(old)-len(new)]+[a if b is None else b for a, b in zip(old[-len(new):], new)]
+            was.append(old[-len(new):])
+            now.append(fresh[-len(new):])
             if fresh != old:
                 line = "| "+" | ".join(fresh)+" |"
                 wrong.append((i+1, lines[i], line))
                 lines[i] = line
+        if was != now and sorted(was) == sorted(now):
+            raise ValueError(f"The rows of the table at line {head} are in another order than in tables()")
     return "\n".join(lines), wrong
 
 
