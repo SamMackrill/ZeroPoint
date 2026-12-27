@@ -71,6 +71,42 @@ class LettingGoTest(unittest.TestCase):
         self.assertAlmostEqual(weak["rows"][-1][6], 1, places=9)
         np.testing.assert_allclose(still, w.charge(0, -lg.NEAR, .4), atol=1e-6*abs(still).max())
 
+    def test_a_whole_charge_stays_whole(self):
+        c = replace(lg.cases()["whole"], n=64, rings=1, periods=2.5, count=True)
+        got, rho = lg.run(c)
+        w = lg.Whole(n=64, length=4.)
+        there = got["after"][-1]
+        want = w.charge(*there, .4)
+        np.testing.assert_allclose(rho, want, atol=3e-3*abs(want).max())        # no bits left elsewhere
+        self.assertLess(math.hypot(*there), .57)
+        self.assertGreater(got["freed"], 0)
+        self.assertLess(got["freed"], .1*got["sent"])
+        steps = [math.dist(p, q) for p, q in zip(got["path"], got["path"][1:])]
+        self.assertGreater(len(steps), 5)
+        np.testing.assert_allclose(steps, lg.HOP, atol=2e-5)
+        mirror = lg.run(replace(c, turn=270.))[0]["after"][-1]
+        np.testing.assert_allclose(mirror, [-there[0], there[1]], atol=1e-4)
+        self.assertEqual(lg.run(replace(c, strength=.24, periods=1.5))[0]["path"], [[0, -lg.NEAR]])
+
+    def test_pairs_settle_without_leaving_ends(self):
+        w = lg.Whole(n=48, length=4.)
+        w.put(0, -.6, .4)
+        x = np.exp(-(w.x**2+w.y**2)/.2)
+        p = w.p+np.array([w.d(.45*x, w.ky), -w.d(.45*x, w.kx)])
+        self.assertGreater(np.sqrt((p**2).sum(0)).max(), .85)
+        q, u, gone = w.held_back(p, 0*x)
+        self.assertLess(np.sqrt((q**2).sum(0)).max(), 1.011*w.limit)
+        ends = lambda p: w.d(p[0], w.kx)+w.d(p[1], w.ky)
+        np.testing.assert_allclose(ends(q), ends(p), atol=1e-9*abs(ends(p)).max())
+        self.assertGreater(gone.max(), 0)
+
+    def test_no_charge_to_keep_whole(self):
+        got, rho = lg.run(lg.Case(n=48, whole=True, periods=2.))
+        self.assertGreater(got["rows"][-1][5], .1)              # pairs let go, but leave nothing
+        self.assertLess(abs(rho).max(), 1e-9)
+        with self.assertRaises(ValueError):                     # the charge alone lines pairs up too near the limit
+            lg.run(lg.Case(n=32, whole=True, charge=.6, limit=.7))
+
     def test_wiping_rings_get_weaker_and_turn_over(self):
         sent = []
         class Quiet(lg.LetGo):
@@ -132,6 +168,10 @@ class PackedTest(unittest.TestCase):
         broken(lambda d: d.pop("long"))
         broken(lambda d: d["budget"].__setitem__("spent", 1.2))
         broken(lambda d: d["holds"].__setitem__(0, 2.))
+        broken(lambda d: d["whole"]["after"].pop("far"))
+        broken(lambda d: d["whole"]["after"]["base"].__setitem__(-1, [.5, 0]))
+        broken(lambda d: d["whole"]["paths"][1][1].pop(5))
+        broken(lambda d: d["whole"].__setitem__("freed", 0))
 
     def test_what_the_lab_says(self):
         """The page's words hold for the runs behind them."""
@@ -153,6 +193,22 @@ class PackedTest(unittest.TestCase):
         plus = [q[0] for q in self.data["again"]]
         self.assertLess(plus[0], plus[4])
         self.assertLess(abs(plus[7]/plus[4]-1), .1)
+
+
+    def test_what_the_lab_says_of_a_whole_charge(self):
+        after = self.data["whole"]["after"]
+        far = lambda k, i=2: math.hypot(*after[k][i])
+        by_ring = [math.hypot(*p) for p in after["base"]]
+        self.assertEqual(by_ring[:6], sorted(by_ring[:6], reverse=True))            # nearer with every ring
+        self.assertLess(max(by_ring[6:]), .1)                                       # and there it stays
+        self.assertGreater(far("across"), .55)
+        self.assertGreater(far("four"), .55)
+        self.assertGreater(far("check/near"), .58)
+        self.assertLess(far("check/wide"), .15)
+        self.assertLess(far("far", 9), .9)
+        for k in ("turn", "light", "close"):
+            self.assertLess(far(k, 5), .15, k)
+        self.assertLess(far("heavy", 5), .3)
 
 
 if __name__ == "__main__":

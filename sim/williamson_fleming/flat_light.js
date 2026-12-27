@@ -58,8 +58,8 @@ export const FlatWorld=(()=>{
  const reader=shape=>r=>{let i=0;while(i<shape.length-1&&shape[i+1][0]<r)i++;if(i===shape.length-1)return 0;const a=shape[i],b=shape[i+1];return a[1]+(b[1]-a[1])*Math.max(0,(r-a[0])/(b[0]-a[0]))};
 
  return class FlatWorld{
-  constructor({n=64,length=3,a=.06,step=.02,edge=.45,damp=20,width=.12,limit=null}={}){
-   const N=n*n;Object.assign(this,{n,N,length,h:length/n,a,step,width,g:W0*W0,time:0,rounds:0,charges:[],broke:null,limit,passed:0});
+  constructor({n=64,length=3,a=.06,step=.02,edge=.45,damp=20,width=.12,limit=null,whole=false,heed=.2,hop=.01}={}){
+   const N=n*n;Object.assign(this,{n,N,length,h:length/n,a,step,width,g:W0*W0,time:0,rounds:0,charges:[],broke:null,limit,passed:0,whole,heed,hop,owed:[0,0]});
    this.laid=field(N);this.some=false;this.gone=limit?new Float32Array(N):null;   // charge left where pairs let go, whether there is any, and how much let go
    this.fft=transformer(n);
    const wave=i=>TAU/length*(i<=n/2?i:i-n);
@@ -115,10 +115,11 @@ export const FlatWorld=(()=>{
    this.fft(z,-1);this.px.set(z.re);this.py.set(z.im);
    if(!lightKnown){this.fft(w,-1);this.uz.set(w.re)}
   }
-  /** F, G and dG/dq over G at p + ahead × (last velocities). `quiet` is for looking back, which can't break anything. */
+  /** F, G and dG/dq over G at p + ahead × (last velocities). `quiet` is for looking back, which can't break anything. Pairs that can let go
+   *  never pull harder than they do at the limit. */
   stiffen(ahead,quiet){
-   const {N,px,py,uz,F,G,D,keep}=this,vz=keep[0].re,Bx=keep[1].im,By=keep[2].re;let top=0;
-   for(let i=0;i<N;i++){const x=px[i]+ahead*By[i],y=py[i]-ahead*Bx[i],z=uz[i]+ahead*vz[i],q=x*x+y*y+z*z;if(q>top)top=q;
+   const {N,px,py,uz,F,G,D,keep}=this,vz=keep[0].re,Bx=keep[1].im,By=keep[2].re,most=(this.limit||1)**2;let top=0;
+   for(let i=0;i<N;i++){const x=px[i]+ahead*By[i],y=py[i]-ahead*Bx[i],z=uz[i]+ahead*vz[i],q=Math.min(x*x+y*y+z*z,most);if(q>top)top=q;
     const at=Math.min(Math.sqrt(q),.9999)*FINE,j=at|0,f=at-j;F[i]=G[i]=TF[j]+f*(TF[j+1]-TF[j]);D[i]=TD[j]+f*(TD[j+1]-TD[j])}
    if(quiet)return;this.top=Math.sqrt(top);if(!(top<.9998)&&!this.broke)this.broke=this.time
   }
@@ -202,11 +203,13 @@ export const FlatWorld=(()=>{
     px[i]+=step*keep[2].re[i];py[i]-=step*keep[1].im[i];uz[i]+=step*keep[0].re[i]}
    if(!this.row)this.known=0;
    if(this.limit)this.letGo();
-   if(move)for(const c of this.charges){const [dx,dy]=move(c)||[0,0];if(!dx&&!dy)continue;
-    // The charge goes from one place to the next through a line of pairs along the step.
-    this.known=Math.min(this.known,1);const hat=this.w1;this.setCharge(hat,[{x:c.x+dx/2,y:c.y+dy/2,align:c.align}]);c.x+=dx;c.y+=dy;
-    for(let i=1;i<N;i++){const f=(kx[i]*dy-ky[i]*dx)/k2[i];psi.re[i]+=f*hat.im[i];psi.im[i]-=f*hat.re[i]}}
+   if(move)for(const c of this.charges){const [dx,dy]=move(c)||[0,0];if(dx||dy)this.handOn(c,dx,dy)}
    this.time+=step;return true
+  }
+  /** Hands a charge on from one place to the next, through a line of pairs along the step. */
+  handOn(c,dx,dy){
+   const {N,kx,ky,k2,psi}=this,hat=this.w1;this.known=Math.min(this.known,1);this.setCharge(hat,[{x:c.x+dx/2,y:c.y+dy/2,align:c.align}]);c.x+=dx;c.y+=dy;
+   for(let i=1;i<N;i++){const f=(kx[i]*dy-ky[i]*dx)/k2[i];psi.re[i]+=f*hat.im[i];psi.im[i]-=f*hat.re[i]}
   }
   /** Adds light turning about (x, y), given its shape [[r, u], ...] with peak 1, its turns per T₀ and how many crests. */
   shine({x,y,shape,f,m=1,size=.02,phase=0}){
@@ -220,17 +223,35 @@ export const FlatWorld=(()=>{
    this.begin()
   }
   /** A pair turned past the limit comes apart, and one turned by just the limit starts in its place. The ends left over are charge.
+   *  In a world where charge stays `whole`, no ends are left over. What the pairs beside a charge would have handed on moves all of it
+   *  instead. That needs a limit well above what the charge itself lines up.
    *  Needs px, py and uz up to date. See letting_go.py. */
   letGo(){
-   const {n,N,px,py,uz,limit,kx,ky,k2,psi,u,laid}=this,[z,w]=this.work;let any=false;
+   const {whole}=this,one=whole?this.charges[0]:null;
+   // Taking away the ends turns some pairs past the limit again, so go round until all are within 1% of it.
+   for(let k=0;k<(whole?20:1)&&this.back(one,k?1.01*this.limit:this.limit);k++)if(whole)this.look();
+   for(let far;one&&(far=Math.hypot(...this.owed))>=this.hop;){const [dx,dy]=this.owed.map(v=>v*this.hop/far);this.handOn(one,dx,dy);this.owed=[this.owed[0]-dx,this.owed[1]-dy]}
+  }
+  /** Brings every pair back to the limit if any is turned past `most`, and says whether there was one. */
+  back(one,most){
+   const {n,N,px,py,uz,limit,kx,ky,k2,psi,u,laid,whole}=this,[z,w]=this.work;let any=false;
+   for(let i=0;!any&&i<N;i++)any=px[i]*px[i]+py[i]*py[i]+uz[i]*uz[i]>most*most;
+   if(!any)return false;
    for(let i=0;i<N;i++){const q=Math.sqrt(px[i]*px[i]+py[i]*py[i]+uz[i]*uz[i]),k=q>limit?limit/q-1:0;
-    z.re[i]=k*px[i];z.im[i]=k*py[i];w.re[i]=k*uz[i];w.im[i]=0;if(k){any=true;this.passed-=k*q*this.h*this.h;this.gone[i]-=k*q}}
-   if(!any)return;
+    z.re[i]=k*px[i];z.im[i]=k*py[i];w.re[i]=k*uz[i];w.im[i]=0;if(k){this.passed-=k*q*this.h*this.h;this.gone[i]-=k*q}}
+   if(one)this.owe(one,z);
    this.fft(z,1);this.fft(w,1);const {r1:X,r2:Y}=this;this.split(z,X,Y);
    for(let i=1;i<N;i++){if(i%n===n/2||Math.floor(i/n)===n/2)continue;const x=kx[i],y=ky[i],f=1/k2[i];     // the shortest waves have no slope, so can't carry charge
-    laid.re[i]-=x*X.im[i]+y*Y.im[i];laid.im[i]+=x*X.re[i]+y*Y.re[i];
+    if(!whole){laid.re[i]-=x*X.im[i]+y*Y.im[i];laid.im[i]+=x*X.re[i]+y*Y.re[i]}
     psi.re[i]+=f*(y*X.im[i]-x*Y.im[i]);psi.im[i]-=f*(y*X.re[i]-x*Y.re[i]);u.re[i]+=w.re[i];u.im[i]+=w.im[i]}
-   this.some=true;this.known=0
+   this.known=0;if(!whole)this.some=true;return true
+  }
+  /** Adds up how far a whole charge should go for what the pairs beside it have just `given` up. */
+  owe(c,given){
+   const {n,N,h,length,heed}=this,wrap=d=>((d+length/2)%length+length)%length-length/2,fall=o=>Float64Array.from({length:n},(_,i)=>Math.exp(-(wrap(i*h-length/2-o)**2)/(2*heed*heed))),X=fall(c.x),Y=fall(c.y);
+   let x=0,y=0,sum=0,all=0,up=0;
+   for(let i=0,o=0;i<n;i++)for(let j=0;j<n;j++,o++){const b=X[i]*Y[j],p=given.re[o],q=given.im[o];x+=p*b;y+=q*b;sum+=b;all+=p;up+=q}
+   const f=h*h/(TAU*c.align*this.width*SPREAD);this.owed=[this.owed[0]-f*(x-all*sum/N),this.owed[1]-f*(y-up*sum/N)]
   }
   /** Adds a ring of light closing in on (x, y), with its pairs turned in the plane by `strength` at most. `turn` is in degrees. */
   ring({x=0,y=0,strength,turn=90,m=1,wavelength=1.5,radius=1.1,thick=.25}){
@@ -244,6 +265,7 @@ export const FlatWorld=(()=>{
    const f=strength/Math.sqrt(most),pull=sign=>{this.look();this.stiffen(0,true);for(let i=0;i<N;i++){d1.re[i]+=sign*F[i]*px[i];d1.im[i]+=sign*F[i]*py[i]}};
    d1.re.fill(0);d1.im.fill(0);pull(-1);
    for(let i=0;i<N;i++){psi.re[i]+=f*r1.re[i];psi.im[i]+=f*r1.im[i];r2.re[i]*=f;r2.im[i]*=f}
+   r2.re[0]=r2.im[0]=0;                   // a magnetic field even all over the box moves nothing and could never leave
    this.known=0;pull(1);
    // Swirls are kept half a step behind, so take the ring's back by what the pairs' pull does to it in that time.
    const back=this.w2;this.fft(d1,1);this.split(d1,back,this.w1);
