@@ -244,8 +244,9 @@ The strength factors for `share` are relative to the `barrier` patch. `share` st
 Strengths count the field, and so the tilt. The solver runs on a graphics card, one job at a time. In tests of ten steps it matches
 the processor to better than 1 part in a million.
 
-**These runs were made again in December 2026,** with a solver that is nearly four times as fast over the lot and loses less energy to its time steps. The first had been losing about
-1% in 100 T₀. Most runs came out the same but for that. Where some pairs come close to full alignment they didn't, because a small difference then decides whether the pairs break:
+**These runs were made again in December 2026,** with a new solver that loses less energy to its time steps. The first had been losing about
+1% in 100 T₀. The runs in the next six sections were made again too, 263 in all. Going by the time each run took, the new solver got through the same work about five times as fast.
+It gained most on light held by a still charge, about eight times, and nothing on light sent off with no charge. Most runs came out the same but for the energy lost. Where some pairs come close to full alignment they didn't, because a small difference then decides whether the pairs break:
 
 | Run | Before | Now |
 |---|---|---|
@@ -323,10 +324,10 @@ a trap that weakens as β grows and is gone by about β = 1.75.
 
 | β | Tilt of the light | Grid | Pushed | Time, T₀ | Energy left | Pattern left |
 |---:|---:|---:|---|---:|---:|---:|
-| 0 | 0.02 | 64³ |  | 100 | 99.6% | 99% |
-| 0.5 | 0.02 | 64³ |  | 100 | 99.6% | 99% |
-| 1 | 0.02 | 64³ |  | 100 | 98.7% | 99% |
-| 1 | 0.02 | 96³ |  | 100 | 98.5% | 99% |
+| 0 | 0.02 | 64³ |  | 100 | 99.9% | 99% |
+| 0.5 | 0.02 | 64³ |  | 100 | 99.9% | 99% |
+| 1 | 0.02 | 64³ |  | 100 | 98.9% | 99% |
+| 1 | 0.02 | 96³ |  | 100 | 98.7% | 99% |
 | 1, `barrier` | 0.02 | 64³ |  | 100 | 100.0% | 98% |
 | 1.5 | 0.02 | 64³ |  | 100 | 79% | 88% |
 | 1.75 | 0.02 | 64³ |  | 100 | 15% | 33% |
@@ -339,24 +340,24 @@ a trap that weakens as β grows and is gone by about β = 1.75.
 
 | β | Tilt of the light | Grid | Pushed | Time, T₀ | Energy left | Pattern left |
 |---:|---:|---:|---|---:|---:|---:|
-| 1 | 0.02 | 64³ | yes | 400 | 74% | 94% |
-| 1 | 0.02 | 96³ | yes | 400 | 73% | 96% |
+| 1 | 0.02 | 64³ | yes | 400 | 75% | 95% |
+| 1 | 0.02 | 96³ | yes | 400 | 74% | 96% |
 | 1 | 0.02 | 64³ | yes | 200 | 71% | 98% |
-| 1.5 | 0.02 | 64³ | yes | 400 | 35% | 62% |
+| 1.5 | 0.02 | 64³ | yes | 400 | 35% | 63% |
 | 2 | 0.02 | 64³ | yes | 100 | 4% | 0% |
 
 **Growing resistance to turning helps with strong light.** Each pair of runs differs only in β, and in the light that fits it.
 
 | β | Tilt of the light | Grid | Pushed | Time, T₀ | Energy left | Pattern left |
 |---:|---:|---:|---|---:|---:|---:|
-| 0 | 0.1 | 64³ |  | 200 | 99.3% | 99% |
-| 1 | 0.1 | 64³ |  | 200 | 97.6% | 89% |
-| 0 | 0.2 | 64³ |  | 200 | 99.1% | 88% |
-| 1 | 0.2 | 64³ |  | 200 | 97.8% | 92% |
+| 0 | 0.1 | 64³ |  | 200 | 99.9% | 99% |
+| 1 | 0.1 | 64³ |  | 200 | 97.9% | 89% |
+| 0 | 0.2 | 64³ |  | 200 | 99.8% | 88% |
+| 1 | 0.2 | 64³ |  | 200 | 98.2% | 93% |
 | 0 | 0.2 | 96³ |  | broke by 80 | – | – |
-| 1 | 0.2 | 96³ |  | 200 | 97.5% | 93% |
+| 1 | 0.2 | 96³ |  | 200 | 97.9% | 93% |
 | 0 | 0.2 | 64³ | yes | broke by 165 | – | – |
-| 1 | 0.2 | 64³ | yes | 200 | 69% | 52% |
+| 1 | 0.2 | 64³ | yes | 200 | 69% | 51% |
 | 0 | 0.3 | 64³ |  | broke by 40 | – | – |
 | 1 | 0.3 | 64³ |  | broke by 100 | – | – |
 | 0 | 0.3 | 96³ |  | broke by 25 | – | – |
@@ -438,7 +439,7 @@ Here the steps are tiny, ten or more in each T₀. Runs last 100 T₀, or 140 T�
 | `share` | 1 | 4% | 1.12 | 96³ |  | 22% | −0.98 |
 | `share` | 1 | 2% | 0.56 | 64³ | half step | 94% | −0.19 |
 | `share` | 1 | 3% | 0.84 | 80³ | wider box | 49% | −0.88 |
-| `share` | 1 | 2% | 0.56 | 64³ | along its spin | 93% | −0.08 |
+| `share` | 1 | 2% | 0.56 | 64³ | along its spin | 94% | −0.08 |
 | `share` | 1 | 4% | 1.12 | 64³ | along its spin | 9% | −0.75 |
 | `share` | 0 | 3% | 0.31 | 64³ |  | 96% | +0.29 |
 | `share` | 0 | 6% | 0.63 | 64³ |  | 61% | −0.42 |
@@ -449,10 +450,10 @@ Here the steps are tiny, ten or more in each T₀. Runs last 100 T₀, or 140 T�
 | `barrier` | 1 | 20% | 1.17 | 64³ |  | 25% | −1.05 |
 | `share` | 1 | 3% | 0.84 | 64³ | only the half swinging about the line of motion | 46% | −0.96 |
 | `share` | 1 | 3% | 0.84 | 64³ | only the half swinging about an axis across it | 46% | −0.72 |
-| `share` | 1 | 4% | 1.12 | 64³ | only the half swinging about the line of motion | 24% | −1.06 |
+| `share` | 1 | 4% | 1.12 | 64³ | only the half swinging about the line of motion | 25% | −1.06 |
 | `share` | 1 | 4% | 1.12 | 64³ | only the half swinging about an axis across it | 9% | −0.74 |
 | `share` | 1 | 1% | 0.28 | 64³ | gentler start, 5× stronger light | 97% | +0.27 |
-| `share` | 1 | 2% | 0.56 | 64³ | gentler start, 5× stronger light | 94% | +0.03 |
+| `share` | 1 | 2% | 0.56 | 64³ | gentler start, 5× stronger light | 95% | +0.03 |
 
 - Up to a third of the limit, at least 96% of the light goes with the charge. At the limit and above, a third or less does.
 - It is a gradual loss, not a cliff. It is plain by about 60% of the limit in two of the three settings.
