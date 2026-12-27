@@ -151,16 +151,18 @@ def simulate(c: Held, log=True, keep=None):
         p, Pi, rows, done, spent = saved
         began -= spent
         sim.B = None
+    engine.load(p, Pi)
     for target in sample_steps(c.periods, c.every, c.step):
         if target <= done:
             continue
         try:
-            p, Pi = engine.advance(p, Pi, int(target-max(done, 0)))
+            engine.go(int(target-max(done, 0)))
+            p, Pi = engine.state()
         except FloatingPointError:
             failed = round(int(target)*c.step, 3)
             break
         done = target
-        total, density, _ = sim.energy(p, Pi)
+        total, density, _ = sim.energy(p, Pi, engine.solved())
         off, vel = [a-b for a, b in zip(p, p0)], _yee_curl_B(*sim.B, 1/sim.h)
         # Pair energy of the light, with its linear part removed point by point, inside and out.
         light = [x-y-z*d for x, y, z, d in zip(density, rest_density, pull, off)]

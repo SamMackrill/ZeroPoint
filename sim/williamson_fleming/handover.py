@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import argparse
 from dataclasses import asdict, dataclass
+import gc
 import math
 import time
 
@@ -101,14 +102,19 @@ class Charge:
         change = self.h*torch.cumsum(self.at(b)-self.at(a), self.axis)
         return change-change.mean()
 
-    def step(self, p, a, b, share=1.):
-        """p after a share of the charge has gone from a to b."""
+    def change(self, a, b):
+        """{axis: what p gains there} when the charge goes from a to b."""
         if (a, b) != self.last[0]:
             if self.settled:
                 self.last = (a, b), {i: shifted(x, b, self.h, self.axis)-shifted(x, a, self.h, self.axis) for i, x in enumerate(self.settled)}
             else:
                 self.last = (a, b), {self.axis: self.dipole(a, b)}
-        return [x+share*self.last[1][i] if i in self.last[1] else x for i, x in enumerate(p)]
+        return self.last[1]
+
+    def step(self, p, a, b, share=1.):
+        """p after a share of the charge has gone from a to b."""
+        change = self.change(a, b)
+        return [x+share*change[i] if i in change else x for i, x in enumerate(p)]
 
 
 def momentum(p, Pi, axis, h):
@@ -149,7 +155,9 @@ def simulate(c, log=True, moves=None, judge=None, bring=None, watch=None):
     if c.flip:
         P, B = [[-x for x in q] for q in P], [-x for x in B]
     p = [a+b for a, b in zip(p0, P[0])]
-    states = [(p, sim.momentum(B, fa.stiffness(sim.q(p), c.law)**c.beta)), (p0, [torch.zeros_like(x) for x in p0])]
+    engines[0].load(p, sim.momentum(B, fa.stiffness(sim.q(p), c.law)**c.beta))
+    engines[1].load(p0, [torch.zeros_like(x) for x in p0])
+    engines[0].follow(engines[1])       # so the copy without light always goes first
     along = [torch.from_numpy(e[c.axis]) for e in (np.meshgrid(*e, indexing="ij") for e in sim.base.edges())]
     points = [np.meshgrid(*e, indexing="ij") for e in sim.base.edges()]
     norm = [sum(float((a*a).sum()) for a in q) for q in P]
@@ -170,14 +178,16 @@ def simulate(c, log=True, moves=None, judge=None, bring=None, watch=None):
     for target in marks:
         try:
             if target > done:
-                states = [e.advance(*s, target-done) for e, s in zip(engines, states)]
+                for e in reversed(engines):
+                    e.go(target-done)
             if target in moves:
                 a, b, share, at = moves[target]
-                before = states
-                states = [(charge.step(q, a-gone*h, b-gone*h, share), Pi) for q, Pi in states]
+                before = [e.state() for e in engines] if newborn else None
+                full = [e.hand(charge.change(a-gone*h, b-gone*h), share) for e in engines]
                 if newborn:
-                    states[0] = newborn(target, a-gone*h, b-gone*h, share, before, states[0])
-                full = [float(s.q(q).max()) for s, (q, _) in zip(sims, states)]
+                    lit = newborn(target, a-gone*h, b-gone*h, share, before, engines[0].state())
+                    engines[0].load(*lit, fresh=False)
+                    full[0] = float(sim.q(lit[0]).max())
                 if not max(full) < 1:
                     raise FloatingPointError("The step needs more than full alignment")
                 top = max(top, math.sqrt(full[1]))
@@ -187,9 +197,8 @@ def simulate(c, log=True, moves=None, judge=None, bring=None, watch=None):
         done = target
         if target not in sampled:
             continue
-        for s in sims:
-            s.B = None          # the last answer belongs to an earlier moment
-        (total, _, _), (bare, _, _) = (s.energy(*x) for s, x in zip(sims, states))
+        states = [e.state() for e in engines]
+        (total, _, _), (bare, _, _) = (s.energy(*x, e.solved()) for s, x, e in zip(sims, states, engines))
         push = [momentum(q, Pi, c.axis, h) for q, Pi in states]
         light = [a-b for a, b in zip(states[0][0], states[1][0])]
         moving = [a-b for a, b in zip(*(_yee_curl_B(*s.B, 1/h) for s in sims))]
@@ -213,13 +222,16 @@ def simulate(c, log=True, moves=None, judge=None, bring=None, watch=None):
             print("   ", *(f"{float(z):.5g}" for z in rows[-1]), f"{time.perf_counter()-began:.0f}s", flush=True)
         cells = round(at/h)-gone
         if cells:               # the box follows the charge
-            states = [tuple([torch.roll(y, -cells, c.axis) for y in z] for z in s) for s in states]
+            for e in engines:
+                e.roll(cells, c.axis)
             gone += cells
     extra = {}
     if judge:
         extra = dict(held=None)
         if failed is None:      # it can be 0, and then there is no light to ask about
             here, *light = last
+            engines = e = None      # their room on the graphics card is needed
+            gc.collect()
             extra = judge(sim, [shifted(y, here, h, c.axis) for y in p0], *light)
     return dict(config=asdict(c), solver=SOLVER, f=f, half=half, settle=left, rest=rest, failed=failed, top=top, **extra,
                 seconds=time.perf_counter()-began, rows=[[float(f"{z:.9g}") for z in r] for r in rows])
