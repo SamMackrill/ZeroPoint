@@ -16,6 +16,7 @@
      worker.postMessage({seen:true});if(data.id!==id)return;
      seen=data;if(data.share){const s=data.share.length?data.share:[data.all];if(!rows.length||data.t-rows.at(-1)[0]>.15)rows.push([data.t,s[0],s[1]??0,data.speed])}
      if(rows.length>1200)rows.splice(0,rows.length-1200);
+     if(mode!==11)return;                    // a late picture mustn't stop another view
      if(data.broke!==null&&playing)pause();
      if(!playing&&!root.hidden)draw()}
    }

@@ -2,7 +2,7 @@
  const makeData=/*MAKE*/;
  const make=(()=>{
   const TAU=2*Math.PI,n=128,L=4,SHARES=makeData.shares,R=makeData.runs,clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
-  let worker=null,seen=null,id=0,shape=1,view=.95,rows=[],sent=[],flash=new Float32Array(n*n);
+  let worker=null,seen=null,id=0,shape=1,view=.95,rows=[],flash=new Float32Array(n*n);
   const limit=()=>+$("MakeLimit").value||null,strength=()=>SHARES[$("MakeSize").value]*(limit()??.8),turn=()=>45*$("MakeTurn").value;
   const ring=(more=0)=>({strength:strength(),turn:(turn()+more)%360,m:shape}),current=()=>seen?.id===id?seen:null;
   function begin(){
@@ -12,14 +12,15 @@
      worker.postMessage({seen:true});if(data.id!==id)return;seen=data;
      const gone=data.fields[4];for(let i=0;i<n*n;i++)flash[i]=Math.max(flash[i],Math.min(1,gone[i]*8));
      if(!rows.length||data.t-rows.at(-1)[0]>.04)rows.push([data.t,data.plus]);if(rows.length>4000)rows.splice(0,rows.length-4000);
+     if(mode!==14)return;                    // a late picture mustn't stop another view
      if(data.broke!==null&&playing)pause();
      if(!playing&&!root.hidden)draw()}
    }
-   rows=[];sent=[0];flash.fill(0);worker.postMessage({set:{kind:"make",pace:+$("MakePace").value,limit:limit(),ring:ring()},begin:++id})
+   rows=[];flash.fill(0);worker.postMessage({set:{kind:"make",pace:+$("MakePace").value,limit:limit(),ring:ring()},begin:++id})
   }
   function send(more){
    if(!worker||current()?.broke!==null){again();return}
-   sent.push(seen.t);worker.postMessage({ring:ring(more)});if(!playing)toggle()
+   worker.postMessage({ring:ring(more)});if(!playing)toggle()
   }
 
   // --- The stage ---------------------------------------------------------------------------------
@@ -52,8 +53,8 @@
 
   // --- What it says ------------------------------------------------------------------------------
   function say(){
-   const now=current(),since=now?now.t-sent.at(-1):0,some=now?.plus>.004;
-   if(!now)return "";
+   const now=current();if(!now)return "";
+   const sent=now.rings,since=now.t-sent.at(-1),some=now.plus>.004;
    if(now.broke!==null)return "With no limit, the light pushed some pairs past full alignment, so the model stops here. Try weaker light, or let the pairs let go.";
    if(since<.5&&sent.length<2)return "A ring of light is closing in on the middle. It gets stronger as it shrinks.";
    if(since<2.4)return now.passed>0?"White marks where pairs have been turned too far and let go. Their ends join the neighbours’ ends.":"The light is passing through the middle.";
@@ -66,7 +67,7 @@
    if(!seen)return;$("MakeLeft").textContent=pct(seen.plus,seen.plus<.1&&seen.plus>=.0005?1:0);$("MakeClock").textContent=num(seen.t,1)+" T₀";const words=say();if($("MakeSay").textContent!==words)$("MakeSay").textContent=words;
    const [g,W,H]=fit($("MakeChart")),end=Math.max(8,seen.t),from=Math.max(0,end-40),most=Math.max(.3,...rows.map(q=>q[1]*1.1)),gap=end-from>20?10:2,xt=[];for(let t=Math.ceil(from/gap)*gap;t<=end;t+=gap)xt.push(t);
    const a=axes(g,W,H,{x0:from,x1:end,y0:0,y1:most,yt:[0,.1,.2,.3,.4,.5].filter(v=>v<=most),yf:v=>pct(v,0),xt,xl:"Time · T₀"});
-   for(const t of sent)if(t>=from)line(g,[[a.x(t),a.T],[a.x(t),a.bottom]],css("--sub"),1,[4,4]);
+   for(const t of seen.rings)if(t>=from)line(g,[[a.x(t),a.T],[a.x(t),a.bottom]],css("--sub"),1,[4,4]);
    line(g,rows.filter(q=>q[0]>=from).map(q=>[a.x(q[0]),a.y(q[1])]),css("--sea"),2.6)
   }
   function charts(){
@@ -98,9 +99,9 @@
    const first=SHARES.find(s=>R["strength/"+s][2]>0),quiet=SHARES.filter(s=>s<first).at(-1),top=R["strength/0.9"];
    $("MakeStrongSay").textContent=`Light that starts at ${pct(quiet,0)} of the limit leaves nothing, because no pair is ever turned past it. At ${pct(first,0)} some are, in the middle. The strongest light here left ${pct(top[0],0)} of each kind, which lines up the pairs by up to ${pct(top[3],0)}.`;
    for(const q of makeData.long)fill("MakeLongRows",[num(q[0],1)+" waves",num(q[1],1),pct(q[2],0),num(q[3],2)]);
-   $("MakeLongSay").textContent="Longer trains are more like steady light, so we sent some in. They make more pairs let go and still leave charge, but in ever finer patches of plus and minus. By two and a half waves hardly any of it lies to one side.";
+   $("MakeLongSay").textContent="Longer trains are more like steady light, so we sent some in. They make more pairs let go and still leave charge, but in patches of both kinds. By two and a half waves hardly any of it lies to one side. We haven’t tried longer ones, or his loop itself.";
    for(const [k,label] of makeData.checks)fill("MakeRows",[label,pct(R[k][0],1),pct(R[k][3],1)]);
-   const b=makeData.budget;const h=makeData.holds;$("MakeHold").textContent=`Only loosely. The charge from one strong ring keeps the pairs near it lined up, so weak light there can turn ${num(h[0],3)} times in each T₀. That is just faster than the ceiling of ${num(flatWorld.ceiling,3)}, the quickest any wave can go in open space, so it can’t get away. A lone charge that lines up 90% of the pairs holds light at ${num(h[2],2)}. We worked this out for light put there afterwards. The ring itself mostly leaves.`;
+   const b=makeData.budget;const h=makeData.holds;$("MakeHold").textContent=`Only loosely. The charge from one strong ring keeps the pairs near it lined up, so weak light there could turn ${num(h[0],3)} times in each T₀. That is just faster than the ceiling of ${num(flatWorld.ceiling,3)}, the quickest any wave can go in open space, so it shouldn’t get away. A lone charge that lines up 90% of the pairs holds light at ${num(h[2],2)}. We worked this out for light put there afterwards. The ring itself mostly leaves.`;
    $("MakeBudget").textContent=`Of the energy the main ring starts with, ${pct(b.spent,0)} goes in letting go and ${pct(b.still,0)} stays in the field of the charge it leaves. The rest flies off as light or still shakes the pairs when the run ends.`;
    controls()
   }

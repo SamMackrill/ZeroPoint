@@ -5,7 +5,7 @@ Open [Light makes charge](output/trapped_light.html#ball/make) in the lab, where
 
 **In short.** In our main equations charge can move but never appear, so a charge always had to be put in by hand. Williamson's electron has to make its own out of light.
 Here a pair that is turned past a set limit comes apart, and its ends join its neighbours' ends. A strong ring of light closing in on one spot then leaves charge behind,
-and the charge stays when the light has gone. There is always as much positive as negative. Longer trains of light, nearer to Williamson's steady light, leave the two in finer and finer patches, with neither to one side.
+and the charge stays when the light has gone. There is always as much positive as negative. Longer trains of light, a step nearer to Williamson's steady light, leave patches of both kinds with neither to one side.
 
 ## The rule
 
@@ -29,7 +29,7 @@ and one whole positron. Ours can leave any amount.
 The ring starts 1.1 λ₀ out, about 0.4 of a wave thick (wavelength 1.5 λ₀), with its field lying in the flat world. The limit is 80% of full alignment, and the light starts at 90% of
 that. Charge is given as a share of the charge that lines up 90% of the pairs beside it, as elsewhere in the lab.
 
-- **It leaves 23% of each kind.** That charge keeps the pairs near it lined up by up to 42%. Nothing changes after the light has passed.
+- **It leaves 23% of each kind.** That charge keeps the pairs near it lined up by up to 41%. Nothing changes after the light has passed.
 - **It has to be strong enough.** Light that starts at 30% of the limit leaves nothing, since no pair is ever turned past it. At 40% it leaves 0.7%, at 60% 8%, and at 80% 17%.
 - **The timing sets which way round it lies.** Starting the wave half a turn later swaps the two kinds exactly.
 - **Light whose field goes round in circles leaves almost none** (0.3%), though more pairs let go than in the main case. Each hands its ends to the next one round the circle.
@@ -47,12 +47,14 @@ that. Charge is given as a share of the charge that lines up 90% of the pairs be
 | Lined-up pairs no harder to turn (β = 0) | 23.7% | 41% |
 
 Charge is added up after a blur of 0.05 λ₀. Without the blur, specks as small as the grid add to it. The browser works the same world out by a different method, and agrees to
-about 1 part in 100 of the charge at every moment (`tests/flat-light.test.ts`).
+about 1 point in 100 at each half T₀ we compared (`tests/flat-light.test.ts`). Between steps a few pairs sit up to half a percent past the limit, because the grid can't follow the sharpest edges.
 
 ## Could Williamson's light do this for itself?
 
-Not by this rule, as far as we can tell. In his electron the light goes round steadily, so each pair is turned one way and, half a turn later, just as far the other way.
-What it lets go the first time it takes back the second. Any rule that treats both ways alike has this property. Only the last push isn't undone. We haven't run his loop with this rule. We did send in longer trains of light, which are nearer to steady light:
+Probably not by this rule. In his electron the field points inwards all along the loop, all the time, and that is what looks like its charge ([his loop](double_loop.md)). Light that
+starts with no charge can't have such a field. At any one place, steady light swings as far one way as the other. If its whole pattern turns over like that every half turn, each pair lets go
+as much one way as the other, and nothing builds up from turn to turn. That "if" matters: pairs that have let go change what the light meets next, so the pattern has to settle first.
+We haven't run his loop with this rule. We did send in longer trains of light, a step nearer to steady light:
 
 | Length of the train, in waves | Let go in all | Charge left, of each kind | How far it lies to one side |
 |---:|---:|---:|---:|
@@ -61,18 +63,18 @@ What it lets go the first time it takes back the second. Any rule that treats bo
 | 1.9 | 2.2 | 32% | 0.11 |
 | 2.5 | 3.0 | 27% | 0.01 |
 
-These rings start further out (2.8 λ₀) with shorter waves (0.75 λ₀). Each row averages two timings, a quarter turn apart. How far the charge lies to one side is the charge times the distance
-between plus and minus, with the usual lone charge as the unit. It falls away steeply once the train is longer than about one wave. The charge itself doesn't: it is left in ever finer patches of
-plus and minus. So steady light might leave a speckle of both kinds, but nothing like one lone charge.
+These rings start further out (2.8 λ₀) with shorter waves (0.75 λ₀). Each row comes from two timings, a quarter turn apart. How far the charge lies to one side is the charge times the distance
+between plus and minus, with the usual lone charge as the unit. It swings with the timing much as a sine does, and the table gives the size of that swing. It falls away steeply once the train is longer than about one wave. The charge itself doesn't: it is left in patches of
+both kinds, about a sixth of a λ₀ across. The longest train here is only two and a half waves, so this points towards steady light but doesn't reach it.
 
 It can't make an electron alone either. Plus and minus come in equal amounts, and nothing here pulls them apart or picks out one electron's worth.
 
 ## Could the charge it leaves hold light?
 
 Only loosely. A charge holds light if pairs near it turn quicker than any wave can in open space, 2.289 times in each T₀. With the charge one strong ring leaves, the quickest weak light there
-turns 2.296 times. The lone charge we usually use, lining up 90% of the pairs, reaches 2.46. This was worked out for weak light tipping the pairs out of the flat world, put there afterwards. The ring itself mostly leaves.
+would turn 2.295 times, with nine tenths of it within 0.9 λ₀. The lone charge we usually use, lining up 90% of the pairs, reaches 2.46. This was worked out for weak light tipping the pairs out of the flat world, put there afterwards, once the charge's own field is still. The margin is small, but it is the same to 0.001 on grids of 64, 96 and 144 and in a bigger box. The ring itself mostly leaves.
 
 ## Next
 
-- A rule that favours one way of turning, or an outside push, to pull plus and minus apart.
+- Let the ends of a pair that has come apart live for a while and drift opposite ways in a weak outside field before they pair up again. Do plus and minus stay apart once the field is off?
 - The same in 3D, where a ring becomes a shell of light.

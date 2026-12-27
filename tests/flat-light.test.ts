@@ -7,7 +7,7 @@ type Part={re:Float64Array;im:Float64Array};
 interface World{n:number;step:number;time:number;broke:number|null;charges:Charge[];rho:Part;px:Float64Array;py:Float64Array;
  setCharge(out:Part,charges:Charge[]):void;see():void;shine(light:object):void;advance(move?:(c:Charge)=>number[]):boolean;
  jump(c:Charge,cells:number,late:number|null,f:number):void;measure(radius?:number):{near:number[];all:number;own:number;most:number};
- ring(light:object):void;left():{map:Float32Array;plus:number;lean:number;still:number};look():void;passed:number}
+ ring(light:object):void;left():{map:Float32Array;plus:number;lean:number};still(rounds?:number):number;look():void;passed:number}
 // The solver is plain JavaScript, so say here what the tests use of it.
 const FlatWorld=Solver as unknown as new(options:{length:number;step?:number;n?:number;limit?:number|null})=>World;
 
@@ -84,7 +84,7 @@ test("light leaves as much charge as in the careful run, where pairs let go",()=
  for(const [t,plus,lean,still,energy,passed] of made.rows.filter(q=>q[0]!<=4) as [number,number,number,number,number,number][]){
   while(world.time<t-1e-9&&world.advance());
   const left=world.left(),{own,all}=world.measure();
-  expect(Math.abs(left.plus-plus)).toBeLessThan(.012);expect(Math.abs(left.lean-lean)).toBeLessThan(.005);expect(Math.abs(left.still-still)).toBeLessThan(.03);
+  expect(Math.abs(left.plus-plus)).toBeLessThan(.012);expect(Math.abs(left.lean-lean)).toBeLessThan(.005);expect(Math.abs(world.still()-still)).toBeLessThan(.03);
   expect(Math.abs(world.passed-passed)).toBeLessThan(.02);expect(Math.abs(own+all-energy)/first).toBeLessThan(.03);
   expect(most()).toBeLessThan(.82);
  }

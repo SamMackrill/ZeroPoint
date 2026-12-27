@@ -25,7 +25,7 @@
   <div><h3>The timing decides which way round it lies</h3><canvas id="blMakeWay" class="blPlot" role="img" aria-label="How far the charge left points up or down, against the timing of the wave"></canvas><p class="t">Above the line, there is more negative charge towards the top of the picture. Start the wave half a turn later and the two kinds change places exactly.</p></div>
  </div>
  <h2>Could Williamson’s light do this for itself?</h2>
- <div class="blPair"><div><p class="t">Not by this rule. In his electron the light goes round steadily. Each pair is then turned one way and, half a turn later, just as far the other way. What it lets go the first time it takes back the second. Only the last push isn’t undone.</p><p class="t" id="blMakeLongSay"></p></div>
+ <div class="blPair"><div><p class="t">Probably not by this rule. In his electron the field points inwards all along the loop, all the time, and that is what looks like its charge. Light that starts with no charge can’t have such a field. At any one place, steady light swings as far one way as the other. If its whole pattern does that, each pair lets go as much one way as the other, and nothing builds up from turn to turn.</p><p class="t" id="blMakeLongSay"></p></div>
   <div class="scroll"><table><thead><tr><th>Length of the train of light</th><th>Let go in all</th><th>Charge left, of each kind</th><th>How far it lies to one side</th></tr></thead><tbody id="blMakeLongRows"></tbody></table></div></div>
  <p class="t">It can’t make an electron alone either. Ends are only passed from pair to pair, so the two kinds always come in equal amounts, and in any amount. Nothing here picks out one electron’s worth, or pulls the two apart.</p>
  <h2>Could the charge it leaves hold light?</h2>

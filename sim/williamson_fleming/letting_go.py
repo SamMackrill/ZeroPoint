@@ -35,7 +35,7 @@ from sim.williamson_fleming import flat_light as fl, full_aether as fa, full_aet
 OUT = Path(__file__).with_name("output")/"letting_go.json"
 ONE = .9                # charge is given as a share of the charge that lines up this much of the pairs
 BLUR = .05              # charge is added up after blurring it by this much, so that specks as small as the grid don't count
-SOLVER = 3
+SOLVER = 4
 
 
 class LetGo(fl.Flat):
@@ -92,10 +92,22 @@ class LetGo(fl.Flat):
         self.let_go()
         self.S = self.own_momentum(self.B, self.stiff(self.p, self.u)[2])
 
+    def at_rest(self, rho, rounds=40):
+        """The field this charge has once all is still. Its energy is least, so the pairs' pull F p swirls nowhere. For one round
+        charge that is `settled`. For a plus beside a minus the pairs between them give way a little more."""
+        p0 = p = self.settled(rho)
+        psi = 0*rho
+        for _ in range(rounds):
+            F = self.stiff(p, 0*rho)[1]
+            swirl = np.fft.fft2(F*p[1])*self.kx-np.fft.fft2(F*p[0])*self.ky
+            psi = psi-swirl/self.up/((F.min()+F.max())/2)
+            p = p0+np.array([np.fft.ifft2(psi*self.ky).real, -np.fft.ifft2(psi*self.kx).real])
+        return p
+
     def left(self):
         """(plus charge, how far the charge points along y, the most it lines up the pairs once all is still)."""
         rho, one = self.rho(BLUR), charge_of_one()
-        still = np.sqrt((self.settled(self.rho())**2).sum(0))
+        still = np.sqrt((self.at_rest(self.rho())**2).sum(0))
         return float(rho[rho > 0].sum())*self.h**2/one, float((rho*self.y).sum())*self.h**2/one, float(still.max())
 
 
@@ -127,27 +139,35 @@ class Case:
     count: bool = False
 
 
-def can_hold(p, length=4., top=1):
+def can_hold(p, length=4., rounds=160):
     """Turns per T0 of the quickest weak light that a still field p can keep, tipping the pairs along z, and how much of it is
-    within 0.9 of the middle. Light quicker than every wave in open space (full_aether.band_top) can't get away."""
-    import torch
+    within 0.9 of the middle. Light quicker than every wave in open space (full_aether.band_top) can't get away.
+    Weak light obeys F u = w^2 M u, and Lanczos's method finds the greatest w."""
     n = p.shape[1]
     w = LetGo(n=n, length=length)
     q, F, G = w.stiff(p, 0*p[0])
-    N, M = n*n, np.zeros((n*n, n*n))
-    never = np.zeros((n, n), bool)
-    never[n//2] = never[:, n//2] = never[0, 0] = True       # the shortest waves have no slope here, so they'd seem too quick
-    for i in range(0, N, 256):
-        e = np.zeros((min(256, N-i), N))
-        e[np.arange(len(e)), i+np.arange(len(e))] = 1
-        e = e.reshape(-1, n, n)
-        f = np.fft.fft2(e)
-        inner = sum(np.fft.ifft2(np.fft.fft2(G*np.fft.ifft2(f*k).real)*k).real for k in (w.kx, w.ky))
-        M[i:i+len(e)] = (np.fft.ifft2(np.where(never, 1e4*f, f/w.up)).real+(G*e-w.a**2*inner)/w.g).reshape(-1, N)
-    r = 1/np.sqrt(F.ravel())                                # F u = w^2 M u
-    x, V = torch.linalg.eigh(torch.from_numpy(r[:, None]*(M+M.T)/2*r))
-    u = (V[:, top-1].numpy()*r).reshape(n, n)**2
-    return 1/math.sqrt(float(x[top-1]))/math.tau, float(u[np.hypot(w.x, w.y) < .9].sum()/u.sum())
+    near = 1/w.up+float(G.min()+G.max())/2*(1-w.a**2*(w.kx**2+w.ky**2).real)/w.g
+    keep = np.ones((n, n))
+    keep[n//2] = keep[:, n//2] = keep[0, 0] = 0             # the shortest waves have no slope here, so they'd seem too quick
+    only = lambda x: np.fft.ifft2(np.fft.fft2(x)*keep).real
+    x = only(np.random.default_rng(1).normal(size=(n, n))*np.exp(-(w.x**2+w.y**2)/.5))
+    m = w.light_momentum(x, G)
+    size = math.sqrt((x*m).sum())
+    x, m, V, W, on, off = x/size, m/size, [], [], [], []
+    for _ in range(rounds):
+        V.append(x.ravel())
+        W.append(m.ravel())
+        y = only(w.solve(w.light_momentum, only(F*x), 0*x, near, G, 1e-7, True)).ravel()
+        on.append(float(y@W[-1]))
+        for _ in range(2):
+            y = y-(np.array(W)@y)@np.array(V)
+        m = w.light_momentum(y.reshape(n, n), G)
+        size = math.sqrt(y@m.ravel())
+        off.append(size)
+        x, m = y.reshape(n, n)/size, m/size
+    e, Z = np.linalg.eigh(np.diag(on)+np.diag(off[:-1], 1)+np.diag(off[:-1], -1))
+    u = (Z[:, -1]@np.array(V)).reshape(n, n)**2
+    return math.sqrt(e[-1])/math.tau, float(u[np.hypot(w.x, w.y) < .9].sum()/u.sum())
 
 
 def run(c: Case):
@@ -164,7 +184,7 @@ def run(c: Case):
             if i % every == 0:
                 note()
     rho = w.rho()
-    still = float(fa.potential((w.settled(rho)**2).sum(0), "share").sum())*w.h**2
+    still = float(fa.potential((w.at_rest(rho)**2).sum(0), "share").sum())*w.h**2
     return dict(rows=[[float(f"{x:.6g}") for x in r] for r in rows], still=still, spent=w.spent), rho
 
 
@@ -182,18 +202,19 @@ CHECKS = [("base", "As shown (96 × 96, steps of 0.02 T₀)"), ("check/coarse", 
           ("check/box", "A bigger box, 5 λ₀ across"), ("law/0", "Lined-up pairs no harder to turn (β = 0)")]
 
 
-def pack(runs, base):
+def pack(runs, left):
     """What the lab needs: [charge of each kind, how far it points along y, let go, lined up by it] for each run, and a few extras."""
     at = lambda q: [round(q["rows"][-1][i], 5) for i in (1, 2, 5, 3)]
     got = {k: at(q) for k, q in runs.items()}
     got["strength/0.9"] = got["turn/90"] = got["base"]
-    # How far the charge points swings with the timing of the wave, so two timings a quarter turn apart give its size.
+    # How far the charge lies to one side swings with the timing of the wave, much like a sine. Two timings a quarter turn apart then give its size.
     mean = lambda a, b: (a+b)/2
     long = [[round(2*math.sqrt(2*math.log(2))*q/.75, 2), *(round(f(*(got[f"long/{q}/{t}"][i] for t in (0., 90.))), 5) for i, f in ((2, mean), (0, mean), (1, math.hypot)))] for q in LONG]
     first = runs["budget"]["rows"][0][4]
     return dict(shares=SHARES, runs=got, long=long, checks=CHECKS, budget=dict(spent=runs["budget"]["spent"]/first, still=runs["budget"]["still"]/first),
                 again=[[round(x, 5) for x in (q[1], q[2], q[3])] for q in runs["again"]["rows"][12::13]], rows=runs["base"]["rows"],
-                holds=[round(x, 5) for x in (*held_by(base), can_hold(lone(ONE))[0])])
+                holds=[round(x, 5) for x in (*held_by(left["base"]), can_hold(lone(ONE))[0])],
+                again_held=[[round(x, 5) for x in held_by(left[f"check/{k}"], cases()[f"check/{k}"].length)] for k in ("coarse", "fine", "box")])
 
 
 def check(data):
@@ -215,6 +236,7 @@ def check(data):
     need(isinstance(data.get("long"), list) and len(data["long"]) == len(LONG) and all(len(q) == 4 and all(map(number, q)) for q in data["long"]), "the long trains are missing")
     need(isinstance(data.get("holds"), list) and len(data["holds"]) == 3 and all(map(number, data["holds"])) and fa.band_top(.06) < data["holds"][0] < data["holds"][2] < 3
          and 0 < data["holds"][1] <= 1, "what the charge could hold is wrong")
+    need(isinstance(data.get("again_held"), list) and len(data["again_held"]) == 3 and all(abs(q[0]-data["holds"][0]) < .002 for q in data["again_held"]), "what the charge could hold depends on the grid")
     need(isinstance(data.get("again"), list) and len(data["again"]) == 8 and all(len(q) == 3 and all(map(number, q)) for q in data["again"]), "the rings in a row are missing")
     need(isinstance(data.get("rows"), list) and len(data["rows"]) == 17 and all(len(q) == 6 and all(map(number, q)) for q in data["rows"]), "the main run is missing")
     b = data.get("budget")
@@ -228,7 +250,7 @@ def lone(align, n=64, length=4.):
 
 def held_by(rho, length=4.):
     """What `can_hold` says of the still field of this charge."""
-    return can_hold(LetGo(n=len(rho), length=length).settled(rho), length)
+    return can_hold(LetGo(n=len(rho), length=length).at_rest(rho.astype(float)), length)
 
 
 def one(job):
@@ -258,7 +280,7 @@ def main():
             runs[name], left[name] = got, rho
             print(name, got.get("broke") or [round(q, 4) for q in got["rows"][-1]], flush=True)
     if not a.only:
-        data = pack(runs, left["check/coarse"])
+        data = pack(runs, left)
         check(data)
         OUT.write_text(json.dumps(data, separators=(",", ":")), encoding="utf-8")
 

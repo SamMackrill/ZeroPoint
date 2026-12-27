@@ -67,6 +67,22 @@ class LettingGoTest(unittest.TestCase):
             self.assertAlmostEqual(lg.can_hold(lg.lone(align))[0], round_one, delta=.02)
         self.assertLess(lg.can_hold(lg.lone(.01))[0], fa.band_top(.06)+1e-3)
 
+    def test_the_still_field(self):
+        """One round charge is at rest as it is. Beside its opposite the field gives way until its energy is least."""
+        w = lg.LetGo(n=64, length=4.)
+        one = w.charge(0, 0, .7)
+        np.testing.assert_allclose(w.at_rest(one), w.settled(one), atol=.004)
+        pair = w.charge(0, -.2, .4)-w.charge(0, .2, .4)
+        a, b = w.settled(pair), w.at_rest(pair)
+        energy = lambda p: float(fa.potential((p**2).sum(0), "share").sum())
+        self.assertLess(energy(b), energy(a))
+        rng = np.random.default_rng(1)
+        for _ in range(3):              # any other field with this charge has more
+            psi = np.fft.ifft2(np.fft.fft2(rng.normal(size=(64, 64)))*np.exp(-w.k2*.2**2/2)).real
+            nudge = np.array([w.d(psi, w.ky), -w.d(psi, w.kx)])
+            nudge *= .01/abs(nudge).max()
+            self.assertGreater(energy(b+nudge), energy(b))
+
 
 class PackedTest(unittest.TestCase):
     @classmethod

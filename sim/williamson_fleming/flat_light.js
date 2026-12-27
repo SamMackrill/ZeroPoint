@@ -222,12 +222,12 @@ export const FlatWorld=(()=>{
   /** A pair turned past the limit comes apart, and one turned by just the limit starts in its place. The ends left over are charge.
    *  Needs px, py and uz up to date. See letting_go.py. */
   letGo(){
-   const {N,px,py,uz,limit,kx,ky,k2,psi,u,laid}=this,[z,w]=this.work;let any=false;
+   const {n,N,px,py,uz,limit,kx,ky,k2,psi,u,laid}=this,[z,w]=this.work;let any=false;
    for(let i=0;i<N;i++){const q=Math.sqrt(px[i]*px[i]+py[i]*py[i]+uz[i]*uz[i]),k=q>limit?limit/q-1:0;
     z.re[i]=k*px[i];z.im[i]=k*py[i];w.re[i]=k*uz[i];w.im[i]=0;if(k){any=true;this.passed-=k*q*this.h*this.h;this.gone[i]-=k*q}}
    if(!any)return;
    this.fft(z,1);this.fft(w,1);const {r1:X,r2:Y}=this;this.split(z,X,Y);
-   for(let i=1;i<N;i++){const x=kx[i],y=ky[i],f=1/k2[i];
+   for(let i=1;i<N;i++){if(i%n===n/2||Math.floor(i/n)===n/2)continue;const x=kx[i],y=ky[i],f=1/k2[i];     // the shortest waves have no slope, so can't carry charge
     laid.re[i]-=x*X.im[i]+y*Y.im[i];laid.im[i]+=x*X.re[i]+y*Y.re[i];
     psi.re[i]+=f*(y*X.im[i]-x*Y.im[i]);psi.im[i]-=f*(y*X.re[i]-x*Y.re[i]);u.re[i]+=w.re[i];u.im[i]+=w.im[i]}
    this.some=true;this.known=0
@@ -251,15 +251,27 @@ export const FlatWorld=(()=>{
     for(const b of [B,B1,B2]){b.re[i]+=re;b.im[i]+=im}}
    if(this.limit)this.letGo();this.begin()
   }
-  /** The charge left behind, blurred by 0.05 λ₀ so that specks as small as the grid don't count: {map, plus, lean, still}. `plus` is how much of
-   *  either kind there is, and `lean` how far it points along y, both against the charge that lines up 90% of the pairs beside it. `still` is
-   *  the most it lines up the pairs once all is quiet. */
+  /** The charge left behind, blurred by 0.05 λ₀ so that specks as small as the grid don't count: {map, plus, lean}. `plus` is how much of
+   *  either kind there is, and `lean` how far it points along y, both against the charge that lines up 90% of the pairs beside it. */
   left(){
-   const {n,N,h,kx,ky,k2,laid,width}=this,[z,w]=this.work,one=TAU*.9*width*SPREAD/(h*h);
-   for(let i=0;i<N;i++){const f=k2[i]?1/k2[i]:0,x=kx[i]*f,y=ky[i]*f,r=laid.re[i],q=laid.im[i],soft=Math.exp(-k2[i]*.05**2/2);z.re[i]=soft*r;z.im[i]=soft*q;w.re[i]=x*q+y*r;w.im[i]=-x*r+y*q}
-   this.fft(z,-1);this.fft(w,-1);let plus=0,lean=0,still=0;
-   for(let i=0;i<N;i++){const r=z.re[i];if(r>0)plus+=r;lean+=r*(i%n-n/2)*h;still=Math.max(still,w.re[i]**2+w.im[i]**2)}
-   return {map:Float32Array.from(z.re),plus:plus/one,lean:lean/one,still:Math.sqrt(still)}
+   const {n,N,h,k2,laid,width}=this,z=this.work[0],one=TAU*.9*width*SPREAD/(h*h);
+   for(let i=0;i<N;i++){const soft=Math.exp(-k2[i]*.05**2/2);z.re[i]=soft*laid.re[i];z.im[i]=soft*laid.im[i]}
+   this.fft(z,-1);let plus=0,lean=0;
+   for(let i=0;i<N;i++){const r=z.re[i];if(r>0)plus+=r;lean+=r*(i%n-n/2)*h}
+   return {map:Float32Array.from(z.re),plus:plus/one,lean:lean/one}
+  }
+  /** The most the charge left behind will line up the pairs once all is still. The pairs' pull F p then swirls nowhere. */
+  still(rounds=3){
+   if(!this.some)return 0;
+   const {N,kx,ky,k2,laid,r1:X,r2:Y,d1:swirl}=this,[z]=this.work;swirl.re.fill(0);swirl.im.fill(0);let most=0;
+   for(let k=0;;k++){
+    for(let i=0;i<N;i++){const f=k2[i]?1/k2[i]:0,x=kx[i]*f,y=ky[i]*f,r=laid.re[i],q=laid.im[i],a=swirl.re[i],b=swirl.im[i];
+     const xr=x*q-ky[i]*b,xi=-x*r+ky[i]*a,yr=y*q+kx[i]*b,yi=-y*r-kx[i]*a;z.re[i]=xr-yi;z.im[i]=xi+yr}
+    this.fft(z,-1);most=0;let low=9,high=0;for(let i=0;i<N;i++)most=Math.max(most,z.re[i]**2+z.im[i]**2);
+    if(k===rounds||!(most<1))return Math.sqrt(most);
+    for(let i=0;i<N;i++){const at=Math.min(Math.hypot(z.re[i],z.im[i]),.9999)*FINE,j=at|0,F=TF[j]+(at-j)*(TF[j+1]-TF[j]);if(F<low)low=F;if(F>high)high=F;z.re[i]*=F;z.im[i]*=F}
+    this.fft(z,1);this.split(z,X,Y);
+    for(let i=1;i<N;i++){const f=2/(low+high)/k2[i];swirl.re[i]-=f*(ky[i]*X.im[i]-kx[i]*Y.im[i]);swirl.im[i]-=f*(kx[i]*Y.re[i]-ky[i]*X.re[i])}}
   }
   /** The real field of the swirl's magnetic part, half a step ago. */
   magnetic(){const {B}=this,z=this.work[0];z.re.set(B.re);z.im.set(B.im);this.fft(z,-1);return Float32Array.from(z.re)}
