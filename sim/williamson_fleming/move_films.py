@@ -193,6 +193,9 @@ def check(data):
             raise ValueError(f"The film {name} is damaged")
         if (r["failed"] is None) != (old["failed"] is None):
             raise ValueError(f"The film {name} ends another way than the recorded run")
+        shown, now = ({q[0]: q[1:] for q in rows} for rows in (r["light"], readings(old)))
+        if len(both := shown.keys() & now.keys()) < 2 or max(abs(a-b) for t in both for a, b in zip(shown[t], now[t])) > 2*CLOSE*max(map(max, now.values())):
+            raise ValueError(f"The film {name} doesn't match the recorded run {source} as it is now")
     if [q[:2] for q in data.get("rates") or []] != [q[:2] for q in recorded["handover"]["trade"]] or not all(gr.number(q[2]) for q in data["rates"]):
         raise ValueError("move_films.json lacks the rate of light held by some charge")
 

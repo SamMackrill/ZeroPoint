@@ -12,6 +12,7 @@ import math
 import sys
 
 from sim.williamson_fleming import free_light_runs as fr, gradual as gr, handover as ho, own_light as ow
+from sim.williamson_fleming.torque_check import SOLVER
 
 STUDY = fr.ROOT/"full_aether.md"
 FIRST, LAST = "## When the resistance to turning grows too", "**One jump after another.**"
@@ -28,7 +29,10 @@ def percent(x, places=0):
 
 
 def runs(name):
-    return json.loads((fr.ROOT/"output"/f"{name}.json").read_text(encoding="utf-8"))
+    data = json.loads((fr.ROOT/"output"/f"{name}.json").read_text(encoding="utf-8"))
+    if old := [k for k, r in data["runs"].items() if r.get("solver") != SOLVER]:
+        raise ValueError(f"{name}.json has runs from another solver: {', '.join(old)}. Make them again first")
+    return data
 
 
 def outcome(r):
