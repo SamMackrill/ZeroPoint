@@ -1,6 +1,6 @@
  // --- Try it live: a flat world, worked out in the browser as you watch --------------------------------------------
  const live=(()=>{
-  const F=flatWorld,SOURCE=/*FLAT_SOURCE*/,TAU=2*Math.PI;
+  const F=flatWorld,TAU=2*Math.PI;
   const CAPS=[.25,.5,1,1.5,2,3,5,8,15],ALIGN=[.5,.6,.7,.8,.85,.9,.95],SIZES=[2,5,10,20,30,40,50];
   const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
   let worker=null,seen=null,kind="one",auto=true,view=.95,cam=[0,0],turned=0,rows=[],reach=0,held=false,which=0,goal=null,jumps=[],id=0;
@@ -11,11 +11,12 @@
   const current=()=>seen?.id===id?seen:null;
   function begin(){
    if(!worker){
-    worker=new Worker(URL.createObjectURL(new Blob([SOURCE],{type:"text/javascript"})));
+    worker=new Worker(URL.createObjectURL(new Blob([flatSource],{type:"text/javascript"})));
     worker.onmessage=({data})=>{
      worker.postMessage({seen:true});if(data.id!==id)return;
      seen=data;if(data.share){const s=data.share.length?data.share:[data.all];if(!rows.length||data.t-rows.at(-1)[0]>.15)rows.push([data.t,s[0],s[1]??0,data.speed])}
      if(rows.length>1200)rows.splice(0,rows.length-1200);
+     if(mode!==11)return;                    // a late picture mustn't stop another view
      if(data.broke!==null&&playing)pause();
      if(!playing&&!root.hidden)draw()}
    }

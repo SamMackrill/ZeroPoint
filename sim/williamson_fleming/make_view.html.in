@@ -1,0 +1,63 @@
+<div id="blView_make" hidden>
+ <div class="blBar"><div class="seg" id="blMakeShape" role="group" aria-label="How the light’s field points"><button data-k="1">One way across the middle</button><button data-k="0">Round in circles</button><button data-k="2">Four ways</button></div>
+  <button id="blMakeAgain">↺ Start again</button></div>
+ <div class="blPair blStage">
+  <div><div class="blBox"><canvas id="blMakeStage" tabindex="0" role="img" aria-label="A ring of light closing in on the middle of a flat world of dipole pairs. Press, or use the space bar, to send another."></canvas></div>
+   <div class="blBar"><button id="blMakePlay">▶ Play</button><output id="blMakeClock" class="blClock"></output><select id="blMakePace" class="speed" aria-label="How fast time runs"><option value="0.25">¼ T₀ a second</option><option value="0.5" selected>½ T₀ a second</option><option value="1">1 T₀ a second</option><option value="50">As fast as it can</option></select><button id="blMakeSide">From above</button><label><input type="checkbox" id="blMakePairs" checked> Pairs</label><label><input type="checkbox" id="blMakeGlow" checked> Light</label><label><input type="checkbox" id="blMakeCharge" checked> Charge</label></div>
+   <div class="blKey"><span><i style="background:#e8604a"></i>Positive charge left, and pairs’ positive ends</span><span><i style="background:#4f9bff"></i>Negative</span><span><i style="background:#ffd36b"></i>The light’s magnetic field, up</span><span><i style="background:#a68cff"></i>Down</span><span><i style="background:#fff;box-shadow:0 0 0 1px var(--line)"></i>Pairs letting go</span><span id="blMakeWaitKey" hidden><i style="background:linear-gradient(90deg,#ffb38a 50%,#8ad8ff 50%)"></i>Ends waiting to come free</span></div>
+  </div>
+  <div>
+   <div id="blMakeLeftBox"><div class="eyebrow">Charge of each kind left behind</div><div class="big" id="blMakeLeft"></div><p class="t" id="blMakeUnit"></p></div>
+   <div id="blMakeFarBox" hidden><div class="eyebrow">How far the charge is from the middle of the light</div><div class="big" id="blMakeFar"></div></div>
+   <div id="blMakePairsBox" hidden><div class="eyebrow">Whole charges here now</div><div class="big" id="blMakeCount"></div></div>
+   <div id="blMakeKeptBox" hidden><div class="eyebrow">Of the charge already there, still in its place</div><div class="big" id="blMakeKept"></div></div>
+   <p class="t" id="blMakeSay" aria-live="polite"></p>
+   <canvas id="blMakeChart" class="blPlot" role="img" aria-label="Charge, against time"></canvas><p class="t" id="blMakeChartSay" hidden>Each line follows one charge up and down the picture, red for positive and blue for negative. The dashes mark rings of light.</p>
+   <div class="blBar"><button id="blMakeSame">Send another ring</button><button id="blMakeFlip">Send one upside down</button><button id="blMakeWipe">Wipe the charge away</button></div>
+   <div class="blBar"><label for="blMakeSize">Strength of the light</label><input id="blMakeSize" type="range" min="0" max="7" step="1" value="7"><output id="blMakeSizeOut" class="blClock"></output></div>
+   <div class="blBar"><label for="blMakeTurn">Timing of the wave</label><input id="blMakeTurn" type="range" min="0" max="7" step="1" value="2"><output id="blMakeTurnOut" class="blClock"></output></div>
+   <div class="blBar"><label>To start with, there is <select id="blMakeNear"><option value="0">no charge</option><option value="0.2">a weak charge</option><option value="0.4">a middling charge</option><option value="0.6">a strong charge</option></select> below the middle</label></div>
+   <div class="blBar"><label>Charge comes <select id="blMakeWhole"><option value="">in any amount</option><option value="1">only in whole charges</option></select></label></div>
+   <div class="blBar"><label>A pair lets go when it is turned past <select id="blMakeLimit"><option value="0.8">80%</option><option value="0.7">70%</option><option value="0.6">60%</option><option value="0.5">50%</option><option value="">never</option></select> of full alignment</label></div>
+  </div>
+ </div>
+ <p class="t" id="blMakeHonest"></p>
+ <h2>What decides how much is left?</h2>
+ <p class="t">These come from slower, more careful runs of the same world. A circle marks the settings chosen above.</p>
+ <div class="blPair blTwo">
+  <div><h3>The light has to be strong enough</h3><canvas id="blMakeStrong" class="blPlot" role="img" aria-label="Charge left against the strength of the light"></canvas><p class="t" id="blMakeStrongSay"></p></div>
+  <div><h3>The timing decides which way round it lies</h3><canvas id="blMakeWay" class="blPlot" role="img" aria-label="How far the charge left points up or down, against the timing of the wave"></canvas><p class="t">Above the line, there is more negative charge towards the top of the picture. Start the wave half a turn later and the two kinds change places exactly.</p></div>
+ </div>
+ <h2>What does light do to charge that is already there?</h2>
+ <div class="blPair blTwo">
+  <div><h3>Strong light breaks a charge up</h3><canvas id="blMakeHit" class="blPlot" role="img" aria-label="How much of a charge stays in its place after one ring of light, against the strength of the light"></canvas><p class="t" id="blMakeHitSay"></p><div class="blBar"><button id="blMakeHitShow">▶ Send light past a charge</button></div></div>
+  <div><h3>Light can take away what light has left</h3><canvas id="blMakeWipes" class="blPlot" role="img" aria-label="Charge left after each ring, when each is like the first and when each is weaker and upside down"></canvas><p class="t" id="blMakeWipeSay"></p><div class="blBar"><button id="blMakeWipeShow">▶ Make some charge, then wipe it away</button></div></div>
+ </div>
+ <h2>What if the charge has to stay whole?</h2>
+ <div class="blPair"><div>
+  <p class="t">Charge comes in whole electrons, not in bits. When a neutron decays, Fleming writes, half of a zepton cancels the electron inside it and the other half “is freed at some distance away” (<cite>The Zero-Point Universe</cite>, p. 203). A whole charge goes from one place, and a whole charge turns up at another.</p>
+  <p class="t">So we tried a second rule. Pairs beside the charge still let go, but no ends may be left over. What they would have handed on moves the whole charge instead, in small hops.</p>
+  <p class="t" id="blMakeWholeSay"></p>
+  <div class="blBar"><button id="blMakeWholeShow">▶ Draw a whole charge in</button></div></div>
+  <div><canvas id="blMakePath" class="blPlot" style="height:330px" role="img" aria-label="The paths of three whole charges, seen from above. Two spiral in to the middle of the light within ten rings, and the one that starts furthest out is still on its way."></canvas><p class="t">Seen from above. Each path has a dot where the charge is after each ring of light.</p></div></div>
+ <p class="t" id="blMakeWholeOurs"></p>
+ <h2>Can light free whole charges?</h2>
+ <p class="t">Fleming says a zepton already holds an electron and a positron, and light with enough energy frees both. So we let whole charges come free too. Ends that pairs would have handed on now wait where they are for a while. If enough gather for a whole charge of each kind, the two come free together. If not, the ends pair up again.</p>
+ <div class="blPair blTwo">
+  <div><h3>All or nothing</h3><canvas id="blMakeStairs" class="blPlot" role="img" aria-label="Charge of each kind that is free after one ring of light, against its strength. In any amount it grows smoothly. In whole charges it goes up in steps."></canvas><p class="t" id="blMakeStairsSay"></p><div class="blBar"><button id="blMakeFreeShow">▶ Free a pair of charges</button></div></div>
+  <div><h3>Light pushes them apart, or back together</h3><canvas id="blMakeLines" class="blPlot" role="img" aria-label="How far up the picture each charge is, against time"></canvas><div class="blBar"><label>Rings of light: <select id="blMakeLinesPick"><option value="meet">one, then a weaker one upside down</option><option value="base">just one</option><option value="again">four alike</option><option value="round">one, then four that go round in circles</option></select></label></div><p class="t" id="blMakeLinesSay"></p><div class="blBar"><button id="blMakeMeetShow">▶ Free a pair, then bring it back together</button></div></div>
+ </div>
+ <p class="t" id="blMakeFreeOurs"></p>
+ <h2>Could Williamson’s light do this for itself?</h2>
+ <div class="blPair"><div><p class="t">Probably not by this rule. In his electron the field points inwards all along the loop, all the time, and that is what looks like its charge. Light that starts with no charge can’t have such a field. At any one place, steady light swings as far one way as the other. If its whole pattern does that, each pair lets go as much one way as the other, and nothing builds up from turn to turn.</p><p class="t" id="blMakeLongSay"></p></div>
+  <div class="scroll"><table><thead><tr><th>Length of the train of light</th><th>Let go in all</th><th>Charge left, of each kind</th><th>How far it lies to one side</th></tr></thead><tbody id="blMakeLongRows"></tbody></table></div></div>
+ <p class="t">It can’t make an electron alone either. The two kinds always come in equal amounts, and nothing here says how big one electron’s charge should be. In his electron, the charge and the light are one thing. Here the light has to come from outside, and it leaves once it has freed a pair.</p>
+ <h2>Could the charge it leaves hold light?</h2>
+ <p class="t" id="blMakeHold"></p>
+ <h2>What is Fleming’s here, and what is ours?</h2>
+ <p class="t">Fleming says light can set charges free. A zepton already holds an electron and a positron, he writes: “The particles are there all along.” If the light has enough energy they come apart, which is “a simple energy transition from virtual to stable or meta-stable particles” (<cite>The Zero-Point Universe</cite>, pp. 46–47). He adds that a photon needs matter nearby to take up its momentum. Our ring comes in from all sides, so it has none to lose.</p>
+ <p class="t">The rest is our guess: that a pair comes apart when it is turned too far, that its ends join the neighbours’ ends, and where the limit lies. His light sets free one whole electron and one whole positron. Our second rule does that too, but we had to put in the size of a charge ourselves. His pair also comes from one zepton. Ours is put together from the ends of many.</p>
+ <details><summary>How sure are these runs?</summary><div class="scroll"><table><thead><tr><th>Main case</th><th>Charge of each kind</th><th>Pairs lined up by it, at most</th><th>A charge passed by one strong ring, still in its place</th><th>A whole charge after three rings, distance from the middle</th></tr></thead><tbody id="blMakeRows"></tbody></table></div>
+  <div class="scroll"><table><thead><tr><th>Light that frees whole charges</th><th>Pairs of charges freed</th><th>How far apart they end</th></tr></thead><tbody id="blMakeFreeRows"></tbody></table></div>
+  <p id="blMakeBudget"></p></details>
+</div>

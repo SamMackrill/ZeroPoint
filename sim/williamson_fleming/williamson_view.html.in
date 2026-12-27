@@ -1,0 +1,37 @@
+<div id="blView_williamson" hidden>
+ <div class="blBar"><div class="seg" id="blLoopHeart" role="group" aria-label="What is in the middle"><button data-k="none">No charge</button><button data-k="charge">A charge in the middle</button><button data-k="ring">A charge along the path</button></div>
+  <label>Launch <select id="blLoopLight"><option value="3">their loop</option><option value="2">one two thirds the size</option><option value="1">one a third the size</option><option value="strong">their loop, with strong light</option><option value="back">their loop, twisted the other way</option><option value="held">light that fits the charge</option></select></label></div>
+ <div class="blPair blStage">
+  <div><div class="blBox"><canvas id="blLoopStage" tabindex="0" role="img" aria-label="Two sheets through the loop, showing where the light is. Drag, or use the arrow keys, to look from another side."></canvas></div>
+   <div class="blBar"><button id="blLoopPlay">▶ Play</button><input id="blLoopSeek" type="range" min="0" max="1000" value="0" aria-label="Time"><output id="blLoopClock" class="blClock"></output></div>
+   <div class="blKey"><span><i style="background:#ffd36b"></i>Energy of the light</span><span><i style="background:#fff;box-sizing:border-box;border:1.5px solid currentColor;border-radius:50%"></i>Where their light would be</span><span><i style="background:#ff8f7d"></i>Positive end</span><span><i style="background:#7fc4ff"></i>Negative end</span></div>
+   <div class="blBar"><label><input type="checkbox" id="blLoopPath" checked> Their path</label><label><input type="checkbox" id="blLoopPairs" checked> Pairs</label></div>
+  </div>
+  <div>
+   <div class="eyebrow">Light still near</div><div class="big" id="blLoopKept"></div>
+   <p class="t" id="blLoopSay" aria-live="polite"></p>
+   <canvas id="blLoopChart" class="blPlot" role="img" aria-label="Light still near the loop against time"></canvas>
+   <div class="blKey"><span><i style="background:var(--sea)"></i>This run</span><span><i style="background:var(--lilac)"></i>Light that fits a charge</span></div>
+   <p class="t" id="blLoopWhy"></p>
+  </div>
+ </div>
+ <details><summary>Every loop we launched</summary>
+  <div class="scroll"><table><thead><tr><th>Launched</th><th>No charge</th><th>A charge in the middle</th><th>A charge along the path</th></tr></thead><tbody id="blLoopRows"></tbody></table></div>
+  <p>The share of the light still within four loop radii of the middle after 2 turns of the light, which is four times round the loop. With a charge, the second figure is after 4 turns.</p>
+  <p id="blLoopOwn"></p></details>
+ <h2>What would hold their loop?</h2>
+ <div class="blPair">
+  <div>
+   <p class="t">Light stays on a path if it goes slower there than outside, as it does in a glass fibre. So we drew a slower path by hand and launched their loop on it. Nothing in our model makes such a path. This only shows roughly how slow it would have to be.</p>
+   <div class="blBar"><label for="blLoopSlow">Light on the path goes</label><input id="blLoopSlow" type="range" min="0" max="7" step="1" value="6"><output id="blLoopSlowOut" class="blClock" for="blLoopSlow"></output></div>
+   <div class="eyebrow">Light still near after 6 turns</div><div class="big" id="blLoopSlowKept"></div>
+   <p class="t" id="blLoopSlowSay" aria-live="polite"></p>
+  </div>
+  <div><canvas id="blLoopSlowChart" class="blPlot" role="img" aria-label="Light still near a slower path against time, for each speed we tried"></canvas>
+   <div class="blKey"><span><i style="background:var(--sea)"></i>The electric and magnetic constants both rise</span><span><i style="background:var(--amber)"></i>Only the electric one rises</span></div></div>
+ </div>
+ <p class="t">Our lined-up pairs do the opposite. They make long waves like these go faster. Where pairs are 90% lined up it is 1.3 to 2.3 times faster, depending on which way the wave’s field points. Fleming expects light to be slowed: “the speed of light is reduced near matter” (<cite>The Zero-Point Universe</cite>, ch. 23), because matter adds to the torque. So here our rule may be at odds with his. <a href="#ball/slow">See what a charge can hold if light slows near it</a>.</p>
+ <h2>Where does its spin come from?</h2>
+ <p class="t" id="blLoopSpin"></p>
+ <p class="t">The start is our reading of <cite>Is the electron a photon with toroidal topology?</cite>, which doesn’t give the field at every place. The light is a soft tube along the path. Its electric field turns once on the way round, and its magnetic field is as strong and square to it. The paper takes it as given that the light stays in, so letting it go is our test, not theirs. In 2015 Williamson added an extra field, the pivot, to hold it. We tried that <a href="pivot_lab.html">in empty space</a>, but not here.</p>
+</div>

@@ -8,6 +8,9 @@
   function minus(g,x,y,r,alpha=1){
    g.globalAlpha=alpha;g.fillStyle="#3d7dd8";g.beginPath();g.arc(x,y,r,0,7);g.fill();g.strokeStyle="#fff";g.lineWidth=Math.max(1,r*.22);g.beginPath();g.moveTo(x-r*.45,y);g.lineTo(x+r*.45,y);g.stroke();g.globalAlpha=1
   }
+  function plus(g,x,y,r){
+   g.fillStyle="#d4543f";g.beginPath();g.arc(x,y,r,0,7);g.fill();g.strokeStyle="#fff";g.lineWidth=Math.max(1,r*.22);g.beginPath();g.moveTo(x-r*.45,y);g.lineTo(x+r*.45,y);g.moveTo(x,y-r*.45);g.lineTo(x,y+r*.45);g.stroke()
+  }
   // Light tips the pairs up on one side and down on the other, and the pattern goes round.
   function light(g,x,y,R,turn,alpha){
    if(alpha<.01)return;g.globalCompositeOperation="lighter";
@@ -50,6 +53,53 @@
    {q:"Can light hold itself, with no charge?",chip:"Not securely",tone:"part",to:"free",
     text:()=>"Weak light spreads out. Strong light stiffens the pairs it passes through, which can shut it in: it lasted all 400 T₀ we ran. But if lined-up pairs also get harder to turn, our main case, it swells or breaks.",
     draw(g,W,H,s){const u=s/6%1;light(g,W*.27,H*.46,H*.3*(1+.08*Math.sin(s*3)),s*2,1);label(g,"strong",W*.27,H-9);light(g,W*.73,H*.46,H*(.24+.75*u),s*2,.75*(1-u)**1.5);label(g,"weak",W*.73,H-9)}},
+   {q:"Does Williamson’s loop keep its light in?",chip:"No",tone:"no",to:"williamson",
+    text:()=>{const r=loops["free/3"],z=r.rows.at(-1);return `He and van der Mark pictured an electron as light going twice round a loop, and took it as given that it stays there. Launched among the pairs, ${pct(1-z[2]/r.rows[0][1],0)} of it has gone by the time it should have been round ${num(2*z[0]/r.config.wavelength,0)} times.`},
+    draw(g,W,H,s){const t=s%6,u=Math.min(1,t/5),R=H*.24,at=a=>{const q=R*(1+.45*Math.cos(a/2));return [W/2+1.5*q*Math.cos(a),H*.5+q*Math.sin(a)]};
+     g.globalCompositeOperation="lighter";for(let k=0;k<14;k++){const a=t*2.6-k*.45,[x,y]=at(a),far=1+2.6*u*(k%3+1)/3,X=W/2+(x-W/2)*far,Y=H/2+(y-H/2)*far,r=H*(.1+.22*u),G=g.createRadialGradient(X,Y,0,X,Y,r);G.addColorStop(0,`rgba(255,205,95,${.5*(1-u)**1.2})`);G.addColorStop(1,"rgba(255,205,95,0)");g.fillStyle=G;g.beginPath();g.arc(X,Y,r,0,7);g.fill()}
+     g.globalCompositeOperation="source-over";line(g,Array.from({length:121},(_,i)=>at(TAU*i/60)),"#ffffffa0",1.5);const [x,y]=at(t*2.6);g.fillStyle="#fff";g.beginPath();g.arc(x,y,4,0,7);g.fill()}},
+   {q:"Can a charge slow light and still hold it?",chip:"Yes, but other light",tone:"part",to:"slow/through2",
+    text:()=>`Fleming says light goes slower near matter. Under our rule long waves speed up near a charge. Raise the magnetic constant there until none beats light speed, and the light we had been holding gets away. Light that swings in and out from the charge, with two to five crests, still stays.`,
+    draw(g,W,H,s){const p=s*1.6,R=H*.42;g.globalCompositeOperation="lighter";for(let i=0;i<2;i++){const a=p/2+Math.PI*i,X=W/2+R*.42*Math.cos(a),Y=H*.5+R*.42*Math.sin(a),G=g.createRadialGradient(X,Y,0,X,Y,R*.5);G.addColorStop(0,"rgba(255,205,95,.75)");G.addColorStop(1,"rgba(255,205,95,0)");g.fillStyle=G;g.beginPath();g.arc(X,Y,R*.5,0,7);g.fill()}
+     g.globalCompositeOperation="source-over";for(let k=1;k<=4;k++)for(let i=0;i<6+4*k;i++){const a=TAU*(i+k/2)/(6+4*k),r=R*(.12+.21*k),b=a+.7*Math.sin(2*a-p)*(1.1-.22*k),q=R*.085*(1.35-.17*k),x=W/2+r*Math.cos(a),y=H*.5+r*Math.sin(a);line(g,[[x,y],[x-q*Math.cos(b),y-q*Math.sin(b)]],"#ff8f7d",2);line(g,[[x,y],[x+q*Math.cos(b),y+q*Math.sin(b)]],"#7fc4ff",2)}
+     g.fillStyle="#3d7dd8";g.beginPath();g.arc(W/2,H*.5,8,0,7);g.fill()}},
+   {q:"Can light make its own charge?",chip:"Only as equal plus and minus",tone:"part",to:"make",
+    text:()=>`Not in our main equations, where charge can move but never appear. If a pair turned too far may come apart, a ring of light leaves charge behind where it closes in. Our strongest ring left ${pct(makeData.runs.base[0],0)} of a strong charge of each kind. Weaker rings can wipe it away again, and strong light breaks up a charge that was there before. We have tried this only in a flat world.`,
+    draw(g,W,H,s){const t=s%6,x=W/2,y=H/2,R=H*(.08+.62*Math.abs(1-t/1.8)),on=ease((t-1.5)/.6)*(1-ease((t-5.4)/.6)),wave=t<5?Math.max(0,1-t/5):0;
+     g.lineWidth=H*.075;for(const [k,rgb] of [[0,"255,205,95"],[1,"150,118,255"]]){g.strokeStyle=`rgba(${rgb},${.75*wave})`;for(const half of [0,1]){g.beginPath();g.arc(x,y,R+(k?H*.08:0),Math.PI*half-.95,Math.PI*half+.95);g.stroke()}}
+     for(let i=-6;i<=6;i++)for(let j=-2;j<=2;j++){const X=x+i*W/14,Y=y+j*H/5.4;if(Math.hypot(X-x,(Y-y))<H*.11)continue;const near=Math.exp(-(((X-x)/(H*.4))**2+((Y-y)/(H*.4))**2)),a=i*2.3+j*4.1;needle(g,X,Y,a+(Math.PI/2-a)*on*near,14,.35+.65*near*on)}
+     for(const [w,rgb] of [[-1,"232,96,74"],[1,"79,155,255"]]){const Y=y+w*H*.13,G=g.createRadialGradient(x,Y,0,x,Y,H*.16);G.addColorStop(0,`rgba(${rgb},${on})`);G.addColorStop(1,`rgba(${rgb},0)`);g.fillStyle=G;g.beginPath();g.arc(x,Y,H*.16,0,7);g.fill()}}},
+   {q:"Can light draw a charge in?",chip:"Yes, if the charge stays whole",tone:"part",to:"make/whole",
+    text:()=>`Suppose a charge can’t come apart, so pairs that let go beside it move all of it at once. Strong light whose field goes round in circles then draws it in. Our charge started 0.6 λ₀ away and was ${num(Math.hypot(...makeData.whole.after.base[9]),2)} λ₀ from the middle after ten rings. The rule is our own, and so far it is only tried in a flat world.`,
+    draw(g,W,H,s){const t=s%9,path=makeData.whole.paths[1][1],x=W/2,y=H*.36,S=H*.85,at=([X,Y])=>[x+S*X,y-S*Y],k=(path.length-1)*ease(t/7.5),i=Math.min(path.length-2,Math.floor(k)),here=path[i].map((v,j)=>v+(path[i+1][j]-v)*(k-i)),[X,Y]=at(here);
+     for(let j=0;j<3;j++){const u=(t*.8+j/3)%1,R=H*(.75*(1-u)+.06);g.lineWidth=H*.07;g.strokeStyle=`rgba(${j%2?"150,118,255":"255,205,95"},${.5*u*(1-u)*2.4})`;g.beginPath();g.arc(x,y,R,0,7);g.stroke()}
+     for(let a=0;a<18;a++)for(const r of [.3,.62]){const q=TAU*(a+r)/18,p=[x+H*r*1.25*Math.cos(q),y+H*r*1.25*Math.sin(q)];if(Math.hypot(p[0]-X,p[1]-Y)>H*.13)needle(g,...p,q+Math.PI/2*(Math.sin(t*4-r*6)>0?1:-1),12,.55)}
+     line(g,path.slice(0,i+1).map(at).concat([[X,Y]]),"#ffe9b0",2);line(g,[[x-6,y],[x+6,y]],"#fff",1.4);line(g,[[x,y-6],[x,y+6]],"#fff",1.4);minus(g,X,Y,H*.075)}},
+   {q:"Can light free a whole pair of charges?",chip:"Yes, if it’s strong enough",tone:"part",to:"make/free",
+    text:()=>{const D=freedData.runs,up=freedData.shares.find(s=>D["strength/"+s][0]>0);return `Suppose charge only comes in whole charges, all of one size. Ends left by pairs that let go then have to gather until there are enough. The weakest ring that did it here turned pairs ${pct(up,0)} of the way to their limit, and freed one charge of each kind. Rings any weaker freed none. Another ring, upside down, can push the two back together, and they cancel. We chose the size of a charge ourselves, and this is a flat world.`},
+    draw(g,W,H,s){const t=(s%9)*8/7.5,x=W/2,y=H/2,S=H*1.05,tracks=freedData.tracks.meet,[born,met]=freedData.events.meet.map(e=>e[0]);
+     for(const t0 of [0,4]){const u=t-t0;if(u<0||u>3.4)continue;const R=S*Math.abs(1.1-u*.85),flip=t0?1:0;g.lineWidth=H*.07;for(const k of [0,1]){g.strokeStyle=`rgba(${(k+flip)%2?"150,118,255":"255,205,95"},${(t0?.45:.6)*Math.max(0,1-u/3.4)})`;for(const half of [0,1]){g.beginPath();g.arc(x,y,Math.max(1,R+(k?H*.08:0)),Math.PI*half-.95,Math.PI*half+.95);g.stroke()}}}
+     const at=(path)=>{let p=path[0];for(const q of path)if(q[0]<=t)p=q;return [x+S*p[1],y-S*p[2]]},spots=t>=born&&t<met?tracks.map(q=>[q[0],...at(q[2])]):[];
+     for(let i=-6;i<=6;i++)for(let j=-2;j<=2;j++){const X=x+i*W/14,Y=y+j*H/5.4;if(spots.some(p=>Math.hypot(X-p[1],Y-p[2])<H*.13))continue;let ex=.0,ey=.0;for(const [q,a,b] of spots){const r2=(X-a)**2+(Y-b)**2+200;ex+=q*(X-a)/r2;ey+=q*(Y-b)/r2}const on=Math.min(1,Math.hypot(ex,ey)*60),a=i*2.3+j*4.1;needle(g,X,Y,on>.1?Math.atan2(-ey,-ex):a,13,.35+.6*on)}
+     for(const [q,X,Y] of spots)(q>0?minus:plus)(g,X,Y,H*.08);
+     for(const when of [born,met]){const u=(t-when)/.7;if(u>0&&u<1){g.strokeStyle=`rgba(255,255,255,${.8*(1-u)})`;g.lineWidth=2.5;g.beginPath();g.arc(x,y,H*(.1+.4*u),0,7);g.stroke()}}}},
+   {q:"What keeps a charge going?",chip:"The pairs it sets turning",tone:"yes",to:"push/go",
+    text:()=>`Give a charge no mass at all, and let the pairs round it decide where it goes next. Push it for a while, let go, and it carries on. Pairs that turned to let it by pull it along. How hard it is to get moving is just what its field at rest foretells, to within ${pct(Math.ceil(100*Math.max(...pushData.sizes.map(a=>pushData.runs[a===pushData.ours.align?"base":"size/"+a]).map(q=>Math.abs(q.took/q.foretold-1))))/100,0)}. It works if its jumps come evenly and each keeps the energy.`,
+    draw(g,W,H,s){const t=s%6,v=Math.min(1,t/2),x=W*.12+W*.76*(t<2?t*t/4:t-1)/5,y=H/2;
+     g.globalCompositeOperation="lighter";for(const [k,rgb] of [[-1,"255,205,95"],[1,"150,118,255"]]){const Y=y+k*H*.17,G=g.createRadialGradient(x,Y,0,x,Y,H*.27);G.addColorStop(0,`rgba(${rgb},${.8*v})`);G.addColorStop(1,`rgba(${rgb},0)`);g.fillStyle=G;g.beginPath();g.arc(x,Y,H*.27,0,7);g.fill()}g.globalCompositeOperation="source-over";
+     for(let i=0;i<14;i++)for(let j=0;j<5;j++){const X=W*(i+.5)/14,Y=H*(j+.5)/5,far=Math.hypot(X-x,Y-y);if(far<H*.13)continue;needle(g,X,Y,Math.atan2(y-Y,x-X),14,.3+.7*Math.exp(-far/(H*.35)))}
+     line(g,[[W*.12,y],[x,y]],"#ffe9b0",1.8);minus(g,x,y,H*.08);if(t<2){g.strokeStyle=g.fillStyle="#7dffb0";g.lineWidth=3.4;arrow(g,x+H*.12,y,x+H*.38,y,10);label(g,"pushed",x+H*.25,y-10)}else label(g,"nobody is pushing now",Math.min(x,W*.7),H*.93)}},
+   {q:"Can it be pushed past light speed?",chip:"Hardly",tone:"no",to:"push/fast",
+    text:()=>{const top=pushData.forces.at(-1);return `Push harder and it gains less and less. A push that would take it to ${num(top*pushData.ours.push*pushData.ours.size/pushData.runs.base.foretold,1)} times light speed gets it to ${num(pushData.runs["force/"+top].speed,2)} of light speed. It can edge past by ${pct(pushData.runs["force/"+top].top-1,0)}, but it falls back. The runs lie close to the curve that relativity gives, and we never put that curve in. Fleming says the pairs are what limits a body’s speed.`},
+    draw(g,W,H,s){const D=pushData,far=3.4,x=v=>W*.12+W*.8*v/far,y=v=>H*.84-H*.66*v,u=far*Math.min(1,(s%7)/5.5),f=q=>q/Math.sqrt(1+q*q);
+     line(g,[[x(0),y(1)],[x(far),y(1)]],"#bcd1df",1.4,[6,5]);label(g,"light speed",x(far),y(1)-8,"right");line(g,[[x(0),y(0)],[x(1.2),y(1.2)]],"#ffffff50",1.4,[2,5]);
+     line(g,Array.from({length:50},(_,i)=>u*i/49).map(q=>[x(q),y(f(q))]),"#ffd36b",3);for(const F of D.forces){const q=F*D.ours.push*D.ours.size/D.runs.base.foretold;if(q>u)continue;g.fillStyle="#4ddac8";g.beginPath();g.arc(x(q),y(D.runs[F===D.ours.force?"base":"force/"+F].speed),4.4,0,7);g.fill()}
+     minus(g,x(u),y(f(u)),8);label(g,"push so far →",x(far),H*.96,"right")}},
+   {q:"Do opposite charges pull together?",chip:"Yes, the pairs do it",tone:"yes",to:"push/pair",
+    text:()=>`The rule that keeps one charge going does this too. Two opposite charges 0.8 λ₀ apart, let go from rest, fall towards each other. They meet after ${num(pushData.met,2)} T₀ and cancel. Two alike fly apart. We wrote no law of force between them. The pairs pull on each, and that is all.`,
+    draw(g,W,H,s){const D=pushData,end=D.met+.5,t=(s*.28)%(end+.5),rows=D.two.unlike,q=rows.findLast(p=>p[0]<=t)??rows[0],y=H/2,S=W*.8,there=q.length>2,at=there?[W/2+S*q[1],W/2+S*q[2]]:[];
+     for(let i=0;i<14;i++)for(let j=0;j<5;j++){const X=W*(i+.5)/14,Y=H*(j+.5)/5;let ex=0,ey=0;at.forEach((a,k)=>{const r2=(X-a)**2+(Y-y)**2+60;ex+=(k?1:-1)*(X-a)/r2;ey+=(k?1:-1)*(Y-y)/r2});if(at.some(a=>Math.hypot(X-a,Y-y)<H*.13))continue;const on=Math.min(1,Math.hypot(ex,ey)*45),a=i*2.3+j*4.1;needle(g,X,Y,there?Math.atan2(ey,ex):a,14,.25+.75*on)}
+     if(there){minus(g,at[0],y,H*.08);plus(g,at[1],y,H*.08)}const u=(t-D.met)/.35;if(u>0&&u<1){g.strokeStyle=`rgba(255,255,255,${.85*(1-u)})`;g.lineWidth=3;g.beginPath();g.arc(W/2,y,H*(.06+.5*u),0,7);g.stroke()}}},
    {q:"Could one electron’s charge hold one quantum?",chip:"No, far too weak",tone:"no",to:"free/quantum",
     text:()=>"One electron’s charge lines up at most 0.3% of the pairs inside a quantum of this light. When turning gets harder as fast as lining up, it takes between 30 and 60 such charges to stop the light swelling.",
     draw(g,W,H,s){const u=ease((s%6)/4.5);
