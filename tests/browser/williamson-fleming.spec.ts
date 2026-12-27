@@ -1424,12 +1424,16 @@ test('light that turns pairs too far leaves charge, live', async ({ page, contex
   await page.locator('#blMakeTurn').fill('6');
   await expect(page.locator('#blMakeTurnOut')).toHaveText('¾ turn');
   await expect.poll(() => chart('#blMakeWay')).not.toBe(before);
+  // It goes when there is a charge to start with, since those runs had none.
+  const marked = await chart('#blMakeWay');
+  await page.locator('#blMakeNear').selectOption('0.4');
+  await expect.poll(() => chart('#blMakeWay')).not.toBe(marked);
   // Light sent past a charge breaks it up. The buttons bring back the careful runs' settings.
   await page.locator('#blMakeHitShow').click();
   await expect(page.locator('#blMakeNear')).toHaveValue('0.4');
   await expect(page.locator('#blMakeTurn')).toHaveValue('2');
-  await past(3);
   await expect(left).toBeHidden();
+  await past(3);
   expect(Math.abs(parseFloat(await page.locator('#blMakeKept').innerText()) - 100 * runs.hit[4])).toBeLessThan(2.1);
   await expect(say).toContainText('out of its place');
   await expect(page.locator('#blMakeHitSay')).toContainText(`${(100 * (1 - runs.hit[4])).toFixed(0)}% of the charge out of its place`);

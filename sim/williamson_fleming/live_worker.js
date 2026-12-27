@@ -72,8 +72,8 @@ onmessage=({data})=>{
  if("goal" in data)goal=data.goal;
  if(data.jump)jump(data.jump);
  if(data.ring&&world.broke===null){coming=[];wiped=0;ring(data.ring)}
- // Weaker and weaker rings, each half a turn later than the last and none too soon after it
- if(data.wipe&&world.broke===null){const {rings:many,apart,last}=data.wipe,from=Math.max(world.time,rings.at(-1)+apart);wiped=many;
+ // Weaker and weaker rings, each half a turn later than the last and none too soon after it. A wipe under way carries on.
+ if(data.wipe&&world.broke===null&&!coming.length){const {rings:many,apart,last}=data.wipe,from=Math.max(world.time,rings.at(-1)+apart);wiped=many;
   coming=Array.from({length:many},(_,k)=>({...data.wipe.ring,strength:data.wipe.ring.strength*(1-(1-last)*(k+1)/many),turn:data.wipe.ring.turn+180*((k+1)%2),at:from+k*apart}));measure();show(true)}
  if("play" in data&&data.play!==play){play=data.play&&world.broke===null;if(play){last=performance.now();since=[0,0];run()}}
 };

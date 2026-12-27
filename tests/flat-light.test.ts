@@ -146,7 +146,9 @@ test("weaker and weaker rings, each upside down to the last, wipe the charge awa
  const until=(t:number)=>{for(let i=0;i<20000&&last().t<t;i++){hear({data:{seen:true}});due.shift()?.()}expect(last().t).toBeGreaterThanOrEqual(t)};
  hear({data:{set:{kind:"make",pace:50,limit:.8,ring},begin:1,play:true}});until(1);
  hear({data:{wipe:{rings,apart,last:least,ring}}});expect(last().coming).toBe(rings);
- until(4);const one=last().plus;expect(one).toBeGreaterThan(.2);expect(last().kept).toBeNull();
+ until(4);const one=last().plus,left=last().coming;expect(left).toBeLessThan(rings);
+ hear({data:{wipe:{rings,apart,last:least,ring}}});expect(last().coming).toBe(left);      // asking again doesn't start the wiping over
+ expect(one).toBeGreaterThan(.2);expect(last().kept).toBeNull();
  until(4*(rings+1));expect(last().coming).toBe(0);expect(last().wiped).toBe(rings);
  last().rings.forEach((t,k)=>expect(Math.abs(t-4*k)).toBeLessThan(.03));
  expect(last().plus).toBeLessThan(one/2.5);expect(Math.abs(last().plus-made.wipe.at(-1)!)).toBeLessThan(.02);

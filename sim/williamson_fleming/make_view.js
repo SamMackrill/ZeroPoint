@@ -85,7 +85,7 @@
   }
   const tag=(g,s,x,y,color)=>{g.fillStyle=color;g.font="600 12px system-ui,sans-serif";g.textAlign="right";g.fillText(s,x,y)};
   function charts(){
-   const main=shape===1&&limit()===.8,dot=(g,x,y)=>{g.strokeStyle=css("--ink");g.lineWidth=2;g.beginPath();g.arc(x,y,6,0,7);g.stroke()};
+   const main=shape===1&&limit()===.8&&!near(),dot=(g,x,y)=>{g.strokeStyle=css("--ink");g.lineWidth=2;g.beginPath();g.arc(x,y,6,0,7);g.stroke()};
    {const [g,W,H]=fit($("MakeStrong")),a=axes(g,W,H,{x0:0,x1:1,y0:0,y1:.3,yt:[0,.1,.2,.3],yf:v=>pct(v,0),xt:[0,.2,.4,.6,.8,1],xf:v=>pct(v,0),xl:"How far the light turns the pairs at the start, over the limit"}),q=[[0,0],...SHARES.map(s=>[s,R["strength/"+s][0]])];
     line(g,q.map(([x,y])=>[a.x(x),a.y(y)]),css("--sea"),2.6);g.fillStyle=css("--sea");for(const [x,y] of q.slice(1)){g.beginPath();g.arc(a.x(x),a.y(y),3.2,0,7);g.fill()}if(main&&turn()===90){const s=SHARES[$("MakeSize").value];dot(g,a.x(s),a.y(R["strength/"+s][0]))}}
    {const top=.12,[g,W,H]=fit($("MakeWay")),a=axes(g,W,H,{x0:0,x1:360,y0:-top,y1:top,yt:[-.1,0,.1],yf:v=>num(v,1),xt:[0,90,180,270,360],xf:v=>v?["","¼","½","¾","1"][v/90]:"0",xl:"How much later the wave starts, in turns"}),q=Array.from({length:9},(_,i)=>[45*i,R["turn/"+45*(i%8)][1]]);
