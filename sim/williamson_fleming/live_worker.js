@@ -41,9 +41,9 @@ function jump({far,late}){
  world.jump(c,Math.round(far/world.h),late,light.f);
  goal=null;hurry=[0,0];follow();measure();show(true)
 }
-// Keep a lone charge near the middle of the box.
+// Keep a lone charge near the middle of the box, unless rings of light are aimed at the middle.
 function follow(){
- if(world.charges.length!==1)return;const c=world.charges[0],i=Math.round(c.x/world.h),j=Math.round(c.y/world.h);
+ if(world.charges.length!==1||set.kind==="make")return;const c=world.charges[0],i=Math.round(c.x/world.h),j=Math.round(c.y/world.h);
  if(Math.abs(i)<3&&Math.abs(j)<3)return;world.roll(i,j);origin[0]+=i*world.h;origin[1]+=j*world.h
 }
 function ring(q){world.ring(q);rings.push(world.time);measure();show(true)}

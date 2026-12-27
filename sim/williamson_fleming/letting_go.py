@@ -141,7 +141,8 @@ class Case:
     periods: float = 8.         # for each ring
     count: bool = False
     charge: float = 0.          # start with a charge NEAR below the middle that lines up this much of the pairs
-    wipe: bool = False          # after the first ring, send weaker and weaker ones, each half a turn later than the last
+    wipe: bool = False          # after the first ring, send weaker and weaker ones
+    flip: float = 180.          # how much later than the last each of those is, in degrees of a turn
 
 
 def can_hold(p, length=4., rounds=160):
@@ -187,7 +188,7 @@ def run(c: Case):
     note = lambda: rows.append([t, *w.left(first), w.total(), w.passed, *kept()])
     for k in range(c.rings):
         weaker = 1-(1-FADE)*k/(c.rings-1) if c.wipe else 1
-        w.ring(c.strength*weaker, c.turn+180*(k%2)*c.wipe, c.m, c.wavelength, c.radius, c.thick)
+        w.ring(c.strength*weaker, c.turn+(c.flip*k%360)*c.wipe, c.m, c.wavelength, c.radius, c.thick)
         note()
         for i in range(1, round(c.periods/c.step)+1):
             w.step(c.step, c.count)
@@ -210,10 +211,11 @@ def cases():
     # Light that goes round in circles, which leaves nothing by itself, meets a charge.
     hit = Case(m=0, charge=.4, periods=4.)
     out |= {"hit": hit, "hit/again": replace(hit, rings=6), "hit/turn": replace(hit, turn=0.), "hit/coarse": replace(hit, n=64), "hit/fine": replace(hit, n=144),
-            "hit/step": replace(hit, step=.01), "hit/box": replace(hit, n=120, length=5.)}
+            "hit/far": replace(hit, n=144, length=6., radius=2.), "hit/late": replace(hit, turn=270.), "hit/step": replace(hit, step=.01), "hit/box": replace(hit, n=120, length=5.)}
     out |= {f"hit/strength/{s}": replace(hit, strength=round(s*.8, 3)) for s in SHARES if s != .9}
     out |= {f"hit/charge/{q}": replace(hit, charge=q) for q in (.2, .6)}
-    return out | {"wipe": Case(rings=1+WIPES, periods=4., wipe=True), "wipe/slow": Case(rings=1+WIPES, periods=6., wipe=True), "wipe/coarse": Case(n=64, rings=1+WIPES, periods=4., wipe=True)}
+    return out | {"wipe": Case(rings=1+WIPES, periods=4., wipe=True), "wipe/slow": Case(rings=1+WIPES, periods=6., wipe=True), "wipe/coarse": Case(n=64, rings=1+WIPES, periods=4., wipe=True),
+                  "wipe/same": Case(rings=1+WIPES, periods=4., wipe=True, flip=0.)}
 
 
 CHECKS = [("base", "As shown (96 × 96, steps of 0.02 T₀)"), ("check/coarse", "Grid of 64 × 64"), ("check/fine", "Grid of 144 × 144"), ("check/step", "Steps half as long"),
@@ -263,6 +265,8 @@ def check(data):
     for k, n in (("kept", 6), ("wipe", 1+WIPES)):
         need(isinstance(data.get(k), list) and len(data[k]) == n and all(number(x) and 0 < x < 1 for x in data[k]), f"the rings of {k} are missing")
     need(max(data["wipe"][-1], data["runs"]["wipe/slow"][0], data["runs"]["wipe/coarse"][0]) < data["wipe"][0]/2, "wiping doesn't take the charge away")
+    need(data["runs"]["wipe/same"][0] > data["wipe"][0], "fading rings that aren't turned over should leave the charge")
+    need(data["runs"]["hit/far"][4] < .55, "the ring from further out should break the charge up too")
     need(all(abs(data["runs"][f"hit/{k}"][4]-data["runs"]["hit"][4]) < .02 for k in ("coarse", "fine", "step", "box")), "how far a charge is broken up depends on the grid")
     need(data.get("wiping") == dict(rings=WIPES, apart=4., last=FADE), "the wiping was made with other settings")
     b = data.get("budget")
@@ -282,7 +286,7 @@ def held_by(rho, length=4.):
 def one(job):
     name, c = job
     fr.CACHE.mkdir(parents=True, exist_ok=True)
-    key = hashlib.sha1(json.dumps([SOLVER, {k: v for k, v in asdict(c).items() if v or k not in ("charge", "wipe")}], sort_keys=True).encode()).hexdigest()[:12]
+    key = hashlib.sha1(json.dumps([SOLVER, {k: v for k, v in asdict(c).items() if k not in ("charge", "wipe", "flip") or v != getattr(Case, k)}], sort_keys=True).encode()).hexdigest()[:12]
     path = fr.CACHE/f"letgo_{key}.npz"
     if not path.exists():
         try:

@@ -74,7 +74,7 @@ test("the live world obeys a lowered speed limit at once, and starts each world 
  expect(seen.at(-1)!.id).toBe(2);expect(seen.at(-1)!.t).toBeLessThan(.05);expect(seen.at(-1)!.charges[0]!.x).toBe(0);
 },30000);
 
-const made=JSON.parse(readFileSync("sim/williamson_fleming/output/letting_go.json","utf8")) as {rows:Row[];wipe:number[];wiping:{rings:number;apart:number;last:number};runs:Record<string,number[]>};
+const made=JSON.parse(readFileSync("sim/williamson_fleming/output/letting_go.json","utf8")) as {rows:Row[];wipe:number[];kept:number[];wiping:{rings:number;apart:number;last:number};runs:Record<string,number[]>};
 const closing=(rings:{turn?:number;m?:number;strength?:number}[],{each=3,limit=.8 as number|null,n=64}={})=>{
  const world=new FlatWorld({length:4,limit,n});for(const r of rings){world.ring({strength:.72,...r});const end=world.time+each;while(world.time<end-1e-9&&world.advance());}return world};
 
@@ -150,8 +150,9 @@ test("weaker and weaker rings, each upside down to the last, wipe the charge awa
  until(4*(rings+1));expect(last().coming).toBe(0);expect(last().wiped).toBe(rings);
  last().rings.forEach((t,k)=>expect(Math.abs(t-4*k)).toBeLessThan(.03));
  expect(last().plus).toBeLessThan(one/2.5);expect(Math.abs(last().plus-made.wipe.at(-1)!)).toBeLessThan(.02);
- // Starting afresh with a charge there forgets the wiping.
- hear({data:{set:{ring,near:.4},begin:2}});expect(last().wiped).toBe(0);expect(last().rings).toEqual([0]);expect(last().kept).toBeCloseTo(1,6);
+ // Starting afresh with a charge there forgets the wiping. Every ring still closes in on the same place, not on the charge.
+ const round={...ring,m:0};hear({data:{set:{ring:round,near:.4},begin:2}});expect(last().wiped).toBe(0);expect(last().rings).toEqual([0]);expect(last().kept).toBeCloseTo(1,1);
+ made.kept.forEach((kept,k)=>{if(k)hear({data:{ring:round}});until(4*(k+1));expect(Math.abs(last().kept!-kept)).toBeLessThan(.02)});
 },120000);
 
 test("light is held only above the ceiling for waves in open space",()=>{

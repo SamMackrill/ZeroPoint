@@ -63,13 +63,13 @@
    const sent=now.rings,since=now.t-sent.at(-1),some=now.plus>.004;
    if(now.broke!==null)return "With no limit, the light pushed some pairs past full alignment, so the model stops here. Try weaker light, or let the pairs let go.";
    if(now.coming||now.wiped&&since<2.4)return `Wiping. ${now.wiped-now.coming} of ${now.wiped} rings sent, each weaker than the last and upside down to it.`;
-   if(now.wiped)return `All ${now.wiped} rings have gone by, and ${pct(now.plus,now.plus<.1?1:0)} is left. Each ring undid some of what the one before it did, and did less itself.`;
+   if(now.wiped)return `All ${now.wiped} rings have gone by, and ${pct(now.plus,now.plus<.1?1:0)} is left of each kind. Weaker rings that point the other way each time leave less and less behind.`;
    if(since<.5&&sent.length<2)return "A ring of light is closing in on the middle. It gets stronger as it shrinks.";
    if(since<2.4)return now.passed>0?"White marks where pairs have been turned too far and let go. Their ends join the neighbours’ ends.":"The light is passing through the middle.";
    if(now.kept!==null){
     if(!now.passed)return limit()?"No pair was turned past the limit, so the light went by and left the charge as it was.":"Pairs never let go here, so the charge stays as it was.";
     const some=sent.length>1?`These ${COUNT[sent.length]??sent.length} rings have`:"One ring has";
-    return now.kept>.97?"Pairs let go, but the charge is still in its place.":`${some} taken ${pct(1-now.kept,0)} of that charge out of its place. It isn’t gone. Pairs that let go beside it handed their ends on, and now it lies spread out along the light’s path.`
+    return now.kept>.97?"Pairs let go, but the charge is still in its place.":`${some} taken ${pct(1-now.kept,0)} of that charge out of its place. Pairs that let go beside it handed their ends on, so charge has spread round the light’s path. Over the whole box there is as much as before.`
    }
    if(!now.passed)return limit()?"No pair was turned past the limit, so the light left nothing behind.":"Pairs never let go here, so no charge can appear.";
    if(shape===0&&!some)return "Plenty of pairs let go, but each handed its ends to the next one round the circle. No ends are left over, so there is no charge.";
@@ -124,8 +124,8 @@ for(const k of ["MakeSize","MakeTurn"])$(k).oninput=()=>{controls();charts()};
    const first=SHARES.find(s=>R["strength/"+s][2]>0),quiet=SHARES.filter(s=>s<first).at(-1),top=R["strength/0.9"];
    $("MakeStrongSay").textContent=`Light that starts at ${pct(quiet,0)} of the limit leaves nothing, because no pair is ever turned past it. At ${pct(first,0)} some are, in the middle. The strongest light here left ${pct(top[0],0)} of each kind, which lines up the pairs by up to ${pct(top[3],0)}.`;
    const all=makeData.kept,past=R["hit/strength/0.9"],ends=makeData.wipe;
-   $("MakeHitSay").textContent=`Light whose field goes round in circles leaves almost nothing in an empty world. Send it past a charge and it’s another story. One strong ring takes ${pct(1-past[4],0)} of the charge out of its place, and ${COUNT[all.length]} take ${pct(1-all.at(-1),0)}. Each pair that lets go hands its ends on, so the charge is passed along and spread out. None of it is lost. Light that starts at ${pct(quiet,0)} of the limit or less hardly touches it.`;
-   $("MakeWipeSay").textContent=`Rings that are all alike build charge up. Send ones that get weaker and weaker, each upside down to the last, and most of it goes: from ${pct(ends[0],0)} down to ${pct(ends.at(-1),0)} here. Plus and minus are brought back together. A magnet is wiped the same way, by a field that swings back and forth as it fades.`;
+   $("MakeHitSay").textContent=`Light whose field goes round in circles leaves almost nothing in an empty world. Send it past a charge and it’s another story. One strong ring takes ${pct(1-past[4],0)} of the charge out of its place, and ${COUNT[all.length]} take ${pct(1-all.at(-1),0)}. Pairs that let go hand their ends on, so the patch of charge fades and spreads round the light’s path. Over the whole box there is as much as before. Light that starts at ${pct(quiet,0)} of the limit or less hardly touches it.`;
+   $("MakeWipeSay").textContent=`Rings that are all alike build charge up. Send ones that get weaker and weaker, each upside down to the last, and most of it goes: from ${pct(ends[0],0)} down to ${pct(ends.at(-1),0)} here. Turning them over matters. Without that, fading rings left ${pct(R["wipe/same"][0],0)}. A magnet is wiped in a similar way, by a field that swings back and forth as it fades. The rings are 4 T₀ apart when they fade and 6 T₀ apart when they don’t.`;
    for(const q of makeData.long)fill("MakeLongRows",[num(q[0],1)+" waves",num(q[1],1),pct(q[2],0),num(q[3],2)]);
    $("MakeLongSay").textContent="Longer trains are more like steady light, so we sent some in. They make more pairs let go and still leave charge, but in patches of both kinds. By two and a half waves hardly any of it lies to one side. We haven’t tried longer ones, or his loop itself.";
    for(const [k,label] of makeData.checks){const hit=R[k==="base"?"hit":k.replace("check","hit")];fill("MakeRows",[label,pct(R[k][0],1),pct(R[k][3],1),k.startsWith("law")?"not tried":pct(hit[4],1)])}

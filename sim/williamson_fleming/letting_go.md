@@ -55,7 +55,8 @@ about 1 point in 100 at each half T₀ we compared (`tests/flat-light.test.ts`).
 **It breaks a charge up.** Light whose field goes round in circles leaves almost nothing in an empty world (0.3%), so it makes a clean test. We put a charge that lines up 40% of the pairs
 0.6 λ₀ from the middle and sent one such ring past it. Afterwards 50% of that charge was still within 0.4 λ₀ of its place. After six rings, 17% was.
 
-- None of it is lost. Pairs that let go beside the charge hand their ends on round the circle, so unlike ends reach the charge and like ends turn up further along. The charge ends up smeared along the light's path.
+- Pairs that let go beside the charge hand their ends on round the circle. Unlike ends reach the charge and like ends turn up further along, so the patch fades and charge spreads round the light's path. Over the whole box there is as much as before.
+- What is left behind is not a matter of where we draw the line. Within 0.2 to 0.5 λ₀ of its place, 50% to 53% stays.
 - It works the same way for charges half as strong (51% stays) and half as strong again (48%).
 - Weak light does nothing. At 30% of the limit the charge loses less than 0.1%, at 40% it loses 7%, and at 60% it loses 27%.
 
@@ -67,12 +68,17 @@ about 1 point in 100 at each half T₀ we compared (`tests/flat-light.test.ts`).
 | Steps half as long | 50.2% |
 | Box 5 λ₀ across instead of 4 | 50.7% |
 | The wave a quarter turn earlier | 53.9% |
+| The wave half a turn later | 50.4% |
+| The ring sent from 2 λ₀ out, in a box 6 λ₀ across | 42.0% |
 
-Fleming has charge hop in much the same way. When a neutron decays, half of a zepton cancels the electron inside it and the other half "is freed at some distance away" (p. 203).
-There a whole charge goes at once. Ours goes in bits, because nothing in the rule keeps a charge in one piece.
+The ring from further out carries more energy, so it does more. The usual ring starts close to the charge, but only about 1% of the charge leaves its place as the ring is put in.
+
+Fleming has something like this when a neutron decays. Half of a zepton cancels the electron inside it and the other half "is freed at some distance away" (p. 203).
+There a whole charge turns up somewhere else at once. Ours goes in bits, because nothing in the rule keeps a charge in one piece.
 
 **It can take charge away.** Rings that are all alike build charge up. Send eight more that get weaker and weaker, down to 35% of the first, each upside down to the last and 4 T₀ after it, and
-the charge falls from 23% to 5%. With 6 T₀ between them it falls to 4%, and on a 64 × 64 grid to 7%. A magnet is wiped the same way, by a field that swings back and forth as it fades.
+the charge falls from 23% to 5%. With 6 T₀ between them it falls to 4%, and on a 64 × 64 grid to 7%. A magnet is wiped in a similar way, by a field that swings back and forth as it fades.
+Turning the rings over matters. Fading rings that all point the same way left 33%. In three quick runs on a 48 × 48 grid, rings with random timings left 12% to 25%.
 
 ## Could Williamson's light do this for itself?
 
