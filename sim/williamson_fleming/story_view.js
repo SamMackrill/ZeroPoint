@@ -66,6 +66,12 @@
      g.lineWidth=H*.075;for(const [k,rgb] of [[0,"255,205,95"],[1,"150,118,255"]]){g.strokeStyle=`rgba(${rgb},${.75*wave})`;for(const half of [0,1]){g.beginPath();g.arc(x,y,R+(k?H*.08:0),Math.PI*half-.95,Math.PI*half+.95);g.stroke()}}
      for(let i=-6;i<=6;i++)for(let j=-2;j<=2;j++){const X=x+i*W/14,Y=y+j*H/5.4;if(Math.hypot(X-x,(Y-y))<H*.11)continue;const near=Math.exp(-(((X-x)/(H*.4))**2+((Y-y)/(H*.4))**2)),a=i*2.3+j*4.1;needle(g,X,Y,a+(Math.PI/2-a)*on*near,14,.35+.65*near*on)}
      for(const [w,rgb] of [[-1,"232,96,74"],[1,"79,155,255"]]){const Y=y+w*H*.13,G=g.createRadialGradient(x,Y,0,x,Y,H*.16);G.addColorStop(0,`rgba(${rgb},${on})`);G.addColorStop(1,`rgba(${rgb},0)`);g.fillStyle=G;g.beginPath();g.arc(x,Y,H*.16,0,7);g.fill()}}},
+   {q:"Can light draw a charge in?",chip:"Yes, if the charge stays whole",tone:"part",to:"make/whole",
+    text:()=>`Suppose a charge can’t come apart, so pairs that let go beside it move all of it at once. Strong light whose field goes round in circles then draws it in. Our charge started 0.6 λ₀ away and was ${num(Math.hypot(...makeData.whole.after.base[9]),2)} λ₀ from the middle after ten rings. The rule is our own, and so far it is only tried in a flat world.`,
+    draw(g,W,H,s){const t=s%9,path=makeData.whole.paths[1][1],x=W/2,y=H*.36,S=H*.85,at=([X,Y])=>[x+S*X,y-S*Y],k=(path.length-1)*ease(t/7.5),i=Math.min(path.length-2,Math.floor(k)),here=path[i].map((v,j)=>v+(path[i+1][j]-v)*(k-i)),[X,Y]=at(here);
+     for(let j=0;j<3;j++){const u=(t*.8+j/3)%1,R=H*(.75*(1-u)+.06);g.lineWidth=H*.07;g.strokeStyle=`rgba(${j%2?"150,118,255":"255,205,95"},${.5*u*(1-u)*2.4})`;g.beginPath();g.arc(x,y,R,0,7);g.stroke()}
+     for(let a=0;a<18;a++)for(const r of [.3,.62]){const q=TAU*(a+r)/18,p=[x+H*r*1.25*Math.cos(q),y+H*r*1.25*Math.sin(q)];if(Math.hypot(p[0]-X,p[1]-Y)>H*.13)needle(g,...p,q+Math.PI/2*(Math.sin(t*4-r*6)>0?1:-1),12,.55)}
+     line(g,path.slice(0,i+1).map(at).concat([[X,Y]]),"#ffe9b0",2);line(g,[[x-6,y],[x+6,y]],"#fff",1.4);line(g,[[x,y-6],[x,y+6]],"#fff",1.4);minus(g,X,Y,H*.075)}},
    {q:"Could one electron’s charge hold one quantum?",chip:"No, far too weak",tone:"no",to:"free/quantum",
     text:()=>"One electron’s charge lines up at most 0.3% of the pairs inside a quantum of this light. When turning gets harder as fast as lining up, it takes between 30 and 60 such charges to stop the light swelling.",
     draw(g,W,H,s){const u=ease((s%6)/4.5);

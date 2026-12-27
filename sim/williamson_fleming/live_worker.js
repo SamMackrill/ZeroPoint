@@ -1,10 +1,10 @@
 // Runs the flat world beside the page and sends it a picture whenever it is ready for one.
-let world,light,id=0,met=[0,0],set={},play=false,origin=[0,0],goal=null,hurry=[0,0],now=null,first=1,owed=0,last=0,seen=true,sent=0,read=0,rate=0,since=[0,0],rings=[],coming=[],wiped=0;
+let world,light,id=0,met=[0,0],set={},play=false,origin=[0,0],goal=null,hurry=[0,0],now=null,first=1,owed=0,last=0,seen=true,sent=0,read=0,rate=0,since=[0,0],rings=[],coming=[],wiped=0,trail=null;
 const spin=()=>({shape:light.shape,f:light.f,m:light.m*set.way});
 function begin(){
  if(set.kind==="make"){
-  world=new FlatWorld({n:128,length:4,step:.02,limit:set.limit});origin=[0,0];goal=null;hurry=[0,0];owed=0;coming=[];wiped=0;
-  if(set.near)world.charges=[{x:0,y:-.6,align:set.near}];
+  world=new FlatWorld({n:128,length:4,step:.02,limit:set.limit,whole:!!(set.near&&set.whole)});origin=[0,0];goal=null;hurry=[0,0];owed=0;coming=[];wiped=0;
+  if(set.near)world.charges=[{x:0,y:-.6,align:set.near}];trail=world.whole?[[0,-.6]]:null;
   world.ring(set.ring);rings=[0];measure();show(true);return
  }
  world=new FlatWorld({length:4,step:set.size>.25?.01:.02});origin=[0,0];met=[0,0];goal=null;hurry=[0,0];owed=0;
@@ -46,11 +46,13 @@ function follow(){
  if(world.charges.length!==1||set.kind==="make")return;const c=world.charges[0],i=Math.round(c.x/world.h),j=Math.round(c.y/world.h);
  if(Math.abs(i)<3&&Math.abs(j)<3)return;world.roll(i,j);origin[0]+=i*world.h;origin[1]+=j*world.h
 }
+// Where a charge that stays whole has been
+function track(){if(!trail)return;const {x,y}=world.charges[0],e=trail.at(-1);if(x!==e[0]||y!==e[1])trail.push([x,y]);if(trail.length>4000)trail.shift()}
 function ring(q){world.ring(q);rings.push(world.time);measure();show(true)}
 function show(must){
  if(!seen&&!must)return;seen=false;sent=performance.now();
  if(set.kind==="make"){world.look();const out=[Float32Array.from(world.px),Float32Array.from(world.py),world.magnetic(),world.left().map,world.gone??new Float32Array(world.N)];if(world.gone)world.gone=new Float32Array(world.N);
-  postMessage({id,t:world.time,broke:world.broke,rate,rings,coming:coming.length,wiped,...now,fields:out},out.map(v=>v.buffer));return}
+  postMessage({id,t:world.time,broke:world.broke,rate,rings,coming:coming.length,wiped,trail,...now,fields:out},out.map(v=>v.buffer));return}
  const N=world.N,a=new Float64Array(N),b=new Float64Array(N);world.light(light.f,a,b);
  const out=[world.px,world.py,a,b].map(v=>Float32Array.from(v));
  postMessage({id,t:world.time,origin:[...origin],charges:world.charges.map(c=>({x:c.x+origin[0],y:c.y+origin[1],sign:Math.sign(c.align)})),
@@ -58,7 +60,7 @@ function show(must){
 }
 function run(){
  if(!play)return;const start=performance.now(),dt=Math.min(.1,(start-last)/1000);last=start;owed=Math.min(owed+dt*set.pace,.4+set.pace*.1);
- let n=0;while(owed>0&&performance.now()-start<14){if(!world.advance(onward))break;owed-=world.step;n++;follow();cancel();if(coming[0]?.at<=world.time)ring(coming.shift());if(world.time-read>.2||world.time<read){read=world.time;measure()}}
+ let n=0;while(owed>0&&performance.now()-start<14){if(!world.advance(onward))break;owed-=world.step;n++;follow();cancel();track();if(coming[0]?.at<=world.time)ring(coming.shift());if(world.time-read>.2||world.time<read){read=world.time;measure()}}
  since[0]+=n*world.step;since[1]+=dt;if(since[1]>.5){rate=since[0]/since[1];since=[0,0]}
  if(world.broke!==null){play=false;show(true);return}
  if(performance.now()-sent>(set.kind==="make"?32:15))show();
@@ -73,7 +75,9 @@ onmessage=({data})=>{
  if(data.jump)jump(data.jump);
  if(data.ring&&world.broke===null){coming=[];wiped=0;ring(data.ring)}
  // Weaker and weaker rings, each half a turn later than the last and none too soon after it. A wipe under way carries on.
- if(data.wipe&&world.broke===null&&!coming.length){const {rings:many,apart,last}=data.wipe,from=Math.max(world.time,rings.at(-1)+apart);wiped=many;
+ if(data.wipe&&world.broke===null&&!(wiped&&coming.length)){const {rings:many,apart,last}=data.wipe,from=Math.max(world.time,rings.at(-1)+apart);wiped=many;
   coming=Array.from({length:many},(_,k)=>({...data.wipe.ring,strength:data.wipe.ring.strength*(1-(1-last)*(k+1)/many),turn:data.wipe.ring.turn+180*((k+1)%2),at:from+k*apart}));measure();show(true)}
+ // More rings like the first, one after another
+ if(data.series&&world.broke===null){const {rings:many,apart}=data.series;wiped=0;coming=Array.from({length:many},(_,k)=>({...data.series.ring,at:rings.at(-1)+(k+1)*apart}))}
  if("play" in data&&data.play!==play){play=data.play&&world.broke===null;if(play){last=performance.now();since=[0,0];run()}}
 };

@@ -36,6 +36,8 @@ OUT = Path(__file__).with_name("output")/"letting_go.json"
 ONE = .9                # charge is given as a share of the charge that lines up this much of the pairs
 BLUR = .05              # charge is added up after blurring it by this much, so that specks as small as the grid don't count
 SOLVER = 4
+ROOM = .15              # how far the limit must be above what a whole charge itself lines up, or the pairs beside it can't come back to it
+HOP, HEED = .01, .2      # for a charge that stays whole: how far it goes at once, and how near a pair must be to move it
 NEAR = .6                # how far from the middle a charge already there sits
 WIPES = 8               # how many rings it takes to wipe charge away here
 FADE = .35              # how strong the last wiping ring is, over the first
@@ -91,7 +93,8 @@ class LetGo(fl.Flat):
         p = np.array([self.d(psi, self.ky), -self.d(psi, self.kx)])
         size = strength/np.sqrt((p**2).sum(0)).max()
         self.p = self.p+size*p
-        self.B = self.B-size*w*shape*np.cos(k*(r-radius)+math.radians(turn))
+        B = -size*w*shape*np.cos(k*(r-radius)+math.radians(turn))
+        self.B = self.B+B-B.mean()                         # a field even all over the box moves nothing and could never leave
         self.let_go()
         self.S = self.own_momentum(self.B, self.stiff(self.p, self.u)[2])
 
@@ -112,6 +115,54 @@ class LetGo(fl.Flat):
         rho, one = self.rho(BLUR)-first, charge_of_one()
         still = np.sqrt((self.at_rest(self.rho())**2).sum(0))
         return float(rho[rho > 0].sum())*self.h**2/one, float((rho*self.y).sum())*self.h**2/one, float(still.max())
+
+
+class Whole(LetGo):
+    """A charge that stays in one piece. Pairs past the limit still give way, but only as far as they can without leaving ends over.
+    What they would have handed on beside the charge is added up and moves the whole of it instead, in hops of `hop`. `heed` is how near
+    to the charge a pair must be to count. Bits elsewhere are too small to be a charge, so with none there to start with nothing is left."""
+
+    tries = 40
+
+    def __init__(self, limit=.8, hop=HOP, heed=HEED, **k):
+        super().__init__(limit, **k)
+        self.hop, self.heed, self.at, self.align, self.owed, self.path, self.freed = hop, heed, None, 0., np.zeros(2), [], 0.
+
+    def put(self, x, y, align):
+        if abs(align)+ROOM > self.limit:
+            raise ValueError("A charge can only stay whole if the pairs beside it are well within the limit")
+        self.p, self.at, self.align, self.path = self.p+self.settled(self.charge(x, y, align)), np.array([x, y], float), align, [(x, y)]
+
+    def held_back(self, p, u):
+        # Taking away the ends turns some pairs past the limit again, so go round until all are within 1% of it.
+        self.given, all = 0*p, 0*u
+        for _ in range(self.tries):
+            a, b, gone = super().held_back(p, u)
+            if not gone.any():
+                break
+            self.given, all, f = self.given+a-p, all+gone, np.fft.fft2(a-p)
+            ends = (f[0]*self.kx+f[1]*self.ky)/self.up
+            p, u = a+np.array([np.fft.ifft2(ends*k).real for k in (self.kx, self.ky)]), b
+            if ((p**2).sum(0)+u*u).max() < (1.01*self.limit)**2:
+                break
+        return p, u, all
+
+    def let_go(self, count=False):
+        super().let_go()
+        if not ((self.p**2).sum(0)+self.u**2).max() < (1.05*self.limit)**2:
+            raise FloatingPointError("Some pairs could not be brought back to the limit without leaving ends")
+        if self.at is None or not self.given.any():
+            return
+        far = lambda d: (d+self.length/2) % self.length-self.length/2
+        beside = np.exp(-(far(self.x-self.at[0])**2+far(self.y-self.at[1])**2)/(2*self.heed**2))
+        self.owed -= (self.given*beside).sum((1, 2))*self.h**2/(self.align/ONE*charge_of_one())
+        for _ in range(int(math.hypot(*self.owed)/self.hop)):
+            before, step = self.total() if count else 0, self.owed*self.hop/math.hypot(*self.owed)
+            self.p = self.p-self.charge(*(self.at+step/2), self.align)*step[:, None, None]
+            self.at, self.owed = self.at+step, self.owed-step
+            self.path.append(tuple(self.at))
+            if count:
+                self.freed += before-self.total()
 
 
 def charge_of_one(align=ONE, width=.12):
@@ -140,9 +191,13 @@ class Case:
     step: float = .02
     periods: float = 8.         # for each ring
     count: bool = False
-    charge: float = 0.          # start with a charge NEAR below the middle that lines up this much of the pairs
+    charge: float = 0.          # start with a charge that lines up this much of the pairs, `off` below the middle
+    off: float = NEAR
     wipe: bool = False          # after the first ring, send weaker and weaker ones
     flip: float = 180.          # how much later than the last each of those is, in degrees of a turn
+    whole: bool = False         # the charge stays in one piece
+    hop: float = HOP
+    heed: float = HEED
 
 
 def can_hold(p, length=4., rounds=160):
@@ -178,26 +233,34 @@ def can_hold(p, length=4., rounds=160):
 
 def run(c: Case):
     """Rows of [t, plus charge, how far it points along y, the most it lines up, energy, let go so far], every half T0. If a charge
-    was there to start with, the first two are what the light has added to it, and a seventh says how much of it is still in its place."""
-    w = LetGo(c.limit, n=c.n, length=c.length, beta=c.beta)
-    rows, t, every = [], 0., round(.5/c.step)
-    if c.charge:
-        w.p = w.settled(w.charge(0, -NEAR, c.charge))
-    first, place = w.rho(BLUR), np.hypot(w.x, w.y+NEAR) < NEAR*2/3
+    was there to start with, the first two are what the light has added to it, and a seventh says how much of it is still in its place.
+    For a charge that stays whole, `path` holds each place it has been and `after` where it is as each ring has gone by."""
+    w = Whole(c.limit, c.hop, c.heed, n=c.n, length=c.length, beta=c.beta) if c.whole else LetGo(c.limit, n=c.n, length=c.length, beta=c.beta)
+    rows, t, every, sent, after = [], 0., round(.5/c.step), 0., []
+    if c.whole and c.charge:
+        w.put(0, -c.off, c.charge)
+    elif c.charge:
+        w.p = w.settled(w.charge(0, -c.off, c.charge))
+    first, place = w.rho(BLUR), np.hypot(w.x, w.y+c.off) < NEAR*2/3
     kept = lambda: [float(w.rho(BLUR)[place].sum()/first[place].sum())] if c.charge else []
     note = lambda: rows.append([t, *w.left(first), w.total(), w.passed, *kept()])
     for k in range(c.rings):
         weaker = 1-(1-FADE)*k/(c.rings-1) if c.wipe else 1
+        before = w.total()
         w.ring(c.strength*weaker, c.turn+(c.flip*k%360)*c.wipe, c.m, c.wavelength, c.radius, c.thick)
+        sent += w.total()-before
         note()
         for i in range(1, round(c.periods/c.step)+1):
             w.step(c.step, c.count)
             t += c.step
             if i % every == 0:
                 note()
+        if c.whole and c.charge:
+            after.append([round(float(x), 5) for x in w.at])
     rho = w.rho()
     still = float(fa.potential((w.at_rest(rho)**2).sum(0), "share").sum())*w.h**2
-    return dict(rows=[[float(f"{x:.6g}") for x in r] for r in rows], still=still, spent=w.spent), rho
+    more = dict(path=[[round(float(x), 5) for x in q] for q in w.path], after=after, sent=sent, freed=w.freed) if c.whole else {}
+    return dict(rows=[[float(f"{x:.6g}") for x in r] for r in rows], still=still, spent=w.spent, **more), rho
 
 
 def cases():
@@ -214,6 +277,14 @@ def cases():
             "hit/far": replace(hit, n=144, length=6., radius=2.), "hit/late": replace(hit, turn=270.), "hit/step": replace(hit, step=.01), "hit/box": replace(hit, n=120, length=5.)}
     out |= {f"hit/strength/{s}": replace(hit, strength=round(s*.8, 3)) for s in SHARES if s != .9}
     out |= {f"hit/charge/{q}": replace(hit, charge=q) for q in (.2, .6)}
+    # The same, with a charge that stays in one piece.
+    whole = replace(hit, whole=True, rings=10)
+    out |= {"whole": whole, "whole/turn": replace(whole, turn=0., rings=6), "whole/late": replace(whole, turn=270., rings=3), "whole/weak": replace(whole, strength=.24, rings=1),
+            "whole/across": replace(whole, m=1, rings=3), "whole/four": replace(whole, m=2, rings=3), "whole/light": replace(whole, charge=.2, rings=6), "whole/heavy": replace(whole, charge=.6, rings=6),
+            "whole/far": replace(whole, off=.9), "whole/close": replace(whole, off=.3, rings=6),
+            "whole/budget": replace(whole, step=.005, rings=3, count=True)}
+    out |= {f"whole/check/{k}": replace(whole, rings=3, **q) for k, q in dict(coarse=dict(n=64), fine=dict(n=144), step=dict(step=.01), box=dict(n=120, length=5.),
+            long=dict(hop=.02), short=dict(hop=.005), near=dict(heed=.1), wide=dict(heed=.3)).items()}
     return out | {"wipe": Case(rings=1+WIPES, periods=4., wipe=True), "wipe/slow": Case(rings=1+WIPES, periods=6., wipe=True), "wipe/coarse": Case(n=64, rings=1+WIPES, periods=4., wipe=True),
                   "wipe/same": Case(rings=1+WIPES, periods=4., wipe=True, flip=0.)}
 
@@ -222,10 +293,14 @@ CHECKS = [("base", "As shown (96 × 96, steps of 0.02 T₀)"), ("check/coarse", 
           ("check/box", "A bigger box, 5 λ₀ across"), ("law/0", "Lined-up pairs no harder to turn (β = 0)")]
 
 
+PATHS = "far", "base", "close"        # whole charges that start 0.9, 0.6 and 0.3 from the middle
+
+
 def pack(runs, left):
     """What the lab needs: [charge of each kind, how far it points along y, let go, lined up by it] for each run, and a few extras."""
     at = lambda q: [round(x, 5) for x in (*(q["rows"][-1][i] for i in (1, 2, 5, 3)), *q["rows"][-1][6:])]
-    got = {k: at(q) for k, q in runs.items()}
+    got = {k: at(q) for k, q in runs.items() if not k.startswith("whole")}
+    paths = {k.removeprefix("whole").strip("/") or "base": q for k, q in runs.items() if k.startswith("whole")}
     got["strength/0.9"] = got["turn/90"] = got["base"]
     got["hit/strength/0.9"] = got["hit/charge/0.4"] = got["hit"]
     after = lambda name: runs[name]["rows"][(k := len(runs[name]["rows"])//cases()[name].rings)-1::k]       # how it stands as each ring has gone by
@@ -235,6 +310,8 @@ def pack(runs, left):
     first = runs["budget"]["rows"][0][4]
     return dict(shares=SHARES, runs=got, long=long, checks=CHECKS, budget=dict(spent=runs["budget"]["spent"]/first, still=runs["budget"]["still"]/first),
                 again=[[round(x, 5) for x in (q[1], q[2], q[3])] for q in after("again")], kept=[round(q[6], 5) for q in after("hit/again")],
+                whole=dict(paths=[[k, [q[:2] for q in paths[k]["path"]]] for k in PATHS], after={k: q["after"] for k, q in paths.items()},
+                           freed=paths["budget"]["freed"]/paths["budget"]["sent"]),
                 wipe=[round(q[1], 5) for q in after("wipe")], wiping=dict(rings=WIPES, apart=4., last=FADE), rows=runs["base"]["rows"],
                 holds=[round(x, 5) for x in (*held_by(left["base"]), can_hold(lone(ONE))[0])],
                 again_held=[[round(x, 5) for x in held_by(left[f"check/{k}"], cases()[f"check/{k}"].length)] for k in ("coarse", "fine", "box")])
@@ -247,7 +324,7 @@ def check(data):
             raise ValueError(f"The letting-go results are damaged: {why}")
     number = lambda x: isinstance(x, (int, float)) and not isinstance(x, bool) and math.isfinite(x)
     need(isinstance(data, dict) and isinstance(data.get("runs"), dict), "a part is missing")
-    need(set(data["runs"]) == set(cases()) | {"strength/0.9", "turn/90", "hit/strength/0.9", "hit/charge/0.4"}, "a run is missing")
+    need(set(data["runs"]) == {k for k in cases() if not k.startswith("whole")} | {"strength/0.9", "turn/90", "hit/strength/0.9", "hit/charge/0.4"}, "a run is missing")
     for name, q in data["runs"].items():
         need(isinstance(q, list) and len(q) == 4+name.startswith("hit") and all(map(number, q)) and q[0] >= 0 and q[2] >= 0 and 0 <= q[3] < 1, name)
         need(abs(q[1]) <= 2*q[0]+1e-4, f"{name} points further than its charge allows")
@@ -268,6 +345,19 @@ def check(data):
     need(data["runs"]["wipe/same"][0] > data["wipe"][0], "fading rings that aren't turned over should leave the charge")
     need(data["runs"]["hit/far"][4] < .55, "the ring from further out should break the charge up too")
     need(all(abs(data["runs"][f"hit/{k}"][4]-data["runs"]["hit"][4]) < .02 for k in ("coarse", "fine", "step", "box")), "how far a charge is broken up depends on the grid")
+    w = data.get("whole")
+    need(isinstance(w, dict) and isinstance(w.get("after"), dict) and isinstance(w.get("paths"), list) and [q[0] for q in w["paths"]] == list(PATHS), "the paths of whole charges are missing")
+    spots = lambda q: isinstance(q, list) and q and all(isinstance(p, list) and len(p) == 2 and all(map(number, p)) for p in q)
+    for name, c in cases().items():
+        if name.startswith("whole"):
+            need(spots(q := w["after"].get(name[6:] or "base")) and len(q) == c.rings, f"{name} is missing")
+    from_middle = lambda name, k=-1: math.hypot(*w["after"][name][k])
+    for name, path in w["paths"]:
+        need(spots(path) and math.dist(path[-1], w["after"][name][-1]) < 1e-4 and all(math.dist(p, q) < 1.01*HOP for p, q in zip(path, path[1:])), f"the path {name} has a gap")
+    need(from_middle("base") < .1 and from_middle("close") < .1, "light that goes round in circles should bring a whole charge to its middle")
+    need(all(math.dist(w["after"][f"check/{k}"][2], w["after"]["base"][2]) < .02 for k in ("coarse", "fine", "step", "long", "short")), "the path of a whole charge depends on the grid")
+    need(w["after"]["weak"] == [[0, -NEAR]], "weak light should leave a whole charge where it was")
+    need(number(w.get("freed")) and 0 < w["freed"] < 1, "the hops should free energy")
     need(data.get("wiping") == dict(rings=WIPES, apart=4., last=FADE), "the wiping was made with other settings")
     b = data.get("budget")
     need(isinstance(b, dict) and all(number(b.get(k)) and 0 < b[k] < 1 for k in ("spent", "still")) and b["spent"]+b["still"] < 1, "the energies don't add up")
@@ -286,7 +376,9 @@ def held_by(rho, length=4.):
 def one(job):
     name, c = job
     fr.CACHE.mkdir(parents=True, exist_ok=True)
-    key = hashlib.sha1(json.dumps([SOLVER, {k: v for k, v in asdict(c).items() if k not in ("charge", "wipe", "flip") or v != getattr(Case, k)}], sort_keys=True).encode()).hexdigest()[:12]
+    new = {k: v for k, v in asdict(c).items() if k not in ("charge", "off", "wipe", "flip", "whole", "hop", "heed") or v != getattr(Case, k) or c.whole and k in ("hop", "heed")}
+    new |= {} if c.m else {"even field": 0}
+    key = hashlib.sha1(json.dumps([SOLVER, new], sort_keys=True).encode()).hexdigest()[:12]
     path = fr.CACHE/f"letgo_{key}.npz"
     if not path.exists():
         try:
