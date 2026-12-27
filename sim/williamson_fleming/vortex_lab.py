@@ -11,7 +11,7 @@ from pathlib import Path
 import numpy as np
 import torch
 
-from sim.williamson_fleming import double_loop, gradual, inertia, letting_go, mixed_pairs, move_films, one_way, own_light, slow_light, whole_pairs
+from sim.williamson_fleming import double_loop, gradual, inertia, letting_go, mixed_pairs, move_films, one_way, own_light, slow_light, slow_pairs, whole_pairs
 from sim.williamson_fleming.run_phase2d import STATE
 from sim.williamson_fleming.trapped_states import TrapConfig, run_trap
 
@@ -277,6 +277,7 @@ def ball_view(template):
     loops = archive("double_loop.json", check=double_loop.check)
     view = view.replace("<!--WILLIAMSON-->", (ROOT / "williamson_view.html.in").read_text(encoding="utf-8"))
     slowed = archive("slow_light.json", check=slow_light.check, recorded=False)
+    lasting = archive("slow_pairs.json", check=slow_pairs.check)
     view = view.replace("<!--SLOW-->", (ROOT / "slow_view.html.in").read_text(encoding="utf-8"))
     made = archive("letting_go.json", check=letting_go.check, recorded=False)
     freed = archive("whole_pairs.json", check=whole_pairs.check, recorded=False)
@@ -289,7 +290,8 @@ def ball_view(template):
     script = script.replace("/*STORY_SCRIPT*/", (ROOT / "story_view.js").read_text(encoding="utf-8"))
     script = script.replace("/*LIVE_SCRIPT*/", (ROOT / "live_view.js").read_text(encoding="utf-8"))
     script = script.replace("/*WILLIAMSON_SCRIPT*/", (ROOT / "williamson_view.js").read_text(encoding="utf-8")).replace("/*LOOPS*/", loops)
-    script = script.replace("/*SLOW_SCRIPT*/", (ROOT / "slow_view.js").read_text(encoding="utf-8")).replace("/*SLOW*/", slowed)
+    script = script.replace("/*SLOW_SCRIPT*/", "".join((ROOT / name).read_text(encoding="utf-8") for name in ("slow_runs.js", "slow_view.js")))
+    script = script.replace("/*SLOW*/", slowed).replace("/*SLOWRUNS*/", lasting)
     script = script.replace("/*MAKE_SCRIPT*/", (ROOT / "make_view.js").read_text(encoding="utf-8")).replace("/*MAKE*/", made).replace("/*FREED*/", freed)
     script = script.replace("/*PUSH_SCRIPT*/", (ROOT / "push_view.js").read_text(encoding="utf-8")).replace("/*PUSH*/", pushed)
     script = script.replace("/*FLAT*/", json.dumps({k: v for k, v in flat.items() if k != "checks"}, separators=(",", ":")))

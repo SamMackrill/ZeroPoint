@@ -523,7 +523,7 @@ const ballLab=(()=>{
   else{const s=seekers[mode],n=+s.max;frame+=dt*(mode===1?14:mode===5||mode===7?6:12);if(frame>=n){frame=n;playing=false}s.value=Math.floor(frame);if(!playing)buttons()}
   render();if(playing)requestAnimationFrame(tick)
  }
- function buttons(){for(const b of ["Play","FilmPlay","PulsePlay","GlobePlay","RingPlay","PairPlay","FreePlay","TurnPlay","MovePlay","StoryPlay","OnePlay","LivePlay","LoopPlay","SlowPlay","MakePlay","PushPlay"])$(b).textContent=playing?"❚❚ Pause":"▶ Play"}
+ function buttons(){for(const b of ["Play","FilmPlay","PulsePlay","GlobePlay","RingPlay","PairPlay","FreePlay","TurnPlay","MovePlay","StoryPlay","OnePlay","LivePlay","LoopPlay","SlowPlay","LastPlay","MakePlay","PushPlay"])$(b).textContent=playing?"❚❚ Pause":"▶ Play"}
  function pause(){playing=false;buttons();if(mode===11)live.stop();if(mode===14)make.stop();if(mode===15)push.stop()}
  function toggle(){
   if(playing){pause();return}
@@ -531,10 +531,11 @@ const ballLab=(()=>{
   if(mode===9)move.start();
   if(mode===11)live.start();
   if(mode===12)williamson.start();
+  if(mode===13)slow.start();
   if(mode===14)make.start();if(mode===15)push.start();
   playing=true;last=performance.now();buttons();requestAnimationFrame(tick)
  }
- for(const b of ["Play","FilmPlay","PulsePlay","GlobePlay","RingPlay","PairPlay","FreePlay","TurnPlay","MovePlay","StoryPlay","OnePlay","LivePlay","LoopPlay","SlowPlay","MakePlay","PushPlay"])$(b).onclick=toggle;
+ for(const b of ["Play","FilmPlay","PulsePlay","GlobePlay","RingPlay","PairPlay","FreePlay","TurnPlay","MovePlay","StoryPlay","OnePlay","LivePlay","LoopPlay","SlowPlay","LastPlay","MakePlay","PushPlay"])$(b).onclick=toggle;
  const press=(box,on)=>[...$(box).children].forEach(b=>b.setAttribute("aria-pressed",String(on(b))));
  function setMode(i){
   pause();mode=i;press("Mode",b=>b.dataset.k===names[i]);

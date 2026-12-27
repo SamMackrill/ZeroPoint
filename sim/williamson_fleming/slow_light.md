@@ -1,6 +1,6 @@
 # Light that slows near a charge
 
-Open [Slow light](output/trapped_light.html#ball/slow) in the lab. Code: `slow_light.py`. It uses the medium of
+Open [Slow light](output/trapped_light.html#ball/slow) in the lab. Code: `slow_light.py`, and `slow_pairs.py` for the runs in 3D. It uses the medium of
 [Pairs that carry the whole field](full_aether.md): λ₀ = T₀ = c = 1, ω₀ = 10π, a = 0.06.
 
 **In short.** Fleming says light goes slower near matter. Our rule has done the opposite, and that rule is also what lets a charge hold light. So

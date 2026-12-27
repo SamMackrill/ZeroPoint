@@ -1,4 +1,6 @@
 <div id="blView_slow" hidden>
+ <div class="blBar"><div class="seg" id="blSlowPart" role="group" aria-label="Which question"><button data-k="shape">Which light can stay?</button><button data-k="runs">Does it last? In 3D</button></div></div>
+ <div id="blSlowShape">
  <div class="blBar"><label for="blSlowDial">How far the magnetic constant rises near the charge</label><input id="blSlowDial" type="range" min="0" max="20" step="1" value="0"><output id="blSlowDialOut" class="blClock" for="blSlowDial"></output></div>
  <div class="blBar"><div class="seg" id="blSlowLight" role="group" aria-label="Which light"><button data-k="0">Along the shells</button><button data-k="1">In and out · 1 crest</button><button data-k="2">2 crests</button><button data-k="3">3 crests</button><button data-k="4">4 crests</button><button data-k="5">5 crests</button></div></div>
  <div class="blPair blStage">
@@ -27,6 +29,35 @@
  <details><summary>How far can it go under each rule?</summary>
   <div class="scroll"><table><thead><tr><th>Rule</th><th>Along the shells</th><th>1 crest</th><th>2</th><th>3</th><th>4</th><th>5</th></tr></thead><tbody id="blSlowRows"></tbody></table></div>
   <p>Roughly how far the magnetic constant can rise before the charge lets go of each kind of light, with pairs lined up by up to 90%. At 1 no long wave goes faster than light speed.</p></details>
+ </div>
+ <div id="blSlowRuns" hidden>
+ <div class="blBar"><div class="seg" id="blLastWay" role="group" aria-label="What the charge does"><button data-k="still">The charge stays still</button><button data-k="moving">The charge moves</button></div>
+  <span class="blBar" id="blLast_still"><label for="blLastSize">The light swings pairs by up to</label><input id="blLastSize" type="range" min="0" max="2" step="1" value="0"><output id="blLastSizeOut" class="blClock"></output></span>
+  <span class="blBar" id="blLast_moving"><label for="blLastSpeed">at</label><input id="blLastSpeed" type="range" min="0" max="4" step="1" value="1"><output id="blLastSpeedOut" class="blClock"></output>
+   <label><input type="checkbox" id="blLastSlow" checked> It slows light near it</label></span></div>
+ <div class="blPair blStage">
+  <div><div class="blBox"><canvas id="blLastStage" tabindex="0" role="img" aria-label="Recorded dipole pairs on a sheet through a charge, swung by the light it holds. Drag, or use the arrow keys, to look from another side."></canvas></div>
+   <div class="blBar"><button id="blLastPlay">▶ Play</button><output id="blLastClock" class="blClock"></output><input id="blLastSeek" type="range" min="0" max="100" step="0.05" value="0" aria-label="Time"></div>
+   <div class="blKey"><span><i style="background:#ffd36b"></i>How hard the light swings the pairs</span><span><i style="background:#ff8f7d"></i>Positive end</span><span><i style="background:#7fc4ff"></i>Negative end</span></div>
+   <p class="note" id="blLastHonest"></p>
+  </div>
+  <div>
+   <div class="eyebrow">Light still near the charge</div><div class="big" id="blLastLeft"></div>
+   <p class="t" id="blLastSay" aria-live="polite"></p>
+   <canvas id="blLastChart" class="blPlot tall" role="img" aria-label="Light left near the charge against time"></canvas>
+   <div class="blKey" id="blLastKey"></div>
+   <canvas id="blLastCrestBars" class="blPlot" style="height:120px" role="img" aria-label="Share of the light with each number of crests going round"></canvas>
+  </div>
+ </div>
+ <h2>Is it the light that breaks up, or the grid?</h2>
+ <div class="blPair">
+  <div><p class="t" id="blLastGrid"></p></div>
+  <div><canvas id="blLastGrids" class="blPlot" role="img" aria-label="How long the light keeps its shape, against how fine the grid is"></canvas><div class="blKey" id="blLastGridKey"></div></div>
+ </div>
+ <details><summary>Other crests, and Williamson’s loop</summary>
+  <div class="scroll"><table><thead><tr><th>Light round a still charge that slows it</th><th>Energy left after 100 T₀</th></tr></thead><tbody id="blLastCrests"></tbody></table></div>
+  <p id="blLastLoop"></p></details>
+ </div>
  <h2>What is Fleming’s here, and what is ours?</h2>
- <p class="t">Fleming says that near matter there is more torque, that it changes both the electric and the magnetic constant, and that light then goes slower (<cite>General relativity as a quantum van der Waals torque effect</cite>, pp. 2–4, and <cite>The Zero-Point Universe</cite>, ch. 23). He doesn’t say what lined-up pairs round a charge do to the torque. That they raise the magnetic constant, and by this formula, is our guess. The light here is weak and the charge stays still, so nothing on this page shows that the light would last if it were strong or if the charge moved.</p>
+ <p class="t">Fleming says that near matter there is more torque, that it changes both the electric and the magnetic constant, and that light then goes slower (<cite>General relativity as a quantum van der Waals torque effect</cite>, pp. 2–4, and <cite>The Zero-Point Universe</cite>, ch. 23). He doesn’t say what lined-up pairs round a charge do to the torque. That they raise the magnetic constant, and by this formula, is our guess. So is the way its pull on the pairs follows from the energy, which decides what strong light does.</p>
 </div>

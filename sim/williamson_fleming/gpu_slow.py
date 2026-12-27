@@ -167,10 +167,11 @@ class SlowStages(Stages):
 
 
 class SlowGPU(HeavyGPU):
-    """HeavyGPU for a slow_pairs.Slowed."""
+    """HeavyGPU for a slow_pairs.Slowed. One that runs `alone`, with no twin, can keep more of its past on the card."""
+    alone = False
 
     def ready(self):
-        self.stages = self.stages or SlowStages(self)
+        self.stages = self.stages or SlowStages(self, copies=1 if self.alone else 2)
         return self.stages
 
     def go(self, steps):

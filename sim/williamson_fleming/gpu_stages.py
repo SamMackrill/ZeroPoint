@@ -250,11 +250,11 @@ ROOMS = weakref.WeakValueDictionary()
 class Stages:
     """Carries p and Pi of one HeavyGPU over whole intervals."""
 
-    def __init__(self, gpu, s=STAGES, keep=16, sweeps=9, tolerance=1e-7, most=5, log=None):
-        """`keep` past intervals serve for guesses, or fewer if the card is too small. `tolerance` is for solver steps of 0.01
-        and falls with them as their error does."""
-        space = .75*gpu.ctx.vram_bytes/gpu.n3-2*500-800     # bytes a cell for the past of two copies
-        keep = max(3, min(keep, int(space/(8*(3*s+6)))-1))
+    def __init__(self, gpu, s=STAGES, keep=16, sweeps=9, tolerance=1e-7, most=5, log=None, copies=2):
+        """`keep` past intervals serve for guesses, or fewer if the card is too small for the past of this many copies. `tolerance`
+        is for solver steps of 0.01 and falls with them as their error does."""
+        space = .75*gpu.ctx.vram_bytes/gpu.n3-500*copies-800        # bytes a cell for the past
+        keep = max(3, min(keep, int(space/(4*copies*(3*s+6)))-1))
         self.gpu, self.s, self.keep, self.sweeps, self.most, self.log = gpu, s, keep, sweeps, most, log
         self.give_up = .3       # an interval is too long if a sweep leaves more than this much of what the last one found
         self.tolerance = max(1e-9, tolerance*(gpu.dt/.01)**4)
