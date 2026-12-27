@@ -99,7 +99,7 @@ two thirds of it flies off. What is left is weaker and nearly all has four crest
 | 2% | 48 | 53 T₀ | 20% after 300 T₀ |
 | 2% | 64 | not in 300 T₀ | 100% after 300 T₀ |
 | 3% | 48 | 29.5 T₀ | 21% after 150 T₀ |
-| 3% | 64 | 70 T₀ | 35% after 150 T₀ |
+| 3% | 64 | 71 T₀ | 36% after 150 T₀ |
 | 3% | 80 | 84.5 T₀ | 37% after 120 T₀ |
 | 5% | 48 | 12.5 T₀ | 14% after 60 T₀ |
 | 5% | 64 | 17 T₀ | 24% after 60 T₀ |
@@ -131,12 +131,12 @@ gently, over 20 T₀. The light has four crests and swings the pairs by 2%. We c
   so this formula can't be the whole story.
 - **The light doesn't keep its shape.** On the sheet we filmed, four crests soon become a mixture, mostly of two to seven, and sooner the faster the charge goes. By 30 T₀ some 40 to 50% of it goes round
   backwards at 4% and 6% of c with the slowing, and 35% at 10% without.
-- **A sudden start does more harm, and feeds the light.** Set off at full speed, a charge that slows light kept 55% of it at 4% of c, and broke at once at 6%. Without the slowing, the light gained energy: 43% by
+- **A sudden start does more harm, and feeds the light.** Set off at full speed, a charge that slows light kept 55% of it at 4% of c, and broke at once at 6%, even with no light. Without the slowing, the light gained energy: 43% by
   2 λ₀ at 2% of c. Sped up gently, it gained next to none.
-- WALK
+- In steps of 0.1 λ₀, one every 5 T₀, a charge that slows light has 45% of it left after 2 λ₀. Without the slowing it has 92%.
 
 **Williamson's loop still leaks.** With a charge spread along [his path](double_loop.md) and lining pairs up by 90%, 21% of the light was near after six of its turns when the charge
-didn't slow light, and only 2% when it did. With m = 2 the pairs passed full alignment within half a turn.
+didn't slow light, and only 2% when it did. With m = 2 it was 3%.
 
 ## Checks
 
@@ -149,7 +149,7 @@ didn't slow light, and only 2% when it did. With m = 2 the pairs passed full ali
   The m at which the charge lets go is good to about 0.01.
 - In 3D the solver keeps energy to within 0.03% on a grid with no soaking edge. Leave out the pull M'|H|² and it misses by more than ten times that. With m = 0 it gives the same answer as the solver used everywhere else.
 - The graphics card and a plain Runge-Kutta solver agree to 2 parts in a million when both take short steps. At the longer step used here, light with a 2% swing drifts from that by 0.05% in 20 T₀.
-- The light sets off just as its pattern says, to a part in ten million. Our first runs started with a field that didn't quite fit. Made again, they came out the same to within 2 points.
+- The light sets off just as its pattern says, to a part in ten million. Our first runs started with a field that didn't quite fit. Made again, all but one came out the same to within 2 points. In the other, Williamson's loop at m = 2, the pairs had broken within half a turn, and now they don't.
 
 ## What this doesn't show
 

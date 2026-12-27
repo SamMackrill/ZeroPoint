@@ -273,7 +273,9 @@ class ArchiveTests(unittest.TestCase):
             self.assertTrue(.095 < r["speed"]*(3*s*s-2*s**3) < .11)
             self.assertEqual(r["broke"], "with light")
         self.assertGreater(near("glide/0/0.004"), 1.2)      # set off at once, the light gains energy
-        self.assertGreater(self.runs["loop/0"]["rows"][-1][1], 5*self.runs["loop/1"]["rows"][-1][1])
+        self.assertGreater(self.runs["loop/0"]["rows"][-1][1], 5*max(self.runs[f"loop/{m}"]["rows"][-1][1] for m in (1, 2)))
+        self.assertEqual({k for k in self.runs if k.startswith("glide") and self.runs[k]["broke"]}, {"glide/1/0.006", "glide/1/0.01", "glide/0/0.01"})
+        self.assertEqual(self.runs["glide/1/0.006"]["broke"], "without light")
 
 
 if __name__ == "__main__":
