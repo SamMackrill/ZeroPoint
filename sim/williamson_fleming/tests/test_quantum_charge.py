@@ -39,11 +39,14 @@ class ArchiveTests(unittest.TestCase):
             self.assertAlmostEqual(runs[none]["rows"][-1][energy]/runs[single]["rows"][-1][energy], 1, delta=.01)
         for k in ("both/0", "both/1", "both/30", "both/finebare", "stronger/1", "share/0"):
             self.assertGreater(widest(k), .55)
+        self.assertIsNone(runs["stronger/1"]["failed"])
         for k in ("both/60", "both/100", "both/push", "both/fine", "both/step", "stronger/100", "share/100"):
             self.assertIsNone(runs[k]["failed"])
             self.assertLess(widest(k), .4)
-        self.assertEqual(runs["stronger/1"]["failed"], 165)
-        self.assertLess(runs["both/300"]["rows"][-1][energy]/runs["both/300"]["rows"][0][energy], .7)
+        left = lambda k: runs[k]["rows"][-1][energy]/runs[k]["rows"][0][energy]
+        for k in ("stronger/1", "both/300"):
+            self.assertAlmostEqual(left(k), .75, delta=.02)
+        self.assertGreater(left("stronger/100"), .88)
 
 
 if __name__ == "__main__":

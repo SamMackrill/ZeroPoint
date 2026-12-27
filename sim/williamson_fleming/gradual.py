@@ -155,7 +155,8 @@ def halfway(jump, law="share", n=64, length=2., align=.9):
     """How fast light turns when half the charge is at one place and half is `jump` further on, all settled.
 
     Turns per T0 for each of the light's two swings, first when it is alike at both places, then when it is opposite.
-    Where the two agree, light at one place does nothing at the other. Then it takes 1/(2 x the difference) to cross."""
+    Where the two agree, light at one place does nothing at the other. Then it takes 1/(2 x the difference) to cross.
+    Some swings are shared between two rates, near enough equally. The slower one counts, as it is nearer the ceiling."""
     sim = Heavy(n, length, 1., law=law)
     p0, _, P, _, _, _ = ct.start(sim, ct.Held(1., n=n, law=law, align=align, length=length))
     split = lambda p, other: [(ho.shifted(x, -jump/2, sim.h, 0)+other*ho.shifted(x, jump/2, sim.h, 0))/2 for x in p]
@@ -166,7 +167,7 @@ def halfway(jump, law="share", n=64, length=2., align=.9):
     def rate(swing, other):
         B = list(sim.base._inverse(list(_yee_curl_E(*split(swing, other), 1/sim.h)), k2))
         _, (f, share), _ = spectrum(sim, p, B)
-        return float(f[share.argmax()])
+        return float(f[share > .9*share.max()].min())
 
     return [rate(q, other) for other in (1, -1) for q in P]
 
