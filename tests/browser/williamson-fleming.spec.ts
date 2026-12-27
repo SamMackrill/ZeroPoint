@@ -4,6 +4,9 @@ import { expect, test } from '@playwright/test';
 const lab = new URL('../../sim/williamson_fleming/output/vortex_lab.html', import.meta.url);
 const loop = new URL('double_loop.html', lab);
 
+// For tests that wait on a live run: on a busy machine its worker can take a while.
+const patient = expect.configure({ timeout: 60_000 });
+
 test('the 720° reference closes after two axial turns and one tube turn offline', async ({ page, context }) => {
   const errors: string[] = [];
   page.on('pageerror', error => errors.push(error.message));
@@ -1141,7 +1144,8 @@ test('trapped light opens first and replays the recorded patches and pulses offl
 });
 
 test('the overview answers each question and opens the lab behind it', async ({ page, context }) => {
-  test.setTimeout(90_000);
+  const expect = patient;
+  test.setTimeout(180_000);
   const one = JSON.parse(await readFile(new URL('quantum_charge.json', lab), 'utf8'));
   const { films } = JSON.parse(await readFile(new URL('move_films.json', lab), 'utf8'));
   const errors: string[] = [];
@@ -1152,7 +1156,7 @@ test('the overview answers each question and opens the lab behind it', async ({ 
     await page.goto(edition.href);
     await expect(page.locator('#blTitle')).toHaveText('What have we found so far?');
     const cards = page.locator('.blCard');
-    await expect(cards).toHaveCount(16);
+    await expect(cards).toHaveCount(19);
     await expect(page.locator('#blWilliamson tr')).toHaveCount(5);
     await expect(page.locator('#blStoryPlay')).toHaveText(/Play/);
     await expect(cards.nth(1)).toContainText(`${(100 * films['tiny/2'].light.at(-1)[1]).toFixed(0)}% is still there after 100 T₀`);
@@ -1160,7 +1164,7 @@ test('the overview answers each question and opens the lab behind it', async ({ 
     const still = await looks(0);
     await page.locator('#blStoryPlay').click();
     await expect.poll(() => looks(0)).not.toBe(still);
-    for (let i = 0; i < 15; i++) {
+    for (let i = 0; i < 18; i++) {
       await page.goto(edition.href + '#ball/story');
       const target = (await cards.nth(i).getAttribute('href'))!.slice('#ball/'.length), [view, part] = target.split('/');
       await cards.nth(i).click();
@@ -1175,6 +1179,9 @@ test('the overview answers each question and opens the lab behind it', async ({ 
       } else if (target === 'make/whole') {
         await expect(page.locator('#blMakeFar')).toHaveText('0.60 λ₀');
         await expect(page.locator('#blMakePlay')).toHaveText(/Play/);
+      } else if (view === 'push') {
+        await expect(page.locator(`#blPushPair [data-k=${part === 'pair' ? 'unlike' : 'one'}]`)).toHaveAttribute('aria-pressed', 'true');
+        await expect(page.locator('#blPushPlay')).toHaveText(/Play/);
       } else if (view === 'live') await expect(page.locator(`#blLiveKind [data-k=${part}]`)).toHaveAttribute('aria-pressed', 'true');
       else if (view === 'slow') await expect(page.locator('#blSlowHeld')).toHaveText('Yes');
       else if (part) await expect(page.locator('#ball_' + part)).toBeInViewport();
@@ -1381,7 +1388,79 @@ test('slow light shows which light a charge can hold at every setting', async ({
   expect(errors).toEqual([]);
 });
 
+test('a charge with no mass can be pushed, and carries on by itself', async ({ page, context }) => {
+  const expect = patient;
+  test.setTimeout(180_000);
+  const { runs, forces, checks, met } = JSON.parse(await readFile(new URL('inertia.json', lab), 'utf8')), hardest = runs[`force/${forces.at(-1)}`];
+  const errors: string[] = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await context.setOffline(true);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const say = page.locator('#blPushSay'), play = page.locator('#blPushPlay'), stage = page.locator('#blPushStage');
+  const time = async () => parseFloat(await page.locator('#blPushClock').innerText()), speed = async () => parseFloat(await page.locator('#blPushSpeed').innerText());
+  const past = (t: number) => expect.poll(time, { timeout: 60_000 }).toBeGreaterThan(t);
+  for (const edition of [lab, new URL('trapped_light.html', lab)]) {
+    await page.goto(edition.href + '#ball/push');
+    await expect(page.locator('#blPushRows tr')).toHaveCount(checks.length);
+    await expect(page.locator('#blPushFastSay')).toContainText(`only gets it to ${hardest.speed.toFixed(2)} c`);
+    await expect(page.locator('#blPushFastSay')).toContainText(`${Math.round(100 * (hardest.top - 1))}% past light speed`);
+    // Nothing runs until it is asked to, for someone who asked for less movement.
+    await expect(play).toHaveText(/Play/);
+    await expect(say).toContainText('A charge at rest');
+    // At a set pace, so that it's read soon after the push. Flat out, it can be 70 T₀ on by then, and the edges have slowed it.
+    await page.locator('#blPushPace').selectOption('2');
+    await page.locator('#blPushHard').click();
+    await expect(say).toContainText('You are pushing');
+    await expect(say).toContainText('Nobody is pushing now, and it carries on', { timeout: 60_000 });
+    const now = await time();
+    await past(now + 1);
+    await play.click();
+    expect(Math.abs(await speed() / runs['force/0.032'].speed - 1)).toBeLessThan(.08);
+  }
+  // Pressing beside the charge pulls it that way until you let go.
+  await page.locator('#blPushAgain').click();
+  await expect(say).toContainText('A charge at rest');
+  await page.locator('#blPushPace').selectOption('1');
+  const box = (await stage.boundingBox())!;
+  await page.mouse.move(box.x + box.width * .8, box.y + box.height * .3);
+  await page.mouse.down();
+  await expect(say).toContainText('You are pushing');
+  await expect.poll(speed, { timeout: 30_000 }).toBeGreaterThan(.1);
+  await page.mouse.up();
+  await expect(say).toContainText('Nobody is pushing now');
+  // The arrow keys do the same.
+  await stage.focus();
+  await page.keyboard.down('ArrowLeft');
+  await expect(say).toContainText('You are pushing');
+  await page.keyboard.up('ArrowLeft');
+  await expect(say).toContainText('Nobody is pushing now');
+  // Rules that slow it down or stop it
+  for (const [button, words] of [['#blPushStuckShow', 'waits so long between jumps'], ['#blPushLoseShow', 'Each jump settles where the energy is lowest']] as const) {
+    await page.locator(button).click();
+    await page.locator('#blPushPace').selectOption('50');
+    await expect(say).toContainText(words, { timeout: 60_000 });
+  }
+  // Two charges, with nobody pushing
+  await page.locator('#blPushMeetShow').click();
+  await expect(page.locator('#blPushPair [data-k=unlike]')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('#blPushHow')).toHaveValue('keep');
+  await expect(say).toContainText('They met and cancelled', { timeout: 30_000 });
+  await expect(page.locator('#blPushSpeed')).toHaveText('None left');
+  await expect(page.locator('#blPushTwoSay')).toContainText(`meet after ${met.toFixed(2)} T₀`);
+  await page.locator('#blPushPair [data-k=alike]').click();
+  await expect(say).toContainText('as far apart as this flat world has room for', { timeout: 30_000 });
+  await expect(play).toHaveText(/Play/);
+  // An arrow key starts them again and pulls one of them at once.
+  await stage.focus();
+  await page.keyboard.down('ArrowRight');
+  await expect(say).toContainText('You are pulling one of them');
+  await page.keyboard.up('ArrowRight');
+  await expect(say).toContainText('Nobody is pushing');
+  expect(errors).toEqual([]);
+});
+
 test('light that turns pairs too far leaves charge, live', async ({ page, context }) => {
+  const expect = patient;
   test.setTimeout(300_000);     // it runs as fast as the machine can, and a busy one is slow
   const { runs, long, shares, wipe, whole } = JSON.parse(await readFile(new URL('letting_go.json', lab), 'utf8'));
   const freed = JSON.parse(await readFile(new URL('whole_pairs.json', lab), 'utf8'));
@@ -1499,8 +1578,7 @@ test('light that turns pairs too far leaves charge, live', async ({ page, contex
   await past(6.5);
   await expect(say).toContainText('They met and cancelled');
   await page.locator('#blMakeSize').fill(String(shares.indexOf(.6)));
-  await past(2.5);
-  await expect(say).toContainText(/Ends for 7\d% of a whole charge gathered/);
+  await expect(say).toContainText(/Ends for 7\d% of a whole charge gathered/, { timeout: 90_000 });
   await expect(count).toHaveText('None');
   // With a small charge there from the start, a strong ring frees two more.
   await page.locator('#blMakeSize').fill(String(shares.length - 1));

@@ -192,9 +192,11 @@ export const FlatWorld=(()=>{
   advance(move){
    if(this.broke!==null)return false;
    const {N,g,step,kx,ky,k2,F,G,D,T,T1,T2,px,py,uz,sigma,keep,s,S,u,psi,v,B}=this,[z,w]=this.work,[t0,t1,t2]=this.weights;
-   this.look();this.stiffen(0);
-   for(let i=0;i<N;i++){const f=G[i]*D[i]*Math.max(0,t0*T[i]+t1*T1[i]+t2*T2[i])/g-F[i],l=sigma[i];
+   this.look();this.stiffen(0);const force=i=>G[i]*D[i]*Math.max(0,t0*T[i]+t1*T1[i]+t2*T2[i])/g-F[i],pulled=(i,q)=>force(i)*q[i];
+   for(let i=0;i<N;i++){const f=force(i),l=sigma[i];
     z.re[i]=f*px[i]-l*keep[2].re[i];z.im[i]=f*py[i]+l*keep[1].im[i];w.re[i]=f*uz[i]-l*keep[0].re[i];w.im[i]=0}
+   // A jump comes in the middle of this push on the momenta, so half of it is what it was before the jump.
+   if(this.before){const {x,y,u}=this.before;for(let i=0;i<N;i++){z.re[i]+=(x[i]-pulled(i,px))/2;z.im[i]+=(y[i]-pulled(i,py))/2;w.re[i]+=(u[i]-pulled(i,uz))/2}this.before=null}
    this.fft(z,1);this.fft(w,1);
    const {r1:X,r2:Y}=this;this.split(z,X,Y);
    for(let i=1;i<N;i++){S.re[i]+=step*(ky[i]*X.im[i]-kx[i]*Y.im[i]);S.im[i]+=step*(kx[i]*Y.re[i]-ky[i]*X.re[i]);s.re[i]+=step*w.re[i];s.im[i]+=step*w.im[i]}
@@ -212,6 +214,34 @@ export const FlatWorld=(()=>{
   handOn(c,dx,dy){
    const {N,kx,ky,k2,psi}=this,hat=this.w1;this.known=Math.min(this.known,1);this.setCharge(hat,[{x:c.x+dx/2,y:c.y+dy/2,align:c.align}]);c.x+=dx;c.y+=dy;
    for(let i=1;i<N;i++){const f=(kx[i]*dy-ky[i]*dx)/k2[i];psi.re[i]+=f*hat.im[i];psi.im[i]-=f*hat.re[i]}
+  }
+  /** How strong a charge is: its density added up. */
+  strength(c){return TAU*c.align*this.width*SPREAD}
+  /** A charge's density at (x, y) and everywhere else, less its average, added to `out` as many times over as `by`. */
+  lump(c,x,y,by,out){const {n,width}=this,[X,Y]=this.round(x,y,width),one=by*this.strength(c),top=one/(TAU*width*width),mean=one/(this.length*this.length);for(let i=0,o=0;i<n;i++)for(let j=0;j<n;j++,o++)out[o]+=X[i]*Y[j]*top-mean}
+  /** How the pairs pull each charge, as [x, y, how stiffly they would meet a jump]. Leaves how hard each pair pulls back in w1, and how much
+   *  of that comes from turning in w2.re. */
+  tug(){
+   this.look();this.stiffen(0,true);
+   const {N,h,g,F,G,D,T,T1,T2,px,py}=this,[t0,t1,t2]=this.weights,Wx=this.w1.re,Wy=this.w1.im,turn=this.w2.re,rho=this.w2.im,A=h*h;
+   for(let i=0;i<N;i++){turn[i]=Math.max(0,t0*T[i]+t1*T1[i]+t2*T2[i])/g;const k=F[i]-G[i]*D[i]*turn[i];Wx[i]=k*px[i];Wy[i]=k*py[i]}
+   return this.charges.map(c=>{rho.fill(0);this.lump(c,c.x,c.y,1,rho);let x=0,y=0,stiff=0;for(let i=0;i<N;i++){x+=rho[i]*Wx[i];y+=rho[i]*Wy[i];stiff+=rho[i]*rho[i]*F[i]}return [x*A,y*A,stiff*A]})
+  }
+  /** Charges with no mass all jump at once, each the way the pairs and an `outside` pull on it draw it: just so far that the energy is what it
+   *  was, or, if not `keep`, to where the energy is least. Gives the jumps. See inertia.py. */
+  leap(outside=[],keep=true){
+   const {charges,N,h,F,G,D,px,py,uz}=this,Wx=this.w1.re,Wy=this.w1.im,turn=this.w2.re,A=h*h,X=this.r1.re,Y=this.r1.im,part=this.r2.re;let pull=0,work=0;
+   const way=this.tug().map(([x,y,stiff],i)=>{const [a,b]=outside[i]??[0,0],fx=x+a,fy=y+b,d=[fx/stiff,fy/stiff];pull+=fx*d[0]+fy*d[1];work+=a*d[0]+b*d[1];return d});
+   this.before??={x:Wx.map(v=>-v),y:Wy.map(v=>-v),u:uz.map((v,i)=>-v*(F[i]-G[i]*D[i]*turn[i]))};
+   if(!(pull>1e-26))return way.map(()=>[0,0]);
+   let far=1;
+   for(let k=0;k<5;k++){                      // the energy taken, for each bit of the way, rises evenly from -pull and should come to nothing
+    X.fill(0);Y.fill(0);charges.forEach((c,i)=>{const [dx,dy]=way[i];part.fill(0);this.lump(c,c.x+far*dx/2,c.y+far*dy/2,1,part);for(let o=0;o<N;o++){X[o]-=part[o]*dx;Y[o]-=part[o]*dy}});
+    let takes=0;for(let o=0;o<N;o++){const x=px[o]+far*X[o],y=py[o]+far*Y[o],at=Math.min(Math.sqrt(x*x+y*y+uz[o]*uz[o]),.9999)*FINE,j=at|0,f=at-j,stiff=TF[j]+f*(TF[j+1]-TF[j]),w=stiff*(1-(TD[j]+f*(TD[j+1]-TD[j]))*turn[o]);
+     takes+=(Wx[o]+w*x)*X[o]+(Wy[o]+w*y)*Y[o]}
+    const off=takes*A/2-work;if(Math.abs(off)<1e-5*pull)break;far*=pull/Math.max(pull/4,pull+off)}
+   if(!keep)far/=2;
+   return charges.map((c,i)=>{const [dx,dy]=way[i].map(v=>v*far);this.handOn(c,dx,dy);return [dx,dy]})
   }
   /** Adds light turning about (x, y), given its shape [[r, u], ...] with peak 1, its turns per T₀ and how many crests. */
   shine({x,y,shape,f,m=1,size=.02,phase=0}){
@@ -353,7 +383,8 @@ export const FlatWorld=(()=>{
    const c=new Float64Array(n),s=new Float64Array(n);for(let i=0;i<n;i++){c[i]=Math.cos(TAU*i/n);s[i]=Math.sin(TAU*i/n)}
    for(const k of ["u","s","psi","S","v","B","v1","B1","v2","B2","laid",...(this.unit?["waiting"]:[])]){const {re,im}=this[k];
     for(let j=0;j<n;j++)for(let i=0;i<n;i++){const o=j*n+i,a=(i*x+j*y)%n,p=re[o],q=im[o];re[o]=p*c[a]-q*s[a];im[o]=p*s[a]+q*c[a]}}
-   for(const k of ["T","T1","T2"]){const from=this[k],to=new Float64Array(N);for(let i=0;i<n;i++)for(let j=0;j<n;j++)to[i*n+j]=from[(i+x)%n*n+(j+y)%n];this[k]=to}
+   const moved=from=>{const to=new Float64Array(N);for(let i=0;i<n;i++)for(let j=0;j<n;j++)to[i*n+j]=from[(i+x)%n*n+(j+y)%n];return to};
+   for(const k of ["T","T1","T2"])this[k]=moved(this[k]);if(this.before)for(const k of ["x","y","u"])this.before[k]=moved(this.before[k]);
    for(const q of this.charges){q.x-=across*h;q.y-=up*h}
    this.spread(this.v,this.B,this.keep);this.known=0;this.row=99
   }

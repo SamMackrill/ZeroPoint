@@ -1,5 +1,5 @@
 import {readFileSync} from "node:fs";
-import {expect,test} from "vitest";
+import {expect,test,vi} from "vitest";
 import {FlatWorld as Solver} from "../sim/williamson_fleming/flat_light.js";
 
 type Charge={x:number;y:number;align:number};
@@ -7,7 +7,8 @@ type Part={re:Float64Array;im:Float64Array};
 interface World{n:number;step:number;time:number;broke:number|null;charges:Charge[];rho:Part;px:Float64Array;py:Float64Array;
  setCharge(out:Part,charges:Charge[]):void;see():void;shine(light:object):void;advance(move?:(c:Charge)=>number[]):boolean;
  jump(c:Charge,cells:number,late:number|null,f:number):void;measure(radius?:number):{near:number[];all:number;own:number;most:number};
- ring(light:object):void;left():{map:Float32Array;plus:number;lean:number;kept:number|null};still(rounds?:number):number;look():void;passed:number;nearest:number;events:{t:number;kind:string;x:number}[];meetUp():void}
+ ring(light:object):void;left():{map:Float32Array;plus:number;lean:number;kept:number|null};still(rounds?:number):number;look():void;passed:number;nearest:number;events:{t:number;kind:string;x:number}[];meetUp():void;
+ h:number;begin():void;roll(across:number,up:number):void;strength(c:Charge):number;tug():number[][];leap(outside?:number[][],keep?:boolean):number[][]}
 // The solver is plain JavaScript, so say here what the tests use of it.
 const FlatWorld=Solver as unknown as new(options:{length:number;step?:number;n?:number;limit?:number|null;whole?:boolean;unit?:number})=>World;
 
@@ -186,6 +187,28 @@ test("the live world draws a whole charge in with a row of rings, and keeps its 
  const [p,q]=last().tracks!.map(t=>t.path.at(-1)!);expect(Math.hypot(p![1]-q![1],p![2]-q![2])).toBeLessThan(.06);
 },60000);
 
+test("the live world lets a visitor pull a charge along and let go",()=>{
+ type Seen={id:number;t:number;pull:{which:number;f:number[]}|null;pushed:number[];origin:number[];broke:number|null;events:{kind:string}[];tracks:{sign:number;there:boolean;path:[number,number,number][]}[];fields:Float32Array[]};
+ const read=(name:string)=>readFileSync(`sim/williamson_fleming/${name}`,"utf8"),seen:Seen[]=[],due:(()=>void)[]=[];
+ const start=new Function("postMessage","setTimeout",read("flat_light.js").replace("export const","const")+read("live_worker.js").replace("onmessage=","const hear=")+";return hear") as
+  (post:(m:Seen)=>void,later:(f:()=>void)=>void)=>(e:{data:object})=>void;
+ const hear=start(m=>{seen.push(m)},f=>{due.push(f)}),last=()=>seen.at(-1)!,at=(i=0)=>last().tracks[i]!.path.at(-1)!;
+ const until=(t:number)=>{for(let i=0;i<20000&&last().t<t;i++){hear({data:{seen:true}});due.shift()?.()}expect(last().t).toBeGreaterThanOrEqual(t)};
+ const set={kind:"push",pair:"one",align:.4,keep:true,wait:.02,random:false,pace:50};
+ hear({data:{set,begin:1,play:true}});expect(last().tracks).toEqual([{sign:1,there:true,path:[[0,0,0]]}]);expect(last().fields.length).toBe(3);
+ until(1);expect(Math.hypot(at()[1],at()[2])).toBeLessThan(1e-4);
+ hear({data:{pull:{which:0,f:[.016,0],lasts:4}}});until(2);expect(last().pull!.which).toBe(0);until(6);
+ expect(last().pull).toBeNull();expect(last().pushed[0]).toBeCloseTo(.064,3);expect(last().pushed[1]).toBe(0);
+ const from=at();until(8);const v=(at()[1]-from[1])/(at()[0]-from[0]);expect(Math.abs(v/pushed.runs["force/0.016"]!.speed-1)).toBeLessThan(.05);
+ expect(last().origin[0]).toBeGreaterThan(1);expect(Math.abs(at()[1]-last().origin[0]!)).toBeLessThan(.25);      // the view goes with it
+ // A pull that is held lasts until it is let go.
+ hear({data:{pull:{which:0,f:[0,.016]}}});until(20);expect(last().pull).not.toBeNull();hear({data:{pull:null}});until(20.5);expect(last().pull).toBeNull();expect(at()[2]).toBeGreaterThan(1);
+ // Two opposite charges meet and cancel, and the page can still tell long afterwards.
+ hear({data:{set:{pair:"unlike"},begin:2}});expect(last().tracks.map(q=>[q.sign,q.path[0]![1]])).toEqual([[1,-.4],[-1,.4]]);expect(last().pushed).toEqual([0,0]);
+ until(2);expect(last().tracks.map(q=>q.there)).toEqual([false,false]);until(70);expect(last().events.map(e=>e.kind)).toEqual(["cancel"]);expect(last().tracks).toHaveLength(2);
+ hear({data:{set:{pair:"alike"},begin:3}});until(1.5);expect(at(1)[1]-at(0)[1]).toBeGreaterThan(.8);expect(last().broke).toBeNull();
+},60000);
+
 test("the live world sends rings of light, and says what each has left",()=>{
  type Seen={id:number;t:number;plus:number;passed:number;fields:Float32Array[]};
  const read=(name:string)=>readFileSync(`sim/williamson_fleming/${name}`,"utf8"),seen:Seen[]=[],due:(()=>void)[]=[];
@@ -238,3 +261,62 @@ test("a new electron's light has to be in step with the old",()=>{
  expect(instep.near).toBeGreaterThan(.8);expect(instep.all).toBeLessThan(1.05);
  expect(late.near).toBeGreaterThan(.8);expect(late.all).toBeGreaterThan(3);
 },30000);
+
+type Pushed={ours:{align:number;size:number;force:number;push:number};met:number;jumps:Record<string,Row[]>;two:Record<string,Row[]>;runs:Record<string,{speed:number;late:number}>};
+const pushed=JSON.parse(readFileSync("sim/williamson_fleming/output/inertia.json","utf8")) as Pushed;
+/** Pushes a charge with no mass for a while and lets it go. Gives how far it has got after each of `times`. */
+function push(times:number[],{force=pushed.ours.force,wait=.02,keep=true,way=0}={}){
+ const world=new FlatWorld({length:4}),far:number[]=[],c={x:0,y:0,align:pushed.ours.align};let across=0,up=0;world.charges=[c];world.begin();
+ const f=force*world.strength(c),steps=Math.round(wait/world.step);
+ for(let k=1;far.length<times.length;k++){
+  world.advance();const on=world.time<pushed.ours.push+1e-9?f:0;if(k%steps===0)world.leap([[on*Math.cos(way),on*Math.sin(way)]],keep);
+  const i=Math.round(c.x/world.h),j=Math.round(c.y/world.h);if(Math.abs(i)>2||Math.abs(j)>2){world.roll(i,j);across+=i*world.h;up+=j*world.h}
+  if(Math.abs(world.time-times[far.length]!)<1e-6)far.push((c.x+across)*Math.cos(way)+(c.y+up)*Math.sin(way))}
+ expect(world.broke).toBeNull();return far
+}
+
+test.each([["keep",{}],["slow",{wait:.4}],["stuck",{wait:.5}],["settle",{keep:false}]] as const)("a charge with no mass goes as far as in the careful run: %s",(name,how)=>{
+ const rows=pushed.jumps[name]!,times=[4,8,12,16],far=push(times,how);
+ far.forEach((x,i)=>{const want=rows.find(q=>Math.abs(q[0]!-times[i]!)<1e-6)![1]!;expect(Math.abs(x-want)).toBeLessThan(("wait" in how?.025:.004)*want+.0003)});
+});
+
+test("a push the other way or upwards takes it just as far, and a hard one as fast as in the careful runs",()=>{
+ const [on]=push([8],{force:.016}) as [number];
+ for(const way of [Math.PI,Math.PI/2])expect(push([8],{force:.016,way})[0]).toBeCloseTo(on,4);
+ // The view has to be moved along many times on the way. What it has just been through has to move with it, or the charge slows down.
+ for(const force of [.032,.064]){const [a,b,c,d]=push([4,6,16,20],{force}) as [number,number,number,number],{speed,late}=pushed.runs[`force/${force}`]!;expect(Math.abs((b-a)/2/speed-1)).toBeLessThan(.01);expect(Math.abs((d-c)/4/late-1)).toBeLessThan(.01)}
+},30000);
+
+test("moving the view along between two steps changes nothing",()=>{
+ const go=(cells:number)=>{const world=new FlatWorld({length:4}),c={x:0,y:0,align:.4};world.charges=[c];world.begin();
+  for(let k=0;k<30;k++){world.advance();world.leap([[.02*world.strength(c),.01*world.strength(c)]]);if(k===20)world.roll(cells,-cells)}
+  return [c.x+cells*world.h,c.y-cells*world.h] as const};
+ const [x,y]=go(0),[X,Y]=go(3);expect(x).toBeGreaterThan(.02);expect(Math.abs(X/x-1)).toBeLessThan(1e-3);expect(Math.abs(Y/y-1)).toBeLessThan(1e-3)
+});
+
+test("jumps at random come as often as asked",()=>{
+ type Seen={t:number;tracks:{path:number[][]}[]};
+ let dice=1;const chance=vi.spyOn(Math,"random").mockImplementation(()=>(dice=dice*48271%2147483647)/2147483647);
+ const read=(name:string)=>readFileSync(`sim/williamson_fleming/${name}`,"utf8"),seen:Seen[]=[],due:(()=>void)[]=[];
+ const start=new Function("postMessage","setTimeout",read("flat_light.js").replace("export const","const")+read("live_worker.js").replace("onmessage=","const hear=")+";return hear") as
+  (post:(m:Seen)=>void,later:(f:()=>void)=>void)=>(e:{data:object})=>void;
+ const hear=start(m=>{seen.push(m)},f=>{due.push(f)}),last=()=>seen.at(-1)!;
+ hear({data:{set:{kind:"push",pair:"one",align:.4,keep:true,wait:.04,random:true,pace:50},begin:1}});hear({data:{pull:{which:0,f:[.004,0]}}});hear({data:{play:true}});
+ for(let i=0;i<20000&&last().t<12;i++){hear({data:{seen:true}});due.shift()?.()}
+ const {t,tracks:[q]}=last();expect(t).toBeGreaterThanOrEqual(12);expect(Math.abs(q!.path.length*.04/t-1)).toBeLessThan(.12);chance.mockRestore()
+},60000);
+
+test("a jump takes a charge as far past the balance as it was short of it",()=>{
+ const world=new FlatWorld({length:4}),c={x:.3,y:-.2,align:.4};world.charges=[c];world.begin();
+ expect(world.leap()[0]!.every(v=>Math.abs(v)<1e-6)).toBe(true);
+ world.leap([[.002,.001]]);const before=world.tug()[0]!,at=[c.x,c.y],[dx,dy]=world.leap()[0] as [number,number],after=world.tug()[0]!;
+ expect(dx*before[1]!-dy*before[0]!).toBeCloseTo(0,9);expect([c.x-at[0]!,c.y-at[1]!]).toEqual([expect.closeTo(dx,12),expect.closeTo(dy,12)]);
+ expect(Math.abs((after[0]!*before[0]!+after[1]!*before[1]!)/(before[0]!**2+before[1]!**2)+1)).toBeLessThan(.02);
+ world.leap([],false);const left=world.tug()[0]!;expect(Math.hypot(left[0]!,left[1]!)).toBeLessThan(.02*Math.hypot(before[0]!,before[1]!))
+});
+
+test("two opposite charges let go from rest meet when they do in the careful run",()=>{
+ const world=new FlatWorld({length:4}),charges=[{x:-.4,y:0,align:.4},{x:.4,y:0,align:-.4}];world.charges=charges;world.begin();const grip=world.tug();
+ while(world.time<2&&world.charges.length){world.advance();const fade=world.time<.5?(1+Math.cos(2*Math.PI*world.time))/2:0;world.leap(grip.map(q=>[-fade*q[0]!,-fade*q[1]!]));expect(charges[0]!.x+charges[1]!.x).toBeCloseTo(0,6);world.meetUp()}
+ expect(world.charges).toHaveLength(0);expect(Math.abs(world.time-pushed.met)).toBeLessThan(.06);expect(world.events.map(e=>e.kind)).toEqual(["cancel"])
+});

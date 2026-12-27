@@ -178,7 +178,7 @@
    for(const o of $("MakeLimit").options)o.disabled=whole()&&!!o.value&&+o.value<size()+.15;if($("MakeLimit").selectedOptions[0].disabled)$("MakeLimit").value="0.8";const s=pct(strength(),0);$("MakeSizeOut").textContent=s;$("MakeSize").setAttribute("aria-valuetext",s+" of full alignment");
    const w=TURNS[$("MakeTurn").value];$("MakeTurnOut").textContent=w;$("MakeTurn").setAttribute("aria-valuetext",w+($("MakeTurn").value==="0"?"":" later"));$("MakeSide").textContent=view>1.4?"At an angle":"From above"
   }
-  const again=()=>{seen=null;controls();charts();freeCharts();begin();if(playing)worker.postMessage({play:true});else toggle()};
+  const again=()=>{seen=null;$("MakeClock").textContent=num(0,1)+" T₀";controls();charts();freeCharts();begin();if(playing)worker.postMessage({play:true});else toggle()};
   function draw(){if(!worker)begin();stage();readings();charts();chargeCharts();paths();freeCharts()}
   function tick(dt){for(let i=0;i<n*n;i++)flash[i]*=Math.exp(-5*dt);if(!worker)begin();stage();readings();return !(seen&&seen.broke!==null)}
   function start(){if(!worker)begin();if(seen&&seen.broke!==null){seen=null;begin()}worker.postMessage({play:true})}
