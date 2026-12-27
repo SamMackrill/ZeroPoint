@@ -430,7 +430,7 @@ def unpack(film):
 # {run: time between frames}. Light round a still charge is filmed as it is run. A moving charge keeps shaking its light from
 # one shape to another, which takes many more frames, so the first part of the trip is run again to film it.
 FILMS = {"last/1/0.02/128": 3., "last/1/0.03/160": 1., "last/1/0.05/160": .5,
-         **{f"glide/{m}/{d:g}": .25 if m else .5 for m in (0, 1) for d in (.001, .002, .004)}}
+         **{f"glide/{m}/{d:g}": .25 if m else .5 for m in (0, 1) for d in (.001, .002, .004)}, "glide/0/0.006": .5}
 TRIP = 30.
 
 

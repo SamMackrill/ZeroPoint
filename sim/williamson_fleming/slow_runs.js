@@ -32,7 +32,7 @@
   function stage(){
    const key=name(),r=runs[key],[g,W,H]=fit($("LastStage")),back=g.createLinearGradient(0,0,0,H),got=ready.get(key),film=films[key];
    back.addColorStop(0,"#050f1a");back.addColorStop(1,"#0b2033");g.fillStyle=back;g.fillRect(0,0,W,H);g.textAlign="center";g.font="13px system-ui,sans-serif";g.fillStyle="#bcd1df";
-   if(!film){g.fillText(`The pairs broke after ${num(r.failed,2)} T₀, so there is no film to show.`,W/2,H/2);return}
+   if(!film){g.fillText(r.failed===null?"This run wasn’t filmed.":`The pairs broke after ${num(r.failed,2)} T₀, so there is no film to show.`,W/2,H/2);return}
    if(!got){open(key);g.fillText("Opening the film…",W/2,H/2);return}
    const {side:N,apart,first,t}=film,{parts:P,most,sign}=got,one=N*N,m=(N-1)/2;
    let i=0;while(i<t.length-2&&t[i+1]<=clock)i++;const j=Math.min(i+1,t.length-1),u=j>i?clamp((clock-t[i])/(t[j]-t[i]),0,1):0,shift=first[j]-first[i];
