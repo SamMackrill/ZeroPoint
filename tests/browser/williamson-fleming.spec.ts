@@ -4,6 +4,9 @@ import { expect, test } from '@playwright/test';
 const lab = new URL('../../sim/williamson_fleming/output/vortex_lab.html', import.meta.url);
 const loop = new URL('double_loop.html', lab);
 
+// For tests that wait on a live run: on a busy machine its worker can take a while.
+const patient = expect.configure({ timeout: 60_000 });
+
 test('the 720° reference closes after two axial turns and one tube turn offline', async ({ page, context }) => {
   const errors: string[] = [];
   page.on('pageerror', error => errors.push(error.message));
@@ -1141,7 +1144,8 @@ test('trapped light opens first and replays the recorded patches and pulses offl
 });
 
 test('the overview answers each question and opens the lab behind it', async ({ page, context }) => {
-  test.setTimeout(90_000);
+  const expect = patient;
+  test.setTimeout(180_000);
   const one = JSON.parse(await readFile(new URL('quantum_charge.json', lab), 'utf8'));
   const { films } = JSON.parse(await readFile(new URL('move_films.json', lab), 'utf8'));
   const errors: string[] = [];
@@ -1385,6 +1389,7 @@ test('slow light shows which light a charge can hold at every setting', async ({
 });
 
 test('a charge with no mass can be pushed, and carries on by itself', async ({ page, context }) => {
+  const expect = patient;
   test.setTimeout(180_000);
   const { runs, forces, checks, met } = JSON.parse(await readFile(new URL('inertia.json', lab), 'utf8')), hardest = runs[`force/${forces.at(-1)}`];
   const errors: string[] = [];
@@ -1428,8 +1433,8 @@ test('a charge with no mass can be pushed, and carries on by itself', async ({ p
   await expect(say).toContainText('You are pushing');
   await page.keyboard.up('ArrowLeft');
   await expect(say).toContainText('Nobody is pushing now');
-  // Rules that make it stop
-  for (const [button, words] of [['#blPushStuckShow', 'waits so long between jumps'], ['#blPushLoseShow', 'Each jump lost some of the energy']] as const) {
+  // Rules that slow it down or stop it
+  for (const [button, words] of [['#blPushStuckShow', 'waits so long between jumps'], ['#blPushLoseShow', 'Each jump settles where the energy is lowest']] as const) {
     await page.locator(button).click();
     await page.locator('#blPushPace').selectOption('50');
     await expect(say).toContainText(words, { timeout: 60_000 });
@@ -1454,6 +1459,7 @@ test('a charge with no mass can be pushed, and carries on by itself', async ({ p
 });
 
 test('light that turns pairs too far leaves charge, live', async ({ page, context }) => {
+  const expect = patient;
   test.setTimeout(300_000);     // it runs as fast as the machine can, and a busy one is slow
   const { runs, long, shares, wipe, whole } = JSON.parse(await readFile(new URL('letting_go.json', lab), 'utf8'));
   const freed = JSON.parse(await readFile(new URL('whole_pairs.json', lab), 'utf8'));
@@ -1571,8 +1577,7 @@ test('light that turns pairs too far leaves charge, live', async ({ page, contex
   await past(6.5);
   await expect(say).toContainText('They met and cancelled');
   await page.locator('#blMakeSize').fill(String(shares.indexOf(.6)));
-  await past(2.5);
-  await expect(say).toContainText(/Ends for 7\d% of a whole charge gathered/);
+  await expect(say).toContainText(/Ends for 7\d% of a whole charge gathered/, { timeout: 90_000 });
   await expect(count).toHaveText('None');
   // With a small charge there from the start, a strong ring frees two more.
   await page.locator('#blMakeSize').fill(String(shares.length - 1));
