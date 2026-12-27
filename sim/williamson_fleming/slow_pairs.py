@@ -538,7 +538,8 @@ def thinned(rows):
 
 
 def brief(c, r):
-    """What the lab needs of a run. Light is a share of what there was at the start."""
+    """What the lab needs of a run. Light is a share of what there was at the start. `f` is how many times it should turn
+    in each T0, and `turns` is how many times it did, over the first 10 T0."""
     rows = r["rows"]
     if isinstance(c, Path):
         return dict(f=r["f"], failed=r["failed"], rows=[[round(x, 4) for x in q] for q in rows])
@@ -547,7 +548,8 @@ def brief(c, r):
         return dict(f=r["f"], failed=r["failed"], broke=r["broke"], speed=round(c.jump/c.fade, 6),
                     rows=[[round(z, 4) for z in (q[t], q[place], q[x], q[near]/rows[0][near])] for q in thinned(rows)])
     near, shape = COLUMNS.index("near"), COLUMNS.index("onward")
-    return dict(f=r["f"], half=r["half"], failed=r["failed"], tenth_gone=falls(rows, near, .9), half_gone=falls(rows, near, .5), shape_tenth_gone=falls(rows, shape, .9),
+    rates = [q[COLUMNS.index("rate")] for q in rows if 0 < q[0] <= 10] or [r["f"]]
+    return dict(f=r["f"], turns=round(float(np.median(rates)), 5), half=r["half"], failed=r["failed"], tenth_gone=falls(rows, near, .9), half_gone=falls(rows, near, .5), shape_tenth_gone=falls(rows, shape, .9),
                 rows=[[q[0], round(q[near]/rows[0][near], 4), round(q[shape]/rows[0][shape], 4)] for q in thinned(rows)])
 
 
@@ -589,7 +591,7 @@ def check(data):
         rows, sound = r.get("rows") or [], lambda x: gr.number(x) and x > 0
         if r.get("config") != settings(c):
             raise ValueError(f"{name} was run with other settings")
-        if not rows or not all(len(q) == len(COLUMNS_KEPT[kind]) and all(gr.number(x) for x in q) for q in rows) or not sound(r["f"]) or kind == "still" and not sound(r["half"]):
+        if not rows or not all(len(q) == len(COLUMNS_KEPT[kind]) and all(gr.number(x) for x in q) for q in rows) or not sound(r["f"]) or kind == "still" and not (sound(r["half"]) and sound(r["turns"])):
             raise ValueError(f"{name} has a damaged reading")
         if r["failed"] is not None and not 0 < r["failed"] <= (c.turns/r["f"] if kind == "loop" else c.periods)+c.step:
             raise ValueError(f"{name} breaks at a time it never reached")

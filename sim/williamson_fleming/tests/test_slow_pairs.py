@@ -240,10 +240,12 @@ class ArchiveTests(unittest.TestCase):
         spoil(lambda d: d["films"]["gentle/1/0.002"].update(differs=.2))
         spoil(lambda d: d["films"]["gentle/1/0.002"]["t"].pop(5))
 
-    def test_the_rates_match_the_ones_worked_out_from_the_shape(self):
-        for name, k in (("finer", 4), ("crests/2", 2), ("crests/3", 3), ("crests/5", 5)):
-            f = sl.light("through", "share", 1., 1., .9, k, points=2*sl.POINTS, span=2*sl.SPAN)[0]
+    def test_light_turns_as_fast_as_its_shape_says(self):
+        """To 2%. The gap shrinks with finer cells and with a wider box, which squeezes the charge's field less."""
+        for name, k, m, near in (("finer", 4, 1., .011), ("crests/2", 2, 1., .02), ("crests/3", 3, 1., .02), ("crests/5", 5, 1., .02), ("still/0/0.02", 4, 0., .02)):
+            f = sl.light("through", "share", 1., m, .9, k, points=2*sl.POINTS, span=2*sl.SPAN)[0]
             self.assertAlmostEqual(self.runs[name]["f"], f, places=9)
+            self.assertAlmostEqual(self.runs[name]["turns"]/f, 1, delta=near)
 
     def test_what_the_study_says(self):
         near = lambda name: self.runs[name]["rows"][-1][3 if name.startswith(("glide", "gentle", "walk")) else 1]
