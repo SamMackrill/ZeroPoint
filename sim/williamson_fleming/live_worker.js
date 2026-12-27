@@ -51,8 +51,8 @@ function follow(){
 function track(){
  if(!tracks)return;for(const c of world.charges)if(!tracks.some(q=>q.c===c))tracks.push({c,sign:Math.sign(c.align),there:true,path:[]});
  for(const q of tracks){if(!q.there)continue;const {x,y}=q.c,e=q.path.at(-1);if(!e||x!==e[1]||y!==e[2])q.path.push([world.time,x,y]);if(q.path.length>4000)q.path.shift();q.there=world.charges.includes(q.c);if(!q.there)q.gone=world.time}
- // The page draws the last 40 T₀, so let go of anything older.
- const old=world.time-60;tracks=tracks.filter(q=>!(q.gone<old));world.events=world.events.filter(e=>e.t>=old)
+ // The page draws the last 40 T₀ and tells what the last ring did, so let go of anything older than both.
+ const old=Math.min(world.time-60,rings.at(-1)??0);tracks=tracks.filter(q=>!(q.gone<old));world.events=world.events.filter(e=>e.t>=old)
 }
 function ring(q){world.nearest=0;world.ring(q);track();rings.push(world.time);measure();show(true)}
 function show(must){

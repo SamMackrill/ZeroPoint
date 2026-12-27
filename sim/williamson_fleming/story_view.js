@@ -80,7 +80,7 @@
     draw(g,W,H,s){const t=(s%9)*8/7.5,x=W/2,y=H/2,S=H*1.05,tracks=freedData.tracks.meet,[born,met]=freedData.events.meet.map(e=>e[0]);
      for(const t0 of [0,4]){const u=t-t0;if(u<0||u>3.4)continue;const R=S*Math.abs(1.1-u*.85),flip=t0?1:0;g.lineWidth=H*.07;for(const k of [0,1]){g.strokeStyle=`rgba(${(k+flip)%2?"150,118,255":"255,205,95"},${(t0?.45:.6)*Math.max(0,1-u/3.4)})`;for(const half of [0,1]){g.beginPath();g.arc(x,y,Math.max(1,R+(k?H*.08:0)),Math.PI*half-.95,Math.PI*half+.95);g.stroke()}}}
      const at=(path)=>{let p=path[0];for(const q of path)if(q[0]<=t)p=q;return [x+S*p[1],y-S*p[2]]},spots=t>=born&&t<met?tracks.map(q=>[q[0],...at(q[2])]):[];
-     for(let i=-6;i<=6;i++)for(let j=-2;j<=2;j++){const X=x+i*W/14,Y=y+j*H/5.4;if(spots.some(p=>Math.hypot(X-p[1],Y-p[2])<H*.13))continue;let ex=.0,ey=.0;for(const [q,a,b] of spots){const r2=(X-a)**2+(Y-b)**2+200;ex+=q*(X-a)/r2;ey+=q*(Y-b)/r2}const on=Math.min(1,Math.hypot(ex,ey)*60),a=i*2.3+j*4.1;needle(g,X,Y,on>.1?Math.atan2(ey,ex):a,13,.35+.6*on)}
+     for(let i=-6;i<=6;i++)for(let j=-2;j<=2;j++){const X=x+i*W/14,Y=y+j*H/5.4;if(spots.some(p=>Math.hypot(X-p[1],Y-p[2])<H*.13))continue;let ex=.0,ey=.0;for(const [q,a,b] of spots){const r2=(X-a)**2+(Y-b)**2+200;ex+=q*(X-a)/r2;ey+=q*(Y-b)/r2}const on=Math.min(1,Math.hypot(ex,ey)*60),a=i*2.3+j*4.1;needle(g,X,Y,on>.1?Math.atan2(-ey,-ex):a,13,.35+.6*on)}
      for(const [q,X,Y] of spots)(q>0?minus:plus)(g,X,Y,H*.08);
      for(const when of [born,met]){const u=(t-when)/.7;if(u>0&&u<1){g.strokeStyle=`rgba(255,255,255,${.8*(1-u)})`;g.lineWidth=2.5;g.beginPath();g.arc(x,y,H*(.1+.4*u),0,7);g.stroke()}}}},
    {q:"Could one electron’s charge hold one quantum?",chip:"No, far too weak",tone:"no",to:"free/quantum",
