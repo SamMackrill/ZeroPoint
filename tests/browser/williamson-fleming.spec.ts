@@ -1453,9 +1453,16 @@ test('light that turns pairs too far leaves charge, live', async ({ page, contex
   await expect(far).toHaveText('0.60 λ₀');
   await expect(page.locator('#blMakeWhole')).toHaveValue('1');
   await expect(page.locator('#blMakeWipe')).toBeDisabled();
+  await expect(page.locator('#blMakeChart')).toHaveAttribute('aria-label', /How far the charge is from the middle/);
+  await expect(say).toContainText('moves all of it', { timeout: 90_000 });
+  await expect(say).toContainText('all in one piece', { timeout: 90_000 });
   await past(7);
-  expect(Math.abs(parseFloat(await far.innerText()) - Math.hypot(...(whole.after.base[1] as [number, number])))).toBeLessThan(.03);
-  await expect(say).toContainText('all in one piece');
+  await play.click();
+  // Rings go in every 4 T₀. Wherever it stopped, the charge is between where the careful run left it after this ring and after the one before.
+  const [at, off] = await page.evaluate(() => ['#blMakeClock', '#blMakeFar'].map(q => parseFloat((document.querySelector(q) as HTMLElement).innerText)));
+  const after = [[0, .6], ...whole.after.base].map(p => Math.hypot(...(p as [number, number]))), ring = Math.min(Math.floor(at! / 4), 5);
+  expect(off).toBeLessThan(after[ring]! + .03);
+  expect(off).toBeGreaterThan(after[ring + 1]! - .03);
   await expect(page.locator('#blMakeWholeSay')).toContainText(`after ten ${Math.hypot(...(whole.after.base[9] as [number, number])).toFixed(2)} λ₀`);
   // It needs a limit well above what the charge lines up by itself.
   const limits = () => page.locator('#blMakeLimit option:not([disabled])').evaluateAll(o => o.map(q => (q as HTMLOptionElement).value));

@@ -1862,7 +1862,7 @@ const ballLab=(()=>{
    if(now.wiped&&(now.coming||since<2.4))return `Wiping. ${now.wiped-now.coming} of ${now.wiped} rings sent, each weaker than the last and upside down to it.`;
    if(now.wiped)return `All ${now.wiped} rings have gone by, and ${pct(now.plus,now.plus<.1?1:0)} is left of each kind. Weaker rings that point the other way each time leave less and less behind.`;
    if(since<.5&&sent.length<2)return "A ring of light is closing in on the middle. It gets stronger as it shrinks.";
-   if(since<2.4)return now.passed>0?"White marks where pairs have been turned too far and let go. Their ends join the neighbours’ ends.":"The light is passing through the middle.";
+   if(since<2.4)return now.passed>0?"White marks where pairs have been turned too far and let go. "+(now.trail?"What those beside the charge give up moves all of it.":"Their ends join the neighbours’ ends."):"The light is passing through the middle.";
    if(now.trail){
     const [x,y]=now.trail[0],[X,Y]=now.trail.at(-1),gone=Math.hypot(X-x,Y-y),so=sent.length>1?`These ${COUNT[sent.length]??sent.length} rings have`:"One ring has";
     if(!now.passed)return limit()?"No pair was turned past the limit, so the light went by and left the charge where it was.":"Pairs never let go here, so the charge stays where it was.";
@@ -1881,6 +1881,7 @@ const ballLab=(()=>{
   function readings(){
    if(!seen)return;$("MakeLeft").textContent=pct(seen.plus,seen.plus<.1&&seen.plus>=.0005?1:0);$("MakeKeptBox").hidden=seen.kept===null||!!seen.trail;$("MakeFarBox").hidden=!seen.trail;if(seen.trail)$("MakeFar").textContent=num(away(seen),2)+" λ₀";$("MakeLeftBox").hidden=seen.kept!==null;if(seen.kept!==null)$("MakeKept").textContent=pct(seen.kept,0);$("MakeClock").textContent=num(seen.t,1)+" T₀";const words=say();if($("MakeSay").textContent!==words)$("MakeSay").textContent=words;
    const [g,W,H]=fit($("MakeChart")),end=Math.max(8,seen.t),from=Math.max(0,end-40),there=seen.kept!==null,far=!!seen.trail,most=far?.7:there?1.05:Math.max(.3,...rows.map(q=>q[1]*1.1)),gap=end-from>20?10:2,xt=[];for(let t=Math.ceil(from/gap)*gap;t<=end;t+=gap)xt.push(t);
+   $("MakeChart").setAttribute("aria-label",far?"How far the charge is from the middle of the light, against time":there?"Share of the charge still in its place, against time":"Charge left behind, against time");
    const a=axes(g,W,H,{x0:from,x1:end,y0:0,y1:most,yt:far?[0,.2,.4,.6]:there?[0,.25,.5,.75,1]:[0,.1,.2,.3,.4,.5].filter(v=>v<=most),yf:v=>far?num(v,1)+" λ₀":pct(v,0),xt,xl:"Time · T₀"});
    for(const t of seen.rings)if(t>=from)line(g,[[a.x(t),a.T],[a.x(t),a.bottom]],css("--sub"),1,[4,4]);
    line(g,rows.filter(q=>q[0]>=from).map(q=>[a.x(q[0]),a.y(q[far?3:there?2:1])]),css("--sea"),2.6)
