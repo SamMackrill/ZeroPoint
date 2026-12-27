@@ -583,7 +583,7 @@ const ballLab=(()=>{
   rows.push("law,beta,lined_up,light,crests,magnetic_rise,turns_per_T0,half_radius,ceiling");
   for(const [k,set] of Object.entries(slowData.runs))set.forEach((q,i)=>rows.push([...k.split("/"),slowData.dials[i],q?.[0]??"",q?.[1]??"",slowData.ceiling].join(",")));
   rows.push("law,beta,light,crests,lined_up,lost_once_the_magnetic_rise_is");for(const [k,v] of Object.entries(slowData.limits))rows.push([...k.split("/"),.9,v??"over 4"].join(","));
-  rows.push("letting_go,charge_of_each_kind,pointing_one_way,let_go,pairs_lined_up",...Object.entries(makeData.runs).map(([k,q])=>[k,...q].join(",")),"whole_charge,after_ring,x,y",...Object.entries(makeData.whole.after).flatMap(([k,q])=>q.map((p,i)=>[k,i+1,...p].join(","))));
+  rows.push("letting_go,charge_of_each_kind,pointing_one_way,let_go,pairs_lined_up",...Object.entries(makeData.runs).map(([k,q])=>[k,...q].join(",")),"whole_charge,after_ring,x,y",...Object.entries(makeData.whole.after).flatMap(([k,q])=>q.map((p,i)=>[k,i+1,...p].join(","))),"whole_pairs,freed,left,apart,nearest_to_another",...Object.entries(freedData.runs).map(([k,q])=>[k,...q].join(",")));
   const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([rows.join("\n")+"\n"],{type:"text/csv"}));a.download="trapped-light.csv";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)
  };
  ringSetup();turnSetup();move.setup();story.setup();live.setup();williamson.setup();slow.setup();make.setup();quantaSetup();reseed();readBall();$("Holds").children[0].click();$("Launch").children[0].click();buttons();

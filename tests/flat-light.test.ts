@@ -7,9 +7,9 @@ type Part={re:Float64Array;im:Float64Array};
 interface World{n:number;step:number;time:number;broke:number|null;charges:Charge[];rho:Part;px:Float64Array;py:Float64Array;
  setCharge(out:Part,charges:Charge[]):void;see():void;shine(light:object):void;advance(move?:(c:Charge)=>number[]):boolean;
  jump(c:Charge,cells:number,late:number|null,f:number):void;measure(radius?:number):{near:number[];all:number;own:number;most:number};
- ring(light:object):void;left():{map:Float32Array;plus:number;lean:number;kept:number|null};still(rounds?:number):number;look():void;passed:number}
+ ring(light:object):void;left():{map:Float32Array;plus:number;lean:number;kept:number|null};still(rounds?:number):number;look():void;passed:number;nearest:number;events:{t:number;kind:string;x:number}[];meetUp():void}
 // The solver is plain JavaScript, so say here what the tests use of it.
-const FlatWorld=Solver as unknown as new(options:{length:number;step?:number;n?:number;limit?:number|null;whole?:boolean})=>World;
+const FlatWorld=Solver as unknown as new(options:{length:number;step?:number;n?:number;limit?:number|null;whole?:boolean;unit?:number})=>World;
 
 type Light={align:number;m:number;f:number;limit:number;u:number[]};
 type Row=number[];
@@ -139,21 +139,51 @@ test("strong light that goes round in circles draws a whole charge in, as in the
  expect(empty.passed).toBeGreaterThan(.1);expect(empty.left().plus).toBe(0);
 },60000);
 
-test("the live world draws a whole charge in with a row of rings, and keeps its trail",()=>{
- type Seen={t:number;coming:number;wiped:number;rings:number[];trail:[number,number][]|null};
+const freed=JSON.parse(readFileSync("sim/williamson_fleming/output/whole_pairs.json","utf8")) as {ours:{unit:number};runs:Record<string,number[]>;tracks:Record<string,[number,boolean,[number,number,number][]][]>;events:Record<string,[number,string,number][]>};
+test("strong light frees whole charges in pairs, and brings them back together, as in the careful runs",()=>{
+ const send=(rings:{strength?:number;turn?:number;m?:number}[],unit=freed.ours.unit)=>{
+  const world=new FlatWorld({length:4,limit:.8,whole:true,unit});
+  rings.forEach((q,k)=>{world.ring({strength:.72,...q});while(world.time<4*(k+1)-1e-9&&world.advance());});return world};
+ const base=send([{}]),[a,b]=base.charges,want=freed.tracks.base!.map(q=>q[2].at(-1)!);
+ expect(base.broke).toBeNull();expect(base.events.map(e=>e.kind)).toEqual(["free"]);expect(base.events[0]!.t).toBeCloseTo(freed.events.base![0]![0],1);
+ expect([a!.align,b!.align]).toEqual([.15,-.15]);
+ [a!,b!].forEach((c,k)=>expect(Math.hypot(c.x-want[k]![1],c.y-want[k]![2])).toBeLessThan(.05));
+ expect(base.left().plus).toBeLessThan(1e-9);           // no bits are left over
+ // Weaker light, or light whose field goes round in circles, frees none.
+ const weak=send([{strength:.48}]);expect(weak.charges).toEqual([]);expect(Math.abs(weak.nearest-freed.runs["strength/0.6"]![3]!)).toBeLessThan(.08);
+ const round=send([{m:0}]);expect(round.passed).toBeGreaterThan(.1);expect(round.nearest).toBeLessThan(.02);
+ // Smaller charges come two pairs at a time from strong light, and big ones not at all.
+ expect(send([{}],.1).charges.length).toBe(2*freed.runs["small/0.9"]![1]!);expect(send([{}],.4).charges.length).toBe(0);
+ // A weaker ring, upside down, brings the two back together.
+ const met=send([{},{turn:270,strength:.64}]);expect(met.events.map(e=>e.kind)).toEqual(["free","cancel"]);expect(met.charges).toEqual([]);expect(met.events[1]!.t).toBeCloseTo(freed.events.meet![1]![0],1);
+ // Where several are close, the nearest two cancel first, whatever order they come in, and over the edge of the box too.
+ for(const flip of [false,true]){const some=new FlatWorld({length:4,limit:.8,whole:true,unit:.15}),row=[{x:0,y:0,align:.15},{x:.04,y:0,align:-.15},{x:.06,y:0,align:.15},{x:1.985,y:1,align:.15},{x:-1.985,y:1,align:-.15}];
+  some.charges=flip?row.reverse():row;some.meetUp();expect(some.charges.map(c=>c.x)).toEqual([0]);expect(some.events.map(e=>[Math.abs(e.x).toFixed(2),e.kind])).toEqual([["0.05","cancel"],["2.00","cancel"]])}
+ // The charge that has gone leaves nothing behind.
+ expect(met.still()).toBeLessThan(1e-6);
+},60000);
+
+test("the live world draws a whole charge in with a row of rings, and keeps its path",()=>{
+ type Track={sign:number;there:boolean;path:[number,number,number][]};
+ type Seen={t:number;coming:number;wiped:number;rings:number[];nearest:number;events:{t:number;kind:string}[];tracks:Track[]|null;fields:Float32Array[]};
  const read=(name:string)=>readFileSync(`sim/williamson_fleming/${name}`,"utf8"),seen:Seen[]=[],due:(()=>void)[]=[];
  const start=new Function("postMessage","setTimeout",read("flat_light.js").replace("export const","const")+read("live_worker.js").replace("onmessage=","const hear=")+";return hear") as
   (post:(m:Seen)=>void,later:(f:()=>void)=>void)=>(e:{data:object})=>void;
  const hear=start(m=>{seen.push(m)},f=>{due.push(f)}),last=()=>seen.at(-1)!,ring={strength:.72,turn:90,m:0};
  const until=(t:number)=>{for(let i=0;i<20000&&last().t<t;i++){hear({data:{seen:true}});due.shift()?.()}expect(last().t).toBeGreaterThanOrEqual(t)};
- hear({data:{set:{kind:"make",pace:50,limit:.8,ring,near:.4,whole:true},begin:1,play:true}});expect(last().trail).toEqual([[0,-.6]]);
+ hear({data:{set:{kind:"make",pace:50,limit:.8,ring,near:.4,whole:true},begin:1,play:true}});expect(last().tracks).toEqual([{sign:1,there:true,path:[[0,0,-.6]]}]);
  hear({data:{series:{rings:2,apart:4,ring}}});until(11.9);
  expect(last().rings.length).toBe(3);expect(last().coming).toBe(0);expect(last().wiped).toBe(0);
- const trail=last().trail!,end=trail.at(-1)!,want=made.whole.after.base![2]!;expect(trail.length).toBeGreaterThan(20);
- expect(Math.hypot(end[0]-want[0],end[1]-want[1])).toBeLessThan(.03);
- // Without that rule, or without a charge, there is none.
- hear({data:{set:{whole:false},begin:2}});expect(last().trail).toBeNull();
- hear({data:{set:{whole:true,near:0},begin:3}});expect(last().trail).toBeNull();
+ const [one,...others]=last().tracks!,end=one!.path.at(-1)!,want=made.whole.after.base![2]!;expect(others).toEqual([]);expect(one!.path.length).toBeGreaterThan(20);
+ expect(Math.hypot(end[1]-want[0],end[2]-want[1])).toBeLessThan(.03);
+ // Without that rule there are no whole charges to follow.
+ hear({data:{set:{whole:false},begin:2}});expect(last().tracks).toBeNull();expect(last().fields.length).toBe(5);
+ // With no charge to start with, light can free a pair. The page is told, and keeps their paths after they meet.
+ hear({data:{set:{whole:true,near:0,unit:.15,ring:{...ring,m:1}},begin:3}});expect(last().tracks).toEqual([]);expect(last().fields.length).toBe(6);
+ hear({data:{series:{rings:1,apart:4,ring:{strength:.64,turn:270,m:1}}}});until(3);
+ expect(last().tracks!.map(q=>[q.sign,q.there])).toEqual([[1,true],[-1,true]]);expect(last().events.map(e=>e.kind)).toEqual(["free"]);expect(last().nearest).toBeGreaterThanOrEqual(1);
+ until(6);expect(last().tracks!.map(q=>q.there)).toEqual([false,false]);expect(last().events.map(e=>e.kind)).toEqual(["free","cancel"]);
+ const [p,q]=last().tracks!.map(t=>t.path.at(-1)!);expect(Math.hypot(p![1]-q![1],p![2]-q![2])).toBeLessThan(.06);
 },60000);
 
 test("the live world sends rings of light, and says what each has left",()=>{
