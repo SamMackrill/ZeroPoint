@@ -1407,7 +1407,8 @@ test('a charge with no mass can be pushed, and carries on by itself', async ({ p
     // Nothing runs until it is asked to, for someone who asked for less movement.
     await expect(play).toHaveText(/Play/);
     await expect(say).toContainText('A charge at rest');
-    await page.locator('#blPushPace').selectOption('50');
+    // At a set pace, so that it's read soon after the push. Flat out, it can be 70 T₀ on by then, and the edges have slowed it.
+    await page.locator('#blPushPace').selectOption('2');
     await page.locator('#blPushHard').click();
     await expect(say).toContainText('You are pushing');
     await expect(say).toContainText('Nobody is pushing now, and it carries on', { timeout: 60_000 });
