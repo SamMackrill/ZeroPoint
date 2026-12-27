@@ -40,6 +40,13 @@ class StudyTableTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             st.compare(text.replace(row+"\n", ""))
 
+    def test_rows_in_another_order_are_refused(self):
+        lines = st.STUDY.read_text(encoding="utf-8").split("\n")
+        i = next(i for i, s in enumerate(lines) if s.startswith("| Shape made for 2% of c |"))
+        lines[i], lines[i+1] = lines[i+1], lines[i]
+        with self.assertRaisesRegex(ValueError, "another order"):
+            st.compare("\n".join(lines))
+
     def test_a_missing_or_extra_cell_is_refused(self):
         text = st.STUDY.read_text(encoding="utf-8")
         row = next(s for s in text.split("\n") if s.startswith("| Shape made for 2% of c |"))
