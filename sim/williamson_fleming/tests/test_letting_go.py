@@ -1,0 +1,132 @@
+"""Pairs that let go when they are turned too far: charge only moves, and the light decides where."""
+import copy
+import json
+import math
+import unittest
+
+import numpy as np
+
+from sim.williamson_fleming import flat_light as fl, full_aether as fa, letting_go as lg
+
+
+def after(periods=2.5, n=64, step=.02, **ring):
+    w = lg.LetGo(.8, n=n, length=4.)
+    w.ring(**{"strength": .72, **ring})
+    for _ in range(round(periods/step)):
+        w.step(step)
+    return w
+
+
+class LettingGoTest(unittest.TestCase):
+    def test_pairs_come_back_to_the_limit(self):
+        w = lg.LetGo(.5, n=32, length=2.)
+        x = np.exp(-(w.x**2+w.y**2)/.1)
+        p, u, gone = w.held_back(np.array([.8*x, 0*x]), .3*x)
+        size = np.sqrt((p**2).sum(0)+u*u)
+        self.assertLess(size.max(), .53)                    # the parts left out are small
+        np.testing.assert_allclose(u[size > .1]/p[0][size > .1], .375, rtol=.15)
+        self.assertGreater(gone.max(), .3)
+        far = np.hypot(w.x, w.y) > .7
+        self.assertEqual(gone[far].max(), 0)
+        same = w.held_back(np.array([.4*x, 0*x]), 0*x)
+        np.testing.assert_array_equal(same[0][0], .4*x)
+
+    def test_a_ring_closes_in(self):
+        w = lg.LetGo(9., n=64, length=4.)
+        w.ring(.02)
+        near = np.hypot(w.x, w.y) < .4
+        share = lambda: float((sum(w.energy())[near]).sum()/sum(w.energy()).sum())
+        self.assertLess(share(), .03)
+        for _ in range(60):
+            w.step(.02)
+        self.assertGreater(share(), .25)
+        self.assertLess(abs(w.rho()).max(), 1e-9)           # weak light never makes charge
+
+    def test_charge_only_moves(self):
+        w = after()
+        rho = w.rho()
+        self.assertLess(abs(rho.sum()), 1e-9*abs(rho).sum())
+        plus, lean, still = w.left()
+        self.assertGreater(plus, .2)
+        self.assertGreater(still, .35)
+        w.step(.02)
+        np.testing.assert_allclose(w.left(), (plus, lean, still), atol=1e-12)       # the light has gone by, so it stays
+
+    def test_upside_down_swaps_the_charges(self):
+        a, b = after(turn=90.).rho(), after(turn=270.).rho()
+        np.testing.assert_allclose(a, -b, atol=1e-6*abs(a).max())
+
+    def test_light_that_goes_round_leaves_none(self):
+        w = after(m=0, n=96)
+        self.assertGreater(w.passed, .2)
+        self.assertLess(w.left()[0], .015)
+
+    def test_what_a_charge_can_hold(self):
+        for align in (.5, .9):
+            round_one = max(fl.held(align, m)[0] for m in range(9))
+            self.assertAlmostEqual(lg.can_hold(lg.lone(align))[0], round_one, delta=.02)
+        self.assertLess(lg.can_hold(lg.lone(.01))[0], fa.band_top(.06)+1e-3)
+
+    def test_the_still_field(self):
+        """One round charge is at rest as it is. Beside its opposite the field gives way until its energy is least."""
+        w = lg.LetGo(n=64, length=4.)
+        one = w.charge(0, 0, .7)
+        np.testing.assert_allclose(w.at_rest(one), w.settled(one), atol=.004)
+        pair = w.charge(0, -.2, .4)-w.charge(0, .2, .4)
+        a, b = w.settled(pair), w.at_rest(pair)
+        energy = lambda p: float(fa.potential((p**2).sum(0), "share").sum())
+        self.assertLess(energy(b), energy(a))
+        rng = np.random.default_rng(1)
+        for _ in range(3):              # any other field with this charge has more
+            psi = np.fft.ifft2(np.fft.fft2(rng.normal(size=(64, 64)))*np.exp(-w.k2*.2**2/2)).real
+            nudge = np.array([w.d(psi, w.ky), -w.d(psi, w.kx)])
+            nudge *= .01/abs(nudge).max()
+            self.assertGreater(energy(b+nudge), energy(b))
+
+
+class PackedTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.data = json.loads(lg.OUT.read_text(encoding="utf-8"))
+
+    def test_checks_pass(self):
+        lg.check(self.data)
+
+    def test_damage_is_caught(self):
+        def broken(change):
+            d = copy.deepcopy(self.data)
+            change(d)
+            with self.assertRaises(ValueError):
+                lg.check(d)
+        broken(lambda d: d["runs"].pop("base"))
+        broken(lambda d: d["runs"]["turn/0"].__setitem__(1, .5))
+        broken(lambda d: d["runs"]["strength/0.2"].__setitem__(0, .1))
+        broken(lambda d: d["runs"]["base"].__setitem__(3, math.nan))
+        broken(lambda d: d.pop("long"))
+        broken(lambda d: d["budget"].__setitem__("spent", 1.2))
+        broken(lambda d: d["holds"].__setitem__(0, 2.))
+
+    def test_what_the_lab_says(self):
+        """The page's words hold for the runs behind them."""
+        runs = self.data["runs"]
+        base = runs["base"]
+        for k, _ in lg.CHECKS:
+            self.assertLess(abs(runs[k][0]/base[0]-1), .08, k)
+            self.assertLess(abs(runs[k][3]/base[3]-1), .08, k)
+        strengths = [runs[f"strength/{s}"][0] for s in lg.SHARES]
+        self.assertEqual(strengths, sorted(strengths))
+        self.assertEqual(strengths[0], 0)
+        self.assertLess(runs["shape/0"][0], .01)
+        self.assertGreater(runs["shape/0"][2], .1)
+        length, gone, plus, aside = zip(*self.data["long"])
+        self.assertEqual(list(gone), sorted(gone))
+        self.assertGreater(min(plus), .1)
+        self.assertEqual(list(aside[1:]), sorted(aside[1:], reverse=True))
+        self.assertLess(aside[3], .1*aside[1])
+        plus = [q[0] for q in self.data["again"]]
+        self.assertLess(plus[0], plus[4])
+        self.assertLess(abs(plus[7]/plus[4]-1), .1)
+
+
+if __name__ == "__main__":
+    unittest.main()

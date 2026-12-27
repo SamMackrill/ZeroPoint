@@ -1131,6 +1131,8 @@ test('trapped light opens first and replays the recorded patches and pulses offl
   for (const row of [loop.spin[0], ['ring', ...loop.left.ring], ['both', ...loop.slowed.both[6]], ['electric', ...loop.slowed.electric.at(-1)],
     ['share', 1, .9, 'through', 2, 1, ...slowLight.runs['share/1/0.9/through/2'][10].slice(0, 2), slowLight.ceiling],
     ['share', 1, .9, 'round', 1, 1, '', '', slowLight.ceiling], ['share', 1, 'through', 2, .9, slowLight.limits['share/1/through/2']]]) expect(csv).toContain(`\n${row.join(',')}\n`);
+  const made = JSON.parse(await readFile(new URL('letting_go.json', lab), 'utf8'));
+  for (const run of ['base', 'turn/180', 'long/0.8/90.0']) expect(csv).toContain(`\n${[run, ...made.runs[run]].join(',')}\n`);
   await page.goto(lab.href + '#ball/pulses');
   await expect(page.locator('#blBeam')).toBeVisible();
   await page.locator('#pages').getByText('720° loop').click();
@@ -1149,7 +1151,7 @@ test('the overview answers each question and opens the lab behind it', async ({ 
     await page.goto(edition.href);
     await expect(page.locator('#blTitle')).toHaveText('What have we found so far?');
     const cards = page.locator('.blCard');
-    await expect(cards).toHaveCount(13);
+    await expect(cards).toHaveCount(14);
     await expect(page.locator('#blWilliamson tr')).toHaveCount(5);
     await expect(page.locator('#blStoryPlay')).toHaveText(/Play/);
     await expect(cards.nth(1)).toContainText(`${(100 * films['tiny/2'].light.at(-1)[1]).toFixed(0)}% is still there after 100 T₀`);
@@ -1157,7 +1159,7 @@ test('the overview answers each question and opens the lab behind it', async ({ 
     const still = await looks(0);
     await page.locator('#blStoryPlay').click();
     await expect.poll(() => looks(0)).not.toBe(still);
-    for (let i = 0; i < 13; i++) {
+    for (let i = 0; i < 14; i++) {
       await page.goto(edition.href + '#ball/story');
       const target = (await cards.nth(i).getAttribute('href'))!.slice('#ball/'.length), [view, part] = target.split('/');
       await cards.nth(i).click();
@@ -1364,6 +1366,63 @@ test('slow light shows which light a charge can hold at every setting', async ({
   const before = await look();
   await page.locator('#blSlowStage').press('ArrowLeft');
   expect(await look()).not.toBe(before);
+  await page.setViewportSize({ width: 360, height: 780 });
+  await page.addStyleTag({ content: '#ballLab *{font-family:monospace!important}' });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+  expect(errors).toEqual([]);
+});
+
+test('light that turns pairs too far leaves charge, live', async ({ page, context }) => {
+  test.setTimeout(300_000);     // it runs as fast as the machine can, and a busy one is slow
+  const { runs, long, shares } = JSON.parse(await readFile(new URL('letting_go.json', lab), 'utf8'));
+  const errors: string[] = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await context.setOffline(true);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const left = page.locator('#blMakeLeft'), say = page.locator('#blMakeSay'), play = page.locator('#blMakePlay');
+  const time = async () => parseFloat(await page.locator('#blMakeClock').innerText()), share = async () => parseFloat(await left.innerText());
+  const past = (t: number) => expect.poll(time, { timeout: 90_000 }).toBeGreaterThan(t);
+  for (const edition of [lab, new URL('trapped_light.html', lab)]) {
+    await page.goto(edition.href + '#ball/make');
+    await expect(page.locator('#blMakeLongRows tr')).toHaveCount(long.length);
+    await expect(page.locator('#blMakeRows tr')).toHaveCount(6);
+    await expect(page.locator('#blMakeStrongSay')).toContainText(`left ${(100 * runs['strength/0.9'][0]).toFixed(0)}% of each kind`);
+    // Nothing runs until it is asked to, for someone who asked for less movement.
+    await expect(play).toHaveText(/Play/);
+    await expect(left).toHaveText('0%');
+    await page.locator('#blMakePace').selectOption('50');
+    await play.click();
+    await past(2.5);
+    expect(Math.abs(await share() - 100 * runs.base[0])).toBeLessThan(1.6);
+    await expect(say).toContainText('the charge has stayed');
+  }
+  // A second ring adds to what is there. Starting again clears it.
+  await page.locator('#blMakeSame').click();
+  await expect(say).toContainText('two rings');
+  await page.locator('#blMakeAgain').click();
+  await expect(say).not.toContainText('two rings');
+  // Weak light, a field that goes round in circles, and pairs that never let go
+  await page.locator('#blMakeSize').fill(String(shares.indexOf(.3)));
+  await past(2.5);
+  await expect(left).toHaveText('0%');
+  await expect(say).toContainText('No pair was turned past the limit');
+  await page.locator('#blMakeSize').fill(String(shares.length - 1));
+  await page.locator('#blMakeShape [data-k="0"]').click();
+  await past(2.5);
+  await expect(say).toContainText('No ends are left over');
+  expect(await share()).toBeLessThan(.5);
+  await page.locator('#blMakeShape [data-k="1"]').click();
+  await page.locator('#blMakeLimit').selectOption('');
+  await expect(say).toContainText('past full alignment', { timeout: 90_000 });
+  await expect(play).toHaveText(/Play/);
+  await page.locator('#blMakeLimit').selectOption('0.8');
+  await past(.5);
+  // The circle on the charts follows the settings.
+  const chart = (id: string) => page.locator(id).evaluate((c: HTMLCanvasElement) => c.toDataURL()), before = await chart('#blMakeWay');
+  await page.locator('#blMakeTurn').fill('6');
+  await expect(page.locator('#blMakeTurnOut')).toHaveText('¾ turn');
+  await expect.poll(() => chart('#blMakeWay')).not.toBe(before);
+  await play.click();
   await page.setViewportSize({ width: 360, height: 780 });
   await page.addStyleTag({ content: '#ballLab *{font-family:monospace!important}' });
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
