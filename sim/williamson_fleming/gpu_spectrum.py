@@ -102,5 +102,5 @@ def lanczos(sim, p0, B, rounds):
         side.append(math.sqrt(float(dots("B", "Pi2")[0])))
         write(1/side[-1])
         own("keep", "B", "kept", k+1, "share")
-    g.most()        # so that a pair past full alignment is not laid at the next caller's door
+    g.most()(math.inf)        # so that a pair past full alignment is not laid at the next caller's door
     return size, main, side

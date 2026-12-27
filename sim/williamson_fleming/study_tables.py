@@ -184,8 +184,11 @@ def compare(text):
         end = next(i for i in range(head+1, len(lines)) if not lines[i].startswith("|"))
         if end-head-1 != len(cells):
             raise ValueError(f"The table at line {head} has {end-head-1} rows where {len(cells)} were expected")
+        split = lambda i: [q.strip() for q in lines[i].strip("|").split("|")]
         for i, new in zip(range(head+1, end), cells):
-            old = [q.strip() for q in lines[i].strip("|").split("|")]
+            old = split(i)
+            if len(old) != len(split(head-1)):
+                raise ValueError(f"Line {i+1} has {len(old)} cells where its table has {len(split(head-1))}")
             fresh = old[:len(old)-len(new)]+[a if b is None else b for a, b in zip(old[-len(new):], new)]
             if fresh != old:
                 line = "| "+" | ".join(fresh)+" |"

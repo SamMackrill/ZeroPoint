@@ -484,7 +484,7 @@ class HeavyGPU:
 
     def most(self):
         """Ask for the largest |p|^2 since the last time, or 4 where it is not a number. The answer is a function that waits
-        for it, so that the card can be given more to do meanwhile."""
+        for it, so that the card can be given more to do meanwhile. Always call it, or the card may write to memory that has been let go."""
         wait = self.buffers["top"].read_later(self.queue, np.zeros(1, np.float32))
         self.buffers["top"].write(self.queue, self.none, blocking=False)
         def answer(limit=1):
@@ -577,7 +577,7 @@ class HeavyGPU:
         self.align("p")
         self.run("zero", "B", items=3*self.n3)
         self.find("Pi", "p1")
-        self.most()
+        self.most()(math.inf)          # any alignment will do here
         return list(torch.from_numpy(self.buffers["B"].read(self.queue, np.empty((3,)+(self.n,)*3))))
 
     def find(self, Pi, spare, close=1e-9, enough=1e-7):

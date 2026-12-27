@@ -25,6 +25,13 @@ class StudyTableTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             st.compare(text.replace(row+"\n", ""))
 
+    def test_a_missing_or_extra_cell_is_refused(self):
+        text = st.STUDY.read_text(encoding="utf-8")
+        row = next(s for s in text.split("\n") if s.startswith("| Shape made for 2% of c |"))
+        for changed in (row.rsplit("|", 2)[0]+"|", row+" more |"):
+            with self.assertRaisesRegex(ValueError, "cells where its table has"):
+                st.compare(text.replace(row, changed))
+
 
 if __name__ == "__main__":
     unittest.main()
