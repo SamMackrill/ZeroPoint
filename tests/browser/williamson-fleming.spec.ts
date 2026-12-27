@@ -1719,6 +1719,56 @@ test('light that turns pairs too far leaves charge, live', async ({ page, contex
   expect(errors).toEqual([]);
 });
 
+test('an electron falls into a nucleus without random light, and hovers in a cloud with it', async ({ page, context }) => {
+  test.setTimeout(180_000);
+  const data = JSON.parse(await readFile(new URL('atom.json', lab), 'utf8'));
+  const errors: string[] = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await context.setOffline(true);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const say = page.locator('#blAtomSay'), mean = page.locator('#blAtomMean'), play = page.locator('#blAtomPlay'), pace = page.locator('#blAtomPace'), stage = page.locator('#blAtomStage');
+  const time = async () => parseFloat(await page.locator('#blAtomClock').innerText()), past = (t: number) => expect.poll(time, { timeout: 90_000 }).toBeGreaterThan(t);
+  await page.goto(new URL('trapped_light.html', lab).href + '#ball/atom');
+  await expect(page.locator('#blTitle')).toHaveText('Why doesn’t the electron fall in?');
+  await expect(play).toHaveText(/Play/);
+  await expect(page.locator('#blAtomRows tr')).toHaveCount(data.checks.length + data.nuclei.length + data.waits.length + data.weak.length);
+  await expect(page.locator('#blAtomQuantum')).toContainText(data.quantum[data.amounts.indexOf(data.ours.quantum)].toFixed(3));
+  // With no random light it falls in.
+  await page.locator('#blAtomFallShow').click();
+  await expect(page.locator('#blAtomLightOut')).toHaveText('none');
+  await expect(say).toContainText('It is going round');
+  await expect(say).toContainText('It has fallen in, after about', { timeout: 90_000 });
+  expect(parseFloat(await mean.innerText())).toBeLessThan(.1);
+  // With a little it hovers, and the cloud is about as big as in the careful runs.
+  await page.locator('#blAtomSomeShow').click();
+  await pace.selectOption('1000');
+  await expect(say).toContainText('It never settles and it never falls in', { timeout: 90_000 });
+  await past(100);
+  expect(Math.abs(parseFloat(await mean.innerText()) / data.runs['pull/light/' + data.ours.quantum].mean - 1)).toBeLessThan(.3);
+  // Turning the light up starts the count again once the waves have followed.
+  await page.locator('#blAtomLight').fill('6');
+  await expect(say).toContainText('The new random light is still spreading');
+  // Far too much, and it gets away.
+  await page.locator('#blAtomMuchShow').click();
+  await pace.selectOption('1000');
+  await expect(say).toContainText('knocked it right out of the atom', { timeout: 120_000 });
+  await expect(play).toHaveText(/Play/);
+  // A click lets it go from there, and a drag only turns the view.
+  await page.locator('#blAtomLight').fill('0');
+  await stage.scrollIntoViewIfNeeded();
+  const box = (await stage.boundingBox())!;
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width / 2 + 60, box.y + box.height / 2 + 20, { steps: 4 });
+  await page.mouse.up();
+  await expect(play).toHaveText(/Play/);
+  await stage.click({ position: { x: box.width * .75, y: box.height / 2 } });
+  await expect(play).toHaveText(/Pause/);
+  await expect(say).toContainText('it swings to and fro');
+  await play.click();
+  expect(errors).toEqual([]);
+});
+
 test('films of a moving charge show each recorded run, and the reasons agree with the solver', async ({ page, context }) => {
   const read = async (name: string) => JSON.parse(await readFile(new URL(name, lab), 'utf8'));
   const { films } = await read('move_films.json');
