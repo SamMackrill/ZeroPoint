@@ -78,12 +78,12 @@ Once M depends on how the pairs lie, energy is only kept if the magnetic field p
 follows from the energy above. It does next to nothing with weak light round a still charge, but matters more and more as fields get stronger.
 
 **Weak light lasts.** Light that swings the pairs by up to 2% of full alignment was followed for 300 T₀, about 830 turns. All of its energy was still near the charge, and
-it had kept 98.7% of its shape. The same light with no charge has lost half its energy in 3 T₀.
+it had kept 98.6% of its shape. The same light with no charge has lost half its energy in 3 T₀.
 
 | Light round a still charge | Energy left near it after 100 T₀ |
 |---|---:|
 | 1 crest | 0.1% |
-| 2 crests | 95.9% |
+| 2 crests | 96.0% |
 | 3 crests | 99.9% |
 | 4 crests | 100.0% |
 | 5 crests | 99.8% |
@@ -100,7 +100,7 @@ two thirds of it flies off. What is left is weaker and nearly all has four crest
 | 2% | 64 | not in 300 T₀ | 100% after 300 T₀ |
 | 3% | 48 | 29.5 T₀ | 21% after 150 T₀ |
 | 3% | 64 | 71 T₀ | 36% after 150 T₀ |
-| 3% | 80 | 84.5 T₀ | 37% after 120 T₀ |
+| 3% | 80 | 86 T₀ | 38% after 120 T₀ |
 | 5% | 48 | 12.5 T₀ | 14% after 60 T₀ |
 | 5% | 64 | 17 T₀ | 24% after 60 T₀ |
 | 5% | 80 | 16.5 T₀ | 31% after 40 T₀ |
@@ -108,7 +108,7 @@ two thirds of it flies off. What is left is weaker and nearly all has four crest
 | 5%, tilted 45° to the grid | 64 | 16.5 T₀ | pairs pass full alignment at 31.5 T₀ |
 
 A grid that is too coarse breaks up light of any strength too soon. At 5% the finest two agree, and so do the wider box and the tilted light. So neither the box nor the grid sets when that light
-breaks up. The tilt does change what follows, so we can't say how much light would be left in open space. At 3% the time still creeps up from one grid to the next, so take 85 T₀ as rough.
+breaks up. The tilt does change what follows, so we can't say how much light would be left in open space. At 3% the time still creeps up from one grid to the next, so take 86 T₀ as rough.
 
 **Light goes along with a moving charge.** Here the charge is handed on from pair to pair in tiny steps, ten in each T₀, as in [our earlier runs](full_aether.md). It gets up to speed
 gently, over 20 T₀. The light has four crests and swings the pairs by 2%. We count the energy of the light alone, with its own magnetic field.

@@ -114,7 +114,7 @@
    $("LastChart").setAttribute("aria-label",`${$("LastWhat").textContent}: ${pct(now[cols(r).near],0)} at ${num(clock,1)} T₀, and ${pct(r.rows.at(-1)[cols(r).near],0)} at the end, ${num(end(r),end(r)<10?2:0)} T₀`);
    line(g,[[a.x(clock),a.T],[a.x(clock),a.bottom]],css("--ink"),1);g.fillStyle=css("--ink");g.beginPath();g.arc(a.x(clock),a.y(Math.min(top,now[cols(r).near])),4.5,0,7);g.fill()
   }
-  const cellsPer=r=>r.config.n/r.config.length,turns=(r,t)=>Math.round(t*r.f).toLocaleString("en-GB");
+  const cellsPer=r=>r.config.n/r.config.length,turns=(r,t)=>Math.round(t*r.turns).toLocaleString("en-GB");
   function verdict(){
    const r=runs[name()],z=r.rows.at(-1);
    if(way==="still"){
@@ -123,8 +123,8 @@
    }
    const other=runs[trip(speed(),!$("LastSlow").checked)],slows=$("LastSlow").checked,kept=z[3],against=other.failed===null?`, against ${pct(other.rows.at(-1)[3],0)} ${slows?"without":"with"} the slowing`:"";
    if(r.failed!==null)return `The pairs break. After ${num(r.failed,1)} T₀ the charge has reached ${pct(pace(r,r.failed),0)} of light speed, and some pairs are pushed past full alignment. The model stops making sense there.${slows&&other.failed===null?" Without the slowing, the charge can go on.":""}`;
-   if(kept<.5)return `The charge leaves its light behind. By the end only ${pct(kept,0)} of the light is near it.`;
-   return `${kept<.9?"Most of the light goes":"The light goes"} along with the charge, handed from pair to pair. The charge has gone ${num(z[1],1)} λ₀ by the end, and ${pct(kept,0)} of the light is near it${against}. But its first shape doesn’t last. The motion shakes it into others.`
+   if(kept<.5)return `The charge leaves its light behind. By the end ${kept<.01?"almost none":`only ${pct(kept,0)}`} of the light is near it.`;
+   return `${kept<.9?"Most of the light goes":"The light goes"} along with the charge, handed from pair to pair. The charge has gone ${num(z[1],1)} λ₀ by the end, and ${pct(kept,0)} of the light is near it${against}. Its shape changes on the way, as the number of crests shows.`
   }
   function readings(){
    const r=runs[name()],now=between(r.rows,Math.min(clock,end(r)))[cols(r).near];
@@ -136,7 +136,7 @@
    $("LastSpeedOut").textContent=pct(speed(),0)+" of light speed";$("LastSpeed").setAttribute("aria-valuetext",$("LastSpeedOut").textContent);
    $("LastWhat").textContent="Light still near the charge";
    $("LastSeek").max=until();$("LastSeek").disabled=$("LastPlay").disabled=!film;$("LastNoFilm").hidden=!!film;$("LastCrestBars").hidden=!film;$("LastNoFilm").textContent=r.failed===null?"This run wasn’t filmed.":`The pairs broke after ${num(r.failed,2)} T₀, so there is no film to show.`;$("LastSay").textContent=verdict();
-   $("LastHonest").textContent=film?`Recorded in 3D, on a grid of ${r.config.n}³. The pairs drawn are ${num(2*film.apart,3)} λ₀ apart and keep their places. The light really swings them by ${pct(film.top,0)} of full alignment at most, so its part is drawn far larger. It turns ${num(r.f,1)} times in each T₀, slowed here so you can follow it.${way==="moving"?` The charge takes ${r.config.ramp} T₀ to get up to speed. The film shows the first ${num(until(),0)} T₀.`:""}`:"";
+   $("LastHonest").textContent=film?`Recorded in 3D, on a grid of ${r.config.n}³. The pairs drawn are ${num(2*film.apart,3)} λ₀ apart and keep their places. The light really swings them by ${pct(film.top,0)} of full alignment at most, so its part is drawn far larger. It turns ${num(r.turns??r.f,1)} times in each T₀, slowed here so you can follow it.${way==="moving"?` The charge takes ${r.config.ramp} T₀ to get up to speed. The film shows the first ${num(until(),0)} T₀.`:""}`:"";
    $("LastKey").replaceChildren(...(way==="still"?SIZES.map((s,i)=>[COLOURS[i],`Swing of ${pct(s,0)}`]):[["--sea","The charge slows light"],["--amber","It doesn’t"]]).map(([c,label])=>{const s=document.createElement("span"),i=document.createElement("i");i.style.background=`var(${c})`;s.append(i,label);return s}))
   }
   function grid(){

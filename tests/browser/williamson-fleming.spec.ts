@@ -1448,7 +1448,7 @@ test('slowed light can be watched in 3D, round a still charge and a moving one',
         const run = runs[`gentle/${slows ? 1 : 0}/${jump}`], kept = run.rows.at(-1)[3];
         await page.locator('#blLastSpeed').fill(String(i));
         await expect(page.locator('#blLastSpeedOut')).toHaveText(`${[1, 2, 4, 6, 10, 20, 30][i]}% of light speed`);
-        await expect(say).toContainText(run.failed !== null ? `After ${run.failed.toFixed(1)} T₀ the charge has reached` : kept < .5 ? `only ${percent(kept)} of the light is near it` : `${percent(kept)} of the light is near it`);
+        await expect(say).toContainText(run.failed !== null ? `After ${run.failed.toFixed(1)} T₀ the charge has reached` : kept < .01 ? 'almost none of the light is near it' : kept < .5 ? `only ${percent(kept)} of the light is near it` : `${percent(kept)} of the light is near it`);
         await expect(page.locator('#blLastPlay')).toBeEnabled();
         await expect(page.locator('#blLastNoFilm')).toBeHidden();
       }

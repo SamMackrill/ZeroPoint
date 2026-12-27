@@ -513,15 +513,22 @@ def film(name):
 
 
 def apart(name, r):
-    """The most that a film's run differs from the recorded one in where the light is and how much is near the charge."""
+    """The most that a film's run differs from the recorded one in how much light is near the charge, and in where the light
+    is while at least half of it is near. The last T0 before the pairs break is left out: all runs away there, so the
+    smallest difference grows large."""
     c = dict(cases())[name]
-    keep = [WEIGHED.index(k) for k in ("x", "light_near")] if isinstance(c, Walk) else [COLUMNS.index("near")]
-    old = {round(row[0], 3): row for row in recorded(path(name), c)["rows"]}
-    both = [(row, old[round(row[0], 3)]) for row in r["rows"] if round(row[0], 3) in old]
+    near = (WEIGHED if isinstance(c, Walk) else COLUMNS).index("light_near" if isinstance(c, Walk) else "near")
+    full = recorded(path(name), c)
+    old, end = {round(row[0], 3): row for row in full["rows"]}, math.inf if full["failed"] is None else full["failed"]-1
+    both = [(row, old[round(row[0], 3)]) for row in r["rows"] if round(row[0], 3) in old and row[0] <= end]
     if len(both) < 2:
         raise ValueError(f"The film of {name} shares no times with the recorded run")
-    scale = [1. if isinstance(c, Walk) and k == WEIGHED.index("x") else both[0][1][k] for k in keep]
-    return max(abs(a[k]-b[k])/z for a, b in both for k, z in zip(keep, scale))
+    whole = both[0][1][near]
+    out = max(abs(a[near]-b[near])/whole for a, b in both)
+    if isinstance(c, Walk):
+        x = WEIGHED.index("x")
+        out = max(out, *(abs(a[x]-b[x]) for a, b in both if b[near] > whole/2))
+    return out
 
 
 def falls(rows, k, share):
@@ -599,7 +606,8 @@ def check(data):
         due = due if kind == "loop" else thinned(due)
         if len(rows) != len(due) or not all(close(q[0], t) and (kind != "moving" or close(q[1], at)) for q, (t, at, _) in zip(rows, due)):
             raise ValueError(f"{name} lacks readings, or has them at the wrong times or places")
-        if not all(close(x, 1) for x in {"still": rows[0][1:], "moving": rows[0][3:], "loop": rows[0][1:2]}[kind]):
+        # Light is a share of what was near at the start, but round the loop of all there was, and a little reaches further out.
+        if kind == "loop" and not .9 < rows[0][1] <= 1 or kind != "loop" and not all(close(x, 1) for x in rows[0][3 if kind == "moving" else 1:]):
             raise ValueError(f"{name} doesn't start with all its light")
         if kind == "moving" and (r["speed"] != round(c.jump/c.fade, 6) or (r["broke"] is None) != (r["failed"] is None)):
             raise ValueError(f"{name} doesn't say how fast it went, or what broke")
