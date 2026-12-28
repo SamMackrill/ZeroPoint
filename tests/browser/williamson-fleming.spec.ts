@@ -1151,6 +1151,9 @@ test('trapped light opens first and replays the recorded patches and pulses offl
     ['slowed_light last/1/0.02/128', ...slowRuns['last/1/0.02/128'].rows.at(-1)], ['slowed_light glide/1/0.004', ...slowRuns['glide/1/0.004'].rows.at(-1)]]) expect(csv).toContain(`\n${row.join(',')}\n`);
   const made = JSON.parse(await readFile(new URL('letting_go.json', lab), 'utf8'));
   for (const run of ['base', 'turn/180', 'long/0.8/90.0']) expect(csv).toContain(`\n${[run, ...made.runs[run]].join(',')}\n`);
+  const twist = JSON.parse(await readFile(new URL('twist.json', lab), 'utf8'));
+  expect(csv).toContain(`\npushed_on_a_finer_grid,${twist.set.fields.at(-1)},${5 * twist.pushedfine.length},${twist.pushedfine.at(-1)}\n`);
+  expect(csv).toContain(`\nmeet,${['apart', 'time', 'fast', 'before', 'after', 'light', 'left'].map(k => twist.meet[k]).join(',')}\n`);
   const fallen = JSON.parse(await readFile(new URL('fall.json', lab), 'utf8')).runs, [path, { seen, says }] = Object.entries<any>(fallen).find(([, run]) => run.seen)!;
   expect(csv).toContain(`\nfalling_light_path,time,x_by_rays,y_by_rays,x_by_waves,y_by_waves\n${[path, seen[0][0], ...says[0].slice(1), ...seen[0].slice(1)].join(',')}\n`);
   await page.goto(lab.href + '#ball/pulses');
