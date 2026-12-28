@@ -603,7 +603,11 @@ const ballLab=(()=>{
   rows.push("falling_light,by_rays,by_waves,to_compare",...Object.entries(fallData.runs).filter(([,q])=>!q.seen).map(([k,q])=>q.fell!==undefined?[k,q.says,q.fell,q.stone].join(","):[k,q.says,q.turned,q.weak].join(",")),"falling_light_path,time,x_by_rays,y_by_rays,x_by_waves,y_by_waves",...Object.entries(fallData.runs).filter(([,q])=>q.seen).flatMap(([k,q])=>q.seen.map((r,n)=>[k,r[0],...q.says[n].slice(1),...r.slice(1)].join(","))));
   rows.push("bodies_in_random_light,push_on_left,error,push_on_right,error,sum_left,sum_right",...Object.entries(shadeData.runs).map(([k,q])=>[k,...q.left,...q.right,q.says.left,q.says.right].join(",")));
   rows.push("two_kinds_of_pairs,matter_force,apart,energy",...Object.entries(kindsData.balls).flatMap(([m,e])=>e.map((v,i)=>["balls",m,kindsData.ours.apart[i],v].join(","))));
-  rows.push("speed_of_gravity,run,turns,apart",...Object.entries(passData.runs).filter(([k])=>/^(circle|old|planet)/.test(k)).flatMap(([k,q])=>q.map(r=>["orbits",k,r[0],r[1]].join(","))));
+  rows.push("speed_of_gravity,run,turns,apart",...Object.entries(passData.runs).filter(([k])=>/^(circle|old|planet|rush)/.test(k)).flatMap(([k,q])=>q.map(r=>["orbits",k,r[0],r[1]].join(","))));
+  const passed=(name,q)=>rows.push(...Object.entries(passData.runs).filter(([k])=>k.split("/")[0]===name).flatMap(([k,v])=>q(v).map(r=>[k,...r].join(","))));
+  rows.push("dent,from_the_star,slowness");passed("grow",v=>v.settled);passed("forget",v=>v);rows.push("dent_half_there,from_the_star,time");passed("grow",v=>v.half);rows.push("before_light_is_there,time_to_go,part_of_the_slowness");passed("front",v=>v);
+  rows.push("moving_star,from_the_star,degrees_ahead,pull_points,by_the_sum,where_it_was");passed("moving",v=>v);rows.push("star_that_stops,time,"+passData.sides.map(r=>"pull_points_from_"+r).join(","));passed("stopped",v=>v);
+  rows.push("energy_that_goes_out_each_turn,through_a_box,to_keep_them_going,by_the_sum");passed("flow",v=>[v]);
   const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([rows.join("\n")+"\n"],{type:"text/csv"}));a.download="trapped-light.csv";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)
  };
  ringSetup();turnSetup();move.setup();story.setup();live.setup();williamson.setup();slow.setup();make.setup();push.setup();atom.setup();two.setup();glass.setup();fall.setup();fatio.setup();sorts.setup();onward.setup();quantaSetup();reseed();readBall();$("Holds").children[0].click();$("Launch").children[0].click();buttons();
