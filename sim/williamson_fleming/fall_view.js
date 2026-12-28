@@ -95,7 +95,7 @@
    const w=world,s=w.shrink;let head="",big="…",sum="";
    if(w.kind==="past"){head="The light has been turned by";big=num(Math.max(0,turned(seen.k)),0)+"°";sum=`From far away to far away, a ray would turn by ${num(w.whole,0)}°. Einstein’s formula for a weak pull, 4GM/bc², gives ${num(4*w.heavy/w.far/DEG,0)}°.`}
    else if(w.rounds){head="At each round, the path turns on by";const q=each();if(q!==null)big=num(q,0)+"°";const [,near,far]=passes.at(-1)??[],wide=2*near*far/(near+far);sum=q===null?"It has to go round twice before we can tell.":near<BALL?"Einstein’s formula is for paths that stay outside the ball.":s===1?`For a weak pull, Einstein’s formula gives ${num(6*Math.PI*w.heavy/wide/DEG,0)}°.`:"Newton’s path would stay put."}
-   else if(w.kind==="throw"){head="Away from the stone’s path";if(!w.inside)w.big=num(Math.hypot(seen.x+stone[0],seen.y+stone[1]),1)+" λ₀";big=w.big;sum="If you turn the stone’s path half way round, that is how far apart they are."}
+   else if(w.kind==="throw"){head="Away from the stone’s path";if(!w.inside)w.big=num(Math.hypot(seen.x+stone[0],seen.y+stone[1]),1)+" λ₀";big=w.big;sum=w.inside?"That was when the stone got to the ball.":"If you turn the stone’s path half way round, that is how far apart they are."}
    else{const a=w.far-Math.hypot(seen.x,seen.y),b=w.far-out(stone);head="Next to the stone, it has fallen";if(b>.12&&!w.inside)w.big=num(Math.max(0,a/b),1)+" × as far";if(w.big)big=w.big;sum=w.inside?"That was when the stone got to the ball."+(s===1?" The patch is wide, so its middle lags a little.":""):`We expect ${num(falls(s),0)} × at the start.`}
    $("FallMeterOf").textContent=head;$("FallMeter").textContent=big;$("FallSum").textContent=sum;$("FallClock").textContent=num(w.time,0)+" T₀";const words=say();if($("FallSay").textContent!==words)$("FallSay").textContent=words;
    {const [g,W,H]=fit($("FallLine")),t0=rows[0][0],t1=Math.max(t0+12,rows.at(-1)[0]),past=w.kind==="past",most=past?Math.max(10,...rows.map(r=>1.15*r[2])):Math.max(...rows.map(r=>r[2]),w.far)*1.3,step=past?(most>25?10:5):most>6?2:1,ticks=Array.from({length:Math.floor(most/step)+1},(_,i)=>i*step),wide=t1-t0,gap=[2,5,10,20,50,100].find(v=>wide/v<7)??200,xt=[];for(let t=Math.ceil(t0/gap)*gap;t<=t1;t+=gap)xt.push(t);
@@ -122,8 +122,8 @@
     tag(g,"dots: waves in our runs",a.right-4,a.T+12,css("--sub"));tag(g,"lines: rays",a.right-4,a.T+28,css("--sub"));tag(g,"dashed: 4GM/bc²",a.right-4,a.T+44,css("--sub"))}
   }
   function controls(){
-   const k=kind(),h=num(heavy(),2)+" λ₀",f=num(far(),1)+" λ₀",v=num(speed(),2)+" c";$("FallFar").max=k==="past"?3.5:k==="drop"?6:4.5;$("FallShrinkBar").hidden=k==="past";$("FallSpeedBar").hidden=!thrown();$("FallStoneKey").hidden=k==="past"||k==="rounds";
-   $("FallHeavyOut").textContent=h;$("FallHeavy").setAttribute("aria-valuetext","GM/c² is "+h);$("FallFarOut").textContent=num(far(),1)+" λ₀";$("FallFar").setAttribute("aria-valuetext",f);$("FallSpeedOut").textContent=v;$("FallSpeed").setAttribute("aria-valuetext",num(speed(),2)+" of light speed")
+   const k=kind();$("FallFar").max=k==="past"?3.5:k==="drop"?6:4.5;const h=num(heavy(),2)+" λ₀",f=num(far(),1)+" λ₀",v=num(speed(),2)+" c";$("FallShrinkBar").hidden=k==="past";$("FallSpeedBar").hidden=!thrown();$("FallStoneKey").hidden=k==="past"||k==="rounds";
+   $("FallHeavyOut").textContent=h;$("FallHeavy").setAttribute("aria-valuetext","GM/c² is "+h);$("FallFarOut").textContent=f;$("FallFar").setAttribute("aria-valuetext",f);$("FallSpeedOut").textContent=v;$("FallSpeed").setAttribute("aria-valuetext",num(speed(),2)+" of light speed")
   }
   function draw(){if(!world)begin();stage();readings();charts()}
   function tick(dt){
