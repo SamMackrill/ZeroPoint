@@ -1,4 +1,30 @@
  // --- Why does light go slower in glass? Light goes past atoms in the flat world, worked out here as you watch, next to the same light with no atoms -----
+ /** Draws a sheet that light tips up and down, seen at a slant. `size` says how many points it has and how far apart they are, how long and wide it is, how much of its edges to leave out, and how tall to
+  *  draw a wave of height one. Near a heavy ball, where light goes slower, it gives off a faint glow. */
+ const sheetBrush=(canvas,{X,Y,P,LONG,WIDE,EDGE,TALL})=>{
+  const gl=canvas.getContext("webgl2",{antialias:true});if(!gl)return null;
+  const part=(type,text)=>{const s=gl.createShader(type);gl.shaderSource(s,"#version 300 es\nprecision highp float;"+text);gl.compileShader(s);return s},prog=gl.createProgram();
+  gl.attachShader(prog,part(gl.VERTEX_SHADER,`in vec2 at;in vec3 wave;uniform vec4 turn;uniform vec3 lens;uniform float tall;out vec3 w;out vec2 p;
+   void main(){float z=wave.x*tall,a=at.x*turn.x-at.y*turn.y,b=at.x*turn.y+at.y*turn.x,d=lens.z+b*turn.z-z*turn.w,up=z*turn.z+b*turn.w;gl_Position=vec4(a*lens.x,up*lens.y,(d-lens.z)*.05*d,d);w=wave;p=at;}`));
+  gl.attachShader(prog,part(gl.FRAGMENT_SHADER,`in vec3 w;in vec2 p;uniform float tall;uniform vec2 box;uniform float strong;uniform vec2 ball;out vec4 o;
+   vec3 ramp(float t){vec3 c[5]=vec3[5](vec3(.031,.098,.157),vec3(.09,.22,.435),vec3(.204,.431,.69),vec3(.22,.769,.784),vec3(.953,.988,.8));t=clamp(t,0.,1.)*4.;int i=int(min(t,3.));return mix(c[i],c[i+1],t-float(i));}
+   void main(){vec3 n=normalize(vec3(-w.y*tall,-w.z*tall,1.)),sun=normalize(vec3(-.55,.35,.75));float lit=max(dot(n,sun),0.),h=clamp(abs(w.x)/1.25,0.,1.);
+   vec3 c=strong>.5?ramp(w.x*w.x/3.2):mix(vec3(.045,.13,.2),w.x>0.?vec3(.31,.9,.83):vec3(1.,.7,.435),pow(h,.8)*.92);
+   c*=.42+.72*lit;c+=vec3(.8,.95,1.)*pow(max(dot(reflect(-sun,n),normalize(vec3(0.,-.7,.7))),0.),26.)*.22;c+=vec3(.42,.3,.78)*(1.-exp(-2.*ball.x/max(length(p),ball.y)))*.55;
+   vec2 e=smoothstep(vec2(0.),vec2(.9),box-abs(p));o=vec4(c*e.x*e.y,e.x*e.y);}`));
+  gl.linkProgram(prog);if(!gl.getProgramParameter(prog,gl.LINK_STATUS))return null;gl.useProgram(prog);
+  // The part of the sheet that is drawn: its points, and the triangles between them
+  const i0=Math.round(EDGE/P),j0=Math.round(EDGE/P),nx=X-2*i0,ny=Y-2*j0,flat=new Float32Array(2*nx*ny),wave=new Float32Array(3*nx*ny),tiles=new Uint16Array(6*(nx-1)*(ny-1));
+  for(let j=0,q=0;j<ny;j++)for(let i=0;i<nx;i++){flat[q++]=(i+i0)*P-LONG/2;flat[q++]=(j+j0)*P-WIDE/2}for(let j=0,q=0;j<ny-1;j++)for(let i=0;i<nx-1;i++){const a=j*nx+i;tiles.set([a,a+1,a+nx,a+1,a+nx+1,a+nx],q);q+=6}
+  const fill=(name,data,size,how)=>{const b=gl.createBuffer(),k=gl.getAttribLocation(prog,name);gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,data,how);gl.enableVertexAttribArray(k);gl.vertexAttribPointer(k,size,gl.FLOAT,false,0,0);return b};
+  fill("at",flat,2,gl.STATIC_DRAW);const moving=fill("wave",wave,3,gl.DYNAMIC_DRAW);gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,tiles,gl.STATIC_DRAW);
+  const spot=k=>gl.getUniformLocation(prog,k),u={turn:spot("turn"),lens:spot("lens"),tall:spot("tall"),box:spot("box"),strong:spot("strong"),ball:spot("ball")};gl.enable(gl.DEPTH_TEST);gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
+  return (E,W,H,height,strong,ball=[0,1])=>{
+   const q=Math.min(2,devicePixelRatio||1),w=Math.round(W*q),h=Math.round(H*q);if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}gl.viewport(0,0,w,h);
+   for(let j=0,k=0;j<ny;j++)for(let i=0;i<nx;i++){const a=(j+j0)*X+i+i0;wave[k++]=height[a];wave[k++]=(height[a+1]-height[a-1])/(2*P);wave[k++]=(height[a+X]-height[a-X])/(2*P)}
+   gl.bindBuffer(gl.ARRAY_BUFFER,moving);gl.bufferSubData(gl.ARRAY_BUFFER,0,wave);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+   gl.uniform4f(u.turn,E.c,E.s,E.C,E.S);gl.uniform3f(u.lens,2*E.F/W,2*E.F/H,E.far);gl.uniform1f(u.tall,TALL);gl.uniform2f(u.box,LONG/2-EDGE,WIDE/2-EDGE);gl.uniform1f(u.strong,strong?1:0);gl.uniform2f(u.ball,...ball);gl.drawElements(gl.TRIANGLES,tiles.length,gl.UNSIGNED_SHORT,0)}
+ }
  const glassData=/*GLASS*/;
  const glass=(()=>{
   const D=glassData,R=D.runs,L=D.live,[LONG,WIDE]=GlassWorld.BOX,X=GlassWorld.ACROSS,Y=GlassWorld.DOWN,P=GlassWorld.POINT,clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),TALL=.42,BOB=36,EDGE=.9,DEG=Math.PI/180;
@@ -49,30 +75,6 @@
   /** Where a place on the sheet, with a height, is drawn: across, down and how big things are there */
   function eye(W,H){const c=Math.cos(yaw),s=Math.sin(yaw),C=Math.cos(pitch),S=Math.sin(pitch),far=24,F=Math.min(W*1.84,H*4.4);
    return {c,s,C,S,far,F,to:(x,y,z)=>{const a=x*c-y*s,b=x*s+y*c,k=F/(far+b*C-z*S);return [W/2+k*a,H/2-k*(z*C+b*S),k]}}}
-  function brush(canvas){
-   const gl=canvas.getContext("webgl2",{antialias:true});if(!gl)return null;
-   const part=(type,text)=>{const s=gl.createShader(type);gl.shaderSource(s,"#version 300 es\nprecision highp float;"+text);gl.compileShader(s);return s},prog=gl.createProgram();
-   gl.attachShader(prog,part(gl.VERTEX_SHADER,`in vec2 at;in vec3 wave;uniform vec4 turn;uniform vec3 lens;uniform float tall;out vec3 w;out vec2 p;
-    void main(){float z=wave.x*tall,a=at.x*turn.x-at.y*turn.y,b=at.x*turn.y+at.y*turn.x,d=lens.z+b*turn.z-z*turn.w,up=z*turn.z+b*turn.w;gl_Position=vec4(a*lens.x,up*lens.y,(d-lens.z)*.05*d,d);w=wave;p=at;}`));
-   gl.attachShader(prog,part(gl.FRAGMENT_SHADER,`in vec3 w;in vec2 p;uniform float tall;uniform vec2 box;uniform float strong;out vec4 o;
-    vec3 ramp(float t){vec3 c[5]=vec3[5](vec3(.031,.098,.157),vec3(.09,.22,.435),vec3(.204,.431,.69),vec3(.22,.769,.784),vec3(.953,.988,.8));t=clamp(t,0.,1.)*4.;int i=int(min(t,3.));return mix(c[i],c[i+1],t-float(i));}
-    void main(){vec3 n=normalize(vec3(-w.y*tall,-w.z*tall,1.)),sun=normalize(vec3(-.55,.35,.75));float lit=max(dot(n,sun),0.),h=clamp(abs(w.x)/1.25,0.,1.);
-    vec3 c=strong>.5?ramp(w.x*w.x/3.2):mix(vec3(.045,.13,.2),w.x>0.?vec3(.31,.9,.83):vec3(1.,.7,.435),pow(h,.8)*.92);
-    c*=.42+.72*lit;c+=vec3(.8,.95,1.)*pow(max(dot(reflect(-sun,n),normalize(vec3(0.,-.7,.7))),0.),26.)*.22;
-    vec2 e=smoothstep(vec2(0.),vec2(.9),box-abs(p));o=vec4(c*e.x*e.y,e.x*e.y);}`));
-   gl.linkProgram(prog);if(!gl.getProgramParameter(prog,gl.LINK_STATUS))return null;gl.useProgram(prog);
-   // The part of the sheet that is drawn: its points, and the triangles between them
-   const i0=Math.round(EDGE/P),j0=Math.round(EDGE/P),nx=X-2*i0,ny=Y-2*j0,flat=new Float32Array(2*nx*ny),wave=new Float32Array(3*nx*ny),tiles=new Uint16Array(6*(nx-1)*(ny-1));
-   for(let j=0,q=0;j<ny;j++)for(let i=0;i<nx;i++){flat[q++]=(i+i0)*P-LONG/2;flat[q++]=(j+j0)*P-WIDE/2}for(let j=0,q=0;j<ny-1;j++)for(let i=0;i<nx-1;i++){const a=j*nx+i;tiles.set([a,a+1,a+nx,a+1,a+nx+1,a+nx],q);q+=6}
-   const fill=(name,data,size,how)=>{const b=gl.createBuffer(),k=gl.getAttribLocation(prog,name);gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,data,how);gl.enableVertexAttribArray(k);gl.vertexAttribPointer(k,size,gl.FLOAT,false,0,0);return b};
-   fill("at",flat,2,gl.STATIC_DRAW);const moving=fill("wave",wave,3,gl.DYNAMIC_DRAW);gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,tiles,gl.STATIC_DRAW);
-   const spot=k=>gl.getUniformLocation(prog,k),u={turn:spot("turn"),lens:spot("lens"),tall:spot("tall"),box:spot("box"),strong:spot("strong")};gl.enable(gl.DEPTH_TEST);gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
-   return (E,W,H,height,strong)=>{
-    const q=Math.min(2,devicePixelRatio||1),w=Math.round(W*q),h=Math.round(H*q);if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}gl.viewport(0,0,w,h);
-    for(let j=0,k=0;j<ny;j++)for(let i=0;i<nx;i++){const a=(j+j0)*X+i+i0;wave[k++]=height[a];wave[k++]=(height[a+1]-height[a-1])/(2*P);wave[k++]=(height[a+X]-height[a-X])/(2*P)}
-    gl.bindBuffer(gl.ARRAY_BUFFER,moving);gl.bufferSubData(gl.ARRAY_BUFFER,0,wave);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
-    gl.uniform4f(u.turn,E.c,E.s,E.C,E.S);gl.uniform3f(u.lens,2*E.F/W,2*E.F/H,E.far);gl.uniform1f(u.tall,TALL);gl.uniform2f(u.box,LONG/2-EDGE,WIDE/2-EDGE);gl.uniform1f(u.strong,strong?1:0);gl.drawElements(gl.TRIANGLES,tiles.length,gl.UNSIGNED_SHORT,0)}
-  }
   const height=new Float64Array(X*Y);
   /** Fills in how high the sheet is everywhere, and says whether that is how strong the light is */
   function sheet(){
@@ -82,7 +84,7 @@
   function stage(){
    const [g,W,H]=fit($("GlassStage")),E=eye(W,H),strong=sheet(),s=SHAPES[world.shape],there=view()!=="clear",path=p=>{g.beginPath();p.forEach((q,i)=>i?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1]))};
    const label=(text,x,y,color,side="center")=>{const p=E.to(x,y,0);g.fillStyle=color;g.font="600 12px system-ui,sans-serif";g.textAlign=side;g.fillText(text,side==="left"?Math.max(8,p[0]):p[0],p[1])};
-   paint??=brush($("GlassSea"))??false;
+   paint??=sheetBrush($("GlassSea"),{X,Y,P,LONG,WIDE,EDGE,TALL})??false;
    if(paint)paint(E,W,H,height,strong);else{
     // No WebGL: paint the sheet flat, square by square
     const gap=2;for(let j=Y-14;j>12;j-=gap)for(let i=12;i<X-14;i+=gap){const h=height[j*X+i],[r,b,c]=strong?ramp(clamp(h*h/3.2,0,1)):signed(clamp(h/1.25,-1,1)),a=E.to(i*P-LONG/2,j*P-WIDE/2,0),z=a[2]*P*gap;g.fillStyle=`rgb(${r},${b},${c})`;g.fillRect(a[0]-z/2,a[1]-z/2,z+1,z+1)}}

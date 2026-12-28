@@ -123,6 +123,13 @@
      g.fillStyle="rgba(190,225,255,.12)";g.fillRect(a,low[0]-5,b-a,low[1]-low[0]+10);g.strokeStyle="rgba(210,235,255,.8)";g.lineWidth=1.5;g.strokeRect(a,low[0]-5,b-a,low[1]-low[0]+10);
      for(let i=0;i<9;i++)for(let j=0;j<4;j++){const x=a+(b-a)*(i+.5)/9,y=low[0]+(low[1]-low[0])*(j+.5)/4,z=wave(x,true)*H*.028;g.fillStyle="#d4543f";g.beginPath();g.arc(x,y,1.8,0,7);g.fill();g.fillStyle="#eaf5ff";g.beginPath();g.arc(x,y-z,3.2,0,7);g.fill()}
      label(g,"above: no glass. Below: through a block of atoms",W/2,H*.95)}},
+   {q:"Can slow light make things fall?",chip:"Yes, but they must shrink",tone:"part",to:"fall/drop",
+    text:()=>{const a=fallData.runs["drop/0"],b=fallData.runs["drop/1"];return `Fleming says light goes slower near anything heavy. Trap light between two mirrors and it can rest like a stone. Let go, and it falls, though we never add a pull. If the gap between its mirrors stays the same, it falls about ${num(a.fell/a.stone,0)} times as far as a stone. If the gap shrinks half as much as light slows, it keeps up with the stone, to within ${num(Math.ceil(100*Math.abs(b.fell/b.stone-1)),0)}%. Fleming would like to do without that shrinking.`},
+    draw(g,W,H,s){const t=Math.min(1,(s%6)/4.2),x0=W/2,Y=k=>H*(.16+.47*Math.min(1,k*t*t)),G=g.createRadialGradient(x0,H*1.25,H*.2,x0,H*1.25,H*1.2);G.addColorStop(0,"rgba(141,123,214,.75)");G.addColorStop(1,"rgba(141,123,214,0)");g.fillStyle=G;g.fillRect(0,0,W,H);
+     for(let i=0;i<14;i++)for(let j=0;j<5;j++){const x=W*(i+.5)/14,y=H*(j+.5)/5,near=y/H;if([.25,.5,.75].some(v=>Math.abs(x-W*v)<W*.07))continue;needle(g,x,y,i*2.3+j*1.7+s*(1.6-.9*near),16-6*near,.45)}
+     for(const [x,k,name] of [[.25,1.7,"keeps its size"],[.5,.85,"a stone"],[.75,.85,"shrinks"]]){const X=W*x,y=Y(k);if(name==="a stone"){const q=g.createRadialGradient(X-3,y-4,1,X,y,H*.075);q.addColorStop(0,"#fff");q.addColorStop(1,"#8d99a6");g.fillStyle=q;g.beginPath();g.arc(X,y,H*.065,0,7);g.fill()}
+      else{const size=name==="shrinks"?1-.3*(y/H):1,w=W*.05*size,h=H*.1;g.strokeStyle="#cfe6ff";g.lineWidth=3;for(const d of [-1,1]){g.beginPath();g.moveTo(X+d*w,y-h);g.lineTo(X+d*w,y+h);g.stroke()}const u=(s*(2.2-1.1*y/H))%2,z=(u<1?2*u-1:3-2*u)*w*.8;light(g,X+z,y,H*.07,s*3,1)}
+      label(g,name,X,H*.97)}}},
    {q:"Could one electron’s charge hold one quantum?",chip:"No, far too weak",tone:"no",to:"free/quantum",
     text:()=>"One electron’s charge lines up at most 0.3% of the pairs inside a quantum of this light. When turning gets harder as fast as lining up, it takes between 30 and 60 such charges to stop the light swelling.",
     draw(g,W,H,s){const u=ease((s%6)/4.5);
