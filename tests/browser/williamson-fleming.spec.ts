@@ -1159,7 +1159,7 @@ test('the overview answers each question and opens the lab behind it', async ({ 
     await page.goto(edition.href);
     await expect(page.locator('#blTitle')).toHaveText('What have we found so far?');
     const cards = page.locator('.blCard');
-    await expect(cards).toHaveCount(28);
+    await expect(cards).toHaveCount(29);
     await expect(page.locator('#blWilliamson tr')).toHaveCount(5);
     await expect(page.locator('#blStoryPlay')).toHaveText(/Play/);
     await expect(cards.nth(1)).toContainText(`${(100 * films['tiny/2'].light.at(-1)[1]).toFixed(0)}% is still there after 100 T₀`);
@@ -1209,6 +1209,9 @@ test('the overview answers each question and opens the lab behind it', async ({ 
       } else if (view === 'drop') {
         await expect(page.locator('#blDropKind')).toHaveValue('alone');
         await expect(page.locator('#blDropPlay')).toHaveText(/Play/);
+      } else if (view === 'wind') {
+        await expect(page.locator('#blWindKind')).toHaveValue('passed');
+        await expect(page.locator('#blWindPlay')).toHaveText(/Play/);
       } else if (view === 'live') await expect(page.locator(`#blLiveKind [data-k=${part}]`)).toHaveAttribute('aria-pressed', 'true');
       else if (target === 'slow/lasts') await expect(page.locator('#blLastSay')).toContainText('It stays.');
       else if (view === 'slow') await expect(page.locator('#blSlowHeld')).toHaveText('Yes');
