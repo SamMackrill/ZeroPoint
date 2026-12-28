@@ -13,7 +13,7 @@ The first part says that pairs want to stand as their neighbours do, and are slo
 Lengths are in units of about the size of the middle of a twist, and light speed is 1. Angles grow anticlockwise. A plus twist is +1, a minus twist -1.
 At the edges we let the pairs do what they would in open space, given where the charges are. That takes the waves in and keeps the edges from pulling on the charges.
 
-    python -m sim.williamson_fleming.twist       all of it, in under a minute, then packed for the lab
+    python -m sim.williamson_fleming.twist       all of it, in about a minute, then packed for the lab
 """
 from __future__ import annotations
 
@@ -35,7 +35,10 @@ FIELDS = (.03, .06, .12)                                     # of plates that pu
 STRONG = (.2, .3, .4, .5, .6, .8, 1., 1.3)                   # how strong the light is that we try to make charges with, in the same units
 WAVE = 2*math.pi/.5                                          # how long its waves are
 ROUND = (32., .6)                                             # a plus and a minus that go round each other: how far apart they start, and how fast
-WINDS = ((0, 3), (0, 6), (4, 6), (-8, 6), (0, -6), (0, 12))  # where we watch the pairs as a charge goes by, from where it is
+PLACES = (3, 6, 12, -6)                                      # how far above its way (or below) we watch the pairs as a charge is led by
+WAY = 20.                                                    # it is led from so far before them to so far after
+SHAPES = dict(usual={}, finer=dict(step=GRID/2), shorter=dict(long=5.), waves=dict(wave=9.), narrower=dict(wide=5.))   # other beams of light
+NARROW = dict(wave=25., long=16., wide=4.)                   # a narrow beam of long waves
 
 
 def core(r):
@@ -216,65 +219,78 @@ def side(speed, start=6., end=24.):
         was = now
 
 
-def pushed(field, time=70.):
-    """A charge at rest between far-off plates. How fast it goes, every five units of time."""
-    s, out = World((130., 80.), (0., field)).put(1, -45., 0.), []
+def pushed(field, time=70., step=GRID):
+    """A charge at rest between far-off plates. How fast it goes, on average over each five units of time."""
+    s, out, was = World((130., 80.), (0., field), step=step).put(1, -45., 0.), [], -45.
     while s.time < time and s.charges:
         s.go(5)
         if s.charges:
-            out.append(s.charges[0][3])
+            out.append((s.charges[0][1]-was)/5)
+            was = s.charges[0][1]
     return out
 
 
-def passing(sign, speed=.3):
-    """How fast the pairs turn around a charge that goes by, and what a compass would say"""
-    s = World().put(sign, -10., 0., speed).go(30)
-    x, y = s.charges[0][1:3]
-    return [[s.turning(x+a, y+b), float(around(sign, a, b, speed, 0.)[1])] for a, b in WINDS]
+def led(sign, speed=.3, step=GRID):
+    """Lead a charge that was at rest past some pairs. How much each of them turns in all, and what it would turn by if it turned as fast as the magnetic field of the charge is strong, by the usual formula. The edges are too far off to have a say."""
+    s, x, turned, says = World((200., 160.), step=step).put(sign, -WAY, 0.), -WAY, [0.]*len(PLACES), [0.]*len(PLACES)
+    while x < WAY-1e-9:
+        v = speed*min(1., (s.time+.5)/20)
+        x += .5*v
+        s.hands = [(x, 0.)]
+        s.go(.5)
+        for i, y in enumerate(PLACES):
+            turned[i] += .5*s.turning(0, y)
+            says[i] += .5*float(around(sign, -x, y, v, 0.)[1])
+    return [list(q) for q in zip(turned, says)]
 
 
-def meet(apart=24.):
-    """A plus and a minus let go. When they meet, how fast they go just before, and the energy at the start and once they are gone, with nothing let out at the edges."""
+def meet(apart=24., wait=12.):
+    """A plus and a minus let go. When they meet, how fast they go just before, and the energy at the start and a while after they are gone, with nothing let out at the edges. `light` is the part of it that is then in pairs turning together, and not in how well they agree."""
     s = World(open=False).put(1, -apart/2, 0.).put(-1, apart/2, 0.)
     e, fast = s.energy(), 0.
     while s.charges:
         fast = max(fast, *(math.hypot(*c[3:]) for c in s.charges))
         s.go(1)
     when = s.time
-    s.go(5)
-    return dict(apart=apart, time=when, fast=fast, before=e, after=s.energy(), left=len(s.charges))
+    s.go(wait)
+    r = np.maximum(np.abs(s.p), 1e-9)
+    turning = sum(np.sum(((np.conj(s.p)*q).imag/r)**2) for q in (s.v, *np.gradient(s.p, s.step)))*s.step**2/2
+    return dict(apart=apart, time=when, fast=fast, before=e, after=s.energy(), light=float(turning)/s.energy(), left=len(s.charges))
 
 
-def circle(apart, speed):
+def circle(apart, speed, **kw):
     """A plus and a minus that start out round each other: how long until they meet, and how many turns that takes"""
-    s, turns, was = World().put(1, -apart/2, 0., 0., -speed).put(-1, apart/2, 0., 0., speed), 0., 0.
+    s, turns, was = World(**kw).put(1, -apart/2, 0., 0., -speed).put(-1, apart/2, 0., 0., speed), 0., 0.
     while len(s.charges) == 2:
         a, b = sorted(s.charges, key=lambda c: -c[0])
-        now = math.atan2(b[2]-a[2], b[1]-a[1])
+        now, near = math.atan2(b[2]-a[2], b[1]-a[1]), math.hypot(b[1]-a[1], b[2]-a[2])
         turns, was = turns+wrap(now-was)/2/math.pi, now
         s.go(.5)
+    if s.charges or s.gone or near > 5:
+        raise ValueError("They didn't meet")
     return [s.time, turns]
 
 
-def beams(strong, both=True, time=70.):
-    """Light against light, or on its own. The most plus and minus charges that were there at once, and how many are left at the end."""
-    s, most = World((120., 80.)).light(strong, -28.), [0, 0]
+def beams(strong, both=True, time=70., step=GRID, **shape):
+    """Light against light, or on its own. The most plus and minus charges that were there at once, looking after each step, and how many are left at the end."""
+    s, most = World((120., 80.), step=step).light(strong, -28., **shape), [0, 0]
     if both:
-        s.light(strong, 28., -1)
+        s.light(strong, 28., -1, **shape)
     while s.time < time:
-        s.go(1)
-        n = [sum(c[0] == q for c in s.charges) for q in (1, -1)]
-        most = max(most, n, key=sum)
+        s.go(s.dt)
+        n = [q for q, x, y in s.twists() if not s.outside(x, y)]
+        most = max(most, [n.count(1), n.count(-1)], key=sum)
     return most+[len(s.charges)]
 
 
 def build():
-    return dict(held=[held(d) for d in APART], coast=[coast(v) for v in SPEEDS], fine=coast(SPEEDS[-1], step=GRID/2), side=[side(v) for v in SIDE], pushed=[pushed(f) for f in FIELDS],
-                passing={"plus": passing(1), "minus": passing(-1)}, meet=meet(), round=circle(*ROUND), two=[beams(e) for e in STRONG], one=[beams(e, False) for e in STRONG])
+    return dict(held=[held(d) for d in APART], coast=[coast(v) for v in SPEEDS], fine=coast(SPEEDS[-1], step=GRID/2), side=[side(v) for v in SIDE], pushed=[pushed(f) for f in FIELDS], pushedfine=pushed(FIELDS[-1], step=GRID/2),
+                led={"plus": led(1), "minus": led(-1)}, meet=meet(), round=circle(*ROUND), roundwide=circle(*ROUND, size=(200., 200.)), two=[beams(e) for e in STRONG], one=[beams(e, False) for e in STRONG],
+                shapes={k: beams(.8, **q) for k, q in SHAPES.items()}, narrow=[beams(STRONG[-1], False, **NARROW), beams(STRONG[-1], False, step=GRID/2, **NARROW)])
 
 
 def world():
-    return dict(grid=GRID, size=list(SIZE), apart=list(APART), speeds=list(SPEEDS), side=list(SIDE), fields=list(FIELDS), strong=list(STRONG), round=list(ROUND), wave=WAVE, places=[list(p) for p in WINDS])
+    return dict(grid=GRID, size=list(SIZE), apart=list(APART), speeds=list(SPEEDS), side=list(SIDE), fields=list(FIELDS), strong=list(STRONG), round=list(ROUND), wave=WAVE, places=list(PLACES), way=WAY)
 
 
 def check(data):
@@ -286,21 +302,23 @@ def check(data):
         if not shape:
             return isinstance(x, (int, float)) and not isinstance(x, bool) and math.isfinite(x)
         return isinstance(x, list) and len(x) == shape[0] and all(numbers(v, *shape[1:]) for v in x)
-    need(isinstance(data, dict) and set(data) == {"held", "coast", "fine", "side", "pushed", "passing", "meet", "round", "two", "one", "set"}, "something is missing")
+    need(isinstance(data, dict) and set(data) == {"held", "coast", "fine", "side", "pushed", "pushedfine", "led", "meet", "round", "roundwide", "two", "one", "shapes", "narrow", "set"}, "something is missing")
     need(data["set"] == world(), "they were made in another world")
     h = data["held"]
-    need(numbers(h, len(APART), 2) and all(abs((b[1]-a[1])/math.log(b[0]/a[0])/2/math.pi-1) < .12 for a, b in zip(h, h[1:])), "the pull should go down as 1 over the distance")
+    need(numbers(h, len(APART), 2) and all(abs((b[1]-a[1])/math.log(b[0]/a[0])/2/math.pi-1) < .1 for a, b in zip(h, h[1:])), "the pull should go down as 1 over the distance")
     need(numbers(data["coast"], len(SPEEDS)) and all(abs(a/b-1) < .02 for a, b in zip(data["coast"][:-1], SPEEDS)) and numbers(data["fine"]) and abs(data["fine"]/SPEEDS[-1]-1) < .01, "a charge that nobody pushes should go on as it was")
     q = data["side"]
     need(numbers(q, len(SIDE)) and all(abs(t/q[0]*math.sqrt(1-v*v)-1) < .06 for v, t in zip(SIDE, q)), "charges that go along together should part more slowly")
-    need(isinstance(data["pushed"], list) and len(data["pushed"]) == len(FIELDS) and all(isinstance(q, list) and numbers(q, len(q)) and len(q) > 8 and .5 < q[-1] < 1 for q in data["pushed"]), "a charge that was pushed is missing")
-    need(set(data["passing"]) == {"plus", "minus"} and all(numbers(q, len(WINDS), 2) and all(abs(a/b-1) < .06 for a, b in q) for q in data["passing"].values()), "the pairs should turn as a compass says")
-    need(all(a[0]*b[0] < 0 for a, b in zip(data["passing"]["plus"], data["passing"]["minus"])), "a minus should turn the pairs the other way")
+    need(isinstance(data["pushed"], list) and len(data["pushed"]) == len(FIELDS) and all(isinstance(q, list) and numbers(q, len(q)) and len(q) > 8 and .5 < q[-1] < 1 for q in [*data["pushed"], data["pushedfine"]]), "a charge that was pushed is missing")
+    need(set(data["led"]) == {"plus", "minus"} and all(numbers(q, len(PLACES), 2) and all(abs(a/b-1) < .03 for a, b in q) for q in data["led"].values()), "the pairs should turn as a compass says")
+    need(all(a[0]*b[0] < 0 for a, b in zip(data["led"]["plus"], data["led"]["minus"])), "a minus should turn the pairs the other way")
     m = data["meet"]
-    need(set(m) == {"apart", "time", "fast", "before", "after", "left"} and all(numbers(v) for v in m.values()) and m["left"] == 0 and abs(m["after"]/m["before"]-1) < .02, "nothing but light should be left when a plus and a minus meet")
-    need(numbers(data["round"], 2) and data["round"][0] > 0 and .1 < data["round"][1] < 1, "a plus and a minus should fall in before they have been round each other once")
+    need(set(m) == {"apart", "time", "fast", "before", "after", "light", "left"} and all(numbers(v) for v in m.values()) and m["left"] == 0 and abs(m["after"]/m["before"]-1) < .02 and .9 < m["light"] <= 1, "hardly anything but light should be left when a plus and a minus meet")
+    need(all(numbers(data[k], 2) and data[k][0] > 0 and .1 < data[k][1] < 1 for k in ("round", "roundwide")), "a plus and a minus should fall in before they have been round each other once")
     need(numbers(data["two"], len(STRONG), 3) and numbers(data["one"], len(STRONG), 3) and all(q[0] == q[1] for q in data["two"]), "charges should come in equal numbers")
     need(not any(sum(q) for q in data["one"]) and sum(data["two"][0]) == 0 < data["two"][-1][0], "two beams should make charges and one alone shouldn't")
+    need(isinstance(data["shapes"], dict) and set(data["shapes"]) == set(SHAPES) and all(numbers(q, 3) and q[0] == q[1] > 0 for q in data["shapes"].values()), "two beams of any of these shapes should make charges")
+    need(numbers(data["narrow"], 2, 3) and all(q[0] == q[1] > 0 for q in data["narrow"]), "a narrow beam should make charges by itself")
 
 
 def main():

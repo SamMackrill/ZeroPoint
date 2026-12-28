@@ -3,14 +3,14 @@ const twistData=/*TWIST*/;
 const larmor=(()=>{
  const D=twistData,{World,Wire,around,wrap,TAU}=TwistWorld,{sin,cos,min,max,abs,ceil,floor,round,hypot,atan2,PI}=Math,clamp=(v,a,b)=>max(a,min(b,v)),TURN=180/PI;
  const PLUS="#ffaa6e",MINUS="#aae8ff",GOLD="#ffe08a",VIEW=[96,66],SPOT=[0,22],QUICK=9,LEVELS=16,FASTEST=.85,GRAB=7,ROUND=D.set.round[1];
- let kind="lead",s=null,seed=1,trace=[],told=0,most=0,quick=0,gone=0,facing=0,hand=null,grip=null,aim=null,rest=0,over=false,pinned=false,taken=null;
+ let kind="lead",s=null,seed=1,trace=[],told=0,most=0,quick=0,gone=0,facing=0,hand=null,grip=null,aim=null,rest=0,over=false,pinned=true,taken=null,meddled=false;
  const put=(k,t)=>{const e=$("Twist"+k);if(e.textContent!==t)e.textContent=t},value=k=>$("Twist"+k).value,sign=()=>+value("Sign"),apart=()=>+value("Apart"),plates=()=>+value("Plates")/100,strong=()=>+value("Strong")/10,speed=()=>+value("Speed")/100,crowd=()=>+value("Crowd");
  const signed=(v,d=1)=>(v<-.5*10**-d?"−":"")+num(abs(v),d),percent=v=>`${num(100*v,0)}%`,quickness=c=>c?hypot(c.vx,c.vy):0,wire=()=>kind==="row",count=q=>s.charges.filter(c=>c.q===q).length,way=w=>abs(w)<1e-3?"none":w>0?"out ⊙":"in ⊗";
  const dice=n=>{const v=sin(n*12.9898)*43758.5453;return v-floor(v)};
 
  // --- What goes on ----------------------------------------------------------------------------------
  function begin(){
-  ++seed;trace=[];told=most=quick=rest=gone=facing=0;hand=grip=aim=taken=null;over=false;
+  ++seed;trace=[];told=most=quick=rest=gone=facing=0;hand=grip=aim=taken=null;over=meddled=false;pinned=true;
   if(wire()){s=new Wire({sign:sign(),speed:speed(),many:crowd(),seed});s.was=[s.at(...near(1)),s.at(...near(-1))];s.turned=[0,0];return}
   s=new World(kind==="beams"?{size:[120,80]}:kind==="plates"?{size:[130,80],field:[0,plates()*sign()]}:{});
   if(kind==="lead"){s.put(sign(),0,0);hand=[0,0]}
@@ -97,7 +97,7 @@ const larmor=(()=>{
   if(!s)first();const [g,W,H]=fit($("TwistStage")),q=g.createLinearGradient(0,0,0,H);q.addColorStop(0,"#050f1a");q.addColorStop(1,"#0a1c2d");g.fillStyle=q;g.fillRect(0,0,W,H);
   const small=W<480,{px,py,k,r}=scene(g,W,H,s,value("Show"),VIEW,small?7:5);
   if(kind==="lead"){g.strokeStyle=GOLD;g.lineWidth=2;for(const d of [r*.75,r*1.3]){g.beginPath();g.arc(px(SPOT[0]),py(SPOT[1]),d,0,TAU);g.stroke()}}
-  if(hand&&grip!==null){g.strokeStyle="rgba(255,224,138,.8)";g.lineWidth=2;g.beginPath();g.arc(px(hand[0]),py(hand[1]),r*1.6,0,TAU);g.stroke()}
+  if(hand&&aim){g.strokeStyle="rgba(255,224,138,.8)";g.lineWidth=2;g.beginPath();g.arc(px(hand[0]),py(hand[1]),r*1.6,0,TAU);g.stroke()}
   if(wire()){g.strokeStyle=GOLD;g.lineWidth=1.6;for(const q of [1,-1]){const [x,y]=near(q);g.beginPath();g.arc(px(x),py(y),r*1.5,0,TAU);g.stroke()}for(const q of [1,-1])write(g,`a compass: ${way(s.compass(q))}`,W-10,q>0?20:H-10,GOLD,small?11:13,"right")}
   if(kind==="plates"){
    // The plate that pushes is like the charge
@@ -107,12 +107,15 @@ const larmor=(()=>{
  }
 
  // --- What it says ------------------------------------------------------------------------------
+ /** Let go of the charge in hand, or take hold of one */
+ const letGo=()=>{grip=hand=aim=taken=null},grab=q=>{taken=q;hand=[q.x,q.y];if(kind!=="lead"&&kind!=="free")meddled=true};
  function words(){
-  const [a,b]=wire()?[]:s.charges,two=a&&b,turning=wire()?0:s.at(...SPOT)[3]*TURN;
+  put("Hold",pinned?"Let them all go":"Hold them all");
+  const [a,b]=wire()?[]:s.charges,two=a&&b,lost=!wire()&&s.gone.length>0,where=lost?"over the edge":"both of them",turning=wire()?0:s.at(...SPOT)[3]*TURN;
   const [top,left,ls,right,rs]={
    lead:["How fast the charge goes, and how fast the pairs turn at the ring",percent(quickness(a)),"of light speed",`${num(abs(turning),1)}°`,`in each unit of time, ${turning<0?"clockwise":"anticlockwise"}`],
-   meet:["How far apart they are, and how fast they go",two?num(hypot(a.x-b.x,a.y-b.y),1):"gone",two?"in all, from middle to middle":"both of them",percent(two?quickness(a):quick),two?"of light speed":"of light speed, just before"],
-   round:["How far apart they are, and how far round they have come",two?num(hypot(a.x-b.x,a.y-b.y),1):"gone",two?"in all, from middle to middle":"both of them",num(abs(gone)/TAU,2),"turns round each other"],
+   meet:["How far apart they are, and how fast they go",two?num(hypot(a.x-b.x,a.y-b.y),1):"gone",two?"in all, from middle to middle":where,percent(two?quickness(a):quick),two?"of light speed":"of light speed, just before"],
+   round:["How far apart they are, and how far round they have come",two?num(hypot(a.x-b.x,a.y-b.y),1):"gone",two?"in all, from middle to middle":where,num(abs(gone)/TAU,2),"turns round each other"],
    apart:["How far apart they are, and how fast they go",two?num(hypot(a.x-b.x,a.y-b.y),1):"gone",two?"in all, from middle to middle":"over the edge",percent(two?quickness(a):quick),two?"of light speed":"of light speed, at the most"],
    plates:["How fast the charge goes, and how far it has come",percent(a?quickness(a):quick),a?"of light speed":"of light speed, at the most",a?num(a.x+42,0):"gone",a?"units of length":"over the edge"],
    row:["Which way the pairs above the wire turn, and what a compass says",wire()?way(s.turned[0]/max(1,s.time)):"","pairs, on average so far",wire()?way(s.compass(1)):"","a compass"],
@@ -124,9 +127,11 @@ const larmor=(()=>{
  function say(a,b){
   if(kind==="lead"){
    if(!a)return "The charge has slipped away.";
-   return grip!==null?"You lead the charge. The news of it goes out at light speed, and the lines bend where it has got to. Those bends are light.":hand?"We lead the charge to and fro. The news of it goes out at light speed, and the lines bend where it has got to. Those bends are light.":"You let go, and it goes on by itself. Nothing slows it down."
+   return hand&&aim?"You lead the charge. The news of it goes out at light speed, and the lines bend where it has got to. Those bends are light.":hand?"We lead the charge to and fro. The news of it goes out at light speed, and the lines bend where it has got to. Those bends are light.":"You let go, and it goes on by itself. Nothing slows it down."
   }
-  if(kind==="meet")return a&&b?hypot(a.x-b.x,a.y-b.y)>.6*apart()?"Go round one of them, and the pairs make a whole turn. Go round both, and they make none. So far away nothing shows, and in between they pull each other in.":"The nearer they get, the harder they pull.":"They have met, and both are gone. A whole turn one way and a whole turn the other undo each other. What they held runs off as light.";
+  if(meddled)return "You took a hand in it, and now it goes another way. Press Start again to see it go by itself.";
+  if((kind==="meet"||kind==="round")&&s.gone.length)return "One has gone over the edge.";
+  if(kind==="meet")return a&&b?hypot(a.x-b.x,a.y-b.y)>.6*apart()?"Go round one of them, and the pairs make a whole turn. Go round both, and they make none. So far away nothing shows, and in between they pull each other in.":"The nearer they get, the harder they pull.":"They have met, and both are gone. A whole turn one way and a whole turn the other undo each other. What they held runs off, nearly all of it as light.";
   if(kind==="round")return a&&b?abs(gone)<TAU/8?"They start out round each other, as if they were an atom. Light runs out from them all the while.":"The light takes away what keeps them apart, and so they spiral in.":`They fell in after ${num(abs(gone)/TAU,2)} turns. A real atom lasts. Something has to give back what the light takes, as random light does in our atom lab.`;
   if(kind==="apart")return a&&b?"Two alike push each other apart. It takes less twist if they are far from each other.":"They have gone their ways.";
   if(kind==="plates"){if(!a)return `It has reached the other side. It got to ${percent(quick)} of light speed.`;const v=quickness(a);return v<.45?`Far-off plates make the pairs turn a little from each place to the next, all over. That pushes the charge, and it speeds up.`:v<.8?"The push stays the same, but the charge gains less and less from it.":"By now it hardly gains any more. We put in no speed limit for charges, only the rule for the pairs."}
@@ -135,9 +140,9 @@ const larmor=(()=>{
   }
   const n=count(1),m=count(-1);
   if(kind==="beams"){
-   if(value("Beams")==="1")return s.time<45?"One beam on its own. However strong we made it, it went through and left nothing behind.":"It has gone through, and there is no charge.";
+   if(value("Beams")==="1")return n||m?"Even one beam has bent the pairs so hard that they lost touch.":s.time<45?"One beam on its own. With this shape it goes through and leaves no charge, however strong you make it here.":"It has gone through, and there is no charge.";
    if(n||m)return `Where the beams cross, the pairs are bent so hard that they lose touch. That leaves ${n} plus and ${m} minus${n===m?", as many of each":""}.`;
-   return s.time<24&&!most?"Two beams of light on their way.":most?`They have met again, and only light is left. There were up to ${most} of each.`:s.time<45?"The beams go through each other.":"The beams have gone through each other, and there is no charge. They weren’t strong enough."
+   return s.time<24&&!most?"Two beams of light on their way.":most?`They have met again, and only light is left. For a while there were ${most} or more of each.`:s.time<45?"The beams go through each other.":"The beams have gone through each other, and there is no charge. They weren’t strong enough."
   }
   return n+m?pinned?"We hold them where they are, so this is the electric field of charges at rest. Drag one about, put in more, or let them all go.":"Now they push and pull each other as they like. Drag any charge about, or put in more.":"All gone. Put in some more."
  }
@@ -158,13 +163,13 @@ const larmor=(()=>{
  function controls(){
   kind=value("Kind");for(const [k,where] of Object.entries(ROWS))$("Twist"+k+"Row").hidden=!where.includes(kind);
   const out=(k,t)=>{put(k+"Out",t);$("Twist"+k).setAttribute("aria-valuetext",t)};out("Apart",num(apart(),0));out("Plates",`${num(plates()*TURN,1)}°`);out("Strong",num(strong(),1));out("Speed",`${num(100*speed(),0)}% of light speed`);out("Crowd",`${crowd()} in the length of 100`);
-  $("TwistHold").textContent=pinned?"Let them all go":"Hold them all";$("TwistStage").style.cursor=wire()?"default":"grab"
+  $("TwistStage").style.cursor=wire()?"default":"grab"
  }
  /** For those who don't want things to move: go on to where there is something to see */
  const settle=()=>{const end={lead:58,meet:apart()*1.6,round:apart()*3,apart:30,plates:45,row:150,beams:value("Beams")==="1"?40:36,free:6}[kind];while(s.time<end)forward(.5)};
  function first(){controls();begin();if(calm())settle()}
  const restart=()=>{first();if(!playing)draw()},run=()=>{first();draw();if(!playing)toggle()};
- function look(q){for(const [k,v] of Object.entries({Show:"all",Sign:1,Apart:24,Plates:6,Strong:8,Beams:2,Speed:20,Crowd:10,Pace:1,...q}))$("Twist"+k).value=String(v);pinned=true;run()}
+ function look(q){for(const [k,v] of Object.entries({Show:"all",Sign:1,Apart:24,Plates:6,Strong:8,Beams:2,Speed:20,Crowd:10,Pace:1,...q}))$("Twist"+k).value=String(v);run()}
  const looks={lead:()=>look({Kind:"lead"}),meet:()=>look({Kind:"meet"}),apart:()=>look({Kind:"apart",Apart:12}),round:()=>look({Kind:"round",Apart:D.set.round[0]}),plates:()=>look({Kind:"plates"}),row:()=>look({Kind:"row"}),minus:()=>look({Kind:"row",Sign:-1}),beams:()=>look({Kind:"beams"}),alone:()=>look({Kind:"beams",Beams:1,Strong:13}),free:()=>look({Kind:"free"})};
  function add(q){
   if(!s||s.charges.length>=10)return;let best=null,far=-1;for(let i=0;i<40;i++){const x=70*(dice(seed*7+i+s.n)-.5),y=44*(dice(seed*3+i*1.7+s.n)-.5),d=min(...s.charges.map(c=>hypot(c.x-x,c.y-y)),30);if(d>far){far=d;best=[x,y]}}
@@ -172,19 +177,20 @@ const larmor=(()=>{
  }
  function setup(){
   for(const k of ["Kind","Sign","Beams"])$("Twist"+k).onchange=restart;for(const k of ["Apart","Plates","Strong","Speed","Crowd"])$("Twist"+k).oninput=restart;$("TwistShow").onchange=()=>{if(!playing)draw()};
-  $("TwistAgain").onclick=run;$("TwistPlus").onclick=()=>add(1);$("TwistMinus").onclick=()=>add(-1);$("TwistHold").onclick=()=>{pinned=!pinned;for(const c of s?.charges??[])delete c.home;controls();if(!playing)toggle()};for(const k of Object.keys(looks))$("Twist"+k[0].toUpperCase()+k.slice(1)+"Show").onclick=looks[k];
+  $("TwistAgain").onclick=run;$("TwistPlus").onclick=()=>add(1);$("TwistMinus").onclick=()=>add(-1);$("TwistHold").onclick=()=>{pinned=!pinned;for(const c of s?.charges??[])delete c.home;words();if(!playing)toggle()};for(const k of Object.keys(looks))$("Twist"+k[0].toUpperCase()+k.slice(1)+"Show").onclick=looks[k];
   const c=$("TwistStage"),place=e=>{const b=c.getBoundingClientRect(),k=min(b.width/VIEW[0],b.height/VIEW[1]);return [clamp((e.clientX-b.left-b.width/2)/k,-44,44),clamp(-(e.clientY-b.top-b.height/2)/k,-29,29)]};
   /** The charge nearest to a place, if one is near enough to take hold of */
   const take=([x,y])=>wire()||!s?null:s.charges.map(c=>[hypot(c.x-x,c.y-y),c]).filter(([d])=>d<GRAB).sort((p,q)=>p[0]-q[0])[0]?.[1]??null;
   c.addEventListener("touchstart",e=>{if(take(place(e.touches[0])))e.preventDefault()},{passive:false});
-  c.onpointerdown=e=>{const p=place(e),q=take(p);if(!q)return;grip=e.pointerId;aim=p;taken=q;hand=[q.x,q.y];c.setPointerCapture(e.pointerId);if(!playing)toggle()};
-  c.onpointermove=e=>{if(grip===e.pointerId)aim=place(e)};c.onpointerup=c.onpointercancel=e=>{if(grip===e.pointerId){grip=hand=aim=taken=null}};
-  c.onkeydown=e=>{const d={ArrowLeft:[-4,0],ArrowRight:[4,0],ArrowUp:[0,4],ArrowDown:[0,-4]}[e.key];if(!d||wire()||!s?.charges.length)return;e.preventDefault();const q=s.charges[0];if(!hand){hand=[q.x,q.y];taken=q}const [x,y]=aim??hand;aim=[clamp(x+d[0],-44,44),clamp(y+d[1],-29,29)];if(!playing)toggle()};controls();
+  c.onpointerdown=e=>{const p=place(e),q=take(p);if(!q)return;grab(q);grip=e.pointerId;aim=p;c.setPointerCapture(e.pointerId);if(!playing)toggle()};
+  c.onpointermove=e=>{if(grip===e.pointerId)aim=place(e)};c.onpointerup=c.onpointercancel=c.onlostpointercapture=e=>{if(grip===e.pointerId)letGo()};
+  c.onkeydown=e=>{if(["Escape","Enter"," "].includes(e.key)&&hand){e.preventDefault();letGo();return}const d={ArrowLeft:[-4,0],ArrowRight:[4,0],ArrowUp:[0,4],ArrowDown:[0,-4]}[e.key];if(!d||wire()||!s?.charges.length)return;e.preventDefault();const q=s.charges[0];if(!hand||!aim)grab(q);const [x,y]=aim??hand;aim=[clamp(x+d[0],-44,44),clamp(y+d[1],-29,29)];if(!playing)toggle()};controls();
   D.held.slice(1).forEach(([d,e],i)=>{const [o,f]=D.held[i];fill("TwistPullRows",[`${num(o,1)} to ${num(d,1)}`,num(e-f,2),num(TAU*Math.log(d/o),2)])});
-  put("Fastest",percent(max(...D.pushed.flat())));put("Round",num(D.round[1],2));
+  put("Fastest",percent(max(...D.pushedfine)));put("Light",percent(D.meet.light));put("Narrow",`${D.narrow[0][0]} plus and ${D.narrow[0][1]} minus`);put("Round",num(D.round[1],2));
   D.set.side.forEach((v,i)=>fill("TwistSideRows",[v?`${num(100*v,0)}%`:"at rest",num(D.side[i]/D.side[0],2),num(1/Math.sqrt(1-v*v),2)]));
   D.set.strong.forEach((e,i)=>fill("TwistBeamRows",[num(e,1),num(D.one[i][0],0),`${D.two[i][0]} and ${D.two[i][1]}`]));
-  D.set.places.forEach(([x,y],i)=>fill("TwistTurnRows",[`${x?`${num(abs(x),0)} ${x>0?"ahead":"behind"}, `:""}${num(abs(y),0)} ${y>0?"above":"below"}`,...["plus","minus"].flatMap(k=>D.passing[k][i].map(w=>signed(w*TURN,2)+"°"))]))
+  D.set.places.forEach((y,i)=>fill("TwistTurnRows",[`${num(abs(y),0)} ${y>0?"above":"below"}`,...["plus","minus"].flatMap(k=>D.led[k][i].map(w=>signed(w*TURN,0)+"°"))]));
+  for(const [k,t] of [["usual","as in the table above"],["finer","the same, on a grid twice as fine"],["shorter","shorter pulses"],["waves","shorter waves"],["narrower","narrower beams"]])fill("TwistShapeRows",[t,`${D.shapes[k][0]} and ${D.shapes[k][1]}`])
  }
  function show(part){(looks[part]??looks.lead)()}
  return {draw,tick,start(){if(!s)first()},setup,show,scene}

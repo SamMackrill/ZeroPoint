@@ -227,7 +227,7 @@
      for(const [x,n,name] of [[.27,1,"1 charge"],[.73,60,"60 charges"]]){const R=H*.26*(n>1?1+.05*Math.sin(s*3):1+.75*u);light(g,W*x,H*.45,R,s*2,n>1?1:1-.55*u);
       for(let i=0;i<n;i++){const r=n>1?H*.2*Math.sqrt((i+.5)/n):0,a=i*2.4;minus(g,W*x+r*Math.cos(a),H*.45+r*Math.sin(a),n>1?3.2:4)}label(g,name,W*x,H-9)}}},
    {q:"What if a charge is a twist in the pairs?",chip:"It works, in a flat world",tone:"part",to:"twist/lead",
-    text:()=>"Here pairs don’t point at a charge. They only want to stand as their neighbours do, and a charge is a place round which they make a whole turn. That one rule gives light, charges that push and pull, and magnetism that can tell plus from minus. Two strong beams of light even make new charges. But in real space such a twist runs along a line, not round a point.",
+    text:()=>"Here pairs don’t point at a charge. They only want to stand as their neighbours do, and a charge is a place round which they make a whole turn. That one rule gives light, charges that push and pull, and magnetism that can tell plus from minus. Two strong beams of light can even make new charges. But in real space such a twist runs along a line, not round a point.",
     draw(g,W,H,s){if(!this.w||s<this.then||s-this.then>8){this.w=new TwistWorld.World({size:[72,46]}).put(1,0,0);this.then=s}
      const t=this.w.time;this.w.hands=[[7*Math.sin(.09*t),0]];this.w.go(Math.min(.12,s-this.then)*9);this.then=s;larmor.scene(g,W,H,this.w,"all",[52,24],4.6);g.fillStyle="rgba(5,15,26,.75)";g.fillRect(0,H*.875,W,H*.125);label(g,"lead a charge about, and its lines bend",W/2,H*.95)}},
    {q:"Does a bare charge set the pairs round it turning one way?",chip:"No",tone:"no",to:"turn",

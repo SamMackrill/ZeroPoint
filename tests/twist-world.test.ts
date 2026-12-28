@@ -3,23 +3,25 @@ import {readFileSync} from "node:fs";
 import {TwistWorld as Solver} from "../sim/williamson_fleming/twist_world.js";
 
 interface Charge{q:number;x:number;y:number;vx:number;vy:number}
-interface World{time:number;charges:Charge[];gone:Charge[];hands:number[][];put(q:number,x:number,y:number,vx?:number,vy?:number):World;light(strong:number,x:number,way?:number):World;go(t:number):World;at(x:number,y:number):[number,number,number,number];energy():number}
+interface World{time:number;charges:Charge[];gone:Charge[];hands:number[][];dt:number;twists():{q:number;x:number;y:number}[];outside(x:number,y:number):boolean;put(q:number,x:number,y:number,vx?:number,vy?:number):World;light(strong:number,x:number,way?:number):World;go(t:number):World;at(x:number,y:number):[number,number,number,number];energy():number}
 interface Wire{at(x:number,y:number):[number,number,number];compass(y:number):number;go(t:number):Wire;charges():{x:number;q:number}[];time:number}
 interface Options{size?:[number,number];field?:[number,number];open?:boolean}
 // The solver is plain JavaScript, so say here what the tests use of it.
 const {World,Wire,around,wrap,TAU}=Solver as unknown as {World:{new(p?:Options):World};Wire:{new(p?:{sign?:number;speed?:number;many?:number;seed?:number}):Wire};around(q:number,x:number,y:number,vx:number,vy:number):number[];wrap(a:number):number;TAU:number};
-const runs=JSON.parse(readFileSync("sim/williamson_fleming/output/twist.json","utf8")) as {round:[number,number];two:number[][];passing:Record<"plus"|"minus",number[][]>;set:{round:[number,number];strong:number[];places:[number,number][]}};
-const count=(s:World,q:number)=>s.charges.filter(c=>c.q===q).length;
+const runs=JSON.parse(readFileSync("sim/williamson_fleming/output/twist.json","utf8")) as {round:[number,number];two:number[][];led:Record<"plus"|"minus",number[][]>;set:{round:[number,number];strong:number[];places:number[];way:number}};
+const count=(s:World,q:number)=>s.twists().filter(c=>c.q===q&&!s.outside(c.x,c.y)).length;
 
 test("pairs that all agree stay so",()=>{const s=new World({size:[60,50]}).go(10);expect(s.charges).toEqual([]);expect(s.energy()).toBeCloseTo(0,9)});
-test("the pairs round a charge that goes by turn as they did in the runs",()=>{
- for(const [sign,k] of [[1,"plus"],[-1,"minus"]] as const){const s=new World().put(sign,-10,0,.3).go(30),[c]=s.charges;runs.set.places.forEach(([x,y],i)=>expect(s.at(c!.x+x,c!.y+y)[3]).toBeCloseTo(runs.passing[k][i]![0]!,3))}
-});
+test("a charge at rest that is led past some pairs turns them as it did in the runs",()=>{
+ const {way,places}=runs.set,s=new World({size:[200,160]}).put(-1,-way,0),turned=places.map(()=>0);
+ for(let x=-way;x<way-1e-9;){x+=.5*.3*Math.min(1,(s.time+.5)/20);s.hands=[[x,0]];s.go(.5);places.forEach((y,i)=>{turned[i]!+=.5*s.at(0,y)[3]})}
+ turned.forEach((v,i)=>expect(v).toBeCloseTo(runs.led.minus[i]![0]!,2))
+},30_000);
 test("a plus and a minus that go round each other fall in when they did in the runs, and nothing is left",()=>{
  const [d,v]=runs.set.round,s=new World().put(1,-d/2,0,0,-v).put(-1,d/2,0,0,v);while(s.charges.length===2&&s.time<200)s.go(.5);expect(s.charges).toEqual([]);expect(s.time).toBeCloseTo(runs.round[0],0)
 });
 test("two strong beams make as many charges as in the runs, and one makes none",()=>{
- const beams=(e:number,both:boolean)=>{const s=new World({size:[120,80]}).light(e,-28);if(both)s.light(e,28,-1);let most=0;while(s.time<45){s.go(1);expect(count(s,1)).toBe(count(s,-1));most=Math.max(most,count(s,1))}return most};
+ const beams=(e:number,both:boolean)=>{const s=new World({size:[120,80]}).light(e,-28);if(both)s.light(e,28,-1);let most=0;while(s.time<45){s.go(s.dt);expect(count(s,1)).toBe(count(s,-1));most=Math.max(most,count(s,1))}return most};
  for(const e of [.3,.8])expect(beams(e,true)).toBe(runs.two[runs.set.strong.indexOf(e)]![0]);expect(beams(1.3,false)).toBe(0)
 },30_000);
 test("a charge that a hand leads about comes along, and stays if the hand does",()=>{

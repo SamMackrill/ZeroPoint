@@ -3116,10 +3116,11 @@ test('A charge that is a twist in the pairs can be led about, held, let go and m
   await expect(at('PullRows').locator('tr')).toHaveCount(4);
   await expect(at('SideRows').locator('tr')).toHaveCount(4);
   await expect(at('BeamRows').locator('tr')).toHaveCount(8);
-  await expect(at('TurnRows').locator('tr')).toHaveCount(6);
+  await expect(at('TurnRows').locator('tr')).toHaveCount(4);
+  await expect(at('ShapeRows').locator('tr')).toHaveCount(5);
   await expect(at('Fastest')).toHaveText(/^9\d%$/);
   await expect(at('Say')).toContainText('We lead the charge to and fro.');
-  // With reduced motion each run goes straight to where there is something to see, and then stands still until you press Play.
+  // With reduced motion each run starts where there is something to see.
   await at('MeetShow').click();
   await expect(at('Left')).toHaveText('gone');
   await expect(at('Say')).toContainText('They have met, and both are gone.');
@@ -3150,6 +3151,17 @@ test('A charge that is a twist in the pairs can be led about, held, let go and m
   await at('Hold').click();
   await expect(at('Hold')).toHaveText('Hold them all');
   await expect(at('Say')).toContainText('Now they push and pull each other as they like.');
+  await at('Kind').selectOption('meet');
+  await at('Kind').selectOption('free');
+  await expect(at('Say')).toContainText('We hold them where they are');
+  // If you take a hand in one of our runs, it no longer says what we saw.
+  await at('ApartShow').click();
+  await at('Stage').focus();
+  await page.keyboard.press('ArrowRight');
+  await expect(at('Say')).toContainText('You took a hand in it');
+  await page.keyboard.press('Escape');
+  await at('Again').click();
+  await expect(at('Say')).toContainText(/Two alike push|They have gone/);
   await at('PlatesShow').click();
   await expect(at('Say')).toContainText(/Far-off plates|The push stays the same|By now it hardly|It has reached/);
   await at('Play').click();

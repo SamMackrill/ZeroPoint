@@ -48,6 +48,18 @@ class TwistTests(unittest.TestCase):
         self.assertAlmostEqual((where()-a)/20, 1, delta=.04)
         self.assertEqual(s.charges, [])
 
+    def test_a_beam_without_sides_leaves_the_pairs_agreeing(self):
+        off = []                                             # it goes to nothing as the grid gets finer
+        for step in (.5, .25):
+            s = w.World((100., 20.), step=step, open=False).light(1.3, 0, wide=1e6).go(15)
+            off.append(float(np.max(np.abs(np.abs(s.p[np.abs(s.x) < 40])-1))))
+        self.assertLess(off[0], .08)
+        self.assertLess(off[1], .6*off[0])
+
+    def test_two_that_do_not_meet_are_not_counted_as_meeting(self):
+        with self.assertRaises(ValueError):
+            w.circle(30., .95)
+
     def test_nothing_is_lost_if_the_edges_are_shut(self):
         s = w.World((60., 50.), open=False).put(1, -9, 0).put(-1, 9, 0)
         e = s.energy()
@@ -79,9 +91,13 @@ class TwistTests(unittest.TestCase):
         broken(lambda d: d["side"].__setitem__(3, 15.))
         broken(lambda d: d["pushed"][0].__setitem__(-1, 1.1))
         broken(lambda d: d["pushed"].pop())
-        broken(lambda d: d["passing"]["minus"][0].__setitem__(0, .1))
+        broken(lambda d: d["led"]["minus"][0].__setitem__(0, 2.8))
         broken(lambda d: d["meet"].__setitem__("after", 10.))
         broken(lambda d: d["round"].__setitem__(1, 3.))
+        broken(lambda d: d["roundwide"].pop())
+        broken(lambda d: d["shapes"].pop("finer"))
+        broken(lambda d: d["narrow"][1].__setitem__(0, 0))
+        broken(lambda d: d["meet"].__setitem__("light", .5))
         broken(lambda d: d["two"][5].__setitem__(0, 5))
         broken(lambda d: d["one"][7].__setitem__(1, 1))
         broken(lambda d: d["one"][7].__setitem__(1, math.nan))
