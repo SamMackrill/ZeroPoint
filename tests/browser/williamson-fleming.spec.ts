@@ -1159,7 +1159,7 @@ test('the overview answers each question and opens the lab behind it', async ({ 
     await page.goto(edition.href);
     await expect(page.locator('#blTitle')).toHaveText('What have we found so far?');
     const cards = page.locator('.blCard');
-    await expect(cards).toHaveCount(27);
+    await expect(cards).toHaveCount(28);
     await expect(page.locator('#blWilliamson tr')).toHaveCount(5);
     await expect(page.locator('#blStoryPlay')).toHaveText(/Play/);
     await expect(cards.nth(1)).toContainText(`${(100 * films['tiny/2'].light.at(-1)[1]).toFixed(0)}% is still there after 100 T₀`);
@@ -1206,6 +1206,9 @@ test('the overview answers each question and opens the lab behind it', async ({ 
       } else if (view === 'pass') {
         await expect(page.locator('#blPassLook')).toHaveValue('two');
         await expect(page.locator('#blPassPlay')).toHaveText(/Play/);
+      } else if (view === 'drop') {
+        await expect(page.locator('#blDropKind')).toHaveValue('alone');
+        await expect(page.locator('#blDropPlay')).toHaveText(/Play/);
       } else if (view === 'live') await expect(page.locator(`#blLiveKind [data-k=${part}]`)).toHaveAttribute('aria-pressed', 'true');
       else if (target === 'slow/lasts') await expect(page.locator('#blLastSay')).toContainText('It stays.');
       else if (view === 'slow') await expect(page.locator('#blSlowHeld')).toHaveText('Yes');
@@ -2449,6 +2452,72 @@ test('slowness handed on from pair to pair pulls to where a star is now, and orb
   const rows = (await readFile(await (await download).path(), 'utf8')).split('\n');
   for (const [name, count] of [['circle/0.15', runs['circle/0.15'].length], ['rush', runs.rush.length], ['moving/0.3', 9], ['stopped', runs.stopped.length], ['flow/0.15', 1], ['front', runs.front.length], ['forget/10', runs['forget/10'].length], ['grow', runs.grow.settled.length + runs.grow.half.length]])
     expect(rows.filter(row => row.startsWith(name + ',') || row.startsWith('orbits,' + name + ',')), name).toHaveLength(count);
+  await page.setViewportSize({ width: 360, height: 780 });
+  await page.addStyleTag({ content: '#ballLab *{font-family:monospace!important}' });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+  expect(errors).toEqual([]);
+});
+
+test('patches of light fall alike only if pairs hand on their swing, and then get shorter when pushed', async ({ page, context }) => {
+  test.setTimeout(300_000);
+  const errors: string[] = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await context.setOffline(true);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const meter = page.locator('#blDropMeter'), sum = page.locator('#blDropSum'), say = page.locator('#blDropSay'), play = page.locator('#blDropPlay'), pace = page.locator('#blDropPace'), slow = { timeout: 120_000 };
+  const clock = async () => parseFloat(await page.locator('#blDropClock').innerText());
+  const numbers = async () => (await meter.innerText()).match(/[\d.]+/g)?.map(Number) as [number, number] ?? [0, 0];
+  await page.goto(new URL('trapped_light.html', lab).href + '#ball/drop');
+  await expect(page.locator('#blTitle')).toHaveText('Do all things fall alike?');
+  await expect(play).toHaveText(/Play/);
+  await expect(page.locator('#blDropRows tr')).toHaveCount(6);
+  await expect(page.locator('#blDropSpeedBar')).toBeHidden();
+  await pace.selectOption('2.5');
+  // Pairs that hand their swing on: both patches keep up with the stone.
+  await page.locator('#blDropPassedShow').click();
+  await expect.poll(clock, slow).toBeGreaterThan(9);
+  for (const v of await numbers()) expect(Math.abs(v - 1)).toBeLessThan(.03);
+  // Pairs that keep it to themselves: both beat the stone, the strong one by more.
+  await page.locator('#blDropAloneShow').click();
+  await expect(sum).toContainText('strong patch was down after', slow);
+  await expect.poll(async () => (await sum.innerText()).match(/after/g)!.length, slow).toBe(3);
+  const [weak, strong] = await numbers();
+  expect(weak).toBeGreaterThan(1.12);
+  expect(strong).toBeGreaterThan(weak + .08);
+  await expect(play).toHaveText(/Play/);
+  // Play drops them again once they are all down.
+  const down = await clock();
+  await play.click();
+  await expect.poll(clock).toBeLessThan(down);
+  // Pairs that keep their pace: nothing falls.
+  await page.locator('#blDropSameShow').click();
+  await expect.poll(clock, slow).toBeGreaterThan(6);
+  for (const v of await numbers()) expect(v).toBeLessThan(.05);
+  await expect(page.locator('#blDropSlowOut')).toHaveText('not at all');
+  // Lowered slowly, it shrinks by itself, and stops at the bottom.
+  await page.locator('#blDropLowerShow').click();
+  await expect(play).toHaveText(/Play/, slow);
+  expect(Math.abs((await numbers())[0] - 71)).toBeLessThanOrEqual(3);
+  await expect(sum).toContainText('2.00 times slower');
+  // Pushed along, it gets shorter. The other sort gets longer.
+  await page.locator('#blDropRushShow').click();
+  await expect(page.locator('#blDropSlowBar')).toBeHidden();
+  await expect.poll(clock, slow).toBeGreaterThan(9);
+  await play.click();
+  expect(Math.abs((await numbers())[0] - 80)).toBeLessThanOrEqual(3);
+  await expect(say).toContainText('Nobody told it to shrink');
+  await page.locator('#blDropApartShow').click();
+  await expect.poll(async () => (await numbers())[0], slow).toBeGreaterThan(106);
+  await expect(say).toContainText('gets longer');
+  // Pushed too fast it loses its light, and the show ends. A new patch starts whole.
+  await expect(meter).toHaveText('it let go', slow);
+  await expect(sum).toContainText('half of it had got away');
+  await expect(play).toHaveText(/Play/, slow);
+  await page.locator('#blDropKind').selectOption('passed');
+  await expect(meter).toHaveText('100% as long');
+  await expect(page.locator('#blDropClock')).toHaveText('0.0 T₀');
+  await page.locator('#blDropSpeed').fill('0');
+  await expect(say).toContainText('Push it with the slider');
   await page.setViewportSize({ width: 360, height: 780 });
   await page.addStyleTag({ content: '#ballLab *{font-family:monospace!important}' });
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);

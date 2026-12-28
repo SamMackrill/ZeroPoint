@@ -69,7 +69,7 @@ Trapped light doesn't allow it. There is one knob for how much light slows and o
 
 So the shrinking isn't a slip. It is what light needs if matter is made of it.
 
-Fleming's own two rules point the same way. Near matter "the speed of rotation of the zeptons in space is slowed" (p. 177), and the clocks with it, by GM/rc². Light slows by twice as much. So while a pair turns once, light gets less far than it would elsewhere, by a share of GM/rc². If that distance is what sets how big things are, then they shrink by just the amount that is needed, with nothing more put in. We haven't shown that it does.
+Fleming's own two rules point the same way. Near matter "the speed of rotation of the zeptons in space is slowed" (p. 177), and the clocks with it, by GM/rc². Light slows by twice as much. So while a pair turns once, light gets less far than it would elsewhere, by a share of GM/rc². If that distance is what sets how big things are, then they shrink by just the amount that is needed, with nothing more put in. In [Do all things fall alike?](drop.md) patches of light that hold themselves together do just that.
 
 H. E. Puthoff, whose version Fleming cites, [has things shrink by just this much](https://arxiv.org/abs/gr-qc/9909037).
 Rulers shrink as well, so anyone who measures space with one finds it curved. You can say, with Einstein, that space is curved. Or you can say it is flat and the rulers shrink. To this order the numbers are the same.
@@ -130,6 +130,6 @@ All of these are dropped in a weak, steady pull with s = 1. Times differ a littl
 ## What this doesn't show
 
 - **Why something heavy slows light.** We put Fleming's rule in. We haven't got it out of the pairs, nor why it should fall off with distance as 1/r. In our runs with [glass](glass.md), atoms slow light only where they are, not in the space round them. And in glass the pairs pull back less, where Fleming says they resist more.
-- **What traps the light.** The mirrors are ours, and so is the rule that their gap shrinks. A better answer would trap the light by itself and find out what size it settles at when light is slower. Our own [trapped light](README.md) hasn't been tried this way yet.
+- **What traps the light.** The mirrors are ours, and so is the rule that their gap shrinks. A better answer is light that traps itself. We [tried that next](drop.md): it shrinks by the right amount by itself, but it falls as a stone does only if pairs hand their swing on to each other.
 - **Fleming's push.** He also says bodies are pushed together, because pairs press harder from outside than from between them. We left that out here. We have [tried it with random light](shadow.md), and there it works only if things keep the light they stop. His own way, [with two kinds of pairs](kinds.md), goes down too fast with distance, by our sums. If matter is trapped light, slow light alone already makes it fall as fast as it does, and a push would come on top.
 - **Anything new about gravity.** Einstein tried a changing light speed in 1911, and Robert Dicke worked it out with slow light and shrinking atoms in 1957. Fleming cites Dicke's paper. What the lab adds is that you can watch it happen to light itself.
