@@ -306,6 +306,8 @@ def check(data):
     for name, q in runs.items():
         c = all_[name]
         need(isinstance(q, dict) and {"through", "back"} <= set(q) and all(map(number, q.values())) and 0 <= q["through"] < 1.02 and 0 <= q["back"] < 1.02, name)
+        if c.tilt:
+            need(number(q.get("angle")), f"the slant of {name} is missing")
         if c.seed:
             need(set(q) == {"through", "back"} and q["through"]+q["back"] < .9, f"{name} should scatter some of the light")
         elif c.hold:
