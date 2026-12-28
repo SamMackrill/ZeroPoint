@@ -67,14 +67,15 @@ export const AtomWorld=(()=>{
     if(push){const v=this.push[a];fx+=push*v[0];fy+=push*v[1];fz+=push*v[2]}
     // What pulls it is taken half way along the jump, so the jump has to be solved for. This is Newton's way, and each round squares the error.
     let way=null,dx=0,dy=0,dz=0,done=false;if(any){way=[this.gauss(),this.gauss(),this.gauss()];const s=Math.hypot(...way);way=way.map(v=>v/s)}
-    for(let round=0;round<30;round++){
+    for(let round=0;round<300;round++){
      const X=this.x[a]+dx/2,Y=this.y[a]+dy/2,Z=this.z[a]+dz/2,r=Math.max(1e-9,Math.hypot(X,Y,Z)),h=on*this.hold(r),m=on*(this.hold(r+1e-4)-this.hold(Math.abs(r-1e-4)))/2e-4/r;
      const F=2*(fx+(xx*dx+xy*dy+xz*dz)/2-h*X)-stiff*dx,G=2*(fy+(yx*dx+yy*dy+yz*dz)/2-h*Y)-stiff*dy,H=2*(fz+(zx*dx+zy*dy+zz*dz)/2-h*Z)-stiff*dz;
      const A=xx-h-m*X*X-stiff,B=xy-m*X*Y,C=xz-m*X*Z,D=yx-m*Y*X,E=yy-h-m*Y*Y-stiff,I=yz-m*Y*Z,J=zx-m*Z*X,K=zy-m*Z*Y,L=zz-h-m*Z*Z-stiff;let p,q,s;
      if(way){const [u,v,w]=way,t=-(u*F+v*G+w*H)/(u*(A*u+B*v+C*w)+v*(D*u+E*v+I*w)+w*(J*u+K*v+L*w));p=t*u;q=t*v;s=t*w}
      else{const t=-1/(A*(E*L-I*K)-B*(D*L-I*J)+C*(D*K-E*J));p=t*(F*(E*L-I*K)-B*(G*L-I*H)+C*(G*K-E*H));q=t*(A*(G*L-I*H)-F*(D*L-I*J)+C*(D*H-G*J));s=t*(A*(E*H-G*K)-B*(D*H-G*J)+F*(D*K-E*J))}
      const size=Math.hypot(p,q,s),less=Math.min(1,.1/Math.max(size,1e-30));dx+=p*less;dy+=q*less;dz+=s*less;if(size<1e-6){done=true;break}}
-    this.solved&&=done;for(let p=0,o=3*P*a;p<P;p++){const c=echo[p][2],s=echo[p][3];re[o]+=c*dx;im[o++]+=s*dx;re[o]+=c*dy;im[o++]+=s*dy;re[o]+=c*dz;im[o++]+=s*dz}
+    // A few take many rounds, far out in strong light. If there is still no answer, stay put this time, as that keeps the energy the same too.
+    if(!done)dx=dy=dz=0;this.solved&&=done;for(let p=0,o=3*P*a;p<P;p++){const c=echo[p][2],s=echo[p][3];re[o]+=c*dx;im[o++]+=s*dx;re[o]+=c*dy;im[o++]+=s*dy;re[o]+=c*dz;im[o++]+=s*dz}
     this.x[a]+=dx;this.y[a]+=dy;this.z[a]+=dz;this.dx[a]=dx;this.dy[a]=dy;this.dz[a]=dz;if((this.far[a]=Math.hypot(this.x[a],this.y[a],this.z[a]))>this.out)this.gone[a]=this.time}
   }
   /** How the pairs line up at a place, in the fields of one electron and the nucleus. The random light isn’t in it. */

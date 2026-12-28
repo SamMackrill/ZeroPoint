@@ -1793,6 +1793,16 @@ test('electrons fall into a nucleus without random light, and hover in a cloud w
   await expect(play).toHaveText(/Pause/);
   await expect(say).toContainText('they swing to and fro');
   await play.click();
+  // The keyboard does the same.
+  const look = () => stage.evaluate((c: HTMLCanvasElement) => c.toDataURL()), before2 = await look();
+  await stage.focus();
+  await page.keyboard.press('ArrowRight');
+  expect(await look()).not.toBe(before2);
+  await expect(play).toHaveText(/Play/);
+  await page.keyboard.press('6');
+  await expect(play).toHaveText(/Pause/);
+  await expect.poll(async () => parseFloat(await mean.innerText())).toBeGreaterThan(.5);
+  await play.click();
   await expect(page.locator('#blAtomFreeSay')).toContainText(`${data.free.pull[0][1].at(-1)[1].toFixed(0)} λ₀ however often it jumps`);
   expect(errors).toEqual([]);
 });

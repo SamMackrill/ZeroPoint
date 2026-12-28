@@ -1,11 +1,11 @@
 <div id="blView_atom" hidden>
  <div class="blBar"><button id="blAtomFallShow">▶ No random light: they fall in</button><button id="blAtomSomeShow">▶ Weak light: they hover</button><button id="blAtomMuchShow">▶ Strong light: they get away</button></div>
  <div class="blPair blStage">
-  <div><div class="blBox"><canvas id="blAtomStage" role="img" aria-label="Many atoms laid over each other in 3D: a nucleus, with electrons hovering round it and the places they have been building up into a cloud. Drag to turn it round. Click to start them all from that far off."></canvas></div>
+  <div><div class="blBox"><canvas id="blAtomStage" tabindex="0" role="img" aria-label="Many atoms laid over each other in 3D: a nucleus, with electrons hovering round it and the places they have been building up into a cloud. Drag, or use the arrow keys, to turn it round. Click to start them all from that far off, or press 0 to 9 for that many tenths of a λ₀."></canvas></div>
    <div class="blBar"><button id="blAtomPlay">▶ Play</button><output id="blAtomClock" class="blClock"></output><select id="blAtomPace" class="speed" aria-label="How fast time runs"><option value="2">2 T₀ a second</option><option value="10" selected>10 T₀ a second</option><option value="1000">As fast as it can</option></select><label><input type="checkbox" id="blAtomAll" checked> All the electrons</label><label><input type="checkbox" id="blAtomPairs" checked> Pairs</label><label><input type="checkbox" id="blAtomCloud" checked> Cloud</label><label><input type="checkbox" id="blAtomRings" checked> Average distance</label></div>
    <div class="blBar"><label for="blAtomLight">Strength of the random light</label><input id="blAtomLight" type="range" min="0" max="8" step="1" value="2"><output id="blAtomLightOut" class="blClock" for="blAtomLight"></output></div>
    <div class="blKey"><span><i style="background:#ff8f7d"></i>Pairs’ positive ends</span><span><i style="background:#7fc4ff"></i>Negative ends</span><span><i style="background:#ffe9b0"></i>One electron’s path just now</span><span><i style="background:#4ddac8"></i>Where they have all been, and how far off on average</span><span><i style="background:#c3a6ff"></i>How far off quantum mechanics says (dashed)</span></div>
-   <p class="note">Drag to turn it round. Click to start them all from that far off.</p>
+   <p class="note">Drag, or use the arrow keys, to turn it round. Click to start them all from that far off. With the keyboard, 0 to 9 starts them that many tenths of a λ₀ off.</p>
   </div>
   <div>
    <div class="eyebrow" id="blAtomMeanOf"></div><div class="big" id="blAtomMean"></div><p class="t" id="blAtomQuantum"></p>
