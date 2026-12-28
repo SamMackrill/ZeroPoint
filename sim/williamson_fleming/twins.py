@@ -1,7 +1,8 @@
 """Two photons made together: is this where a field faster than light is needed?
 
-Some lamps send out photons two by two, in opposite ways, with their pairs turning in the same plane. At each end a filter splits them: a photon goes through, or it is turned aside. The filters stand at 0°, 60° or 120°,
-each chosen at random while the photons fly. In real experiments the two photons always do the same if the filters stand alike, and in one case out of four if they don't.
+Some light sources make pairs of photons with an odd link between them. The two fly off in opposite ways, and at each end a filter splits them: a photon goes through, or it is turned aside. The filters stand at 0°, 60° or 120°,
+each chosen at random while the photons fly. Quantum mechanics says that the two always do the same if the filters stand alike, and in one case out of four if they don't. Experiments bear that out, as well as their filters and counters allow.
+In our model the lamp starts both central pairs turning in the same plane, one that is different for each couple.
 
 Fleming doesn't write about such photons, as far as we have found. So the question is asked for him: can his central pairs do that, and what would his fast fields have to do?
 
@@ -14,7 +15,9 @@ The rules for what a photon does at a filter at the angle a, if its pair turns i
             is split as if its pair had turned there all along. If not, it does as in `chance`.
 
 The day. Word goes at the speed V in the aether, and the Earth moves through the aether. Two places L apart that measure at the same time by their own clocks don't do so by the aether's: one is first by γβL∥/c, where L∥ is how far
-apart they are along the way we go. As the Earth turns, an east-west line stands square to that way twice a day, and then no word can come in time, whatever its speed is.
+apart they are along the way we go. As the Earth turns, an east-west line stands square to that way twice in a turn (which we round to 24 hours), and then no word can come in time, whatever its speed is. If we go along the Earth's axis, it
+stands square to our way all day.
+Real photons don't come at exactly the same time. If one is late by ρL/c by our clocks, and β∥ is how fast we go along the line, word must go at c√(1 + (1 − β²)(1 − ρ²)/(ρ + β∥)²). That is equation 2 of Daniel Salart and others (2008).
 
     python -m sim.williamson_fleming.twins
 """
@@ -34,8 +37,10 @@ ANGLES = (0., 60., 120.)
 CARDS = tuple(f"{k:03b}" for k in range(8))                  # 1 is through and 0 is aside, for 0°, 60° and 120°
 LIGHT = 299792.458                                           # km/s
 WIND, TILT = 370., -7.                                       # how fast we go through the light left over from the Big Bang, in km/s, and how far that way points from the plane of the equator, in degrees
+SPREAD = 5.4e-6                                              # how well the photons came in step for Salart and others: 0.32 billionths of a second over 18 km, as a part of the time that light takes. We take ρ to be spread by that much, evenly to both sides, in a bell curve.
 SPEEDS = (1e1, 1e2, 1e3, 1e4, 1e5, 1e6, 2e10)                # of word, in light speeds. The last is the least that Fleming gives for his fields.
 WINDS = (30., 370., 3000.)
+DAYS = (1e3, 1e4, 2e10)                                      # word at these speeds is looked for all day
 PAIRS = 400000
 
 
@@ -81,9 +86,9 @@ def tally(rule, n=PAIRS, seed=0, **more):
 
 
 def search(tries=200000, seed=5):
-    """Rules made up at random. Both photons know the same secret, one of 12, and for each secret and filter a chance to go through, which may differ from one end to the other. How near does any come to what real photons do?"""
+    """Rules made up at random, for Bell's sum and for the three angles. Both photons know the same secret, one of 12, and for each secret and filter a chance to go through, which may differ from one end to the other. How near does any come to what quantum mechanics says?"""
     r = np.random.default_rng(seed)
-    best, bell, done = 1., 0., 0
+    best, bell, done, cards = 1., 0., 0, 0
     while done < tries:
         n = min(5000, tries-done)
         share = r.dirichlet(np.full(12, .3), n)
@@ -93,42 +98,52 @@ def search(tries=200000, seed=5):
         e = lambda p, q: np.sum(share*(2*ends[0][:, :, p]-1)*(2*ends[1][:, :, q]-1), 1)
         for s in ((1, 1, 1, -1), (1, 1, -1, 1), (1, -1, 1, 1), (-1, 1, 1, 1)):
             bell = max(bell, float(np.max(abs(s[0]*e(0, 0)+s[1]*e(0, 1)+s[2]*e(1, 0)+s[3]*e(1, 1)))))
-        # Twins that always do the same when the filters stand alike must carry the same cards
+        # Another question, for the three angles: twins that always do the same when the filters stand alike must carry the same cards. So take the cards of one end, for both, and see how seldom they do the same if the filters don't
         card = ends[0][:, :, :3][sharp[:, 0, 0]] > .5
         w = share[sharp[:, 0, 0]]
         other = np.mean([np.sum(w*(card[:, :, p] == card[:, :, q]), 1) for p, q in ((0, 1), (0, 2), (1, 2))], 0)
-        best, done = min(best, float(other.min())), done+n
-    return dict(tries=tries, other=best, bell=bell)
+        best, done, cards = min(best, float(other.min(initial=1.))), done+n, cards+len(w)
+    return dict(tries=tries, cards=cards, other=best, bell=bell)
 
 
 # --- A day of looking for word that comes too late ---------------------------------------------------
-def needed(minute, wind=WIND, tilt=TILT):
-    """How fast word must go in the aether to come in time, in light speeds, between two places on an east-west line that measure at the same time by their own clocks"""
-    beta = wind/LIGHT
-    along = math.cos(math.radians(tilt))*np.cos(2*math.pi*np.asarray(minute, float)/1440)
-    g2 = 1/(1-beta*beta)
-    return np.sqrt(g2*along**2+1-along**2)/np.maximum(math.sqrt(g2)*beta*abs(along), 1e-300)
+def along(minute, wind=WIND, tilt=TILT):
+    """How fast we go along an east-west line, in light speeds. The clock starts when the line points as nearly along our way as it can."""
+    v = wind/LIGHT*math.cos(math.radians(tilt))*np.cos(2*math.pi*np.asarray(minute, float)/1440)
+    return np.where(abs(v) < 1e-15, 0., v)                   # square is square, whatever the cosine leaves over
+
+
+def needed(minute, wind=WIND, tilt=TILT, off=0.):
+    """How fast word must go in the aether to come in time, in light speeds, between two places on an east-west line. `off` is ρ: by how much the one is measured later by our clocks, as a part of the time that light takes from place to place."""
+    b = wind/LIGHT
+    with np.errstate(divide="ignore"):
+        return np.sqrt(1+(1-b*b)*(1-np.square(off))/np.square(off+along(minute, wind, tilt)))
+
+
+def edge(speed, wind=WIND):
+    """Word at this speed comes too late if ρ + β∥ is less than this, either way"""
+    return math.inf if speed <= 1 else math.sqrt((1-(wind/LIGHT)**2)/(speed*speed-1))
 
 
 def late(speed, wind=WIND, tilt=TILT):
-    """For how many minutes a day word at this speed comes too late. `needed` is least when the line points along our way, and from there it only grows."""
-    if speed <= float(needed(0., wind, tilt)):
-        return 1440.
-    a, b = 0., 360.
-    for _ in range(200):
-        m = (a+b)/2
-        a, b = (m, b) if needed(m, wind, tilt) < speed else (a, m)
-    return 4*(360-a)
+    """For how many minutes a day word at this speed comes too late, if both are measured at exactly the same time by our clocks"""
+    most, e = float(along(0., wind, tilt)), edge(speed, wind)
+    return 1440. if e >= most else 4*1440/(2*math.pi)*math.asin(e/most)
 
 
-def day(speed, wind=WIND, bins=96, n=6000, seed=3):
+def lost(speed, spread=SPREAD, wind=WIND):
+    """For which part of the couples word at this speed comes too late, at the time of day when the line stands square to our way"""
+    return math.erf(edge(speed, wind)/(math.sqrt(2)*spread))
+
+
+def day(speed, wind=WIND, bins=96, n=6000, seed=3, spread=SPREAD):
     """What a test that goes on all day would find: how often twins do the same with filters that don't stand alike, in each quarter of an hour"""
     out = []
     for k in range(bins):
         r = np.random.default_rng([seed, k])
         when = 1440*(k+r.uniform(size=n))/bins
         i = r.integers(0, 3, n)
-        x, y = pairs("told", 60.*i, 60.*((i+r.integers(1, 3, n)) % 3), 1000+k, in_time=needed(when, wind) <= speed)
+        x, y = pairs("told", 60.*i, 60.*((i+r.integers(1, 3, n)) % 3), 1000+k, in_time=needed(when, wind, off=r.normal(0, spread, n)) <= speed)
         out.append(float(np.mean(x == y)))
     return out
 
@@ -137,11 +152,15 @@ def build():
     rules = {k: tally(k) for k in ("chance", "nearest")}
     rules |= {"told": tally("told"), "late": tally("told", in_time=False), "cards": tally("cards"), "best": tally("cards", deck=CARDS[1:7])}
     return dict(rules=rules, deck={c: tally("cards", 60000, 7, deck=(c,)) for c in CARDS}, search=search(),
-                late={f"{w:g}": [late(v, w) for v in SPEEDS] for w in WINDS}, days={f"{v:g}": day(v) for v in (1e3, 1e4, 1e5)})
+                late={f"{w:g}": [late(v, w) for v in SPEEDS] for w in WINDS}, lost=[lost(v) for v in SPEEDS], days={f"{v:g}": day(v) for v in DAYS})
+
+
+def world():
+    return dict(speeds=list(SPEEDS), winds=list(WINDS), wind=WIND, tilt=TILT, light=LIGHT, pairs=PAIRS, spread=SPREAD)
 
 
 def pack(runs):
-    return tidy(runs) | dict(set=dict(speeds=list(SPEEDS), winds=list(WINDS), wind=WIND, tilt=TILT, light=LIGHT, pairs=PAIRS))
+    return tidy(runs) | dict(set=world())
 
 
 def check(data):
@@ -150,8 +169,8 @@ def check(data):
         if not ok:
             raise ValueError(f"The results for the twins are damaged: {why}")
     number = lambda x: isinstance(x, (int, float)) and not isinstance(x, bool) and math.isfinite(x)
-    need(isinstance(data, dict) and set(data) == {"rules", "deck", "search", "late", "days", "set"}, "something is missing")
-    need(data["set"] == dict(speeds=list(SPEEDS), winds=list(WINDS), wind=WIND, tilt=TILT, light=LIGHT, pairs=PAIRS), "they were made in another world")
+    need(isinstance(data, dict) and set(data) == {"rules", "deck", "search", "late", "lost", "days", "set"}, "something is missing")
+    need(data["set"] == world(), "they were made in another world")
     need(set(data["rules"]) == {"chance", "nearest", "told", "late", "cards", "best"} and set(data["deck"]) == set(CARDS), "a rule is missing")
     for k, q in (data["rules"] | data["deck"]).items():
         need(all(number(q.get(v)) and 0 <= q[v] <= 1 for v in ("same", "other")) and len(q["sure"]) == 2 and len(q["through"]) == 3 and all(map(number, q["sure"]+q["through"])), f"{k} isn't whole")
@@ -164,11 +183,12 @@ def check(data):
     need(all(abs(v-.5) < 6e-3 for q in r.values() for v in q["through"]), "one end shouldn't be able to tell what the other does")
     need(all(q["same"] == 1 and q["other"] > 1/3-.01 for q in data["deck"].values()), "a card went below a third")
     s = data["search"]
-    need(.3333 <= s["other"] < .3334 and 1.9 < s["bell"] <= 2+1e-9, "no rule without word should do better than Bell allows")
+    need(.3333 <= s["other"] < .3334 and 1.9 < s["bell"] <= 2+1e-9 and 0 < s["cards"] < s["tries"], "no rule without word should do better than Bell allows")
     need(set(data["late"]) == {f"{w:g}" for w in WINDS} and all(len(q) == len(SPEEDS) and all(map(number, q)) and all(a >= b for a, b in zip(q, q[1:])) and 0 <= q[-1] and q[0] == 1440 for q in data["late"].values()), "faster word should be late less often")
-    need(set(data["days"]) == {"1000", "10000", "100000"} and all(len(q) == 96 and all(number(v) and 0 <= v <= 1 for v in q) for q in data["days"].values()), "a day is missing")
+    need(len(data["lost"]) == len(SPEEDS) and all(map(number, data["lost"])) and data["lost"][0] == 1 and data["lost"][3] > .99 and 5e-6 < data["lost"][-1] < 1e-5, "how many couples word misses is off")
+    need(set(data["days"]) == {f"{v:g}" for v in DAYS} and all(len(q) == 96 and all(number(v) and 0 <= v <= 1 for v in q) for q in data["days"].values()), "a day is missing")
     d = data["days"]
-    need(max(d["1000"]) > .33 and min(d["1000"]) < .27 and np.mean(np.array(d["100000"]) > .3) < .05, "the dips should be where word comes too late")
+    need(max(d["1000"]) > .33 and min(d["1000"]) < .27 and max(d["10000"]) > .29 and max(d["2e+10"]) < .275, "the humps should be where word comes too late")
 
 
 def main():

@@ -2939,13 +2939,22 @@ test('Twin photons only do as real ones do if word goes faster than light', asyn
   // A day of looking.
   await page.locator('#blTwinDayShow').click();
   await expect(page.locator('#blTwinFiltersPart')).toBeHidden();
-  await expect(page.locator('#blTwinLost')).toHaveText('75 minutes');
+  await expect(page.locator('#blTwinLost')).toHaveText('all couples');
+  await expect(page.locator('#blTwinDaySay')).toContainText('75 minutes a day');
   await expect(page.locator('#blTwinDayPlay')).toHaveText(/Pause/);
   await page.locator('#blTwinDayPlay').click();
+  await page.locator('#blTwinSpread').selectOption('0');
+  await expect(page.locator('#blTwinLost')).toHaveText('75 minutes');
   await page.locator('#blTwinWind').selectOption('30');
   await expect(page.locator('#blTwinLost')).toHaveText('24 hours');
+  // Word as fast as Fleming's fields would hardly ever be late, as the photons don't come in step well enough.
   await page.locator('#blTwinFlemingShow').click();
-  await expect(page.locator('#blTwinDaySay')).toContainText('as fast as Fleming says');
+  await expect(page.locator('#blTwinLost')).toHaveText('one couple in 140,000');
+  await expect(page.locator('#blTwinDaySay')).toContainText('20 billion times light speed');
+  await page.locator('#blTwinTilt').selectOption('90');
+  await expect(page.locator('#blTwinLost')).toHaveText('one couple in 140,000');
+  await page.locator('#blTwinSpread').selectOption('0');
+  await expect(page.locator('#blTwinLost')).toHaveText('24 hours');
   await page.setViewportSize({ width: 360, height: 780 });
   await page.addStyleTag({ content: '#ballLab *{font-family:monospace!important}' });
   for (const kind of ['day', 'filters']) {

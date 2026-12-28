@@ -78,8 +78,8 @@ If protons stopped waves of the pairs instead, the pull would stay close to the 
 It goes through one slit, never faster than light, and the dots lie where the light does. That still nearly works if it goes in hops of half a turn, as long as one of his pairs lives. If the wave spread sideways faster than light, the fringes would be further apart than they are
 (`slits.py`, and `slits_world.js` in the browser, [study](slits.md)).
 
-**Twin photons** asks where a field faster than light would really help. Some lamps send out photons two at a time, and at two filters far apart they agree more often than any plan made at the lamp allows. Fleming doesn't write about them. If each of his photons goes its own way, they fail.
-If the first sends word to the other through the aether, and word gets there in time, they do as real ones do. Tests that went on all day say that word would have to be about 10,000 times as fast as light, and Fleming says that fields are far faster than that. But the word is our idea, put in by hand
+**Twin photons** asks where a field faster than light would really help. Some light sources make photons two at a time, with an odd link between them. At two filters that stand alike they always do the same, and at two that don't, less often than any plan made at the lamp allows. Fleming doesn't write about them, as far as we have found. If each of his photons goes its own way, they fail.
+If the first sends word to the other through the aether, and word gets there in time, they do as real ones do. Two tests that went on for half a day or more say that word would have to be at least about 10,000 times as fast as light, if we go through the aether at less than a thousandth of light speed. They can't rule out word as fast as Fleming's fields, as the photons don't come in step well enough. But the word is our idea, put in by hand
 (`twins.py`, and `twins_world.js` in the browser, [study](twins.md)).
 
 **Pairs only** is the current direction. The pairs carry the whole field (s = 0),
