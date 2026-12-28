@@ -1159,7 +1159,7 @@ test('the overview answers each question and opens the lab behind it', async ({ 
     await page.goto(edition.href);
     await expect(page.locator('#blTitle')).toHaveText('What have we found so far?');
     const cards = page.locator('.blCard');
-    await expect(cards).toHaveCount(29);
+    await expect(cards).toHaveCount(30);
     await expect(page.locator('#blWilliamson tr')).toHaveCount(5);
     await expect(page.locator('#blStoryPlay')).toHaveText(/Play/);
     await expect(cards.nth(1)).toContainText(`${(100 * films['tiny/2'].light.at(-1)[1]).toFixed(0)}% is still there after 100 T₀`);
@@ -1209,6 +1209,9 @@ test('the overview answers each question and opens the lab behind it', async ({ 
       } else if (view === 'drop') {
         await expect(page.locator('#blDropKind')).toHaveValue('alone');
         await expect(page.locator('#blDropPlay')).toHaveText(/Play/);
+      } else if (view === 'drag') {
+        await expect(page.locator('#blDragPower')).toHaveValue('0');
+        await expect(page.locator('#blDragPlay')).toHaveText(/Play/);
       } else if (view === 'wind') {
         await expect(page.locator('#blWindKind')).toHaveValue('passed');
         await expect(page.locator('#blWindPlay')).toHaveText(/Play/);
@@ -2584,6 +2587,68 @@ test('a room of mirrors feels the aether rush by, unless it is made to get short
   await expect(page.locator('#blWindSpeed')).toHaveAttribute('max', '60');
   await page.locator('#blWindSpeed').fill('0');
   await expect(say).toContainText('Now let the room go');
+  await page.setViewportSize({ width: 360, height: 780 });
+  await page.addStyleTag({ content: '#ballLab *{font-family:monospace!important}' });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+  expect(errors).toEqual([]);
+});
+
+test('atoms race through random light, and only the aether’s own light leaves them their speed', async ({ page, context }) => {
+  test.setTimeout(240_000);
+  const errors: string[] = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await context.setOffline(true);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const one = page.locator('#blDragOne'), two = page.locator('#blDragTwo'), say = page.locator('#blDragSay'), sum = page.locator('#blDragSum'), told = page.locator('#blDragTold'), play = page.locator('#blDragPlay'), clock = page.locator('#blDragClock'), slow = { timeout: 100_000 };
+  const speeds = async () => [parseFloat(await one.innerText()), parseFloat(await two.innerText())];
+  await page.goto(new URL('trapped_light.html', lab).href + '#ball/drag');
+  await expect(page.locator('#blTitle')).toHaveText('Would the aether slow us down?');
+  await expect(play).toHaveText(/Play/);
+  await expect(page.locator('#blDragRows tr')).toHaveCount(20);
+  await page.locator('#blDragPace').selectOption('3');
+  // Warm light slows its swarm, and the aether's own light doesn't.
+  await page.locator('#blDragRaceShow').click();
+  await expect(say).toContainText('hardly brakes them. Every wave of warm light');
+  await expect(play).toHaveText(/Pause/);
+  await expect(play).toHaveText(/Play/, slow);
+  await expect(clock).toHaveText('160 T₀');
+  const [kept, warm] = await speeds();
+  expect(Math.abs(kept! - 58)).toBeLessThanOrEqual(14);
+  expect(warm!).toBeLessThan(28);
+  await expect(sum).toContainText('After 160 T₀ the middle atom above is');
+  await expect(told).toContainText('in warm light');
+  await expect(told).toContainText(`goes at ${kept}% of light speed in the aether’s light, and at ${warm}%`);
+  await expect(page.locator('#blDragStage')).toHaveAttribute('aria-label', /round the upper one is as strong from every side, and round the lower one .*times as strong from/);
+  // Play starts a new race once one is over.
+  await play.click();
+  await expect(told).toHaveText('');
+  await expect.poll(async () => parseFloat(await clock.innerText())).toBeLessThan(100);
+  // Without its shortest waves the aether's light brakes too.
+  await page.locator('#blDragShortShow').click();
+  await expect(say).toContainText('So the aether’s light brakes too');
+  await expect(page.locator('#blDragOneOf')).toHaveText('aether’s light, cut short');
+  await expect(page.locator('#blDragSpeedOut')).toHaveText('80% of light speed');
+  await play.click();
+  await expect(play).toHaveText(/Play/);
+  // A new setting starts over.
+  for (const [power, text] of [['2', 'faster and faster'], ['1', 'still has its short waves']]) {
+    await page.locator('#blDragPower').fill(power!);
+    await expect(say).toContainText(text!);
+    await expect(clock).toHaveText('0 T₀');
+  }
+  await expect(say).toContainText('We left out');
+  // At rest, what is above and below still isn't the same.
+  await page.locator('#blDragSpeed').fill('0');
+  await expect(say).toContainText('Without its shortest waves it also brakes');
+  await expect(say).not.toContainText('by chance');
+  await page.locator('#blDragSpeed').fill('80');
+  await page.locator('#blDragShort').selectOption('5');
+  await expect(say).toContainText('the two only differ by chance');
+  await page.locator('#blDragPower').fill('2');
+  await expect(say).toContainText('faster and faster');
+  await page.locator('#blDragSpeed').fill('0');
+  await expect(say).toContainText('the jostling runs away');
+  await expect(page.locator('#blDragMeterOf')).toHaveText('Half of the atoms go slower than');
   await page.setViewportSize({ width: 360, height: 780 });
   await page.addStyleTag({ content: '#ballLab *{font-family:monospace!important}' });
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);

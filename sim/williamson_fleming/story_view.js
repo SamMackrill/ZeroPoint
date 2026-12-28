@@ -169,6 +169,14 @@
        if(t>hit){const q=[w[0]*hit,w[1]*hit],m=[q[0]/long/long,q[1]],l=Math.hypot(...m),u=[m[0]/l,m[1]/l],b=v*u[0],c=2*(b-n[0]*u[0]-n[1]*u[1])/(1-b*b),k=[n[0]+c*u[0],n[1]+c*u[1]],z=Math.hypot(...k);p=[q[0]+(k[0]/z-v)*(t-hit),q[1]+k[1]/z*(t-hit)]}
        if(Math.hypot(p[0]/long,p[1])>1.01)continue;g.fillStyle="#ffc46e";g.globalAlpha=.9;g.beginPath();g.arc(x0+p[0]*R,y0+p[1]*R,2.3,0,TAU);g.fill();g.globalAlpha=1}
       g.fillStyle="#fff3c4";g.beginPath();g.arc(x0,y0,4,0,TAU);g.fill();label(g,name,x0,H*.95)}}},
+   {q:"Would the aether slow us down?",chip:"Hardly, but it jostles",tone:"yes",to:"drag/race",
+    text:()=>{const end=k=>pct(dragData.runs["race/"+k].at(-1)[1],0);return `The aether is full of random light, so shouldn’t it push back at whatever rushes through it? We let atoms race through such light. In our model, atoms that start at 60% of light speed are down to ${end(0)} after 160 T₀ in warm light. If a wave half as long has twice the energy, as in Planck’s zero-point light, they still go at ${end(1)}. But they get knocked about, more and more.`},
+    draw(g,W,H,s){const t=Math.min(160,(s%7)/6*160),X=x=>W*.8+x*W*.012;
+     for(const [k,y0,c,name] of [["1",.27,"#8fe0ea","in the aether’s light"],["0",.69,"#ffc46e","in warm light"]]){for(let i=-1;i<14;i++)for(const j of [-.12,0,.12]){const x=(i+1-(s*.9)%1)*W/12,y=H*(y0+j);g.strokeStyle="rgba(160,200,225,.25)";g.lineWidth=1.5;g.beginPath();g.moveTo(x,y-5);g.lineTo(x,y+5);g.stroke()}
+      const rows=dragData.runs["race/"+k];for(let m=0;m<18;m++){const z=1.9*Math.sin(m*2.4+.7),y=H*(y0-.15+.3*(m+.5)/18);let x=0;for(let i=1;i<rows.length&&rows[i][0]<=t+2.5;i++){const r=rows[i],f=Math.min(1,(t-rows[i-1][0])/2.5);x+=2.5*Math.max(0,f)*(r[1]-.6+z*(r[3]-r[2])/2)}
+       g.strokeStyle=c;g.globalAlpha=.2;g.lineWidth=1.2;g.beginPath();g.moveTo(X(0),y);g.lineTo(X(x),y);g.stroke();g.globalAlpha=1;g.fillStyle=c;g.beginPath();g.arc(X(x),y,3,0,TAU);g.fill()}
+      label(g,name,W*.22,H*(k==="1"?.13:.93))}
+     g.strokeStyle="rgba(255,224,138,.75)";g.lineWidth=1.4;g.setLineDash([5,5]);g.beginPath();g.moveTo(X(0),H*.1);g.lineTo(X(0),H*.86);g.stroke();g.setLineDash([])}},
    {q:"Could one electron’s charge hold one quantum?",chip:"No, far too weak",tone:"no",to:"free/quantum",
     text:()=>"One electron’s charge lines up at most 0.3% of the pairs inside a quantum of this light. When turning gets harder as fast as lining up, it takes between 30 and 60 such charges to stop the light swelling.",
     draw(g,W,H,s){const u=ease((s%6)/4.5);

@@ -1,0 +1,42 @@
+<div id="blView_drag" hidden>
+ <div class="blBar"><button id="blDragRaceShow">▶ Aether’s light against warm light</button><button id="blDragRestShow">▶ Start at rest</button><button id="blDragFastShow">▶ Very fast</button><button id="blDragMoreShow">▶ Even more in short waves</button><button id="blDragShortShow">▶ Without the shortest waves</button></div>
+ <div class="blPair blStage">
+  <div><div class="blBox"><canvas id="blDragStage" role="img" aria-label="Two swarms of atoms race through random light, one above the other. Below them, one atom of each swarm close up, with a band round it that shows how strong the light is from each side."></canvas></div>
+   <div class="blBar"><button id="blDragPlay">▶ Play</button><button id="blDragAgain">New light</button><span class="blClock" id="blDragClock">0 T₀</span><label for="blDragPace">Show it</label><select id="blDragPace"><option value="0.1">slowly</option><option value="1" selected>as usual</option><option value="3">fast</option></select></div>
+   <p class="note" id="blDragNote"></p>
+  </div>
+  <div>
+   <div class="eyebrow" id="blDragMeterOf"></div><div class="blBoth"><div><div class="big" id="blDragOne"></div><span id="blDragOneOf"></span></div><div class="amber"><div class="big" id="blDragTwo"></div><span id="blDragTwoOf"></span></div></div><p class="t" id="blDragSum"></p>
+   <p class="t" id="blDragSay" aria-live="polite"></p><p class="blHush" id="blDragTold" aria-live="polite"></p>
+   <canvas id="blDragLine" class="blPlot tall" role="img" aria-label="How fast the atoms of the two swarms go as time goes on"></canvas>
+   <div class="blBar"><label for="blDragSpeed">They start</label><input id="blDragSpeed" type="range" min="0" max="80" step="10" value="60"><output id="blDragSpeedOut" class="blClock" for="blDragSpeed"></output></div>
+   <div class="blBar"><label for="blDragPower">Below, a wave half as long has</label><input id="blDragPower" type="range" min="0" max="2" step="0.5" value="0"><output id="blDragPowerOut" class="blClock" for="blDragPower"></output></div>
+   <div class="blBar"><label for="blDragShort">Above, the shortest waves are</label><select id="blDragShort"><option value="5" selected>a fifth of the atom’s own</option><option value="3">a third of the atom’s own</option><option value="2">half of the atom’s own</option></select></div>
+  </div>
+ </div>
+ <p class="t" id="blDragHonest"></p>
+ <h2>Why should it slow us?</h2>
+ <div class="blPair">
+  <div><p class="t">Run through the rain, and more of it hits your front than your back. Fleming’s aether is full of light that goes every way at random. So shouldn’t it hit us harder from ahead, and slow us down?</p>
+   <p class="t">Fleming says no: “To what extent the æther does push, it pushes equally in all directions and from all sides” (<cite>The Zero-Point Universe</cite>, p. 158). If the aether did drag, he says, the planets would show it (p. 160). We put that to the test.</p></div>
+  <div><p class="t">Light from ahead seems higher to someone on the move, and stronger. Light from behind seems lower and weaker. An atom mostly takes in light at one pitch, its own. At 60% of light speed, what reaches it from ahead at that pitch is only half as high next to the aether. What reaches it from behind is twice as high.</p>
+   <p class="t">In warm light every wave has as much energy. So the light from ahead is twice as strong as at rest, and the light from behind half as strong. In the aether’s light, a wave with half the pitch has only half the energy to begin with. That makes up for it exactly, and so it does at any other speed, as long as the light goes on to every pitch.</p></div>
+ </div>
+ <p class="t" id="blDragBrakeSay"></p>
+ <canvas id="blDragBrakes" class="blPlot tall" role="img" aria-label="How hard each kind of light brakes or pushes an atom, for each speed"></canvas>
+ <p class="t" id="blDragLeftSay"></p>
+ <h2>What does it do instead?</h2>
+ <p class="t" id="blDragJostleSay"></p>
+ <p class="t">That isn’t new. Timothy Boyer <a href="https://arxiv.org/abs/1711.04179">worked out in 1969</a> that zero-point light doesn’t brake a particle like ours, but jostles it more and more. Something else has to hold it back. A real charge also gives off light when it is sped up, and loses energy by that. When he let his particles do so at the walls of a box, they settled down. Ours only lose energy through their swing. We also made our light very strong, so that you don’t have to wait.</p>
+ <h2>Does the aether have a shortest wave?</h2>
+ <p class="t" id="blDragCutSay"></p>
+ <p class="t">Fleming says that “we have no idea if there even is a cutoff energy” (p. 25), and that it doesn’t matter, because the light pushes on both sides of things more or less equally (p. 200). At rest that is right. But for something on the move, the two sides are only equal if there are waves as short as it needs. So a shortest wave would give the aether away, to anything fast enough.</p>
+ <p class="t">He also says that the most energetic light must somehow not take part in the forces that we measure (p. 25). That needn’t bring back a brake. If it is the atom that can’t follow light that it meets at too high a pitch, then this goes along with the atom, and all sides stay alike. Our atoms are like that. Only a limit that belongs to the aether itself makes one side differ from the other.</p>
+ <h2>Does that fit Fleming’s aether?</h2>
+ <p class="t">On the main point our model agrees with him. If the aether’s light is Planck’s zero-point light, and goes on to every pitch, there is no brake on average. He gives Einstein and Hopf the credit (p. 158). Their paper of 1910 found the brake, and it is there for warm light. That zero-point light has none came later, with Boyer in 1969.</p>
+ <p class="t">But there is a price. The aether’s light doesn’t brake because it looks just the same at any speed. So it can’t tell an atom that it is on the move. Fleming says that clocks on the move run slow because they lose energy to the zero-point field as they move through it (p. 168). In our runs an atom can’t lose energy that way. Its clock slows because we put that in, and only to someone whose clocks and rulers change on the move does the light look the same at any speed. As in <a href="#ball/wind/passed">Aether wind</a>, the aether is there, but hides.</p>
+ <p class="t">Space is full of warm light too, the cosmic microwave background. It should slow the very fastest cosmic rays, although they would lose their energy by making new particles, and not as our atoms do. A <a href="https://arxiv.org/abs/astro-ph/0703099">drop in the number of the most energetic ones</a> fits that.</p>
+ <h2>What is Fleming’s here, and what is ours?</h2>
+ <p class="t">Random light all through the aether is his, with the energies that Planck gave it. The rest is ours, and it is simple. The world is flat, and the light has no direction to its push, just more or less of it. The atom is a charge on a spring that we gave a steady loss, and it can only go forwards and back. It doesn’t lose energy when it is sped up. The light is put in as waves. It doesn’t come from pairs that turn, and the pairs don’t get in its way. We also put in that pitch, clocks and pushes change with speed as relativity says.</p>
+ <details><summary>The numbers, and does it depend on our choices?</summary><div class="scroll"><table id="blDragTable"><thead><tr><th>The light</th><th>The atom goes at</th><th>Our runs</th><th>The sum</th></tr></thead><tbody id="blDragRows"></tbody></table></div><p class="note" id="blDragFineSay"></p></details>
+</div>
