@@ -177,6 +177,12 @@
        g.strokeStyle=c;g.globalAlpha=.2;g.lineWidth=1.2;g.beginPath();g.moveTo(X(0),y);g.lineTo(X(x),y);g.stroke();g.globalAlpha=1;g.fillStyle=c;g.beginPath();g.arc(X(x),y,3,0,TAU);g.fill()}
       label(g,name,W*.22,H*(k==="1"?.13:.93))}
      g.strokeStyle="rgba(255,224,138,.75)";g.lineWidth=1.4;g.setLineDash([5,5]);g.beginPath();g.moveTo(X(0),H*.1);g.lineTo(X(0),H*.86);g.stroke();g.setLineDash([])}},
+   {q:"What keeps the pairs turning?",chip:"Random light does",tone:"yes",to:"spin/weight",
+    text:()=>{const j=k=>num(spinData.runs[k].spin,2);return `A pair that turns gives off light and should soon stop. We left pairs alone with random light instead. In light with Planck’s zero-point energies they settle at ${j("usual")} ℏ of spin on average. It is ${j("weight/0.5")} ℏ if they are half as hard to turn, and ${j("charge/2")} ℏ with twice the charge. Along any one line that makes ½ ℏ, but only on average.`},
+    draw(g,W,H,s){for(let i=0;i<5;i++)for(let j=0;j<2;j++){const x0=W*(.13+.185*i),y0=H*(.27+.42*j),R=Math.min(H*.17,W*.08),k=i+5*j,spin=.35+1.3*(.5+.5*Math.sin(s*.35+k*2.1)),a=(j?2.4:1.2)*s*1.1+k*1.7+.9*Math.sin(s*.35+k*2.1),tip=.35+.5*Math.sin(k*1.9+s*.12),lean=k*1.3+s*.1,e=t=>{const p=Math.cos(t)*R,q=Math.sin(t)*R*tip;return [x0+p*Math.cos(lean)-q*Math.sin(lean),y0+p*Math.sin(lean)+q*Math.cos(lean)]};
+      g.strokeStyle=j?"#ffc46e":"#8fe0ea";g.globalAlpha=.2+.3*spin;g.lineWidth=.8+1.6*spin;g.beginPath();for(let t=0;t<=40;t++){const p=e(t*TAU/40);if(t)g.lineTo(...p);else g.moveTo(...p)}g.stroke();g.globalAlpha=1;
+      for(const [t,c] of [[a,"#ffaa6e"],[a+Math.PI,"#aae8ff"]]){const p=e(t);g.strokeStyle=g.fillStyle=c;g.lineWidth=2.4;g.beginPath();g.moveTo(x0,y0);g.lineTo(...p);g.stroke();g.beginPath();g.arc(...p,j?3:4.4,0,TAU);g.fill()}}
+     label(g,"hard to turn, or easy: the same spin",W/2,H*.96)}},
    {q:"Could one electron’s charge hold one quantum?",chip:"No, far too weak",tone:"no",to:"free/quantum",
     text:()=>"One electron’s charge lines up at most 0.3% of the pairs inside a quantum of this light. When turning gets harder as fast as lining up, it takes between 30 and 60 such charges to stop the light swelling.",
     draw(g,W,H,s){const u=ease((s%6)/4.5);

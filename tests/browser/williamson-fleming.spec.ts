@@ -1159,7 +1159,7 @@ test('the overview answers each question and opens the lab behind it', async ({ 
     await page.goto(edition.href);
     await expect(page.locator('#blTitle')).toHaveText('What have we found so far?');
     const cards = page.locator('.blCard');
-    await expect(cards).toHaveCount(30);
+    await expect(cards).toHaveCount(31);
     await expect(page.locator('#blWilliamson tr')).toHaveCount(5);
     await expect(page.locator('#blStoryPlay')).toHaveText(/Play/);
     await expect(cards.nth(1)).toContainText(`${(100 * films['tiny/2'].light.at(-1)[1]).toFixed(0)}% is still there after 100 T₀`);
@@ -1209,6 +1209,9 @@ test('the overview answers each question and opens the lab behind it', async ({ 
       } else if (view === 'drop') {
         await expect(page.locator('#blDropKind')).toHaveValue('alone');
         await expect(page.locator('#blDropPlay')).toHaveText(/Play/);
+      } else if (view === 'spin') {
+        await expect(page.locator('#blWhirlWeight')).toHaveValue('0.5');
+        await expect(page.locator('#blWhirlPlay')).toHaveText(/Play/);
       } else if (view === 'drag') {
         await expect(page.locator('#blDragPower')).toHaveValue('0');
         await expect(page.locator('#blDragPlay')).toHaveText(/Play/);
@@ -2634,6 +2637,63 @@ test('atoms race through random light, and only the aether’s own light leaves 
   await page.locator('#blDragSpeed').fill('0');
   await expect(say).toContainText('the jostling runs away');
   await expect(page.locator('#blDragMeterOf')).toHaveText('Half of the atoms go slower than');
+  await page.setViewportSize({ width: 360, height: 780 });
+  await page.addStyleTag({ content: '#ballLab *{font-family:monospace!important}' });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+  expect(errors).toEqual([]);
+});
+
+test('random light keeps pairs turning, with the same spin on average whatever they are like', async ({ page, context }) => {
+  test.setTimeout(240_000);
+  const errors: string[] = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await context.setOffline(true);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const one = page.locator('#blWhirlOne'), two = page.locator('#blWhirlTwo'), say = page.locator('#blWhirlSay'), told = page.locator('#blWhirlTold'), sum = page.locator('#blWhirlSum'), play = page.locator('#blWhirlPlay'), clock = page.locator('#blWhirlClock'), slow = { timeout: 100_000 };
+  const spins = async () => [parseFloat(await one.innerText()), parseFloat(await two.innerText())];
+  const finish = async () => {
+    await expect(play).toHaveText(/Pause/);
+    await expect(play).toHaveText(/Play/, slow);
+    await expect(clock).toHaveText('400 T₀');
+    return spins();
+  };
+  await page.goto(new URL('trapped_light.html', lab).href + '#ball/spin');
+  await expect(page.locator('#blTitle')).toHaveText('What keeps the pairs turning?');
+  await expect(play).toHaveText(/Play/);
+  await expect(page.locator('#blWhirlRows tr')).toHaveCount(12);
+  await page.locator('#blWhirlPace').selectOption('40');
+  // From rest, usual pairs and pairs that are easy to turn both settle near ℏ.
+  await page.locator('#blWhirlWeightShow').click();
+  await expect(say).toContainText('go round twice as fast');
+  for (const spin of await finish()) expect(Math.abs(spin! - 1)).toBeLessThan(0.25);
+  await expect(told).toContainText('Done. The average spin is');
+  await expect(sum).toContainText('Along the line from us');
+  // In warm light the ones that are easy to turn get less.
+  await page.locator('#blWhirlWarmShow').click();
+  await expect(told).toHaveText('');
+  await expect(say).toContainText('the same energy on average');
+  const [usual, easy] = await finish();
+  expect(Math.abs(usual! - 1)).toBeLessThan(0.25);
+  expect(Math.abs(easy! - 0.71)).toBeLessThan(0.18);
+  // Matter that gives nothing back stops them, and so does the dark.
+  await page.locator('#blWhirlTakesShow').click();
+  await expect(page.locator('#blWhirlTwoOf')).toHaveText('matter that only takes');
+  expect((await finish())[1]).toBeLessThan(0.4);
+  await page.locator('#blWhirlDarkShow').click();
+  await expect(say).toContainText('Nothing gets it going again');
+  for (const spin of await finish()) expect(spin!).toBeLessThan(0.4);
+  // A new setting starts over.
+  await page.locator('#blWhirlStart').fill('0');
+  await expect(clock).toHaveText('0 T₀');
+  await expect(say).toContainText('nothing turns');
+  await page.locator('#blWhirlLight').selectOption('aether');
+  await page.locator('#blWhirlWeight').fill('1');
+  await expect(say).toContainText('only differ by chance');
+  await expect(page.locator('#blWhirlTwoOf')).toHaveText('just the same');
+  await page.locator('#blWhirlCharge').fill('2');
+  await page.locator('#blWhirlNear').selectOption('gives');
+  await expect(say).toContainText('makes up for it');
+  await expect(page.locator('#blWhirlTwoOf')).toHaveText('twice the charge, matter close by');
   await page.setViewportSize({ width: 360, height: 780 });
   await page.addStyleTag({ content: '#ballLab *{font-family:monospace!important}' });
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
