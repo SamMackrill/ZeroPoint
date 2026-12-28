@@ -145,5 +145,5 @@
    const c=k=>D.runs["check/"+k].ratio;$("DropFineSay").textContent=`Next to a stone, the middling patches fell ${num(D.runs["fall/alone/1.9"].ratio,3)} (pairs that keep their swing) and ${num(D.runs["fall/passed/0.5"].ratio,3)} times as far. With cells two thirds as big it was ${num(c("alone/fine"),3)} and ${num(c("passed/fine"),3)}, with steps half as long ${num(c("alone/steps"),3)} and ${num(c("passed/steps"),3)}, and with four times the pull ${num(c("alone/steep"),3)} and ${num(c("passed/steep"),3)}. If pairs could go just as far before they get soft, however slow light is, it would be ${num(D.runs["own/alone"].ratio,2)} and ${num(D.runs["own/passed"].ratio,2)}.`
   }
   function show(part){(looks[part]??looks.passed)()}
-  return {draw,tick,start(){if(!patches.length)begin()},setup,show}
+  return {draw,tick,start(){if(!patches.length||over())begin()},setup,show}
  })();

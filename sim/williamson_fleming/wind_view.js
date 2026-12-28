@@ -2,7 +2,7 @@
 const windData=/*WIND*/;
 const breeze=(()=>{
  const D=windData,{Room,trip,ROOM,START,ARC}=WindWorld,TAU=2*Math.PI,GAP=.42,END=2,FASTEST={kept:60,passed:60,alone:30},{sin,cos,min,max,abs,sqrt,PI}=Math,clamp=(v,a,b)=>max(a,min(b,v));
- const HIGH=max(...D.seen["rest/all"].filter(q=>q[0]>5).map(q=>abs(q[1])));
+ const HIGH=D.peaks["rest/all"];
  let room=null,owed=0,glow=document.createElement("canvas");
  const kind=()=>$("WindKind").value,speed=()=>+$("WindSpeed").value/100,two=()=>$("WindMirrors").value==="two",turn=()=>+$("WindTurn").value*PI/180,pace=()=>+$("WindPace").value;
  const shape=()=>speed()?D.shapes[kind()+"/"+speed()]:[1,1,1],arms=()=>two()?[turn(),turn()+PI/2]:null,ways=()=>arms()??[0,PI/2];
