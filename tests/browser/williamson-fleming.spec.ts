@@ -1764,15 +1764,17 @@ test('light that turns pairs too far leaves charge, live', async ({ page, contex
   await pick.selectOption('round');
   expect(await chart('#blMakeLines')).not.toBe(lines);
   await expect(page.locator('#blMakeLinesSay')).toContainText(`They meet at ${freed.events.round[1][0].toFixed(1)} T₀`);
-  // They are there for only 4 T₀, which a quick machine gets through between two looks. So take it slowly until they have been seen.
-  await page.locator('#blMakePace').selectOption('0.5');
+  // They are there for only 4 T₀, which a busy machine can miss between two looks. So take it slowly, and stop it to look.
+  await page.locator('#blMakePace').selectOption('0.25');
   await page.locator('#blMakeMeetShow').click();
   await expect(count).toHaveText('None');
   await expect(page.locator('#blMakeNear')).toHaveValue('0');
   await expect(page.locator('#blMakeWhole')).toHaveValue('1');
   await expect(count).toHaveText('1 of each kind', { timeout: 90_000 });
   await past(2.5);
+  await play.click();
   await expect(say).toContainText('one whole charge of each kind');
+  await play.click();
   await page.locator('#blMakePace').selectOption('50');
   await expect(count).toHaveText('None', { timeout: 90_000 });
   await past(6.5);
