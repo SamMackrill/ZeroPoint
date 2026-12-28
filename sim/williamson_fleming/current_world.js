@@ -101,7 +101,8 @@ export const CurrentWorld=(()=>{
    for(let i=0;i<n;i++)ex[m*n+i]=old[i]+(dt-c)/(dt+c)*(ex[(m-1)*n+i]-ex[m*n+i]);
    this.past=now;this.time+=dt
   }
-  advance(dt){for(const end=this.time+dt-1e-9;this.time<end;)this.tick();return this}
+  /** Go on by dt. What is too short for a whole step is kept for the next time. */
+  advance(dt){this.owed=(this.owed??0)+dt;while(this.owed>this.dt-1e-9){this.tick();this.owed-=this.dt}return this}
   cellAt(x,r){return [min(this.m-1,floor(abs(r)/this.cell))*this.n+floor(wrap(x,this.length)/this.cell)]}
   /** The lean of the pair at (x, y) */
   lean(x,y){const o=this.cellAt(x,y)[0];return [(this.ex[o]+this.ex[o+this.n])/2,(this.er[o]+this.er[o-o%this.n+(o%this.n+1)%this.n])/2*(y<0?-1:1)]}

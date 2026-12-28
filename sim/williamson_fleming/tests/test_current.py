@@ -52,6 +52,17 @@ class CurrentTests(unittest.TestCase):
             (along, _), gain = c.sweep(spin, phases=90, rows=2, work=True)
             self.assertAlmostEqual(gain, -along*1.4**2, delta=.01*max(1, abs(gain)))
 
+    def test_a_row_that_does_not_feel_the_wire_only_moves_with_its_neighbours(self):
+        for chi in (0., 4.):
+            net, spin = c.neighbours(chi, "random", time=12., high=3, driven=1)
+            self.assertEqual(spin[1] > 1, chi > 0)
+            self.assertLess(abs(net[1]), .6)
+
+    def test_counting_pairs_by_their_nearer_end(self):
+        for b in (.5, 2.):
+            self.assertAlmostEqual(c.counted(b)*b*b, math.pi/2, delta=.01)       # a quarter at twice the distance
+            self.assertAlmostEqual(c.counted(b, 1)*b, 2, delta=.01)              # as a compass
+
     def test_maxwells_wheels_spin_as_a_compass_says(self):
         for sign in (1, -1):
             r, spin, compass = c.wheels(sign, length=4, high=40, time=16.)
@@ -77,6 +88,9 @@ class CurrentTests(unittest.TestCase):
         broken(lambda d: d["beside"]["even/wire"][3].__setitem__(0, 1.))
         broken(lambda d: d["minus"].__setitem__(2, -1.))
         broken(lambda d: d["neighbours"]["4"].__setitem__(0, 3.))
+        broken(lambda d: d["dragged"]["4"].__setitem__(4, 1.))
+        broken(lambda d: d["first"]["4"][0].__setitem__(2, 1.))
+        broken(lambda d: d["first"]["4"][1].__setitem__(2, 0.))
         broken(lambda d: d["sweep"]["1"]["minus"].__setitem__(1, -5.))
         broken(lambda d: d["wheels"]["spin"].__setitem__(1, 0.))
         broken(lambda d: d["set"].__setitem__("pull", 0.))

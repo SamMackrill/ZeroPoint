@@ -19,7 +19,7 @@ Lengths are in units of the mean gap between two charges in the row, and times i
     wheels       James Clerk Maxwell's picture of 1861, in our own terms: pairs that lean, with something between them that spins. The pairs' lean is E and the wheels' spin is B. A wheel is sped up by the leans round it, and a pair
                  leans more if the wheels on its two sides spin differently:  dB/dt = −curl E,  dE/dt = curl B − 4πJ.  These are Maxwell's equations, worked out on a cut through a round wire.
 
-If all charges change sign, a pair that points the other way feels just the same twist. So it turns the same way as before. That holds for any twist that pairs with equal and opposite ends give each other as well.
+If all charges change sign, a pair that points the other way feels just the same twist. So it turns the same way as before. That holds for the electrical twist that pairs give each other as well.
 
     python -m sim.williamson_fleming.current       what is missing is run, then packed for the lab
 """
@@ -40,6 +40,7 @@ HEIGHTS = (.25, .5, 1., 2., 4., 8.)
 PULL = 2.                                                    # κ/v beside a wire
 WORLDS = (("even", "wire"), ("even", "beam"), ("random", "wire"), ("random", "beam"))
 TWISTS = (0., .5, 1., 2., 4.)                                # χ, in units of v over a gap
+DRAG = .02                                                   # the same for all pairs, in the runs that check whether drag or the number of charges matters
 SPINS = (.25, .5, .75, 1., 1.5, 2., 2.5, 3.)                                # how fast the pairs spin that a charge goes through, in units of v over a spacing
 LAMBDA, ELECTRON = 386.159, 2.81794                          # fm: ƛ of an electron, and its classical radius
 REACH = math.sqrt(2*ELECTRON/LAMBDA)                         # κ of an electron–positron pair that long, in light speeds
@@ -61,8 +62,9 @@ def push_of_row(xs, length, b, points=2**13, beam=False):
     return 2*points*np.fft.ifft(x).real, 2*points*np.fft.ifft(y).real+(2*len(xs)/length/b if beam else 0)
 
 
-def row(gaps, length, seed=0):
-    return np.arange(length)+.5 if gaps == "even" else np.sort(np.random.default_rng([31, seed]).uniform(0, length, length))
+def row(gaps, length, seed=0, crowd=1):
+    many = crowd*length
+    return (np.arange(many)+.5)/crowd if gaps == "even" else np.sort(np.random.default_rng([31, seed]).uniform(0, length, many))
 
 
 def passing(pull, sign=1, far=200., step=.004):
@@ -85,14 +87,15 @@ def passing(pull, sign=1, far=200., step=.004):
     return np.array(out)
 
 
-def beside(gaps, kind, b, pull=PULL, sign=1, seed=0, many=300, length=200):
-    """How fast pairs at a height b turn on average (in radians for each gap that the charges go), and which part of them keep turning"""
-    push = push_of_row(row(gaps, length, seed), length, b, beam=kind == "beam")
+def beside(gaps, kind, b, pull=PULL, sign=1, seed=0, many=300, length=200, crowd=1, drag=None):
+    """How fast pairs at a height b turn on average (in radians for each gap that the charges go), and which part of them keep turning.
+    `crowd` charges come for each unit of length. Drag slows a pair in a time of 50 distances (at least 15), unless `drag` gives a rate that is the same for all."""
+    push = push_of_row(row(gaps, length, seed, crowd), length, b, beam=kind == "beam")
     x, y = (sign*pull**2*q for q in push)
     r = np.random.default_rng([32, seed])
     at, angle, spin = r.uniform(0, length, many), r.uniform(0, 2*np.pi, many)+(np.pi if sign < 0 else 0), np.zeros(many)
     dt = min(.08/math.sqrt(np.max(np.hypot(x, y))), .04*min(b, 1))
-    steps, keep, n = int(40*max(b, 1)/dt), math.exp(-.02*dt/max(b, .3)), len(x)
+    steps, keep, n = int(40*max(b, 1)/dt), math.exp(-dt*(.02/max(b, .3) if drag is None else drag)), len(x)
     def twist(t, angle):
         s = ((at-t) % length)/length*n
         i = s.astype(int) % n
@@ -108,11 +111,12 @@ def beside(gaps, kind, b, pull=PULL, sign=1, seed=0, many=300, length=200):
     return float(rate.mean()), float(np.mean(rate > .25/max(b, .3)))
 
 
-def neighbours(chi, gaps, sign=1, seed=0, pull=PULL, spacing=.5, first=.3, high=6, length=20, time=60., dt=.01):
-    """How fast each row of pairs turns, if they twist each other as well. The rows are `spacing` apart, and so are the pairs in a row."""
+def neighbours(chi, gaps, sign=1, seed=0, pull=PULL, spacing=.5, first=.3, high=6, length=20, time=60., dt=.01, driven=6):
+    """How fast each row of pairs turns, if they twist each other as well, and how fast its pairs spin either way (root mean square). The rows are `spacing` apart, and so are the pairs in a row.
+    Only the `driven` rows nearest to the wire feel it. The others feel nothing but their neighbours."""
     n, across = 2048, round(length/spacing)
     push = [push_of_row(row(gaps, length, seed), length, first+spacing*k, n) for k in range(high)]
-    x, y = (sign*pull**2*np.array([p[a] for p in push]) for a in (0, 1))
+    x, y = (sign*pull**2*np.array([p[a]*(k < driven) for k, p in enumerate(push)]) for a in (0, 1))
     r = np.random.default_rng([33, seed])
     at, angle, spin = np.arange(across)*spacing, r.uniform(0, 2*np.pi, (high, across))+(np.pi if sign < 0 else 0), np.zeros((high, across))
     near = [(i, j) for i in range(-3, 4) for j in range(-3, 4) if 0 < i*i+j*j < 9.5]
@@ -129,13 +133,20 @@ def neighbours(chi, gaps, sign=1, seed=0, pull=PULL, spacing=.5, first=.3, high=
             ex, ey = ex+chi**2*(3*(p*u+q*v)*u-p)/far**3, ey+chi**2*(3*(p*u+q*v)*v-q)/far**3
         return ey*c-ex*d
     spin += twist(0, angle)*dt/2
-    steps, keep = round(time/dt), math.exp(-.05*dt)
+    steps, keep, heat = round(time/dt), math.exp(-.05*dt), 0
     for k in range(steps):
         if k == steps//3:
-            mark = angle.copy()
+            mark, heat = angle.copy(), 0
         angle = angle+spin*dt
         spin = (spin+twist((k+1)*dt, angle)*dt)*keep
-    return ((angle-mark).mean(1)/((steps-steps//3)*dt)).tolist()
+        heat = heat+(spin*spin).mean(1)
+    return ((angle-mark).mean(1)/((steps-steps//3)*dt)).tolist(), np.sqrt(heat/(steps-steps//3)).tolist()
+
+
+def counted(b, share=2, reach=4000., step=.01):
+    """On paper: each charge that goes by lines up a share of the pairs that falls off as 1/r^share, and those turn as its direction does, at b/r². The sum over a row with one charge for each unit of length. A compass has 2/b."""
+    x = np.arange(-reach, reach, step*b)
+    return float(np.sum(b*(x*x+b*b)**(-1-share/2))*step*b)
 
 
 def sweep(spin, sign=1, pull=1.4, speed=1., phases=180, rows=4, reach=25., dt=.01, work=False):
@@ -199,14 +210,16 @@ def build():
     pick = [int(round(r/.1-.5)) for r in (.55, .95, 1.45, 1.95, 2.95, 3.95)]
     return dict(passing=line, beside=rates, minus=[beside("random", "wire", b, sign=-1)[0]/beside("random", "wire", b)[0] for b in HEIGHTS],
                 quick=[beside("random", "wire", 1., pull=p)[0] for p in PULLS],
-                neighbours={f"{c:g}": np.mean([neighbours(c, "random", seed=s) for s in range(6)], 0).tolist() for c in TWISTS},
-                even={f"{c:g}": np.mean([neighbours(c, "even", seed=s) for s in range(6)], 0).tolist() for c in TWISTS},
+                dragged={f"{n}": [float(np.mean([beside("random", "wire", b, seed=s, crowd=n, drag=DRAG)[0] for s in range(4)])) for b in HEIGHTS] for n in (1, 4)},
+                neighbours={f"{c:g}": np.mean([neighbours(c, "random", seed=s)[0] for s in range(6)], 0).tolist() for c in TWISTS},
+                even={f"{c:g}": np.mean([neighbours(c, "even", seed=s)[0] for s in range(6)], 0).tolist() for c in TWISTS},
+                first={f"{c:g}": np.mean([neighbours(c, "random", seed=s, driven=1) for s in range(6)], 0).tolist() for c in TWISTS},
                 sweep={f"{w:g}": dict(plus=sweep(w), minus=sweep(w, -1), back=sweep(-w)) for w in SPINS},
                 wheels=dict(at=mid[pick].tolist(), spin=got[pick].tolist(), compass=want[pick].tolist()))
 
 
 def world():
-    return dict(pulls=list(PULLS), heights=list(HEIGHTS), pull=PULL, twists=list(TWISTS), spins=list(SPINS), reach=round(REACH, 4))
+    return dict(pulls=list(PULLS), heights=list(HEIGHTS), pull=PULL, drag=DRAG, twists=list(TWISTS), spins=list(SPINS), reach=round(REACH, 4))
 
 
 def check(data):
@@ -218,7 +231,7 @@ def check(data):
         if not shape:
             return isinstance(x, (int, float)) and not isinstance(x, bool) and math.isfinite(x)
         return isinstance(x, list) and len(x) == shape[0] and all(numbers(v, *shape[1:]) for v in x)
-    need(isinstance(data, dict) and set(data) == {"passing", "beside", "minus", "quick", "neighbours", "even", "sweep", "wheels", "set"}, "something is missing")
+    need(isinstance(data, dict) and set(data) == {"passing", "beside", "minus", "quick", "dragged", "neighbours", "even", "first", "sweep", "wheels", "set"}, "something is missing")
     need(data["set"] == world(), "they were made in another world")
     p, b, h = data["passing"], data["beside"], HEIGHTS
     need(set(p) == {f"{v:g}" for v in PULLS} and all(numbers([q.get("turned"), q.get("left")], 2) and numbers(q.get("trace"), 49) for q in p.values()), "a charge that goes by is missing")
@@ -230,7 +243,12 @@ def check(data):
     for k in ("neighbours", "even"):
         q = data[k]
         need(set(q) == {f"{c:g}" for c in TWISTS} and all(numbers(v, 6) for v in q.values()), "a row of neighbours is missing")
-        need(all(q["4"][0] < q["0"][0]/2 and abs(v) < .1 for v in q["4"][1:]), "neighbours should hold each other still")
+        need(all(q["4"][0] < q["0"][0]/2 and abs(v) < .1 for v in q["4"][1:]), "neighbours that twist hard should leave little steady turning")
+    q = data["dragged"]
+    need(set(q) == {"1", "4"} and all(numbers(v, len(h)) and all(.65 < a*x < 1.15 for a, x in zip(v, h)) for v in q.values()), "neither drag nor the number of charges should matter much")
+    q = data["first"]
+    need(set(q) == {f"{c:g}" for c in TWISTS} and all(numbers(v, 2, 6) for v in q.values()), "a row that only feels its neighbours is missing")
+    need(all(abs(v) < .3 for net, _ in q.values() for v in net[1:]) and all(v > 2 for v in q["4"][1][1:]), "neighbours should pass on the shaking, and not the steady turning")
     s = data["sweep"]
     need(set(s) == {f"{w:g}" for w in SPINS} and all(set(q) == {"plus", "minus", "back"} and all(numbers(v, 2) for v in q.values()) for q in s.values()), "a sweep is missing")
     need(all(abs(q["plus"][1]-q["minus"][1]) < 1e-3 and abs(q["plus"][1]+q["back"][1]) < 1e-3 for q in s.values()) and all(s[f"{w:g}"]["plus"][1] > 0 for w in SPINS[1:]), "plus and minus charges should be swept to the same side")
