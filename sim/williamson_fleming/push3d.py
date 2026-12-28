@@ -419,7 +419,7 @@ def one(job):
     fr.CACHE.mkdir(parents=True, exist_ok=True)
     path = fr.CACHE/f"push3d_{hashlib.sha1(json.dumps([SOLVER, kind, {k: v for k, v in asdict(c).items() if v is not False and (v or k != 'long')} if kind == 'run' else [c, GAPS]], sort_keys=True).encode()).hexdigest()[:12]}.json"
     if not path.exists():
-        path.write_text(json.dumps(run(c) if kind == "run" else between(*c)), encoding="utf-8")
+        fr.save(path, run(c) if kind == "run" else between(*c), nan=True)
     return kind, name, json.loads(path.read_text(encoding="utf-8"))
 
 

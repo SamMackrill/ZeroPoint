@@ -308,7 +308,7 @@ def one(job):
     fr.CACHE.mkdir(parents=True, exist_ok=True)
     path = cached(c)
     if not path.exists():
-        path.write_text(json.dumps(run(c)), encoding="utf-8")
+        fr.save(path, run(c), nan=True)
     return name, json.loads(path.read_text(encoding="utf-8"))
 
 
@@ -386,7 +386,7 @@ def main():
     if not a.only:
         data = pack(runs)
         check(data)
-        OUT.write_text(json.dumps(data, separators=(",", ":"))+"\n", encoding="utf-8", newline="\n")
+        fr.save(OUT, data)
 
 
 if __name__ == "__main__":

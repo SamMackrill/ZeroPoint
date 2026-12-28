@@ -1157,7 +1157,7 @@ test('the overview answers each question and opens the lab behind it', async ({ 
     await page.goto(edition.href);
     await expect(page.locator('#blTitle')).toHaveText('What have we found so far?');
     const cards = page.locator('.blCard');
-    await expect(cards).toHaveCount(22);
+    await expect(cards).toHaveCount(23);
     await expect(page.locator('#blWilliamson tr')).toHaveCount(5);
     await expect(page.locator('#blStoryPlay')).toHaveText(/Play/);
     await expect(cards.nth(1)).toContainText(`${(100 * films['tiny/2'].light.at(-1)[1]).toFixed(0)}% is still there after 100 T₀`);
@@ -1189,6 +1189,9 @@ test('the overview answers each question and opens the lab behind it', async ({ 
       } else if (view === 'two') {
         await expect(page.locator('#blTwoLight')).toHaveValue('same');
         await expect(page.locator('#blTwoPlay')).toHaveText(/Play/);
+      } else if (view === 'glass') {
+        await expect(page.locator('#blGlassShape')).toHaveValue('block');
+        await expect(page.locator('#blGlassPlay')).toHaveText(/Play/);
       } else if (view === 'live') await expect(page.locator(`#blLiveKind [data-k=${part}]`)).toHaveAttribute('aria-pressed', 'true');
       else if (target === 'slow/lasts') await expect(page.locator('#blLastSay')).toContainText('It stays.');
       else if (view === 'slow') await expect(page.locator('#blSlowHeld')).toHaveText('Yes');
@@ -2052,6 +2055,81 @@ test('pairs round a bare charge lose a shared direction, with the default forces
   await page.locator('#blTurnPlay').click();
   await page.setViewportSize({ width: 360, height: 780 });
   await page.addStyleTag({ content: '#ballLab *{font-family:monospace!important}' });   // some systems' fonts are wider
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+  expect(errors).toEqual([]);
+});
+
+test('light goes slower in glass, bends, and comes back from a mirror', async ({ page, context }) => {
+  test.setTimeout(300_000);
+  const { runs, live } = JSON.parse(await readFile(new URL('glass.json', lab), 'utf8'));
+  const errors: string[] = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await context.setOffline(true);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const say = page.locator('#blGlassSay'), meter = page.locator('#blGlassMeter'), of = page.locator('#blGlassMeterOf'), sum = page.locator('#blGlassSum'), play = page.locator('#blGlassPlay'), pace = page.locator('#blGlassPace'), stage = page.locator('#blGlassStage'), slow = { timeout: 120_000 };
+  const read = async () => parseFloat(await meter.innerText());
+  const look = (id = 'blGlassStage') => page.evaluate(id => (document.getElementById(id) as HTMLCanvasElement).toDataURL(), id);
+  await page.goto(new URL('trapped_light.html', lab).href + '#ball/glass');
+  await expect(page.locator('#blTitle')).toHaveText('Why does light go slower in glass?');
+  await expect(play).toHaveText(/Play/);
+  await expect(page.locator('#blGlassRows tr')).toHaveCount(Object.keys(runs).filter(k => !/^(rows|fine)/.test(k)).length - 1);
+  // In a block it goes as much slower as the sum says.
+  await page.locator('#blGlassBlockShow').click();
+  await pace.selectOption('1000');
+  await expect(meter).toContainText('× slower', slow);
+  const want = live.slower[live.holds.indexOf(26)][live.colours.indexOf(1)];
+  await expect(sum).toContainText(`Our sum says ${want.toFixed(2)}, as in window glass`);
+  await expect.poll(async () => Math.abs(await read() / want - 1), slow).toBeLessThan(.015);
+  await play.click();
+  // Dragging and the arrow keys turn the view, and do not start it. The menu changes what is shown.
+  let before = await look();
+  await stage.scrollIntoViewIfNeeded();
+  const box = (await stage.boundingBox())!;
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width / 2 + 60, box.y + box.height / 2 + 20, { steps: 4 });
+  await page.mouse.up();
+  expect(await look()).not.toBe(before);
+  before = await look();
+  await stage.focus();
+  await page.keyboard.press('ArrowLeft');
+  expect(await look()).not.toBe(before);
+  await page.locator('#blGlassSee').selectOption('give');
+  await expect(say).toContainText('only what the electrons give off');
+  before = await look();
+  await page.locator('#blGlassAtoms').uncheck();
+  expect(await look()).not.toBe(before);
+  await expect(play).toHaveText(/Play/);
+  // A prism bends it about as far as Snell's law says.
+  await page.locator('#blGlassPrismShow').click();
+  await pace.selectOption('1000');
+  await expect(of).toHaveText('The light is bent by');
+  await expect(meter).toContainText('°', slow);
+  const snell = parseFloat((await sum.innerText()).match(/(\d+)°/)![1]!);
+  await expect.poll(async () => Math.abs(await read() - snell), slow).toBeLessThanOrEqual(2);
+  // A lens brings it together.
+  await page.locator('#blGlassLensShow').click();
+  await pace.selectOption('1000');
+  await expect(meter).toContainText('× stronger', slow);
+  await expect.poll(read, slow).toBeGreaterThan(2.5);
+  // With the springs cut nothing gets through.
+  await page.locator('#blGlassCutShow').click();
+  await pace.selectOption('1000');
+  await expect(page.locator('#blGlassHold')).toBeDisabled();
+  await expect(say).toContainText('The light bounces off', slow);
+  await expect(meter).toContainText('%', slow);
+  await expect.poll(read, slow).toBeLessThanOrEqual(2);
+  // One atom, and flashes.
+  await page.locator('#blGlassOneShow').click();
+  await expect(meter).toHaveText('1');
+  await page.locator('#blGlassSee').selectOption('strong');
+  await page.locator('#blGlassFlash').check();
+  await expect(page.locator('#blGlassSee')).toHaveValue('now');
+  await expect(page.locator('#blGlassSee option[value=strong]')).toBeDisabled();
+  await expect(of).toHaveText('One flash at a time');
+  await play.click();
+  await page.setViewportSize({ width: 360, height: 780 });
+  await page.addStyleTag({ content: '#ballLab *{font-family:monospace!important}' });
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
   expect(errors).toEqual([]);
 });
