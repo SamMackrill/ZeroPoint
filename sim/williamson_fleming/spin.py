@@ -13,7 +13,15 @@ it by drag(w) = a w³, and light that gives and takes in step with that has a sp
     2kT drag(w)/w      warm light, as long as its waves are long enough
 
 ℏ comes in here and nowhere else. A pair has some size, so it can't follow light that is too quick for it: both its drag and its push fade beyond `CUT`.
-Near matter there is more drag, as matter takes in light. But whatever takes in light also gives off random light, and in step.
+Near matter there is more drag, as matter takes in light. We let it grow with w, as it would next to something that conducts. Once it has settled down with the light around it, such matter also
+gives off random light, and in step.
+
+What should come of it, if the light is weak and only nudges a pair in each turn? A stick that can point any way has a state for each J and each share of it along a line, from −J to J. That makes
+2J dJ. If f is how full those states are, random light spreads them out over J, and the drag pulls them back:
+
+    drag f + ½ (ℏ drag) df/dJ = 0,     so f goes as e^(−2J/ℏ) and pairs have a spin of J as often as 4J e^(−2J) dJ, with J in ℏ
+
+Drag cancels out, and with it all that a pair is like. In warm light the same sum gives f as e^(−J²/2IkT), Boltzmann's law.
 Spin is in units of ℏ and times in T₀. A usual pair with a spin of ℏ turns once every T₀.
 
     python -m sim.williamson_fleming.spin       what is missing is run, then packed for the lab
@@ -34,7 +42,7 @@ from sim.williamson_fleming import full_aether_runs as fr
 from sim.williamson_fleming.atom import tidy
 
 OUT = Path(__file__).with_name("output")/"spin.json"
-SOLVER = 1
+SOLVER = 2
 TURN = 2*math.pi                                             # how fast a usual pair turns when its spin is ℏ
 SHARE = .005                                                 # and what share of its spin it then loses for each radian that it turns
 CUT = 4.                                                     # pairs can't follow light much quicker than this many turns in a T₀
@@ -54,13 +62,19 @@ class Case:
     time: float = 1600.
     step: float = .0125
     cut: float = CUT
+    share: float = SHARE       # how strong the drag and the light are
     many: int = 1024
     seed: int = 1
 
 
+def slowing(c, w, near=True):
+    """How hard a pair that turns at w is slowed, for each unit of w"""
+    return c.share*c.charge**2/TURN**2*(w**2+(c.near*TURN**2 if near else 0))*np.exp(-(w/TURN/c.cut)**2)
+
+
 def drag(c, w, near=True):
     """How hard a pair that turns at w is slowed"""
-    return SHARE*c.charge**2/TURN**2*(w**3+(c.near*w*TURN**2 if near else 0))*np.exp(-(w/TURN/c.cut)**2)
+    return w*slowing(c, w, near)
 
 
 def light(c, r, many, n):
@@ -86,18 +100,16 @@ def batch(c, seed, many):
     unit = lambda x: x/np.linalg.norm(x, axis=1)[:, None]
     x = r.normal(size=(many, 3))*[1, 1, 0 if c.flat else 1]
     x = unit(x)
-    spin = (c.start+1e-9)*unit(np.array([[0, 0, 1.]])*np.ones((many, 1)) if c.flat else np.cross(x, r.normal(size=(many, 3))))
+    spin = c.start*unit(np.array([[0, 0, 1.]])*np.ones((many, 1)) if c.flat else np.cross(x, r.normal(size=(many, 3))))
     out, every = [], steps//SAMPLES
 
     def twist(x, spin, k):
-        size = np.linalg.norm(spin, axis=1)[:, None]
-        return np.cross(x, push[k])-drag(c, size/inertia)*spin/size
+        return np.cross(x, push[k])-slowing(c, np.linalg.norm(spin, axis=1)[:, None]/inertia)*spin/inertia
 
     for k in range(steps):
         spin = spin+c.step/2*twist(x, spin, k)
-        size = np.linalg.norm(spin, axis=1)[:, None]
-        angle, axis = c.step*size/inertia, spin/size
-        x = x*np.cos(angle)+np.cross(axis, x)*np.sin(angle)
+        angle = c.step/inertia*np.linalg.norm(spin, axis=1)[:, None]
+        x = x*np.cos(angle)+np.cross(spin, x)*np.sinc(angle/math.pi)*c.step/inertia
         spin = spin+c.step/2*twist(x, spin, k+1)
         if k % 100 == 99:                                    # rounding: the stick stays as long, and a thin stick can't spin about itself
             x = unit(x)
@@ -109,7 +121,7 @@ def batch(c, seed, many):
 
 def run(c):
     """How the average spin goes up or down, and over the last three quarters: the average spin and how sure we are of it, its square, how much of it is along one line, how often each
-    spin comes up, and how long pairs keep turning the same way."""
+    spin comes up, and how long it takes until the spin that a pair has now tells us little about the one that it had: the two, multiplied and averaged, have then gone down to 1/e."""
     each = 128 if c.time/c.step < 3e5 else 32
     spin = np.concatenate([batch(c, k, each) for k in range(c.many//each)], 1)
     size = np.linalg.norm(spin, axis=2)
@@ -145,11 +157,12 @@ def cases():
     out |= {"charge/0.5": replace(usual, charge=.5, time=4800., many=512), "charge/2": replace(usual, charge=2., time=800.)}
     out |= {"warm/0.5": replace(usual, light="warm", weight=.5, time=800., step=.00625), "warm/1": replace(usual, light="warm"), "warm/2": replace(usual, light="warm", weight=2., time=4800., step=.025)}
     out |= {"near": replace(usual, near=4.), "near/takes": replace(usual, near=4., back=False), "flat": replace(usual, flat=True)}
-    return out | {"check/steps": replace(usual, step=.00625), "check/cut": replace(usual, cut=8., step=.00625), "check/seed": replace(usual, seed=2)}
+    return out | {"check/steps": replace(usual, step=.00625), "check/cut": replace(usual, cut=8., step=.00625), "check/seed": replace(usual, seed=2),
+                  "weak/usual": replace(usual, share=SHARE/4, time=6400., step=.02, many=512), "weak/flat": replace(usual, share=SHARE/4, time=6400., step=.02, many=512, flat=True)}
 
 
 def cached(c):
-    return fr.CACHE/f"spin_{hashlib.sha1(json.dumps([SOLVER, asdict(c), SHARE, WARM, BINS, SAMPLES], sort_keys=True).encode()).hexdigest()[:12]}.json"
+    return fr.CACHE/f"spin_{hashlib.sha1(json.dumps([SOLVER, asdict(c), WARM, BINS, SAMPLES], sort_keys=True).encode()).hexdigest()[:12]}.json"
 
 
 def one(name):
@@ -161,8 +174,8 @@ def one(name):
 
 
 def trembling(c):
-    """How much light that is too quick to go along with adds to the square of the spin, along each line"""
-    return SHARE*c.charge**2*c.cut**2/2/math.pi
+    """About how much light that is too quick for a pair to go along with adds to the square of its spin, along each line. Our sum leaves this out."""
+    return c.share*c.charge**2*c.cut**2/2/math.pi
 
 
 def fading(c):
@@ -193,16 +206,20 @@ def check(data):
     for name, c in cases().items():
         q, sum_ = data["runs"][name], should(c)
         need(parts(q, {"course", "spin", "sure", "square", "line", "share", "keeps"}) and row(q["course"], SAMPLES) and row(q["share"], BINS) and all(number(q[k]) for k in ("spin", "sure", "square", "line", "keeps")), f"{name} isn't whole")
-        need(all(0 < x < 4 for x in q["course"]) and all(0 <= x <= 1 for x in q["share"]) and .97 < sum(q["share"]) < 1.002 and q["keeps"] >= 0, f"{name} has numbers that can't be")
+        need(all(0 < x < 4 for x in q["course"]) and all(0 <= x <= 1 for x in q["share"]) and .97 < sum(q["share"]) < 1.002 and 0 <= q["keeps"] <= c.time*.375 and 0 <= q["sure"] < .02, f"{name} has numbers that can't be")
+        need(q["course"][0] < .8 if c.start == 0 and name != "near" else c.start == 0 or q["course"][0] > .5*c.start or c.near and not c.back, f"{name} should begin as it was told to")
         # All of these come from the same pairs, so they have to fit each other
         need(near(q["spin"], sum(q["course"][SAMPLES//4:])/(SAMPLES-SAMPLES//4), 2e-3), f"the average spin of {name} isn't that of its course")
-        need(near(sum(4/BINS*(k+.5)*s for k, s in enumerate(q["share"])), q["spin"], .05) and q["spin"]**2 <= q["square"] < 4, f"how often each spin comes up in {name} doesn't fit the average")
+        middle = [4/BINS*(k+.5) for k in range(BINS)]
+        need(near(sum(m*s for m, s in zip(middle, q["share"])), q["spin"], .05) and near(sum(m*m*s for m, s in zip(middle, q["share"])), q["square"], .12) and q["spin"]**2 <= q["square"], f"how often each spin comes up in {name} doesn't fit the average")
         need(near(q["line"], q["spin"]*(1 if c.flat else .5), .03), f"the spin along a line in {name} doesn't fit")
         if sum_ is None:
             need(data["sums"][name] is None, f"{name} shouldn't settle")
             continue
         need(number(data["sums"][name]) and near(data["sums"][name], sum_, 1e-3), f"the sum for {name} isn't right")
-        need(0 < q["sure"] < .02 and -4*q["sure"]-.01 < q["spin"]-sum_ < 4*q["sure"]+.01+trembling(c), f"{name} should settle as the sum says")
+        need(0 < q["sure"] and -4*q["sure"]-.01 < q["spin"]-sum_ < 4*q["sure"]+.01+trembling(c), f"{name} should settle as the sum says")
+        if c.light == "warm":                                # every pair has the same energy: J²/2I is kT
+            need(near(q["square"]/(2*c.weight/TURN*WARM), 1, .06), f"the square of the spin in {name} should come out as the sum says")
         if c.light == "aether":
             need(near(q["square"], .5 if c.flat else 1.5, .12), f"the square of the spin in {name} should come out as the sum says")
             # Pairs tremble a little on top of their turning, so the smallest spins come up less often than the sum says

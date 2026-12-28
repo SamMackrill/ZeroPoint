@@ -2667,6 +2667,9 @@ test('random light keeps pairs turning, with the same spin on average whatever t
   await expect(say).toContainText('go round twice as fast');
   for (const spin of await finish()) expect(Math.abs(spin! - 1)).toBeLessThan(0.25);
   await expect(told).toContainText('Done. The average spin is');
+  await expect(told).toContainText('where our sum says 1.00 ℏ');
+  await expect(page.locator('#blWhirlMeterOf')).toHaveText('Average spin of a pair, over the last 100 T₀');
+  await expect(page.locator('#blWhirlOften')).toHaveAttribute('aria-label', /Half of the usual pairs have less than 0\.\d ℏ/);
   await expect(sum).toContainText('Along the line from us');
   // In warm light the ones that are easy to turn get less.
   await page.locator('#blWhirlWarmShow').click();
@@ -2690,6 +2693,20 @@ test('random light keeps pairs turning, with the same spin on average whatever t
   await page.locator('#blWhirlWeight').fill('1');
   await expect(say).toContainText('only differ by chance');
   await expect(page.locator('#blWhirlTwoOf')).toHaveText('just the same');
+  await expect(page.locator('#blWhirlWait')).toHaveText('');
+  await page.locator('#blWhirlWeight').fill('2');
+  await expect(page.locator('#blWhirlWait')).toContainText('to settle');
+  // Matter that only takes spoils the balance in warm light too, so nothing is promised there.
+  await page.locator('#blWhirlLight').selectOption('warm');
+  await page.locator('#blWhirlNear').selectOption('takes');
+  await expect(say).toContainText('the balance is lost');
+  await expect(say).not.toContainText('more spin');
+  await page.locator('#blWhirlLight').selectOption('dark');
+  await page.locator('#blWhirlStart').fill('3');
+  await expect(say).toContainText('slowed even more');
+  await expect(page.locator('#blWhirlNote')).not.toContainText('random light');
+  await page.locator('#blWhirlLight').selectOption('aether');
+  await page.locator('#blWhirlWeight').fill('1');
   await page.locator('#blWhirlCharge').fill('2');
   await page.locator('#blWhirlNear').selectOption('gives');
   await expect(say).toContainText('makes up for it');

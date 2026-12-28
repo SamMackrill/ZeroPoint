@@ -4,8 +4,8 @@ export const SpinWorld=(()=>{
  const TAU=2*Math.PI,SHARE=.01,CUT=4,WARM=2/Math.PI*TAU,LENGTH=65536,{sin,cos,exp,sqrt,log,hypot,min,max,PI}=Math;
  /** Random numbers that come out the same for the same seed (mulberry32) */
  const dice=seed=>()=>{seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return ((t^t>>>14)>>>0)/4294967296};
- /** How hard a pair that turns at w is slowed by the light that it gives off, and by matter that takes in light */
- const drag=(w,charge=1,near=0)=>SHARE*charge*charge/TAU**2*(w**3+near*w*TAU**2)*exp(-((w/TAU/CUT)**2));
+ /** How hard a pair that turns at w is slowed by the light that it gives off, and by matter that takes in light. `slowing` is that for each unit of w, so it is fine for pairs that have all but stopped. */
+ const slowing=(w,charge=1,near=0)=>SHARE*charge*charge/TAU**2*(w*w+near*TAU**2)*exp(-((w/TAU/CUT)**2)),drag=(w,charge=1,near=0)=>w*slowing(w,charge,near);
  /** Fourier's sum, in place, for a length that is a power of two */
  function mix(re,im){
   const n=re.length;for(let i=1,j=0;i<n;i++){let b=n>>1;for(;j&b;b>>=1)j^=b;j^=b;if(i<j){let t=re[i];re[i]=re[j];re[j]=t;t=im[i];im[i]=im[j];im[j]=t}}
@@ -32,7 +32,7 @@ export const SpinWorld=(()=>{
     // Each pair gets light of its own: three stretches, each from a place of its own, forwards or backwards, and either way up
     for(let k=0;k<3;k++)this.from.push([r()*8|0,r()*LENGTH|0,r()<.5?1:-1,r()<.5?1:-1]);
     const x=any();let y=any();const d=x[0]*y[0]+x[1]*y[1]+x[2]*y[2];y=y.map((q,k)=>q-d*x[k]);const l=hypot(...y);
-    for(let k=0;k<3;k++){this.x[3*m+k]=x[k];this.spin[3*m+k]=(start+1e-9)*y[k]/l}
+    for(let k=0;k<3;k++){this.x[3*m+k]=x[k];this.spin[3*m+k]=start*y[k]/l}
    }
   }
   advance(steps=1){
@@ -42,11 +42,11 @@ export const SpinWorld=(()=>{
     for(let m=0;m<many;m++){
      const o=3*m,twist=t=>{
       for(let k=0;k<3;k++){const f=from[o+k];E[k]=f[3]*push[f[0]][f[1]+f[2]*t&mask]}
-      const [a,b,c]=[x[o],x[o+1],x[o+2]],[p,q,s]=[spin[o],spin[o+1],spin[o+2]],j=sqrt(p*p+q*q+s*s),d=drag(j/inertia,charge,near)/j,h=step/2;
+      const [a,b,c]=[x[o],x[o+1],x[o+2]],[p,q,s]=[spin[o],spin[o+1],spin[o+2]],d=slowing(sqrt(p*p+q*q+s*s)/inertia,charge,near)/inertia,h=step/2;
       spin[o]+=h*(b*E[2]-c*E[1]-d*p);spin[o+1]+=h*(c*E[0]-a*E[2]-d*q);spin[o+2]+=h*(a*E[1]-b*E[0]-d*s)
      };
      twist(now);
-     const p=spin[o],q=spin[o+1],s=spin[o+2],j=sqrt(p*p+q*q+s*s),angle=step*j/inertia,C=cos(angle),S=sin(angle)/j,a=x[o],b=x[o+1],c=x[o+2];
+     const p=spin[o],q=spin[o+1],s=spin[o+2],angle=step/inertia*sqrt(p*p+q*q+s*s),C=cos(angle),S=step/inertia*(angle>1e-8?sin(angle)/angle:1),a=x[o],b=x[o+1],c=x[o+2];
      x[o]=a*C+(q*c-s*b)*S;x[o+1]=b*C+(s*a-p*c)*S;x[o+2]=c*C+(p*b-q*a)*S;
      twist(now+1);
      if(now%64===63){// Rounding: the stick stays as long, and a thin stick can't spin about itself
@@ -64,7 +64,9 @@ export const SpinWorld=(()=>{
  }
  /** What the average spin should settle at, by our sum: ℏ in the aether's light, whatever the pairs are like. Nothing if they don't settle. */
  const should=({kind="aether",weight=1,near=0,back=true}={})=>kind==="dark"||near&&!back?null:kind==="warm"?sqrt(PI/2*weight/TAU*WARM):1;
+ /** About how long, in T₀, it takes pairs with a spin of ℏ to lose it. Pairs that start at rest need a few times as long to settle. */
+ const lasts=({weight=1,charge=1,near=0}={})=>1/drag(TAU/weight,charge,near);
  /** How often each spin should come up, for each ℏ */
  const often=(j,{kind="aether",weight=1}={})=>kind==="warm"?j*exp(-j*j/(2*weight/TAU*WARM))/(weight/TAU*WARM):4*j*exp(-2*j);
- return {Swarm,drag,should,often,SHARE,CUT,WARM,LENGTH}
+ return {Swarm,drag,should,often,lasts,SHARE,CUT,WARM,LENGTH}
 })();

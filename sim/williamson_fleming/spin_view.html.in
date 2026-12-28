@@ -6,14 +6,14 @@
    <p class="note" id="blWhirlNote"></p>
   </div>
   <div>
-   <div class="eyebrow">Average spin of a pair</div><div class="blBoth"><div><div class="big" id="blWhirlOne"></div><span>usual pairs</span></div><div class="amber"><div class="big" id="blWhirlTwo"></div><span id="blWhirlTwoOf"></span></div></div><p class="t" id="blWhirlSum"></p>
-   <p class="t" id="blWhirlSay" aria-live="polite"></p><p class="blHush" id="blWhirlTold" aria-live="polite"></p>
+   <div class="eyebrow" id="blWhirlMeterOf"></div><div class="blBoth"><div><div class="big" id="blWhirlOne"></div><span>usual pairs</span></div><div class="amber"><div class="big" id="blWhirlTwo"></div><span id="blWhirlTwoOf"></span></div></div><p class="t" id="blWhirlSum"></p>
+   <p class="t" id="blWhirlSay" aria-live="polite"></p><p class="t" id="blWhirlWait" aria-live="polite"></p><p class="blHush" id="blWhirlTold" aria-live="polite"></p>
    <canvas id="blWhirlLine" class="blPlot" role="img" aria-label="The average spin of both groups of pairs as time goes on"></canvas>
    <canvas id="blWhirlOften" class="blPlot" role="img" aria-label="How many pairs of each group have how much spin"></canvas>
    <div class="blBar"><label for="blWhirlLight">Random light</label><select id="blWhirlLight"><option value="aether" selected>the aether’s own</option><option value="warm">warm light</option><option value="dark">none</option></select></div>
    <div class="blBar"><label for="blWhirlStart">All pairs start</label><input id="blWhirlStart" type="range" min="0" max="3" step="0.5" value="0"><output id="blWhirlStartOut" class="blClock" for="blWhirlStart"></output></div>
    <div class="blBar"><label for="blWhirlWeight">Pairs below</label><input id="blWhirlWeight" type="range" min="0.5" max="2" step="0.25" value="0.5"><output id="blWhirlWeightOut" class="blClock" for="blWhirlWeight"></output></div>
-   <div class="blBar"><label for="blWhirlCharge">They have</label><input id="blWhirlCharge" type="range" min="0.5" max="2" step="0.5" value="1"><output id="blWhirlChargeOut" class="blClock" for="blWhirlCharge"></output></div>
+   <div class="blBar"><label for="blWhirlCharge">They have</label><input id="blWhirlCharge" type="range" min="1" max="2" step="0.5" value="1"><output id="blWhirlChargeOut" class="blClock" for="blWhirlCharge"></output></div>
    <div class="blBar"><label for="blWhirlNear">Next to them is</label><select id="blWhirlNear"><option value="none" selected>nothing</option><option value="gives">matter</option><option value="takes">matter that only takes in light</option></select></div>
   </div>
  </div>
@@ -21,9 +21,9 @@
  <h2>Why don’t they stop?</h2>
  <div class="blPair">
   <div><p class="t">Fleming’s zeptons turn, and he says that this costs them something. “When it rotates, it causes other nearby zeptons to rotate”, and that takes energy. So the aether drags on a pair that turns. This is his van der Waals torque (<cite>The Zero-Point Universe</cite>, p. 151). In our model a pair that turns sends out light in the same way, and is slowed by that.</p>
-   <p class="t">But if that were all, the pairs would soon stop. Choose “In the dark” to see it.</p></div>
-  <div><p class="t">The aether is full of light, though, and it pushes the two ends of a pair opposite ways. So it twists every pair, now one way and now the other. A pair takes most from light that goes up and down as often as the pair goes round. The faster it turns, the more it is slowed, but the stronger is the light that it meets.</p>
-   <p class="t">In Planck’s zero-point light these two keep in step at every pitch. So they balance at a spin that has nothing to do with the pair. All that is left is ℏ, which says how strong the light is.</p></div>
+   <p class="t">But if that were all, the pairs would soon stop. Choose “In the dark” to see it. There we switch off the light that comes in, and keep the drag. Fleming goes further. Without the whole field there would be no drag either, he says, and a zepton would turn infinitely fast.</p></div>
+  <div><p class="t">The aether is full of light, though, and it pushes the two ends of a pair opposite ways. So it twists every pair, now one way and now the other. A pair takes most from light that goes up and down as often as the pair goes round. Up to a point, the faster it turns, the more it is slowed, but the stronger is the light that it meets.</p>
+   <p class="t">In Planck’s zero-point light these two keep in step at every pitch. So they balance at a spin that has nothing to do with the pair, as long as the light only nudges it in each turn. All that is left is ℏ, which says how strong the light is.</p></div>
  </div>
  <h2>Why is the spin the same for all?</h2>
  <p class="t">Fleming asks how particles “of varying mass, and hypothetical size and structure” could “have the same quantized spin”. He looks for the answer in the aether, not in the particles (<cite>Particle Spin and Magnetic Moment as Quantum Field Effects</cite>, p. 2). Our pairs show that the aether’s light can do half of that.</p>
@@ -33,9 +33,9 @@
  <h2>Do pairs turn more slowly near matter?</h2>
  <p class="t">Fleming says that near matter there is more torque on the pairs, so that they turn more slowly, and that this is why clocks run slow there (p. 177). In our model the first part holds, but the second doesn’t follow.</p>
  <p class="t" id="blWhirlMatterSay"></p>
- <p class="t">Whatever takes in light also gives off random light, and just as much more of it. Harry Nyquist found that for wires in 1928, and Herbert Callen and Theodore Welton for anything at all in 1951. So more drag comes with more push. If pairs do turn more slowly near matter, it has to be for another reason. They would if matter made them harder to turn. With the same spin, they would then go round more slowly.</p>
+ <p class="t">That is because matter that has settled down with the light around it doesn’t just take in light. It also gives off random light, and just as much more of it. Harry Nyquist found that for warm wires in 1928, and Herbert Callen and Theodore Welton for much more than that in 1951. We put it in, for something that conducts. So more drag comes with more push. If pairs do turn more slowly near matter, it has to be for another reason. They would if matter made them harder to turn. With the same spin, they would then go round more slowly.</p>
  <h2>What is Fleming’s here, and what is ours?</h2>
- <p class="t">Pairs that turn, a drag on them that comes from the aether, and random light with Planck’s energies are his. The rest is ours. Our pairs last, but his flash in and out, and each new one carries on the turning of the last (p. 56). We take a chain of them as one pair. The random light is put in as it is, and doesn’t come from other pairs. Each pair is on its own, so we can’t say whether neighbours turn the same way, as Fleming thinks. And a pair is a stiff stick, which goes by ordinary mechanics without relativity.</p>
+ <p class="t">Pairs that turn, a drag on them that comes from the aether, and random light with Planck’s energies are his. The rest is ours. Our pairs last, but his flash in and out, and each new one carries on the turning of the last (p. 56). We take a chain of them as one pair. The random light is put in as it is, and doesn’t come from other pairs. Each pair is on its own, so we can’t say whether neighbours turn the same way, as Fleming thinks. And a pair is a stiff stick, which goes by ordinary mechanics without relativity. Matter doesn’t make it any harder to turn in our model, only slows it and twists it.</p>
  <p class="t">ℏ is put in, as the strength of the light. What comes out is that a pair ends up with that much spin. Timothy Boyer did <a href="https://doi.org/10.1103/PhysRevD.1.2257">a sum like ours in 1970</a>, for sticks that turn in a plane.</p>
  <details><summary>The numbers, and does it depend on our choices?</summary><div class="scroll"><table id="blWhirlTable"><thead><tr><th>Pairs</th><th>Average spin</th><th>The sum</th><th>Along a line</th><th>Average of its square</th></tr></thead><tbody id="blWhirlRows"></tbody></table></div><p class="note" id="blWhirlFineSay"></p></details>
 </div>

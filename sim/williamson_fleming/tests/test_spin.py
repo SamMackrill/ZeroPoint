@@ -35,6 +35,14 @@ class SpinTests(unittest.TestCase):
         got = np.linalg.norm(s.batch(c, 0, 3), axis=2)
         np.testing.assert_allclose(got, np.array(s.fading(c))[:, None]*np.ones(3), rtol=2e-3)
 
+    def test_a_pair_that_has_all_but_stopped_is_no_trouble(self):
+        # With this much drag its spin gets so small that its square is nothing to a computer
+        c = replace(s.Case(), light="dark", near=4., charge=2., weight=.5, share=.1, time=160.)
+        for start in (0., 3.):
+            got = s.batch(replace(c, start=start), 0, 2)
+            self.assertTrue(np.isfinite(got).all())
+            self.assertLess(np.abs(got[-1]).max(), 1e-6)
+
     def test_how_often_each_spin_should_come_up(self):
         edges = np.linspace(0, 20, 2001)
         for flat, mean, square in ((False, 1, 1.5), (True, .5, .5)):
@@ -54,7 +62,7 @@ class SpinTests(unittest.TestCase):
     def test_a_short_run_settles_whichever_way_it_starts(self):
         # More charge makes it quick
         for start in (0., 3.):
-            q = s.run(s.Case(charge=2., start=start, time=120., many=128))
+            q = s.run(s.Case(charge=2., start=start, time=160., many=128))
             self.assertAlmostEqual(q["spin"], 1, delta=.12)
             self.assertAlmostEqual(q["line"], .5, delta=.08)
 
@@ -84,6 +92,10 @@ class SpinTests(unittest.TestCase):
         damage(lambda q: run(q).__setitem__("line", .7))
         damage(lambda q: run(q).__setitem__("sure", 0.))
         damage(lambda q: run(q).__setitem__("keeps", 0.))
+        damage(lambda q: run(q).__setitem__("keeps", 99999.))
+        damage(lambda q: q["runs"].__setitem__("start", copy.deepcopy(run(q))))
+        damage(lambda q: run(q, "warm/1").__setitem__("square", 3.9))
+        damage(lambda q: run(q, "near/takes").__setitem__("sure", -2))
         damage(lambda q: (run(q)["share"].__setitem__(5, .2), run(q)["share"].__setitem__(6, 0.)))
         damage(lambda q: run(q, "dark")["course"].__setitem__(80, 1.))
         damage(lambda q: run(q, "near/takes").__setitem__("spin", 1.))

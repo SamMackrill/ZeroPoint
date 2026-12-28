@@ -66,7 +66,7 @@ We also make the room shorter and its clocks slower, by the rule that our patche
 **Aether drag** asks why an aether full of light doesn't slow down whatever rushes through it. Two swarms of atoms race through random light. In our model warm light brakes them, as Einstein and Hopf found in 1910.
 If a wave half as long has twice the energy, as in Planck's zero-point light, they keep nearly all their speed. If that light goes on to every pitch, there is no brake at all on average, as Fleming says. But it jostles the atoms more and more, and without its shortest waves it would brake whatever goes fast (`drag.py`, and `drag_world.js` in the browser, [study](drag.md)).
 
-**Spinning pairs** asks what keeps Fleming's pairs turning, when a pair that turns gives off light and is slowed by it. We leave pairs alone with random light. In light with Planck's zero-point energies they settle at a spin of ℏ on average, or ½ ℏ along any one line,
+**Spinning pairs** asks what keeps Fleming's pairs turning, when a pair that turns gives off light and is slowed by it. We leave pairs alone with random light. In light with Planck's zero-point energies they settle at a spin close to ℏ on average, or ½ ℏ along any one line,
 however hard they are to turn, however much charge they have, and with or without matter close by. But only the average is that, and each pair's spin keeps changing. Timothy Boyer did a sum like it in 1970 (`spin.py`, and `spin_world.js` in the browser, [study](spin.md)).
 
 **Pairs only** is the current direction. The pairs carry the whole field (s = 0),
