@@ -64,6 +64,12 @@
      // It settles while you look, and then only the picture turns
      if(this.n<100){this.w.step();if(this.n++%12===0||this.n===100)this.loops=[.7,3.84].map(t=>this.w.loops(KnotsWorld.toward(1.66,t)))}
      knotted.scene(g,W,H*.94,this.w,{turn:.5+.2*s,tip:.9,loops:this.loops,ways:[.7,3.84].map(t=>KnotsWorld.toward(1.66,t)),size:3.6});g.fillStyle="rgba(5,15,26,.75)";g.fillRect(0,H*.875,W,H*.125);label(g,"each loop goes round twice, and the two are linked",W/2,H*.95)}},
+   {q:"Can such a ring go on turning?",chip:"Yes, if it turns slowly enough",tone:"part",to:"keep/held",
+    text:()=>"An electron spins for ever. A ring of pairs that turns gives off waves, and they carry its spin away. But if all pairs would rather point up, each has a swing of its own, and waves slower than that can’t get away. Then a ring that turns more slowly keeps its spin, for the same reason that light stays trapped. It is only a small part of an electron’s spin, though.",
+    draw(g,W,H,s){if(!this.w){this.w=new KeepWorld.Ring({hold:0,h:.4,wide:17});this.n=0}const w=this.w;++this.n;
+     // First it comes to rest. Then it turns, and when most of its spin is gone it starts again.
+     if(this.n<60)w.rest(2);else if(this.n===60)this.still=w.p.slice();if(this.n===60||w.time>30){w.p.set(this.still);w.turned(.7)}else if(this.n>60&&this.n%3===0)w.swing();if(this.n===1||this.n%6===0)this.loops=[.7,3.84].map(t=>w.loops(KnotsWorld.toward(1.65,t),{within:3.6}));
+     carousel.scene(g,W,H*.96,w,{turn:.5,tip:.95,size:6.6,loops:this.loops});g.fillStyle="rgba(5,15,26,.75)";g.fillRect(0,H*.875,W,H*.125);label(g,"waves carry its spin away",W/2,H*.95)}},
    {q:"Can a charge slow light and still hold it?",chip:"Yes, but other light",tone:"part",to:"slow/through2",
     text:()=>`Fleming says light goes slower near matter. Under our rule long waves speed up near a charge. Raise the magnetic constant there until none beats light speed, and the light we had been holding gets away. Light that swings in and out from the charge, with two to five crests, still stays.`,
     draw(g,W,H,s){const p=s*1.6,R=H*.42;g.globalCompositeOperation="lighter";for(let i=0;i<2;i++){const a=p/2+Math.PI*i,X=W/2+R*.42*Math.cos(a),Y=H*.5+R*.42*Math.sin(a),G=g.createRadialGradient(X,Y,0,X,Y,R*.5);G.addColorStop(0,"rgba(255,205,95,.75)");G.addColorStop(1,"rgba(255,205,95,0)");g.fillStyle=G;g.beginPath();g.arc(X,Y,R*.5,0,7);g.fill()}

@@ -1173,7 +1173,7 @@ test('the overview answers each question and opens the lab behind it', async ({ 
     await page.goto(edition.href);
     await expect(page.locator('#blTitle')).toHaveText('What have we found so far?');
     const cards = page.locator('.blCard');
-    await expect(cards).toHaveCount(39);
+    await expect(cards).toHaveCount(40);
     await expect(page.locator('#blCards h2')).toHaveCount(6);
     await expect(page.locator('#blWilliamson tr')).toHaveCount(5);
     await expect(page.locator('#blStoryPlay')).toHaveText(/Play/);
@@ -1203,6 +1203,8 @@ test('the overview answers each question and opens the lab behind it', async ({ 
         await expect(page.locator('#blHogLeft')).toContainText('%');
       } else if (view === 'knots') {
         await expect(page.locator('#blKnotLeft')).toHaveText('2');
+      } else if (view === 'keep') {
+        await expect(page.locator('#blKeepHoldOut')).toContainText('once in 13');
       } else if (view === 'belt') {
         await expect(page.locator('#blBeltSay')).toContainText('after 2 turns');
       } else if (view === 'push') {
@@ -3256,6 +3258,55 @@ test('A charge in real space can be turned round, led about, sent through a ring
   await expect(at('Say')).toContainText('You lead the charge.');
   await page.mouse.up();
   await expect(at('Say')).toContainText('You let go, and it goes on by itself.');
+  await page.setViewportSize({ width: 390, height: 844 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  expect(errors).toEqual([]);
+});
+
+test('a ring of pairs keeps its spin only if the pairs are held and it turns slowly, offline', async ({ page, context }) => {
+  test.setTimeout(240_000);
+  const slow = { timeout: 60_000 };
+  const errors: string[] = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await context.setOffline(true);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const at = (id: string) => page.locator(`#blKeep${id}`);
+  const read = async (id: string) => parseFloat(await at(id).innerText());
+  const looks = () => at('Stage').evaluate((c: HTMLCanvasElement) => c.toDataURL());
+  await page.goto(new URL('trapped_light.html', lab).href + '#ball/keep');
+  await expect(page.locator('#blTitle')).toHaveText('Can a ring of pairs go on turning, as light does in Williamson’s electron?');
+  await expect(at('RunRows').locator('tr')).toHaveCount(6);
+  await expect(at('RestRows').locator('tr')).toHaveCount(2);
+  // With reduced motion the ring is worked out until it has turned for a while.
+  await expect(at('Say')).toContainText('so the ring keeps nearly all of its spin', slow);
+  await expect(at('HoldOut')).toHaveText('a pair by itself swings once in 13');
+  expect(await read('Left')).toBeGreaterThan(80);
+  await expect(at('Play')).toHaveText(/Play/);
+  // The arrow keys turn the picture, and we can look at the ring alone.
+  const before = await looks();
+  await at('Stage').focus();
+  await page.keyboard.press('ArrowLeft');
+  const turned = await looks();
+  expect(turned).not.toBe(before);
+  await at('Show').selectOption('4.2');
+  expect(await looks()).not.toBe(turned);
+  // Without a hold it loses most of its spin in waves.
+  await at('FreeShow').click();
+  await expect(at('HoldOut')).toHaveText('not at all');
+  await expect(at('Say')).toContainText('Most of it is gone.', slow);
+  expect(await read('Left')).toBeLessThan(45);
+  // If it turns too fast, it gives off waves until it is slow enough.
+  await at('FastShow').click();
+  await expect(at('Say')).toContainText('slower than that, and it keeps the rest', slow);
+  expect(await read('Left')).toBeLessThan(75);
+  // The sliders set it going again, and it moves when we press Play.
+  await at('Rate').fill('0.2');
+  await expect(at('RateOut')).toHaveText('once in 31 units of time');
+  await expect(at('Say')).toContainText('so the ring keeps nearly all of its spin', slow);
+  const still = await looks();
+  await at('Play').click();
+  await expect.poll(looks, slow).not.toBe(still);
+  await at('Play').click();
   await page.setViewportSize({ width: 390, height: 844 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
   expect(errors).toEqual([]);

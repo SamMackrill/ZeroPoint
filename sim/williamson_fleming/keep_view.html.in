@@ -1,0 +1,45 @@
+<div id="blView_keep" hidden>
+ <div class="blBar"><button id="blKeepFreeShow">▶ Its spin runs away in waves</button><button id="blKeepHeldShow">▶ It keeps its spin</button><button id="blKeepFastShow">▶ Turned too fast</button></div>
+ <div class="blPair blStage">
+  <div><div class="blBox"><canvas id="blKeepStage" tabindex="0" role="img" aria-label="A ring of pairs from above, drawn as two thick loops, and the pairs on a level cut through it: orange where they lean one way, and blue where they lean the other way. When waves run out from the ring, the colours make a spiral. Drag to turn the picture, or use the arrow keys."></canvas></div>
+   <div class="blBar"><button id="blKeepPlay">▶ Play</button><button id="blKeepAgain">Start again</button><label for="blKeepShow">Show</label><select id="blKeepShow"><option value="9" selected>the ring and what is round it</option><option value="4.2">only the ring</option></select><label for="blKeepPace">Show it</label><select id="blKeepPace"><option value="0.4">slowly</option><option value="1" selected>as usual</option><option value="2">fast</option></select></div>
+   <p class="note">Drag to turn the picture. The two thick loops are the ring: on each of them all pairs point the same way. The colours are on a level cut through the middle. They are orange where the pairs lean one way, and blue where they lean the other way. Far out we made them stronger, so that you can see the waves.</p>
+  </div>
+  <div>
+   <div class="eyebrow">What is left of its spin</div><div class="blBoth"><div><span>It still has</span><div class="big" id="blKeepLeft"></div><span id="blKeepLeftSay"></span></div><div class="amber"><span>It turns once in</span><div class="big" id="blKeepRight"></div><span id="blKeepRightSay"></span></div></div>
+   <p class="t" id="blKeepSay" aria-live="polite"></p>
+   <canvas id="blKeepLine" class="blPlot" role="img" aria-label="How much of its spin the ring still has, over time"></canvas>
+   <p class="blKey"><span style="color:var(--sea)">the spin that it still has</span><span>grey: the run before</span></p>
+   <div class="blBar"><label for="blKeepRate">We set it turning</label><input id="blKeepRate" type="range" min="0.1" max="1" step="0.05" value="0.3"><output id="blKeepRateOut" class="blClock" for="blKeepRate"></output></div>
+   <div class="blBar"><label for="blKeepHold">Pairs would rather point up</label><input id="blKeepHold" type="range" min="0" max="0.6" step="0.1" value="0.5"><output id="blKeepHoldOut" class="blClock" for="blKeepHold"></output></div>
+  </div>
+ </div>
+ <h2>Why does it lose its spin, and what can stop that?</h2>
+ <div class="blPair">
+  <div><p class="t"><strong>An electron spins for ever.</strong> In <a href="#ball/williamson">Williamson and van der Mark’s drawing</a> that is because light goes round in it. In <a href="#ball/knots">Knots of pairs</a> we made such a ring out of the pairs themselves and set it turning. But it soon lost most of its spin. Each pair that turns makes its neighbours turn too, and they pass it on. So waves run out, as from a lawn sprinkler, and they take the spin along.</p></div>
+  <div><p class="t"><strong>Now give the pairs a swing of their own.</strong> Suppose that they would rather point up, as a compass needle does in a field. Push one aside, and it swings back and forth at its own pace. If something shakes it more slowly than that, it leans over a little and comes back, and hardly passes anything on. So a wave slower than the pairs’ own swing dies away close to where it was made. That is also what holds the light in <a href="#ball/band">our first patches of trapped light</a>.</p></div>
+ </div>
+ <h2>What comes out?</h2>
+ <div class="blPair">
+  <div><p class="t"><strong>The ring keeps its spin if it turns more slowly than a pair swings by itself.</strong> If we set it turning faster than that, it gives off waves until it is slow enough, and then it keeps the rest. Without a hold it goes on losing spin.</p><p class="t">We also let a ring settle while it turned, gave its two halves a push sideways, and watched it for <span id="blKeepLongTime"></span> units of time. It went round <span id="blKeepLongTurns"></span> times, and at the end it still had <span id="blKeepLong"></span> of the spin that it had just after the push.</p></div>
+  <div><div class="eyebrow">How much of its spin a ring still has</div><canvas id="blKeepRuns" class="blPlot" role="img" aria-label="How much of its spin a ring still has over time, for three paces with a hold and three without. With a hold the lines level off. Without one they go on falling."></canvas>
+   <p class="blKey"><span style="color:var(--sea)">with a hold</span><span style="color:var(--amber)">without</span><span>dotted: slow at first · dashed: faster · full: fastest</span></p></div>
+ </div>
+ <div class="scroll"><table id="blKeepRuns1"><thead><tr><th>A pair by itself swings</th><th>We set the ring turning</th><th>At the end it turned</th><th>Spin that was left</th></tr></thead><tbody id="blKeepRunRows"></tbody></table></div>
+ <div class="blPair">
+  <div><p class="t"><strong>There is a most that it can keep.</strong> The more spin a ring has, the faster it turns. When it turns as fast as a pair swings by itself, waves get away again. So each hold goes with a most for the spin. A stronger hold allows more.</p></div>
+  <div><div class="eyebrow">How fast a ring turns, by its spin</div><canvas id="blKeepRates" class="blPlot" role="img" aria-label="How fast a ring turns, by its spin, for two holds. Each line ends where the ring turns as fast as a pair swings by itself."></canvas>
+   <p class="blKey"><span style="color:var(--sea)">a weak hold</span><span style="color:var(--lilac)">one twice as strong</span><span>dashed: a pair’s own swing</span></p></div>
+ </div>
+ <div class="blPair">
+  <div><p class="t"><strong>The double loop still falls over.</strong> We gave Williamson’s double loop a hold and let it turn once in <span id="blKeepDoubleOnce"></span> units of time. It kept its spin. But we slid its halves apart a little, and after <span id="blKeepDoubleFell"></span> units of time it had fallen over into a single ring with two twists. So turning doesn’t help it to stand, even if the spin stays.</p></div>
+  <div><p class="t"><strong>What is new here?</strong> Others have let such knots turn before, with a hold like ours. They found that they last as long as they turn slowly enough. That it is the same thing that traps light among Fleming’s pairs, and that these could be his pairs at all, is our own idea.</p></div>
+ </div>
+ <h2>Could that be an electron?</h2>
+ <div class="scroll"><table id="blKeepRest"><thead><tr><th>A pair by itself swings</th><th>Most spin that a ring can keep</th><th>Next to an electron’s</th><th>The loops then run round at, in light speeds</th><th>Part of its energy that comes with the turning</th></tr></thead><tbody id="blKeepRestRows"></tbody></table></div>
+ <div class="blPair">
+  <div><p class="t"><strong>It has too little spin.</strong> Take the scale of <a href="#ball/hedgehog">Charge in real space</a>, where the pairs round an electron make its field. Then the ring can keep only a small part of an electron’s spin. A stronger hold would help, but then the loops would have to run round faster than light.</p><p class="t"><strong>And it has no charge.</strong> As many field lines go into the ring as come out of it.</p></div>
+  <div><p class="t"><strong>Most of its energy isn’t in the turning.</strong> In Williamson’s electron all of it is, since the light that goes round is all there is.</p><p class="t"><strong>We put the hold in by hand.</strong> It makes all pairs far away point the same way. Fleming’s pairs in empty space don’t do that. We don’t know yet what else could give them a swing of their own.</p></div>
+ </div>
+ <p class="note">In one unit of time light goes one unit of length, and the ring where the pairs point straight down is a little over one unit in radius. “Its spin” in the graph is in the units of the study. For the spin that is left we count what is within 3.5 units of the middle. The long runs used grids of up to 750,000 places, and all the energy stayed the same to within a tenth of a percent. The live picture has 120,000 places. There the waves die away near the edge, so that few come back, and the field of the pairs is only worked out near the ring.</p>
+</div>
