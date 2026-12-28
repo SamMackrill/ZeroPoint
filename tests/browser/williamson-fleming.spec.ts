@@ -3226,14 +3226,34 @@ test('A charge in real space can be turned round, led about, sent through a ring
   await expect(at('StrongOut')).toHaveText('0.8');
   await at('Play').click();
   await expect.poll(() => read('Right'), slow).toBeGreaterThan(0);
-  // Without wheels they rush together.
-  await at('BareShow').click();
+  // Without wheels they rush together. There are no wheels to draw then. When all is over, we can play it again.
+  for (const show of ['pairs', 'lines', 'turning']) await at('Show').selectOption(show);
+  await at('Kind').selectOption('bare');
+  await expect(at('Show')).toHaveValue('all');
+  await expect(at('Show').locator('option:disabled')).toHaveCount(2);
+  if (/Pause/.test(await at('Play').innerText())) await at('Play').click();
   await expect(at('Say')).toContainText('There are no wheels here', slow);
-  for (const show of ['pairs', 'lines', 'turning', 'all']) await at('Show').selectOption(show);
-  // A charge can be dragged, and the picture can be turned by its background.
+  await at('Pace').selectOption('2');
+  await at('Play').click();
+  await expect(at('Say')).toContainText('Gone already.', slow);
+  await expect(at('Play')).toHaveText(/Play/, slow);
+  // A charge can be dragged, and it goes on when it is let go.
   await at('LeadShow').click();
   await expect(at('Say')).toContainText('We lead the charge to and fro.', slow);
+  await expect(at('Show').locator('option:disabled')).toHaveCount(0);
   await at('Stage').scrollIntoViewIfNeeded();
+  await expect.poll(async () => {
+    const box = (await at('Stage').boundingBox())!;
+    for (let i = 3; i < 18; i++) for (const y of [.4, .5, .6]) {
+      await page.mouse.move(box.x + box.width * i / 20, box.y + box.height * y);
+      if (await at('Stage').evaluate((c: HTMLCanvasElement) => c.style.cursor) === 'grab') return true;
+    }
+    return false;
+  }, slow).toBe(true);
+  await page.mouse.down();
+  await expect(at('Say')).toContainText('You lead the charge.');
+  await page.mouse.up();
+  await expect(at('Say')).toContainText('You let go, and it goes on by itself.');
   await page.setViewportSize({ width: 390, height: 844 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
   expect(errors).toEqual([]);

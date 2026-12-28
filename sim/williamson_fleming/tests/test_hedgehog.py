@@ -26,22 +26,74 @@ class HedgehogTests(unittest.TestCase):
             self.assertEqual(k, q)
             self.assertLess(float(np.linalg.norm(x-(.3, 0, -.2))), .8)
             self.assertEqual(int(np.abs(s.whole()).sum()), 1)
-            self.assertLess(float(np.linalg.norm(v)), .02)
+            s.go(8.4)
+            self.assertLess(float(np.linalg.norm(s.charges[0][1]-x)), .1)
 
-    def test_turning_a_pair_and_its_wheels_to_match_changes_nothing(self):
-        s = w.World((18, 18, 18)).fill([(1, 0., 0., 0.)]).settle(7)
-        rng = np.random.default_rng(3)
-        t = rng.standard_normal((4, *s.n))
-        t /= np.sqrt((t*t).sum(0))
-        e, q, b, f = s.energy(), s.whole(), s.turning(), s.electric()
+    @staticmethod
+    def turned(s, t):
+        """Turn each pair by its own t, and the wheels to match"""
         for a in range(3):
             s.u[a] = np.where(s.edges[a] > 0, w.times(w.times(t, s.u[a]), w.undo(w.along(t, a))), s.u[a])
             s.e[a] = w.turn(t, s.e[a])
-        s.p = w.turn(t, s.p)
-        self.assertAlmostEqual(s.energy()/e, 1, places=4)
-        np.testing.assert_array_equal(s.whole(), q)
-        np.testing.assert_allclose(s.turning(), b, atol=1e-5)
-        np.testing.assert_allclose(s.electric(), f, atol=1e-5)
+        s.p, s.w = w.turn(t, s.p), w.turn(t, s.w)
+
+    def test_turning_a_pair_and_its_wheels_to_match_changes_nothing(self):
+        # The edges are shut, since they know of the pairs beyond only that they point along z.
+        s, r = (w.World((18, 18, 18), open=False).fill([(1, 0., 0., 0.)]).settle(7) for _ in range(2))
+        rng = np.random.default_rng(3)
+        t = rng.standard_normal((4, *s.n))
+        t /= np.sqrt((t*t).sum(0))
+        self.turned(s, t)
+        for _ in range(3):                                   # nor does it later on
+            self.assertAlmostEqual(s.energy()/r.energy(), 1, places=4)
+            np.testing.assert_array_equal(s.whole(), r.whole())
+            np.testing.assert_allclose(s.turning(), r.turning(), atol=1e-5)
+            np.testing.assert_allclose(s.electric(), r.electric(), atol=1e-5)
+            s.go(3.5)
+            r.go(3.5)
+
+    def test_a_charge_counts_as_one_wherever_the_pairs_round_it_point(self):
+        for q in (1, -1):
+            s = w.World((14, 14, 14)).fill([(q, 0., 0., 0.)]).settle(7)
+            for way in range(3):                             # half a turn about x, y or z. The first two leave the pairs at the edges pointing straight down.
+                t = np.zeros((4, *s.n))
+                t[1+way] = 1
+                self.turned(s, t)
+                s.p[:2, 2:5] = 0                             # some of them exactly so
+                self.assertEqual((int(s.whole().sum()), int(np.abs(s.whole()).sum())), (q, 1))
+
+    def test_the_pairs_and_wheels_are_driven_by_the_energy(self):
+        rng = np.random.default_rng(5)
+        def turns(v):
+            z = np.sqrt((v*v).sum(1))[:, None]
+            return np.concatenate([np.cos(z), np.sin(z)/z*v], 1)
+        def world(by=0., du=0., dp=0.):
+            s = w.World((7, 6, 5), open=False)
+            r = turns(by*du+np.full(s.e.shape, 1e-30))
+            s.u, s.p, s.e, s.w = np.stack([w.times(r[a], u[a]) for a in range(3)]), p+by*dp, s.e.astype(float), s.w.astype(float)
+            return s
+        s = w.World((7, 6, 5), open=False)
+        u, p = turns(.3*rng.standard_normal(s.e.shape)*s.edges[:, None]+1e-30), s.p+.4*rng.standard_normal(s.p.shape)
+        du, dp = rng.standard_normal(s.e.shape)*s.edges[:, None], rng.standard_normal(s.p.shape)
+        s = world()
+        s.step()
+        for k, want in ((dict(du=du), -2*float((s.e*du).sum())/s.dt), (dict(dp=dp), -s.m**2*float((s.w*dp).sum())/s.dt)):    # a quaternion turns by twice its angle
+            self.assertAlmostEqual((world(1e-5, **k).energy()-world(-1e-5, **k).energy())/2e-5/want, 1, places=6)
+
+    def test_no_magnetic_field_line_has_an_end(self):
+        s = w.World((44, 24, 24), open=False).light(.5, -9., long=6., wide=6.).light(.5, 9., -1, long=6., wide=6.).shake(.02)
+        self.assertGreater(float(np.abs(s.e).max()), .3)
+        for _ in range(3):
+            self.assertLess(float(np.abs(s.ends()).max()), 1e-5)
+            s.go(9.8)
+
+    def test_smaller_steps_in_time_give_the_same(self):
+        far = []
+        for dt in (.35, .175):
+            s = w.World((36, 26, 26), dt=dt).fill([(1, -5., 0., 0.), (1, 5., 0., 0.)]).settle(14)
+            s.go(11.2)
+            far.append(float(np.linalg.norm(s.charges[0][1]-s.charges[1][1])))
+        self.assertAlmostEqual(*far, delta=.15)
 
     def test_unlike_pull_and_alike_push(self):
         for q, closer in ((-1, True), (1, False)):
@@ -87,6 +139,10 @@ class HedgehogTests(unittest.TestCase):
         broken(lambda d: d["fine"].__setitem__("energy", 6.))
         broken(lambda d: d["held"][2][1].__setitem__(1, 17.))
         broken(lambda d: d["drop"][1].__setitem__(1, 13.))
+        broken(lambda d: d.__setitem__("shut", 20.))
+        broken(lambda d: d["rooms"].pop())
+        broken(lambda d: d["roomyalone"].__setitem__("energy", 7.8))
+        broken(lambda d: d["roomythrown"].__setitem__(4, .2))
         broken(lambda d: d["thrown"][1][1].__setitem__(4, .1))
         broken(lambda d: d["pushed"][-1].__setitem__(1, 1.1))
         broken(lambda d: d["led"][0][1][1].__setitem__(1, 1.5))

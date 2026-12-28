@@ -80,8 +80,8 @@ def flux(corners, charges):
     return out
 
 
-def magnetic(x, charges):
-    """The magnetic field at x of charges that go along steadily"""
+def magnetic(x, charges, soft=.25):
+    """The magnetic field at x of charges that go along steadily. `soft` keeps it from getting too strong right at a charge."""
     out = np.zeros_like(x)
     for q, at, v in charges:
         if np.dot(v, v) < 1e-10:
@@ -89,7 +89,7 @@ def magnetic(x, charges):
         d = x-np.reshape(at, (3,)+(1,)*(x.ndim-1))
         r = stretched(d, v)
         g = 1/math.sqrt(1-min(float(np.dot(v, v)), .96))
-        out += q*g*cross(np.reshape(v, (3,)+(1,)*(x.ndim-1))*np.ones_like(d), d)/((r*r).sum(0)+.25)**1.5
+        out += q*g*cross(np.reshape(v, (3,)+(1,)*(x.ndim-1))*np.ones_like(d), d)/((r*r).sum(0)+soft)**1.5
     return out
 
 
@@ -157,21 +157,37 @@ class World:
         self.charges = [[1, np.array([-apart/2, 0, 0]), np.zeros(3)], [-1, np.array([apart/2, 0, 0]), np.zeros(3)]]
         return self
 
+    def loops(self, v):
+        """Let the wheels round each square turn by v, all the same way round. Magnetic field lines made like that close on themselves."""
+        for c in range(3):
+            a, b, k = (c+1) % 3, (c+2) % 3, (v[c]*self.squares[c]).astype(np.float32)
+            self.e[a] -= k-along(turn(self.u[b], k, -1), b, -1)
+            self.e[b] += k-along(turn(self.u[a], k, -1), a, -1)
+
     def light(self, strong, x, way=1, wave=25., long=14., wide=12.):
         """Put in a beam of light around (x, 0, 0) that goes to the right (way 1) or left (-1), before anything else is there. `strong` is its electric field where it is strongest."""
         k = 2*math.pi/wave
-        d, r = self.x[0]-x, np.hypot(self.x[1]+.5, self.x[2])
         def turned(d):
-            return strong/k*np.sin(k*d)*np.exp(-(d/long)**2/2-(r/wide)**4/2)
-        angle = 2*np.arctan2(self.u[1, 3], self.u[1, 0])+turned(d)*self.edges[1]
+            return strong/k*np.sin(k*d)*np.exp(-(d/long)**2/2-(np.hypot(self.x[1]+.5, self.x[2])/wide)**4/2)
+        angle = 2*np.arctan2(self.u[1, 3], self.u[1, 0])+turned(self.x[0]-x)*self.edges[1]
         self.u[1, 0], self.u[1, 3] = np.cos(angle/2), np.sin(angle/2)
-        self.e[1, 2] -= way*(turned(d+1e-3)-turned(d-1e-3))/2e-3*self.edges[1]
+        v = np.zeros_like(self.e)
+        v[2, 2] = -way*turned(self.x[0]+.5-x)
+        self.loops(v)
         return self
 
     def shake(self, much, seed=1):
-        """Set the wheels turning at random, a little"""
-        self.e += (much*np.random.default_rng(seed).standard_normal(self.e.shape)*self.edges[:, None]).astype(np.float32)
+        """Set the wheels turning at random, a little, when there is nothing but light. The pairs turn a little too, so that no magnetic field line has an end."""
+        self.loops(much/2*np.random.default_rng(seed).standard_normal(self.e.shape))
+        self.w += cross(self.ends(), self.p)/(self.m**2*(self.p*self.p).sum(0))
         return self
+
+    def ends(self):
+        """How much magnetic field begins at each place, for each way that a pair can point. The rule keeps it as it is, except at the edges. There should be none, since nothing here could make it."""
+        out = -self.m**2*cross(self.p, self.w)
+        for a in range(3):
+            out += self.e[a]-along(turn(self.u[a], self.e[a], -1), a, -1)
+        return out
 
     def settle(self, time=30., after=0.):
         """Let it come to rest. The charges are held for the first part."""
@@ -242,8 +258,9 @@ class World:
                 v = 2*r[1:]*self.squares[c]
                 f[a] -= v-along(turn(u[b], v, -1), b, -1)
                 f[b] += v-along(turn(u[a], v, -1), a, -1)
-            for a, cut, v in self.out:                       # in the edges the pairs all point along z, and v is what the squares that stick out would add
-                f[(a, 2, *cut)] -= v
+            for a, cut, v in self.out:                       # v is what the squares that stick out would add, about the way that the pairs there point
+                n = p[(slice(None), *cut)]
+                f[(a, slice(None), *cut)] -= v*n/np.sqrt((n*n).sum(0))
             self.e = (self.e+dt*f)*self.edges[:, None]*slow
             if self.open:
                 k = self.f[self.rim]*.5*dt
@@ -287,8 +304,8 @@ class World:
     def whole(self):
         """The charge in each cube: how often the pairs round it point every way there is, with the wheels allowed for. It is always a whole number."""
         n = self.pointing().astype(float)
-        z = np.sqrt(np.maximum((1+n[2])/2, 1e-12))
-        k = np.stack([z+0j, (n[0]+1j*n[1])/2/z])
+        up, z = n[2] >= 0, np.sqrt((1+abs(n[2]))/2)          # one way to write it down for pairs that point up, and another for those that point down
+        k = np.stack([np.where(up, z, (n[0]-1j*n[1])/2/z), np.where(up, (n[0]+1j*n[1])/2/z, z)])
         angle = []
         for a in range(3):
             u, q = self.u[a], along(k, a)
@@ -373,6 +390,7 @@ WAY = 20.                                                    # from so far befor
 STRONG = (.2, .3, .35, .4, .5, .6)                           # the electric field of the light
 SHAPES = dict(waves=dict(wave=18.), pulse=dict(long=9.), narrow=dict(wide=7.))   # other beams of light
 PUSH = .03                                                   # and of plates that push a charge
+ROOMS = (8, 16, 26, 40)                                      # how much more room we give some runs, to see what the edges do
 
 
 def alone(m=M, size=40):
@@ -396,10 +414,10 @@ def held(q, apart):
     return [float(np.linalg.norm(a-b)), s.energy()+s.outside()]
 
 
-def drop(apart, wheels):
+def drop(apart, wheels, room=0, open=True):
     """A plus and a minus let go at rest: how long until they meet"""
     if wheels:
-        s = World((apart+44, 32, 32)).fill([(1, -apart/2, 0., 0.), (-1, apart/2, 0., 0.)]).settle(28)
+        s = World((apart+44+room, 32+room, 32+room), open=open).fill([(1, -apart/2, 0., 0.), (-1, apart/2, 0., 0.)]).settle(28)
         s.hands = []
     else:
         s = World((apart+36, 40, 40), wheels=False).fan(apart)
@@ -424,10 +442,10 @@ def lead(s, x, speed, over=28.):
     return x
 
 
-def thrown(speed):
+def thrown(speed, room=0):
     """A charge that is led up to a speed and let go. How fast it goes from then on, over each 14 units of time."""
     x = -32.
-    s = World((88, 28, 28)).fill([(1, x, 0., 0.)]).settle(28)
+    s = World((88, 28+room, 28+room)).fill([(1, x, 0., 0.)]).settle(28)
     lead(s, x, speed)
     s.hands = []
     s.go((-s.count % 4)*s.dt)
@@ -455,14 +473,13 @@ def pushed(m=M, size=(92, 28, 28)):
 def ring(s, r):
     """The edges of a square ring round the x axis: (site, direction, which way round)"""
     n, i = s.n, s.n[0]//2
-    a, b = (n[1]-1)//2-r+1, (n[1]-1)//2+r
-    c, d = (n[2]-1)//2-r+1, (n[2]-1)//2+r
+    a, b, c, d = n[1]//2-r, n[1]//2+r, n[2]//2-r, n[2]//2+r
     return [((i, y, z), 1, w) for z, w in ((c, 1), (d, -1)) for y in range(a, b)]+[((i, y, z), 2, w) for y, w in ((b, 1), (a, -1)) for z in range(c, d)]
 
 
 def led(sign, speed=.3):
     """Lead a charge that was at rest through rings of wheels. How often the wheels of each ring turn, all together and about the way that their pairs point, and what the magnetic field of such a charge says."""
-    s = World((int(2*WAY)+30, 36, 36)).fill([(sign, -WAY, 0., 0.)]).settle(28)
+    s = World((int(2*WAY)+30, 37, 37)).fill([(sign, -WAY, 0., 0.)]).settle(28)
     rings = [ring(s, r) for r in RINGS]
     x, turned, says = -WAY, [0.]*len(RINGS), [0.]*len(RINGS)
     places = [np.array([s.x[(slice(None), *i)]+.5*np.eye(3)[a] for i, a, _ in q]).T for q in rings]
@@ -474,7 +491,7 @@ def led(sign, speed=.3):
         w = s.turning()
         for j, q in enumerate(rings):
             turned[j] += s.dt*sum(k*float(w[(a, *i)]) for i, a, k in q)
-            b = magnetic(places[j], [[sign, np.array([x, 0., 0.]), np.array([v, 0., 0.])]])
+            b = magnetic(places[j], [[sign, np.array([x, 0., 0.]), np.array([v, 0., 0.])]], 0.)
             says[j] += s.dt*sum(k*float(b[a, n]) for n, (i, a, k) in enumerate(q))
     return [[len(q), t/2/math.pi, y/2/math.pi] for q, t, y in zip(rings, turned, says)]
 
@@ -492,7 +509,7 @@ def meet(apart=14):
 
 
 def beams(strong, both=True, seed=1, much=.02, time=70., **shape):
-    """Light against light, or on its own, with the wheels shaken a little at random. The most plus and minus charges at once, and how many are left at the end. We don't count in the edges."""
+    """Light against light, or on its own, with the wheels shaken a little at random. The most plus and minus charges at once, and how many are left at the end. We count only those that are there each time that we look, twice in a row, and none in the edges."""
     s = World((96, 40, 40)).light(strong, -24., **shape)
     if both:
         s.light(strong, 24., -1, **shape)
@@ -501,9 +518,9 @@ def beams(strong, both=True, seed=1, much=.02, time=70., **shape):
     most, n = [0, 0], [0, 0]
     while s.time < time:
         s.go(LOOK)
-        q = s.whole()[RIM:-RIM, RIM:-RIM, RIM:-RIM]
+        q, was = s.whole()[RIM:-RIM, RIM:-RIM, RIM:-RIM], n
         n = [int((q > 0).sum()), int((q < 0).sum())]
-        most = max(most, n, key=sum)
+        most = max(most, [min(a, b) for a, b in zip(was, n)], key=sum)
     return most+n
 
 
@@ -516,6 +533,7 @@ def jobs():
     out = [("alone", alone, ()), ("fine", alone, (.35, 56)), ("finest", alone, (.25, 72))]
     out += [(f"held/{q}/{d}", held, (q, d)) for q in (-1, 1) for d in APART]+[(f"drop/{d}/{k}", drop, (d, bool(k))) for d in DROP for k in (1, 0)]+[(f"thrown/{v}", thrown, (v,)) for v in SPEEDS]
     out += [("pushed", pushed, ()), ("pushedfine", pushed, (.35, (128, 36, 36))), ("led/1", led, (1,)), ("led/-1", led, (-1,)), ("meet", meet, ())]
+    out += [("roomyalone", alone, (M, 40+ROOMS[2])), ("roomythrown", thrown, (SPEEDS[1], ROOMS[2])), ("shut", drop, (DROP[1], True, ROOMS[2], False))]+[(f"rooms/{r}", drop, (DROP[1], True, r)) for r in ROOMS]
     out += [(f"two/{e}", beams, (e,)) for e in STRONG]+[(f"one/{e}", beams, (e, False)) for e in STRONG]+[("again", beams, (STRONG[-2], True, 2)), ("calm", beams, (STRONG[-2], True, 1, .002))]+[(f"shapes/{k}", shaped, (k,)) for k in SHAPES]
     return out
 
@@ -536,13 +554,14 @@ def build(workers=3):
                 out.setdefault(at, []).append([keys[0] if at == "shapes" else float(keys[0]) if len(keys) == 1 else [float(k) for k in keys], got])
             else:
                 out[at] = got
-    for k in ("fine", "finest"):
+    for k in ("fine", "finest", "roomyalone"):
         out[k] = {"m": out[k]["m"], "energy": out[k]["energy"]}
-    return out
+    held = [[k, [round(x, 5) for x in v]] for k, v in out["held"]]          # we want small differences between these
+    return tidy(out) | {"held": held}
 
 
 def world():
-    return dict(m=M, apart=list(APART), drop=list(DROP), speeds=list(SPEEDS), rings=list(RINGS), way=WAY, strong=list(STRONG), push=PUSH)
+    return dict(m=M, apart=list(APART), drop=list(DROP), speeds=list(SPEEDS), rings=list(RINGS), way=WAY, strong=list(STRONG), push=PUSH, rooms=list(ROOMS))
 
 
 def check(data):
@@ -554,30 +573,33 @@ def check(data):
         if not shape:
             return isinstance(x, (int, float)) and not isinstance(x, bool) and math.isfinite(x)
         return isinstance(x, list) and len(x) == shape[0] and all(numbers(v, *shape[1:]) for v in x)
-    need(isinstance(data, dict) and set(data) == {"alone", "fine", "finest", "held", "drop", "thrown", "pushed", "pushedfine", "led", "meet", "two", "one", "again", "calm", "shapes", "set"}, "something is missing")
+    need(isinstance(data, dict) and set(data) == {"alone", "fine", "finest", "held", "drop", "thrown", "pushed", "pushedfine", "led", "meet", "two", "one", "again", "calm", "shapes", "roomyalone", "roomythrown", "shut", "rooms", "set"}, "something is missing")
     need(data["set"] == world(), "they were made in another world")
     a = data["alone"]
-    need(set(a) == {"m", "energy", "at", "field", "says"} and all(numbers(a[k], len(a["at"])) for k in ("at", "field", "says")) and all(abs(f/w-1) < .05 for x, f, w in zip(a["at"], a["field"], a["says"]) if x > 2.5), "the field should go down as 1 over the square of the distance")
+    need(set(a) == {"m", "energy", "at", "field", "says"} and all(numbers(a[k], len(a["at"])) for k in ("at", "field", "says")) and all(abs(f/w-1) < .015 for x, f, w in zip(a["at"], a["field"], a["says"]) if x > 2.5), "the field should fall to a quarter when the distance doubles")
+    need(numbers(data["roomyalone"]["energy"]) and abs(data["roomyalone"]["energy"]/a["energy"]-1) < .001, "more room should make no difference to a charge at rest")
     need(all(numbers(data[k]["energy"]) and abs(data[k]["energy"]/4/math.pi/data[k]["m"]/1.238-1) < .012 for k in ("alone", "fine", "finest")), "a charge should have the energy that others have worked out")
     h = data["held"]
     need(numbers([v for _, v in h], 2*len(APART), 2) and [k for k, _ in h] == [[q, d] for q in (-1, 1) for d in APART], "a pair that was held apart is missing")
     for q, rows in ((-1, h[:len(APART)]), (1, h[len(APART):])):
         rows = [v for _, v in rows]
-        need(all(abs((b[1]-a[1])/(4*math.pi*q*(1/b[0]-1/a[0]))-1) < .2 for a, b in zip(rows, rows[1:])), "the pull should go down as 1 over the square of the distance")
+        need(all(abs((b[1]-a[1])/(4*math.pi*q*(1/b[0]-1/a[0]))-1) < .1 for a, b in zip(rows, rows[1:])), "the pull and the push should be those of charges")
     d = data["drop"]
     need([k for k, _ in d] == [[a, k] for a in DROP for k in (1, 0)] and all(numbers(v) and 0 < v < 250 for _, v in d) and all(d[i][1] > 3*d[i+1][1] for i in range(0, len(d), 2)), "without wheels a plus and a minus should rush together")
-    need(all(numbers(v, 5) and max(v[1:])-min(v[1:]) < .05 and v[-1] > .7*s for s, v in data["thrown"]) and len(data["thrown"]) == len(SPEEDS), "a charge that is let go should go on")
+    rooms = data["rooms"]
+    need([k for k, _ in rooms] == list(ROOMS) and numbers([v for _, v in rooms], len(ROOMS)) and numbers(data["shut"]) and all(abs(v/data["shut"]-1) < .15 for v in [d[2][1], *(v for _, v in rooms)]), "the edges shouldn't matter to when a plus and a minus meet")
+    need(all(numbers(v, 5) and max(v[1:])-min(v[1:]) < .05 and v[-1] > .7*s for s, v in [*data["thrown"], [SPEEDS[1], data["roomythrown"]]]) and len(data["thrown"]) == len(SPEEDS), "a charge that is let go should go on")
     need(all(isinstance(data[k], list) and len(data[k]) > 6 and numbers(data[k], len(data[k]), 2) and .7 < data[k][-1][1] < 1 for k in ("pushed", "pushedfine")), "a charge that was pushed is missing")
-    need([k for k, _ in data["led"]] == [1, -1] and all(numbers(v, len(RINGS), 3) for _, v in data["led"]) and all(abs(t/w-1) < .03 for _, v in data["led"] for _, t, w in v[1:]), "the wheels should turn as the magnetic field says")
-    need(all(x[1]*y[1] < 0 for x, y in zip(data["led"][0][1], data["led"][1][1])), "a minus should turn the wheels the other way")
+    need([k for k, _ in data["led"]] == [1, -1] and all(numbers(v, len(RINGS), 3) for _, v in data["led"]) and all(abs(t/w-1) < .02 for _, v in data["led"] for _, t, w in v[1:]), "the wheels should turn as the magnetic field says")
+    need(all(abs(x[1]+y[1]) < .01 < abs(x[1]) for x, y in zip(data["led"][0][1], data["led"][1][1])), "a minus should turn the wheels the other way")
     m = data["meet"]
-    need(set(m) == {"apart", "time", "before", "after", "light", "left", "track"} and all(numbers(v) for k, v in m.items() if k != "track") and numbers(m["track"], len(m["track"]), 2) and m["left"] == 0 and abs(m["after"]/m["before"]-1) < .03 and 0 < m["light"] < 1, "no charge should be left when a plus and a minus meet")
+    need(set(m) == {"apart", "time", "before", "after", "light", "left", "track"} and all(numbers(v) for k, v in m.items() if k != "track") and numbers(m["track"], len(m["track"]), 2) and m["left"] == 0 and abs(m["after"]/m["before"]-1) < .03 and .1 < m["light"] < .4, "no charge should be left when a plus and a minus meet")
     need(all(numbers([v for _, v in data[k]], len(STRONG), 4) for k in ("two", "one")) and numbers(data["again"], 4) and numbers(data["calm"], 4) and [k for k, _ in data["shapes"]] == list(SHAPES) and all(numbers(v, 4) for _, v in data["shapes"]), "a run with light is missing")
-    need(not any(sum(v[:2]) for _, v in data["one"]) and sum(data["two"][0][1][:2]) == 0 < data["two"][-1][1][0], "two beams should make charges and one alone shouldn't")
+    need(not any(sum(v[:2]) for _, v in data["one"]) and sum(data["two"][0][1][:2]) == 0 < data["two"][-1][1][0] and all(abs(v[0]-v[1]) < 2 for _, v in data["two"]), "two beams should make charges and one alone shouldn't")
 
 
 def main():
-    data = json.loads(json.dumps(tidy(build())))
+    data = json.loads(json.dumps(build()))
     data["set"] = world()
     OUT.with_suffix(".tmp").write_text(json.dumps(data), encoding="utf-8")
     check(data)

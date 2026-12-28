@@ -40,11 +40,29 @@ export const HedgehogWorld=(()=>{
   }
   /** Put in a beam of light around (x, 0, 0) that goes to the right (way 1) or left (-1), before anything else is there. `strong` is its electric field where it is strongest. That points along y, and the magnetic field along z. */
   light(strong,x,way=1,{wave=18,long=8,wide=9}={}){
-   const {u,e,has,sites}=this,k=TAU/wave,turned=(d,r)=>strong/k*sin(k*d)*exp(-((d/long)**2)/2-(r/wide)**4/2);
-   for(let i=0;i<sites;i++){if(!(has[i]&4))continue;const at=this.place(i),d=at[0]-x,r=hypot(at[1],at[2]+.5),l=12*i+8,a=2*atan2(u[l+3],u[l])+turned(d,r);u[l]=cos(a/2);u[l+3]=sin(a/2);e[9*i+8]-=way*(turned(d+1e-3,r)-turned(d-1e-3,r))/2e-3}return this
+   const {u,has,sites}=this,k=TAU/wave,turned=(i,s)=>{const at=this.place(i),d=at[0]+s-x;return strong/k*sin(k*d)*exp(-((d/long)**2)/2-(hypot(at[1],at[2]+.5)/wide)**4/2)};
+   for(let i=0;i<sites;i++)if(has[i]&4){const l=12*i+8,a=2*atan2(u[l+3],u[l])+turned(i,0);u[l]=cos(a/2);u[l+3]=sin(a/2)}
+   return this.loops((i,c,v)=>{v[0]=v[1]=0;v[2]=c===1?way*turned(i,.5):0})
   }
-  /** Set the wheels turning at random, a little */
-  shake(much,seed=1){const {e,has,sites}=this,roll=dice(seed);for(let i=0;i<sites;i++)for(let a=0;a<3;a++)if(has[i]>>a&1)for(let c=0;c<3;c++)e[9*i+3*a+c]+=much*sqrt(-2*Math.log(1-roll()))*cos(TAU*roll());return this}
+  /** Let the wheels round each square turn by v, all the same way round. Magnetic field lines made like that close on themselves. */
+  loops(give){
+   const {u,e,has,off,sites}=this,v=[0,0,0],add=(n,s,l)=>{const [x,y,z]=v;if(l<0){e[n]+=s*x;e[n+1]+=s*y;e[n+2]+=s*z;return}const U=u[l],A=u[l+1],B=u[l+2],C=u[l+3],X=2*(B*z-C*y),Y=2*(C*x-A*z),Z=2*(A*y-B*x);e[n]+=s*(x+U*X+B*Z-C*Y);e[n+1]+=s*(y+U*Y+C*X-A*Z);e[n+2]+=s*(z+U*Z+A*Y-B*X)};
+   for(let i=0;i<sites;i++)for(let c=0;c<3;c++){const a=(c+1)%3,b=(c+2)%3;if(!(has[i]>>a&1)||!(has[i]>>b&1))continue;give(i,c,v);add(9*i+3*a,-1,-1);add(9*i+3*b,1,-1);add(9*(i+off[b])+3*a,1,12*i+4*b);add(9*(i+off[a])+3*b,-1,12*i+4*a)}
+   return this
+  }
+  /** Set the wheels turning at random, a little, when there is nothing but light. The pairs turn a little too, so that no magnetic field line has an end. */
+  shake(much,seed=1){
+   const {p,w,sites}=this,roll=dice(seed);this.loops((i,c,v)=>{for(let a=0;a<3;a++)v[a]=much/2*sqrt(-2*Math.log(1-roll()))*cos(TAU*roll())});const d=this.ends();
+   for(let o=0;o<3*sites;o+=3){const k=1/this.m**2/(p[o]**2+p[o+1]**2+p[o+2]**2);for(let a=0;a<3;a++){const b=(a+1)%3,c=(a+2)%3;w[o+a]+=k*(d[o+b]*p[o+c]-d[o+c]*p[o+b])}}return this
+  }
+  /** How much magnetic field begins at each place, for each way that a pair can point. The rule keeps it as it is, except at the edges. There should be none, since nothing here could make it. */
+  ends(){
+   const {u,e,p,w,has,off,sites}=this,m2=this.m**2,out=new Float32Array(3*sites);
+   for(let i=0;i<sites;i++){
+    const o=3*i;for(let a=0;a<3;a++){const b=(a+1)%3,c=(a+2)%3;out[o+a]-=m2*(p[o+b]*w[o+c]-p[o+c]*w[o+b])}
+    for(let a=0;a<3;a++){if(!(has[i]>>a&1))continue;const n=9*i+3*a,l=12*i+4*a,t=3*(i+off[a]),x=e[n],y=e[n+1],z=e[n+2],U=u[l],A=u[l+1],B=u[l+2],C=u[l+3],X=2*(B*z-C*y),Y=2*(C*x-A*z),Z=2*(A*y-B*x);out[o]+=x;out[o+1]+=y;out[o+2]+=z;out[t]-=x+U*X+B*Z-C*Y;out[t+1]-=y+U*Y+C*X-A*Z;out[t+2]-=z+U*Z+A*Y-B*X}
+   }return out
+  }
   /** Let it come to rest. The charges are held for the first part, and stay about where they are in the rest. */
   settle(time=30,after=0){const h=this.hands;this.drag=.3;this.hands=this.charges.map(c=>[...c.x]);this.run(time);this.hands=h;if(after)this.run(after);this.drag=0;this.time=0;for(const c of this.charges)c.v=[0,0,0];return this}
   /** What the edges would feel from open space, given where the charges are and how they go */
@@ -84,8 +102,8 @@ export const HedgehogWorld=(()=>{
      tx=2*(a2*z-a3*y);ty=2*(a3*x-a1*z);tz=2*(a1*y-a2*x);n=9*(i+off[a])+3*b;f[n]-=x+a0*tx+a2*tz-a3*ty;f[n+1]-=y+a0*ty+a3*tx-a1*tz;f[n+2]-=z+a0*tz+a1*ty-a2*tx
     }
    }
-   // At the edges the pairs all point along z
-   const slow=1/(1+dt*drag);if(wheels){for(let k=0;k<this.out.length;k++){const [i,a]=this.out[k];f[9*i+3*a+2]-=this.push[k]}for(let i=0;i<9*sites;i++)e[i]=(e[i]+dt*f[i])*slow}
+   // What the squares that stick out would add, about the way that the pairs there point
+   const slow=1/(1+dt*drag);if(wheels){for(let k=0;k<this.out.length;k++){const [i,a]=this.out[k],o=3*i,n=9*i+3*a,q=this.push[k]/sqrt(p[o]*p[o]+p[o+1]*p[o+1]+p[o+2]*p[o+2]);f[n]-=q*p[o];f[n+1]-=q*p[o+1];f[n+2]-=q*p[o+2]}for(let i=0;i<9*sites;i++)e[i]=(e[i]+dt*f[i])*slow}
    if(wheels)for(let k=0;k<this.rim.length;k++){
     const i=this.rim[k],o=3*i,q=dt*damp[i],r=1/(1+q),l=1/sqrt(p[o]*p[o]+p[o+1]*p[o+1]+p[o+2]*p[o+2]);
     for(let a=0;a<3;a++){const s=q*this.wind[3*k+a]*l,n=9*i+3*a;e[n]=(e[n]+s*p[o])*r;e[n+1]=(e[n+1]+s*p[o+1])*r;e[n+2]=(e[n+2]+s*p[o+2])*r}
@@ -103,12 +121,12 @@ export const HedgehogWorld=(()=>{
   run(t){for(let k=round(t/this.dt);k>0;k--)this.step();return this}
   /** Go on by a time t. What is too short for a whole step is kept for the next time. */
   go(t){this.owed+=t;while(this.owed>this.dt-1e-9){this.step();this.owed-=this.dt}return this}
-  /** The way a pair points, as a spinor */
-  spinor(i,out){const {p}=this,o=3*i,l=max(1e-6,sqrt(p[o]*p[o]+p[o+1]*p[o+1]+p[o+2]*p[o+2])),z=sqrt(max(1e-12,(1+p[o+2]/l)/2));out[0]=z;out[1]=p[o]/l/2/z;out[2]=p[o+1]/l/2/z}
+  /** The way a pair points, as a spinor: two complex numbers. There is one way to write it down for pairs that point up, and another for those that point down. */
+  spinor(i,out){const {p}=this,o=3*i,l=max(1e-6,sqrt(p[o]*p[o]+p[o+1]*p[o+1]+p[o+2]*p[o+2])),z=sqrt((1+abs(p[o+2])/l)/2),x=p[o]/l/2/z,y=p[o+1]/l/2/z,up=p[o+2]>=0;out[0]=up?z:x;out[1]=up?0:-y;out[2]=up?x:z;out[3]=up?y:0}
   /** The angle that a wheel adds, once the turning of the pairs themselves is taken out */
   angle(i,a){
-   const {u}=this,l=12*i+4*a,U=u[l],A=u[l+1],B=u[l+2],C=u[l+3],S=this._s??=[0,0,0],T=this._t??=[0,0,0];this.spinor(i,S);this.spinor(i+this.off[a],T);
-   const k0=T[0],kr=T[1],ki=T[2],xr=U*k0-(A*ki-B*kr),xi=C*k0+A*kr+B*ki,yr=U*kr-B*k0+C*ki,yi=U*ki+A*k0-C*kr;return atan2(S[0]*xi+S[1]*yi-S[2]*yr,S[0]*xr+S[1]*yr+S[2]*yi)
+   const {u}=this,l=12*i+4*a,U=u[l],A=u[l+1],B=u[l+2],C=u[l+3],S=this._s??=[0,0,0,0],T=this._t??=[0,0,0,0];this.spinor(i,S);this.spinor(i+this.off[a],T);
+   const [p,q,r,s]=T,[a0,b0,c0,d0]=S,xr=U*p-C*q+B*r-A*s,xi=U*q+C*p+A*r+B*s,yr=U*r-B*p-A*q+C*s,yi=U*s+A*p-B*q-C*r;return atan2(a0*xi-b0*xr+c0*yi-d0*yr,a0*xr+b0*xi+c0*yr+d0*yi)
   }
   /** The charge in the cube with its first corner at site i. It is always a whole number. */
   whole(i){

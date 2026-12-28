@@ -5,13 +5,13 @@ const hogs=(()=>{
  const PLUS="#ffaa6e",MINUS="#aae8ff",GOLD="#ffe08a",LILAC="#c9adff",UNIT=D.set.m,SPOT=[0,9,0],FASTEST=.42,RING=6,LEAN=.62,LOOK=.45;
  // How fast we show each, in the solver's units of time per second, and how big its world is
  const QUICK={lead:14,meet:14,apart:14,throw:14,beams:7,bare:1.8},SIZES={lead:[40,34,26],throw:[56,29,29],beams:[60,28,28],bare:[44,32,32]};
- let kind="lead",s=null,seed=1,settling=0,owed=0,trace=[],told=0,most=0,quick=0,rest=0,over=false,hand=null,aim=null,grip=null,look=null,meddled=false,yaw=LOOK,tilt=LEAN,wheels=null,turned=0,job=0,busy=false,drawn=null;
+ let kind="lead",s=null,seed=1,settling=0,owed=0,trace=[],told=0,most=0,quick=0,rest=0,over=false,hand=null,aim=null,grip=null,look=null,meddled=false,yaw=LOOK,tilt=LEAN,wheels=null,turned=0,job=0,busy=false,goal=null,drawn=null;
  const put=(k,t)=>{const e=$("Hog"+k);if(e.textContent!==t)e.textContent=t},value=k=>$("Hog"+k).value,sign=()=>+value("Sign"),apart=()=>+value("Apart"),strong=()=>+value("Strong")/10,speed=()=>+value("Speed")/100;
  const signed=(v,d=1)=>(v<-.5*10**-d?"−":"")+num(abs(v),d),percent=v=>`${num(100*v,0)}%`,count=q=>s.charges.filter(c=>c.q===q).length,size=v=>hypot(...v),gap=(a,b)=>hypot(...a.map((v,i)=>v-b[i]));
 
  // --- What goes on ----------------------------------------------------------------------------------
  function begin(){
-  ++seed;++job;trace=[];owed=told=most=quick=rest=turned=0;hand=aim=grip=null;over=meddled=false;wheels=null;settling=28;busy=false;
+  ++seed;++job;trace=[];owed=told=most=quick=rest=turned=0;hand=aim=grip=null;over=meddled=false;wheels=goal=null;settling=28;busy=false;
   s=new World({size:SIZES[kind]??[max(40,2*ceil(apart()/2+13)),28,28],wheels:kind!=="bare"});
   if(kind==="lead")s.fill([{q:sign(),x:[0,0,0]}],seed);
   else if(kind==="meet"||kind==="apart")s.fill([{q:1,x:[-apart()/2,0,0]},{q:kind==="meet"?-1:1,x:[apart()/2,0,0]}],seed);
@@ -42,15 +42,15 @@ const hogs=(()=>{
   if(s.time-told>=(kind==="bare"?.3:.69)){
    told=s.time;const [a,b]=s.charges;trace.push([s.time*UNIT,...kind==="lead"?[size(s.field(SPOT))*81,a?81/gap(a.at,SPOT)**2:0]:kind==="throw"?[turned,says()]:kind==="beams"?[n,-count(-1)]:[b?gap(a.at,b.at)*UNIT:0]]);if(trace.length>2400)trace.splice(0,600)
   }
-  const [a]=s.charges;if(kind==="throw"?!a||a.at[0]>21:kind==="beams"?!a&&s.time>44:!a){rest+=s.dt;if(rest>{throw:6,beams:24,bare:8}[kind]??16)over=true}
+  const [a]=s.charges;if(kind==="throw"?!a||a.at[0]>21:kind==="beams"?!a&&s.time>44:!a){rest+=s.dt;if(rest>({throw:6,beams:24,bare:8}[kind]??16))over=true}
  }
  /** How often the ring's wheels should have turned by now, all together: by how much more of the sky the ring fills, as seen from the charge */
- function says(){const [a]=s.charges;if(!a)return 0;const f=x=>4*Math.atan(RING*RING/(abs(x)*sqrt(x*x+2*RING*RING)+1e-9)),g=x=>x<0?f(x):2*TAU-f(x),v=size(a.v);return a.q*(g(a.at[0]/sqrt(1-min(.9,v*v)))-g(-19))/TAU}
+ function says(){const [a]=s.charges;if(!a)return trace.at(-1)?.[2]??0;const f=x=>4*Math.atan(RING*RING/(abs(x)*sqrt(x*x+2*RING*RING)+1e-9)),g=x=>x<0?f(x):2*TAU-f(x),v=size(a.v);return a.q*(g(a.at[0]/sqrt(1-min(.9,v*v)))-g(-19))/TAU}
  /** Go on by dt. If the machine can't keep up, let it take longer. */
  function forward(dt,most=22){owed+=dt;const t=performance.now();while(owed>=s.dt||settling>0){if(performance.now()-t>most){owed=min(owed,s.dt);return}const was=settling>0;step();if(!was)owed-=s.dt}}
- function tick(dt){if(!s||over)begin();++job;busy=false;const n=s.count;forward(clamp(dt,0,.05)*QUICK[kind]*+value("Pace"));if(s.count!==n||look)draw();return !over}
- /** Work ahead a little at a time, so that the page doesn't stop: until all is settled, and then up to a time */
- function ahead(end=0){const mine=++job;busy=true;const go=()=>{if(mine!==job)return;const t=performance.now();while((settling>0||s.time<end)&&performance.now()-t<30)step();if(settling>0||s.time<end)setTimeout(go,0);else{busy=false;draw()}};setTimeout(go,0)}
+ function tick(dt){if(!s||over)begin();++job;busy=false;goal=null;const n=s.count;forward(clamp(dt,0,.05)*QUICK[kind]*+value("Pace"));if(s.count!==n||look)draw();return !over}
+ /** Work ahead a little at a time, so that the page doesn't stop: until all is settled, and then until `goal` says that it is enough. If the view is hidden, wait until it is drawn again. */
+ function ahead(){const mine=++job,on=()=>settling>0||goal&&!goal();busy=true;const go=()=>{if(mine!==job)return;if($("View_hedgehog").hidden){busy=false;return}const t=performance.now();while(on()&&performance.now()-t<30)step();if(on())setTimeout(go,0);else{goal=null;busy=false;draw()}};setTimeout(go,0)}
 
  // --- The picture ------------------------------------------------------------------------------------
  const write=(g,t,x,y,c="#cfe0ea",px=12,side="center")=>{g.font=`600 ${px}px system-ui,sans-serif`;g.textAlign=side;g.lineWidth=3;g.strokeStyle="rgba(5,15,26,.85)";g.strokeText(t,x,y);g.fillStyle=c;g.fillText(t,x,y)};
@@ -111,7 +111,7 @@ const hogs=(()=>{
   return {at,k,r,cx,cy,a,b,d}
  }
  function draw(){
-  if(!s)first();if(!playing&&settling>0&&!busy)ahead();const [g,W,H]=fit($("HogStage")),q=g.createRadialGradient(W/2,H*.45,10,W/2,H*.5,W*.7);q.addColorStop(0,"#0f2940");q.addColorStop(1,"#050d18");g.fillStyle=q;g.fillRect(0,0,W,H);
+  if(!s)first();if(!playing&&(settling>0||goal)&&!busy)ahead();const [g,W,H]=fit($("HogStage")),q=g.createRadialGradient(W/2,H*.45,10,W/2,H*.5,W*.7);q.addColorStop(0,"#0f2940");q.addColorStop(1,"#050d18");g.fillStyle=q;g.fillRect(0,0,W,H);
   drawn=scene(g,W,H,s,{show:value("Show"),ring:wheels});const {at,r}=drawn,small=W<480;
   if(kind==="lead"){const p=at(SPOT);g.strokeStyle=GOLD;g.lineWidth=2;for(const d of [r*.8,r*1.35]){g.beginPath();g.arc(p[0],p[1],d,0,TAU);g.stroke()}}
   if(hand&&aim){const p=at(hand.at),t=at([...aim,0]);g.strokeStyle="rgba(255,224,138,.85)";g.lineWidth=2;g.beginPath();g.arc(p[0],p[1],r*1.6,0,TAU);g.stroke();if(hypot(p[0]-t[0],p[1]-t[1])>r*1.6){g.setLineDash([4,5]);g.beginPath();g.moveTo(p[0],p[1]);g.lineTo(t[0],t[1]);g.stroke();g.setLineDash([])}}
@@ -120,7 +120,7 @@ const hogs=(()=>{
  }
 
  // --- What it says ------------------------------------------------------------------------------
- const letGo=()=>{if(!hand)return;hand=aim=grip=null;s.hands=[]},grab=c=>{hand=c;if(kind!=="lead")meddled=true};
+ const letGo=()=>{if(!hand)return;hand=aim=grip=null;s.hands=[];if(!playing)draw()},grab=c=>{hand=c;if(kind!=="lead")meddled=true};
  function words(){
   const [a,b]=s.charges,two=a&&b,dist=two?num(gap(a.at,b.at)*UNIT,1):"",lost=s.gone.length>0,E=kind==="lead"?size(s.field(SPOT))*81:0,going=a?size(a.v):0;
   const [top,left,ls,right,rs]={
@@ -142,14 +142,14 @@ const hogs=(()=>{
   if(kind==="apart")return "Two alike push each other apart. Their lines keep out of each other’s way.";
   if(kind==="bare")return a&&b?"There are no wheels here, so each pair wants to point as its neighbours do. The pairs between the two flip over, and the charges rush together. We show it eight times as slowly as the others.":"Gone already. With wheels it takes many times as long.";
   const n=count(1),m=count(-1);if(value("Beams")==="1")return n||m?"One beam has made charges by itself.":s.time<34?"One beam on its own. With this shape it leaves no charge, however strong you make it here.":"It has gone through, and there is no charge.";
-  if(n||m)return `Where the beams cross, the field is so strong that the wheels go wild and the pairs lose touch. That leaves ${n} plus and ${m} minus just now.`;
+  if(n||m)return `Where the beams cross, the field is so strong that the small shaking grows, and the pairs lose touch. That leaves ${n} plus and ${m} minus just now.`;
   if(most&&s.time<26)return "The beams are still going through each other. Charges come up, meet and go again.";return s.time<16&&!most?"Two beams of light on their way. In them, the field swings to and fro, and the glow shows the magnetic part.":most?`They have met again, and only waves are left. ${most===1?"For a while there was a plus and a minus":`For a while there were ${most} plus, and about as many minus`}.`:s.time<34?"The beams go through each other.":"The beams have gone through each other, and there is no charge. They weren’t strong enough."
  }
  function graph(){
   const [g,W,H]=fit($("HogLine")),t=trace.at(-1)?.[0]??0;let S,key;
   const band=(rows,o)=>{const x1=o.x1??max(o.wide??20,ceil(t/10)*10),x0=max(0,x1-(o.most??1e9));S=axes(g,W,H,{x0,x1,xt:[0,.25,.5,.75,1].map(f=>x0+f*(x1-x0)),xf:v=>num(v,x1<8?1:0),xl:"Time",...o});for(const [i,c,d,w] of rows)line(g,trace.filter(p=>p[0]>=x0).map(p=>[S.x(p[0]),S.y(clamp(p[i],o.y0,o.y1))]),css(c),w??2.2,d)};
   if(kind==="lead"){const y=max(2,ceil(max(0,...trace.slice(-130).flatMap(p=>[p[1],p[2]]))));band([[2,"--sub",[4,4],1.4],[1,"--sea",[]]],{y0:0,y1:y,yt:[0,y/2,y],yf:v=>num(v,1),most:80,wide:80});key=[["--sea","field at the gold ring"],["--sub","dashed: if news took no time"]]}
-  else if(kind==="throw"){const h=sign()>0;band([[2,"--sub",[4,4],1.4],[1,"--lilac",[]]],{y0:h?0:-2,y1:h?2:0,yt:h?[0,1,2]:[-2,-1,0],yf:v=>signed(v,0),wide:60});key=[["--lilac","turns that the ring’s wheels have made, all together"],["--sub","dashed: what the magnetic field of a charge says"]]}
+  else if(kind==="throw"){const h=sign()>0;band([...meddled?[]:[[2,"--sub",[4,4],1.4]],[1,"--lilac",[]]],{y0:h?0:-2,y1:h?2:0,yt:h?[0,1,2]:[-2,-1,0],yf:v=>signed(v,0),wide:60});key=[["--lilac","turns that the ring’s wheels have made, all together"],...meddled?[]:[["--sub","dashed: what the magnetic field of a charge says"]]]}
   else if(kind==="beams"){const y=max(2,most,...trace.map(p=>max(p[1],-p[2])));band([[1,"--amber",[]],[2,"--sea",[]]],{y0:-y,y1:y,yt:[-y,0,y],yf:v=>num(abs(v),0),wide:30});key=[["--amber","plus, upwards"],["--sea","minus, downwards"]]}
   else{const y=max(ceil(apart()*UNIT),...trace.map(p=>ceil(p[1])));band([[1,"--sea",[]]],{y0:0,y1:y,yt:[0,y/2,y],yf:v=>num(v,y%2?1:0),...kind==="bare"?{x1:max(4,ceil(t))}:{}});key=[["--sea","how far apart they are"]]}
   const html=key.map(([c,t])=>`<span><i style="background:var(${c})"></i>${t}</span>`).join("");if($("HogKey").innerHTML!==html)$("HogKey").innerHTML=html;
@@ -160,12 +160,14 @@ const hogs=(()=>{
  const ROWS={Sign:["lead","throw"],Apart:["meet","apart","bare"],Speed:["throw"],Strong:["beams"],Beams:["beams"]};
  function controls(){
   kind=value("Kind");for(const [k,on] of Object.entries(ROWS))$("Hog"+k+"Row").hidden=!on.includes(kind);
+  // Without wheels there is nothing that we could draw as field lines or wheels
+  for(const o of $("HogShow").options)o.disabled=kind==="bare"&&["lines","turning"].includes(o.value);if($("HogShow").selectedOptions[0].disabled)$("HogShow").value="all";
   const out=(k,t)=>{put(k+"Out",t);$("Hog"+k).setAttribute("aria-valuetext",t)};out("Apart",num(apart()*UNIT,0));out("Strong",num(strong(),1));out("Speed",`${num(100*speed(),0)}% of light speed`)
  }
  /** For those who don't want things to move: go on to where there is something to see */
- const still=()=>({lead:20,meet:apart()*1.2,apart:14,throw:70,beams:value("Beams")==="1"?18:24,bare:2.1})[kind];
- function first(){controls();begin();ahead(calm()?still():0)}
- const restart=()=>{first();if(!playing)draw()},run=()=>{first();if(calm()&&playing)pause();draw();if(!playing&&!calm())toggle()};
+ const still=()=>{const t={lead:20,meet:apart()*1.2,apart:14,throw:130,beams:value("Beams")==="1"?18:24,bare:2.1}[kind];return ()=>s.time>=t||kind==="throw"&&s.charges[0]?.at[0]>0};
+ function first(){controls();begin();goal=calm()?still():null;ahead()}
+ const restart=()=>{first();draw()},run=()=>{first();if(calm()&&playing)pause();draw();if(!playing&&!calm())toggle()};
  function see(q){yaw=LOOK;tilt=LEAN;for(const [k,v] of Object.entries({Show:"all",Sign:1,Apart:16,Strong:7,Beams:2,Speed:40,Pace:1,...q}))$("Hog"+k).value=String(v);run()}
  const looks={lead:()=>see({Kind:"lead"}),meet:()=>see({Kind:"meet"}),apart:()=>see({Kind:"apart",Apart:10}),throw:()=>see({Kind:"throw"}),minus:()=>see({Kind:"throw",Sign:-1}),beams:()=>see({Kind:"beams"}),alone:()=>see({Kind:"beams",Beams:1,Strong:8}),bare:()=>see({Kind:"bare"})};
  function setup(){
