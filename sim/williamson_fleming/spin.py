@@ -121,7 +121,8 @@ def batch(c, seed, many):
 
 def run(c):
     """How the average spin goes up or down, and over the last three quarters: the average spin and how sure we are of it, its square, how much of it is along one line, how often each
-    spin comes up, and how long it takes until the spin that a pair has now tells us little about the one that it had: the two, multiplied and averaged, have then gone down to 1/e."""
+    spin comes up, and how long it takes until the spin that a pair has now tells us little about the one that it had: the two, multiplied and averaged, have then gone down to 1/e.
+    That last one is None if they never got so far down in the part of the run that we looked at."""
     each = 128 if c.time/c.step < 3e5 else 32
     spin = np.concatenate([batch(c, k, each) for k in range(c.many//each)], 1)
     size = np.linalg.norm(spin, axis=2)
@@ -129,10 +130,10 @@ def run(c):
     own = size_late.mean(0)
     again = [float((late[:len(late)-k]*late[k:]).sum(2).mean()/(late**2).sum(2).mean()) for k in range(len(late)//2)]
     lost = next((k for k, q in enumerate(again) if q < math.exp(-1)), None)
-    keeps = 0. if lost is None else (lost-1+(again[lost-1]-math.exp(-1))/(again[lost-1]-again[lost]))*c.time/SAMPLES
+    keeps = None if lost is None else float((lost-1+(again[lost-1]-math.exp(-1))/(again[lost-1]-again[lost]))*c.time/SAMPLES)
     share = np.histogram(size_late, BINS, (0, 4))[0]/size_late.size
     return dict(course=[float(q) for q in size.mean(1)], spin=float(own.mean()), sure=float(own.std(ddof=1)/math.sqrt(len(own))), square=float((size_late**2).mean()),
-                line=float(np.abs(late[..., 2]).mean()), share=[float(q) for q in share], keeps=float(keeps))
+                line=float(np.abs(late[..., 2]).mean()), share=[float(q) for q in share], keeps=keeps)
 
 
 def often(low, high, flat=False):
@@ -205,8 +206,8 @@ def check(data):
     need(parts(data, {"runs", "sums"}) and parts(data["runs"], cases()) and parts(data["sums"], cases()), "a run is missing")
     for name, c in cases().items():
         q, sum_ = data["runs"][name], should(c)
-        need(parts(q, {"course", "spin", "sure", "square", "line", "share", "keeps"}) and row(q["course"], SAMPLES) and row(q["share"], BINS) and all(number(q[k]) for k in ("spin", "sure", "square", "line", "keeps")), f"{name} isn't whole")
-        need(all(0 < x < 4 for x in q["course"]) and all(0 <= x <= 1 for x in q["share"]) and .97 < sum(q["share"]) < 1.002 and 0 <= q["keeps"] <= c.time*.375 and 0 <= q["sure"] < .02, f"{name} has numbers that can't be")
+        need(parts(q, {"course", "spin", "sure", "square", "line", "share", "keeps"}) and row(q["course"], SAMPLES) and row(q["share"], BINS) and all(number(q[k]) for k in ("spin", "sure", "square", "line")) and (q["keeps"] is None or number(q["keeps"])), f"{name} isn't whole")
+        need(all(0 < x < 4 for x in q["course"]) and all(0 <= x <= 1 for x in q["share"]) and .97 < sum(q["share"]) < 1.002 and (q["keeps"] is None or 0 < q["keeps"] <= c.time*.375) and 0 <= q["sure"] < .02, f"{name} has numbers that can't be")
         need(q["course"][0] < .8 if c.start == 0 and name != "near" else c.start == 0 or q["course"][0] > .5*c.start or c.near and not c.back, f"{name} should begin as it was told to")
         # All of these come from the same pairs, so they have to fit each other
         need(near(q["spin"], sum(q["course"][SAMPLES//4:])/(SAMPLES-SAMPLES//4), 2e-3), f"the average spin of {name} isn't that of its course")
@@ -227,7 +228,7 @@ def check(data):
     dark = data["runs"]["dark"]
     need(all(near(a, b, .01) for a, b in zip(dark["course"], fading(cases()["dark"]))), "in the dark the spin should fade as the sum says")
     need(data["runs"]["near/takes"]["spin"] < .3, "matter that only takes in light should leave the pairs hardly any spin")
-    need(all(data["runs"][k]["keeps"] > 5 for k in ("usual", "weight/2", "charge/0.5")), "a pair should keep its spin for a while")
+    need(all((data["runs"][k]["keeps"] or 0) > 5 for k in ("usual", "weight/2", "charge/0.5")), "a pair should keep its spin for a while")
 
 
 def main():
@@ -239,7 +240,7 @@ def main():
     with ProcessPoolExecutor(a.workers) as pool:
         for name, q in pool.map(one, [k for k in cases() if k.startswith(a.only)]):
             runs[name] = q
-            print(f"{name:12} spin {q['spin']:.3f} ± {2*q['sure']:.3f} (sum {should(cases()[name]) or math.nan:.3f})  square {q['square']:.3f}  along a line {q['line']:.3f}  keeps {q['keeps']:.0f} T₀  course", *(f"{x:.2f}" for x in q["course"][::20]), flush=True)
+            print(f"{name:12} spin {q['spin']:.3f} ± {2*q['sure']:.3f} (sum {should(cases()[name]) or math.nan:.3f})  square {q['square']:.3f}  along a line {q['line']:.3f}  keeps {'longer than we could see' if q['keeps'] is None else f"{q['keeps']:.0f} T₀"}  course", *(f"{x:.2f}" for x in q["course"][::20]), flush=True)
     if not a.only:
         data = json.loads(json.dumps(pack(runs)))
         check(data)
