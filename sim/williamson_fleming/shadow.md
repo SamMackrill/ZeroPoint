@@ -1,7 +1,7 @@
 # Could a push from all sides be gravity?
 
 Fleming says gravity is a push. The random jitter of space presses on everything from all sides, each body shades the next from a little of it, and so they are pushed together.
-We put two bodies in random light and measured. It works, and it goes down with distance as gravity should, but only if the bodies keep the light they take in. Then they heat up. If they give the light back, the push is gone. (Fleming also has another push in mind, [from two kinds of pairs](kinds.md).)
+We put two bodies in random light, which means waves that run through the aether every way, and measured. It works, and it goes down with distance as gravity should, but only if the bodies keep the light they take in. Then they heat up. If they give the light back, the push is gone. (Fleming also has another push in mind, [from two kinds of pairs](kinds.md).)
 
 This is the flat world. Lengths are in λ₀, times in T₀, and energies in units of the random light on each λ₀². Run it with `python -m sim.williamson_fleming.shadow`. The lab's "Fatio's push" tab works it out live, with its own solver (`shadow_world.js`).
 
@@ -18,7 +18,7 @@ The light is a wave u, with
 
     ∂²u/∂t² = ∇²u − 2·takes·∂u/∂t − stiff·u + noise
 
-- **The random light** is given off by a rim all round, which also takes in all that gets to it. So the light in between comes evenly from all sides. Its waves are about 1 λ₀ long, with a spread.
+- **The random light** is given off by a rim all round, which also takes in all that gets to it. So the waves that get to the middle come evenly from all sides. Its waves are about 1 λ₀ long, with a spread.
 - **The bodies** are round and 1.6 λ₀ wide. Inside, light dies away (`takes`). A body can keep what it takes, or give back as much as it would take in with that light all round it, by noise of its own that goes with the taking just as it does for the rim. A mirror has `stiff` in place of `takes`.
 - **The push** is the momentum that the light loses in the body.
 

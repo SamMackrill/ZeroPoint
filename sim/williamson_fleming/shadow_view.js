@@ -61,10 +61,10 @@
   function map(){
    const [g,W,H]=fit($("ShadeMap"));g.fillStyle="#0a1a29";g.beginPath();g.roundRect(0,0,W,H,8);g.fill();const w=world,x0=EDGE+.25,wide=LONG-2*x0,tall=WIDE-2*x0,k=Math.min(W/wide,(H-20)/tall),ox=(W-k*wide)/2,oy=(H-20-k*tall)/2,see=(x,y)=>[ox+k*(x+wide/2),oy+k*(tall/2-y)];
    g.fillStyle="#bcd1df";g.font="600 12px system-ui,sans-serif";g.textAlign="center";
-   if(!start||w.gathered<3){g.fillText("The average light will show here",W/2,H/2);return}
+   if(!start||w.gathered<3){g.fillText("How strong the waves are will show here",W/2,H/2);return}
    if(!soft||wait--<=0){soft=smooth();wait=12;for(let q=0;q<NX*NY;q++){const t=clamp((soft[q]-.45)/.75,0,1),c=t<.5?[14+2*t*(74-14),20+2*t*(66-20),48+2*t*(120-48)]:[74+(2*t-1)*(255-74),66+(2*t-1)*(226-66),120+(2*t-1)*(150-120)];ink.data.set([...c,255],4*((NY-1-(q/NX|0))*NX+q%NX))}dye.putImageData(ink,0,0)}
    g.save();g.beginPath();g.rect(ox,oy,k*wide,k*tall);g.clip();g.imageSmoothingEnabled=true;g.drawImage(picture,x0/P/SMALL,x0/P/SMALL,wide/P/SMALL,tall/P/SMALL,ox,oy,k*wide,k*tall);
-   for(const a of w.at){const p=see(...a);g.fillStyle="#0a1a29";g.strokeStyle="#dbe9f2";g.lineWidth=1.4;g.beginPath();g.arc(p[0],p[1],SIZE*k,0,7);g.fill();g.stroke()}g.restore();g.fillStyle="#bcd1df";g.fillText(`how much light there has been${w.free?" lately":""}: dark is less`,W/2,H-6)
+   for(const a of w.at){const p=see(...a);g.fillStyle="#0a1a29";g.strokeStyle="#dbe9f2";g.lineWidth=1.4;g.beginPath();g.arc(p[0],p[1],SIZE*k,0,7);g.fill();g.stroke()}g.restore();g.fillStyle="#bcd1df";g.fillText(`how strong the waves in the aether were${w.free?" lately":""}: dark is weaker`,W/2,H-6)
   }
 
   // --- What it says ------------------------------------------------------------------------------
