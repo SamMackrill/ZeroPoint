@@ -175,6 +175,11 @@ def straight(kind, v):
     return trip(kind, v), trip(kind, v, math.pi/2)
 
 
+def peaks(seen):
+    """How far the light swings at the lamp once it is back, in each run at rest"""
+    return {k: max((abs(u) for t, u in q if t > 5), default=0) for k, q in seen.items()}
+
+
 def pack(runs):
     def row(name, kind, v):
         a, b = straight(kind, v)
@@ -185,7 +190,8 @@ def pack(runs):
     arm = lambda k, t: f"{k}/{TURNED}/{'across' if t else 'along'}" if t in (0, 90) else f"turned/{k}/{t}"
     out["arms"] = {k: [[t, went(runs, arm(k, t), k, TURNED), trip(k, TURNED, math.radians(t))] for t in ROUND] for k in ("kept", "passed")}
     out["fine"] = {k: [went(runs, f"fine/{k}/along", k, .5), went(runs, f"fine/{k}/across", k, .5), runs[f"fine/{k}/all"]["high"]/runs["fine/rest/all"]["high"]] for k in ("kept", "passed")}
-    return tidy(out)
+    out = tidy(out)
+    return out | dict(peaks=peaks(out["seen"]))
 
 
 def check(data):
@@ -197,13 +203,14 @@ def check(data):
     table = lambda q, wide, first=None: isinstance(q, list) and all(isinstance(r, list) and len(r) == wide and all(map(number, r)) for r in q) and (first is None or [r[0] for r in q] == list(first))
     parts = lambda q, names: isinstance(q, dict) and set(q) == set(names)
     near = lambda a, b, by: abs(a-b) <= by
-    need(parts(data, {"speeds", "turns", "turned", "shapes", "seen", "rows", "tried", "arms", "fine"}), "a part is missing")
+    need(parts(data, {"speeds", "turns", "turned", "shapes", "seen", "peaks", "rows", "tried", "arms", "fine"}), "a part is missing")
     for k, q in json.loads(json.dumps(tidy(known()))).items():
         need(data[k] == q, f"they were made with other {k}")
     need(parts(data["seen"], {"rest/all", "rest/two"}) and all(table(q, 2) and len(q) > 150 for q in data["seen"].values()), "what is seen at rest is missing")
     for q in data["seen"].values():
         late = [abs(u) for t, u in q if t > 5]
         need(all(b[0] > a[0] for a, b in zip(q, q[1:])) and q[0][0] < .1 and q[-1][0] > 8 and max(late, default=0) > .1, "at rest the light should come back")
+    need(data["peaks"] == peaks(data["seen"]), "what is seen at rest swings too far, or not far enough")
     need(parts(data["rows"], SPEEDS) and all(table(q, 6, SPEEDS[k]) for k, q in data["rows"].items()), "a speed is missing")
     need(parts(data["tried"], {"patch", "prompt"}) and table(data["tried"]["patch"], 6, tidy(patches())) and table(data["tried"]["prompt"], 6, (.6,)), "a room that we tried is missing")
     need(parts(data["arms"], {"kept", "passed"}) and all(table(q, 3, ROUND) for q in data["arms"].values()), "an arm is missing")
