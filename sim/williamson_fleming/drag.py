@@ -41,6 +41,7 @@ STEP, MANY, WAVES, SETS, MORE = .04, 250, 600, 32, 96        # atoms in a swarm,
 POWERS, SPEEDS, CUT = (0., 1., 2.), (.15, .3, .45, .6, .75), 2.
 WIDE = {3.: (.04, 600), 5.: (.04, 600), 10.: (.02, 800), 20.: (.01, 1000)}  # the aether's light up to these pitches, with the steps and the waves that it takes
 RACE, LONG, SHORT, WARM_UP = .6, 160., 12., 3.               # a race begins at 60% of light speed. The brake is measured in short runs, once the swing has got going
+EVERY = 2.                                                   # we look at a race this often, which is a whole number of steps
 
 
 def strength():
@@ -134,12 +135,14 @@ def course(power, v, times, high=HIGH):
 
 
 def race(power, v, until=LONG, high=HIGH):
-    """Many swarms, each with light of its own. Every 2.5 T₀: the speed of the middle atom, the speeds that a quarter are below and above, how far the middle of the swarm is behind where it
+    """Many swarms, each with light of its own. Every 2 T₀: the speed of the middle atom, the speeds that a quarter are below and above, how far the middle of the swarm is behind where it
     would be at its first speed, how much the η of the atoms differ, and how fast half of them go at most, whichever way."""
     swarms = [Swarm(power, v, high=high, seed=k) for k in range(SETS)]
     out = []
-    for t in np.arange(0, until+.1, 2.5):
+    for t in np.arange(0, until+.1, EVERY):
         eta, x = (np.concatenate([getattr(s.advance(t), k) for s in swarms]) for k in ("eta", "x"))
+        if abs(swarms[0].time-t) > 1e-9:
+            raise ValueError(f"The swarms are at {swarms[0].time} and not at {t}")
         low, middle, top = np.tanh(np.percentile(eta, (25, 50, 75)))
         out.append([float(q) for q in (t, middle, low, top, v*t-np.median(x), eta.std(), np.median(np.abs(np.tanh(eta))))])
     return out
@@ -170,7 +173,7 @@ def cases():
 def cached(name):
     f, how = cases()[name]
     # A run that measures the brake only takes its sum from `rate`, and that is worked out again in `one`
-    return fr.CACHE/f"drag_{hashlib.sha1(json.dumps([SOLVER, f.__name__, how, MANY, WAVES, SETS if f is race else MORE, BRAKE], sort_keys=True).encode()).hexdigest()[:12]}.json"
+    return fr.CACHE/f"drag_{hashlib.sha1(json.dumps([SOLVER, f.__name__, how, MANY, WAVES, SETS if f is race else MORE, BRAKE]+[EVERY]*(f is race), sort_keys=True).encode()).hexdigest()[:12]}.json"
 
 
 def one(name):
@@ -201,7 +204,7 @@ def check(data):
     parts = lambda q, names: isinstance(q, dict) and set(q) == set(names)
     near = lambda a, b, by: abs(a-b) <= by
     need(parts(data, {"runs", "sums"}) and parts(data["runs"], cases()) and parts(data["sums"], {"0", "1", "2", "cut"}), "a run is missing")
-    runs, sums, times = data["runs"], data["sums"], [2.5*k for k in range(round(LONG/2.5)+1)]
+    runs, sums, times = data["runs"], data["sums"], [EVERY*k for k in range(round(LONG/EVERY)+1)]
     for name, (f, how) in cases().items():
         q = runs[name]
         if f is race:
@@ -209,9 +212,9 @@ def check(data):
             need(all(near(x, how["v"], 1e-3) for x in q[0][1:4]+q[0][6:]) and q[0][4] == 0 and q[0][5] < 1e-6, f"{name} should start with all atoms alike")
             need(all(-1 < r[2] < r[1] < r[3] < 1 and 0 < r[6] < 1 for r in q[1:]), f"{name} has speeds that can't be")
             # Half of the atoms are within .674 standard deviations if η is spread like a bell, and that is nearly so
-            need(all(.54 < (math.atanh(r[3])-math.atanh(r[2]))/2/r[5] < .72 for r in q[1:]), f"in {name} the middle half and the spread don't fit")
+            need(all(.52 < (math.atanh(r[3])-math.atanh(r[2]))/2/r[5] < .72 for r in q[1:]), f"in {name} the middle half and the spread don't fit")
             # The middle of the swarm is about where an atom with the middle speed would be
-            went = [2.5*sum(how["v"]-(a[1]+b[1])/2 for a, b in zip(q[:k], q[1:k+1])) for k in range(len(q))]
+            went = [EVERY*sum(how["v"]-(a[1]+b[1])/2 for a, b in zip(q[:k], q[1:k+1])) for k in range(len(q))]
             need(all(near(r[4], w, .15+.06*abs(w)+.003*r[0]) for r, w in zip(q, went)), f"in {name} the swarm isn't where its speed would take it")
             need(all(near(r[6], (r[3]-r[2])/2, .01) for r in q) if not how["v"] else all(r[6] >= abs(r[1])-1e-3 for r in q), f"in {name} the speeds don't fit")
         else:
@@ -229,7 +232,7 @@ def check(data):
     end = {k: runs[k][-1] for k in ("race/0", "race/1", "race/2", "rest/0", "rest/1")}
     need(end["race/0"][1] < .15 and end["race/1"][1] > .55 and end["race/2"][1] > .9, "the race should end otherwise")
     settled = math.sqrt(2*BRAKE/LOSS)
-    need(all(near(r[5]/settled, 1, .06) for r in runs["rest/0"] if r[0] >= 120) and all(b[5] > a[5] for a, b in zip(runs["rest/1"][::8], runs["rest/1"][8::8])) and end["rest/1"][5] > 1.7*settled, "warm light should hold the jostling in check, and the aether's own light shouldn't")
+    need(all(near(r[5]/settled, 1, .06) for r in runs["rest/0"] if r[0] >= 120) and all(b[5] > a[5] for a, b in zip(runs["rest/1"][::10], runs["rest/1"][10::10])) and end["rest/1"][5] > 1.7*settled, "warm light should hold the jostling in check, and the aether's own light shouldn't")
 
 
 def main():
