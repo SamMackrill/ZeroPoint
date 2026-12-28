@@ -74,6 +74,10 @@ Then we do the sum that he asked for, for two balls the size of protons at any d
 and real protons let nearly all light through, which leaves less than a millionth of the pull by our estimate.
 If protons stopped waves of the pairs instead, the pull would stay close to the nuclear force from 0.5 to 5 fm, but it would reach too far, and never turn into a push close up (`casimir.py`, and `casimir_world.js` in the browser, [study](casimir.md)).
 
+**Two slits** sends photons at a wall with two slits, one by one. Fleming says that they can only make fringes if their fields are much faster than light. Here a wave of pairs goes through both slits at light speed, and the photon's central pair goes where the energy of the wave goes.
+It goes through one slit, never faster than light, and the dots lie where the light does. That still nearly works if it goes in hops of half a turn, as long as one of his pairs lives. If the wave spread sideways faster than light, the fringes would be further apart than they are
+(`slits.py`, and `slits_world.js` in the browser, [study](slits.md)).
+
 **Pairs only** is the current direction. The pairs carry the whole field (s = 0),
 as in Fleming's aether, with no pivot. A limit on alignment and a reach for the van der Waals torque let a
 charge hold weak light for 400 T₀. Strong light breaks it, and one quantum at the electron's rate of turning has a third of its energy and twice its spin.
