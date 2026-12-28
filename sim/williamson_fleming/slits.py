@@ -10,8 +10,8 @@ The wave. The world is flat, and lengths are in waves and times in turns, so lig
 where s = 1 unless we let it spread faster sideways, n is 1 but for a piece of glass, and σ is only there in black things: the front of the wall, and the edges of our world. The lamp A sends out a short pulse to all sides.
 A wall with two slits is 6 waves away, and a screen is 10 waves behind that.
 
-The centre. The wave holds the energy u = (n² φ_t² + φ_x² + s² φ_y²)/2 at each place, and hands on S = −φ_t (φ_x, s² φ_y) of it. We let the centre go where the energy goes, with the speed S/u. That is never faster than light,
-because 2|φ_t φ_x| ≤ φ_t² + φ_x². Where black things take energy from the wave, they take the centre with the same chance. So if centres start out where the energy does, they stay where the energy is, and that is all that
+The centre. The wave holds the energy u = (n² φ_t² + φ_x² + s² φ_y²)/2 at each place, and hands on S = −φ_t (φ_x, s² φ_y) of it. We let the centre go where the energy goes, with the speed S/u. With s = 1 that is never faster than light,
+because 2|φ_t φ_x| ≤ φ_t² + φ_x². (Otherwise it is v_x² + v_y²/s² that can't pass 1/n².) Where black things take energy from the wave, they take the centre with the same chance. So if centres start out where the energy does, they stay where the energy is, and that is all that
 it takes to make fringes. In `hop` the centre sits still while a pair lives, and then the next pair forms as far along as the energy went on average meanwhile. In `straight` it takes no notice of the wave.
 
     python -m sim.williamson_fleming.slits         what is missing is run, then packed for the lab
@@ -31,7 +31,7 @@ from sim.williamson_fleming import full_aether_runs as fr
 from sim.williamson_fleming.atom import tidy
 
 OUT = Path(__file__).with_name("output")/"slits.json"
-SOLVER = 2
+SOLVER = 3
 TAU = 2*math.pi
 FROM, TO = 6., 10.                                           # from the lamp to the wall, and from there to the screen
 PULSE, RING, FAN = 2., 1., 40                                # how long the pulse is; where centres start, and within how many degrees of the middle
@@ -126,8 +126,8 @@ def shine(how="flow", photons=0, hop=.5, seed=0, leave=None, **given):
                 nx, ny, taken = X+np.cos(way[on])*dt, Y+np.sin(way[on])*dt, np.zeros(len(on), bool)
             else:
                 vx, vy = at(sx)/U, at(sy)/U
-                taken = r.uniform(size=len(on)) < at(lost)/U*dt
-                fastest = max(fastest, float(np.max(np.hypot(vx, vy/side))))
+                taken = r.uniform(size=len(on)) < -np.expm1(-at(lost)/U*dt)
+                fastest = max(fastest, float(np.max(np.hypot(vx, vy))))
                 if how == "flow":
                     nx, ny = X+vx*dt, Y+vy*dt
                 else:                                        # each pair lives for `hop`, and then the next one forms further along
@@ -191,11 +191,12 @@ def places(q, strips=None):
 
 
 def astray(q):
-    """How many of the dots would have to move for them to lie as the light does, and how many that would be by chance alone, if each dot landed where it liked with the odds that the light gives"""
+    """How many of the dots would have to move for them to lie as the light does, and how many that would be by chance alone, if each dot landed where it liked with the odds that the light gives: on average, and in 19 tries out of 20 at most"""
     light, hits = np.maximum(q["light"], 0), np.array(q["hits"])
     n, odds = int(hits.sum()), light/light.sum()
-    tries = np.random.default_rng(1).multinomial(n, odds, 200)
-    return float(np.sum(abs(hits/n-odds))/2), float(np.mean(np.sum(abs(tries/n-odds), 1))/2)
+    tries = np.random.default_rng(1).multinomial(n, odds, 1000)
+    chance = np.sum(abs(tries/n-odds), 1)/2
+    return float(np.sum(abs(hits/n-odds))/2), float(np.mean(chance)), float(np.quantile(chance, .95))
 
 
 def dark(strips):
@@ -233,7 +234,7 @@ def check(data):
             need(name == "jiggle" or 0 <= q["fastest"] <= 1+1e-6, f"a centre of {name} went faster than light")
     # Without a centre that heeds the wave there are no fringes, and with one they are where the light is
     off = data["astray"]
-    need(isinstance(off, dict) and set(off) == {k for k, q in runs.items() if "hits" in q} and all(isinstance(q, list) and len(q) == 2 and all(map(number, q)) and all(abs(a-b) < 2e-3 for a, b in zip(q, astray(runs[k]))) for k, q in off.items()), "how many dots are out of place doesn't fit the dots")
+    need(isinstance(off, dict) and set(off) == {k for k, q in runs.items() if "hits" in q} and all(isinstance(q, list) and len(q) == 3 and all(map(number, q)) and all(abs(a-b) < 2e-3 for a, b in zip(q, astray(runs[k]))) for k, q in off.items()), "how many dots are out of place doesn't fit the dots")
     need(off["flow"][0] < 1.8*off["flow"][1] and off["fine"][0] < 1.7*off["fine"][1] and off["straight"][0] > .5, "centres that go with the energy should follow the light")
     need(off["hop/0.125"][0] < .08 and off["hop/0.5"][0] < .2 < off["hop/1"][0], "short hops should nearly do, and long ones shouldn't")
     need(all(off[k][0] < 2*off[k][1] for k in ("upper", "lower", "glass/0.25", "glass/0.5", "glass/0.75", "glass/1", "jiggle")), "centres should follow the light with a slit shut or with glass too")
@@ -243,7 +244,7 @@ def check(data):
     first = [places(runs[f"side/{s:g}"])[1] for s in SIDES]
     need(all(f is not None for f in first) and all(b > a for a, b in zip(first, first[1:])) and abs(first[-1]/first[0]-4) < .6, "faster sideways should mean fringes further apart")
     late = [(runs[k]["back"]-runs["open"]["back"], math.hypot(FROM, q/2)+math.hypot(TO, q/2)-FROM-TO) for k, q in (("apart/2", 2), ("apart/2.5", 2.5), ("flow", 3), ("apart/3.5", 3.5), ("apart/4", 4))]
-    need(all(way < t < way+.13 for t, way in late), "by way of the slits light should take longer by as much as the way is longer, and a little more for the slot")
+    need(all(way < t < way+.13 for t, way in late), "by way of the slits light should come later by as much as the way is longer, and a little more, as most of it goes through the outer half of each slit")
 
 
 def main():

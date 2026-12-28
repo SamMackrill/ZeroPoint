@@ -51,7 +51,7 @@ class SlitsTests(unittest.TestCase):
 
     def test_a_short_run_puts_the_dots_where_the_light_is(self):
         q = s.shine(photons=20000, leave=self.leave, cells=16, seed=2)
-        off, chance = s.astray(q)
+        off, chance, _ = s.astray(q)
         self.assertLess(off, 1.7*chance)
         self.assertEqual(q["crossed"], 0)
         self.assertAlmostEqual(s.places(q)[1], s.places(self.data["runs"]["flow"])[1], delta=.06)
@@ -86,7 +86,7 @@ class SlitsTests(unittest.TestCase):
         broken(lambda d: d["runs"]["flow"].__setitem__("crossed", 5))
         broken(lambda d: d["runs"]["flow"]["ends"].__setitem__(1, 5))
         broken(lambda d: d["runs"].__setitem__("side/1.5", d["runs"]["side/1"]))
-        broken(lambda d: d["astray"].__setitem__("flow", [.01, .02]))
+        broken(lambda d: d["astray"].__setitem__("flow", [.01, .02, .03]))
         broken(lambda d: d["set"].__setitem__("screen", 20.))
         broken(lambda d: d["leave"].pop())
         broken(lambda d: d["runs"]["open"].__setitem__("back", 22.6))

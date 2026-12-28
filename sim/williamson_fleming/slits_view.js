@@ -36,7 +36,7 @@ const young=(()=>{
  function tick(dt){
   dt=clamp(dt,0,.05);if(!ray)begin();
   // Wait a little once all has gone by, and then send the next
-  if(ray.over||many()===1&&ray.done){rest+=dt*max(1,+value("Pace")/3);if(rest>.8){if(any())ray.strips().forEach((v,i)=>{due[i]+=max(0,v)});next()}}
+  if(ray.over||many()===1&&ray.done&&!any()){rest+=dt*max(1,+value("Pace")/3);if(rest>.8){if(any())ray.strips().forEach((v,i)=>{due[i]+=max(0,v)});next()}}
   if(!ray.over){
    // The first turns are dull: the lamp has hardly begun
    owed+=dt*+value("Pace")*(ray.time<3?4:1)/ray.dt;const n=floor(owed);owed-=n;forward(n)
@@ -86,13 +86,13 @@ const young=(()=>{
  /** Where the bright fringe next to the middle is, if there is one worth the name */
  const found=()=>{const p=setting();return any()||p.shut||p.glass||p.how==="straight"?null:p.apart===3&&p.side>1?sides(p.side):fringe(due)};
  function words(){
-  const p=setting(),n=hits(),f=found(),side=p.side;
-  put("Dots",whole(n));put("Next",f?num(f,1):"–");put("NextOf",f?"waves from the middle to the next bright place":p.shut||p.how==="straight"?"no next bright place":any()?"the bright places move each time":p.glass?"the glass moves the bright places":p.side>1||p.apart<3?"the next bright place is off the screen":"working out where the light goes");
-  put("Sum",`We sent ${whole(sent)} photon${sent===1?"":"s"} towards the slits. The wall took ${whole(taken)}. ${p.how==="straight"?"These go straight on at light speed.":fastest>0&&fastest<1.000001?"No central pair has gone faster than light.":""}`);
-  put("Say",p.how==="straight"?"These photons take no notice of the wave. They go straight on, and make two stripes, one for each slit. There are no fringes."
-   :side>1?`Here the wave spreads sideways ${num(side,1)} times as fast as it goes forwards, somewhat as Fleming has it. There are still fringes, but the next one is ${num(sides(side)/sides(1),1)} times as far from the middle. So fringes tell how fast light spreads sideways. Real ones are where light speed puts them.`
+  const p=setting(),f=found(),side=p.side;
+  put("Dots",whole(hits()));put("Next",f?num(f,1):"–");put("NextOf",f?"waves from the middle to the next bright place":p.shut||p.how==="straight"?"no next bright place":any()?"the bright places move each time":p.glass?"the glass moves the bright places":p.side>1||p.apart<3?"the next bright place is off the screen":"working out where the light goes");
+  put("Sum",`We sent ${whole(sent)} photon${sent===1?"":"s"} towards the slits. The wall took ${whole(taken)}. ${p.how==="straight"?"These go straight on at light speed.":!fastest?"":fastest<1.000001?"No central pair has gone faster than light.":`The fastest central pair went at ${num(fastest,2)} times light speed, since the wave does so here.`}`);
+  put("Say",p.how==="straight"?`These photons take no notice of the wave. They go straight on, and make ${p.shut?"one stripe behind the open slit":"two stripes, one for each slit"}. There are no fringes.`
    :p.shut?"With one slit there is nothing to make fringes with. Photons now land in places that were dark with both slits open. More ways to get there meant fewer that did."
-   :any()?"Each photon finds another piece of glass in the upper slit. Each one still lands where its own wave says. But the fringes are somewhere else each time, and together they wash out."
+   :side>1?`Here the wave spreads sideways ${num(side,1)} times as fast as it goes forwards, somewhat as Fleming has it. There are still fringes, but with slits 3 waves apart the next one is ${num(sides(side)/sides(1),1)} times as far from the middle. Real fringes are where a wave at light speed puts them.`
+   :any()?`${many()===1?"Each photon finds":"Each batch of photons finds"} another piece of glass in the upper slit. Each one still lands where its own wave says. But the fringes are somewhere else each time, and together they wash out.`
    :p.glass?`The glass holds the wave in the upper slit up, by ${{.25:"a quarter of a",.5:"half a",.75:"three quarters of a",1:"a whole"}[p.glass]} turn. So the fringes move. Photons that go through the lower slit move with them, although they never meet the glass.`
    :p.how==="hop"?"Here the photon is a row of pairs, as Fleming says. Each lives for half a turn, and then the next one forms where the energy went. The dots aren’t quite where the light is, but the fringes are where they should be."
    :"The wave goes through both slits, at light speed. The central pair goes through one. It goes where the energy of the wave goes, so it swerves away from the dark places. One photon makes one dot, and only many dots show the fringes.");
@@ -104,7 +104,7 @@ const young=(()=>{
  function sideChart(side){
   const [g,W,H]=fit($("SlitSideLine")),S=axes(g,W,H,{x0:1,x1:2,y0:0,y1:15,yt:[0,5,10,15],yf:v=>num(v,0),xt:[1,1.25,1.5,1.75,2],xf:v=>num(v,v%.5?2:1),xl:"How fast the wave spreads sideways, in light speeds"}),pts=D.set.sides.map(s=>[S.x(s),S.y(sides(s))]);
   line(g,pts,css("--sea"),2.4);for(const [x,y] of pts){g.fillStyle=css("--sea");g.beginPath();g.arc(x,y,3,0,TAU);g.fill()}
-  g.fillStyle=css("--amber");g.beginPath();g.arc(S.x(side),S.y(sides(side)),6.5,0,TAU);g.fill();tag(g,"the next fringe, waves from the middle",S.right-4,S.T+12,css("--sub"));tag(g,"real light",S.x(1)+12,S.y(sides(1))+16,css("--ink"),"left");
+  g.fillStyle=css("--amber");g.beginPath();g.arc(S.x(side),S.y(sides(side)),6.5,0,TAU);g.fill();tag(g,"the next fringe, waves from the middle",S.right-4,S.T+12,css("--sub"));tag(g,"slits 3 waves apart",S.right-4,S.bottom-8,css("--sub"));tag(g,"real light",S.x(1)+12,S.y(sides(1))+16,css("--ink"),"left");
   $("SlitSideLine").setAttribute("aria-label",`How far the next bright fringe is from the middle, with slits 3 waves apart. If the wave spreads sideways at light speed it is ${num(sides(1),1)} waves, at 1.5 times light speed ${num(sides(1.5),1)}, and at twice light speed ${num(sides(2),1)}.`)
  }
 
@@ -120,11 +120,11 @@ const young=(()=>{
  function setup(){
   for(const k of ["Apart","Side"]){$("Slit"+k).oninput=controls;$("Slit"+k).onchange=restart}for(const k of ["Many","Open","Glass","How"])$("Slit"+k).onchange=restart;$("SlitAgain").onclick=()=>{begin();run()};
   for(const k of Object.keys(looks))$("Slit"+k[0].toUpperCase()+k.slice(1)+"Show").onclick=looks[k];controls();
-  const R=D.runs,A=D.astray,few=q=>num(100*q,0),way=hypot(FROM,1.5)+hypot(TO,1.5)-FROM-TO;
-  $("SlitRunSay").textContent=`In longer runs we sent ${whole(R.fine.photons)} photons, with finer cells. ${whole(R.fine.ends[2])} got to the screen. To lie just as the light does, ${few(A.fine[0])} in a hundred of their dots would have to move. Chance alone would do as much to ${few(A.fine[1])} in a hundred. So the fringes come out as they should, and nothing in the model is faster than light.`;
-  $("SlitHopSay").textContent=`Fleming’s pairs live for half a turn. If the photon goes in hops that long, ${few(A["hop/0.5"][0])} in a hundred dots are out of place, but the fringes are still clear and still where they were. With hops of a quarter of a turn it is ${few(A["hop/0.25"][0])}, and with hops of a whole turn ${few(A["hop/1"][0])}. So the wave has to tell each new pair where to form, and at least about twice in a turn.`;
-  $("SlitTimeSay").textContent=`He also says that a photon gets from the lamp to the middle of the screen in “the same time t” with the wall as without. In our runs it doesn’t. By way of a slit it is ${num(way,2)} waves longer, and the light came ${num(R.flow.back-R.open.back,2)} turns later. (Slits this narrow hold light up a little too.) That has to be so. The dark fringes are where one way is half a wave longer than the other, and the two waves come out of step. If every way took the same time, no place on the screen would be darker than another.`;
-  for(const [k,s] of [["flow","goes where the energy goes"],["hop/0.25","in hops of a quarter of a turn"],["hop/0.5","in hops of half a turn"],["hop/1","in hops of a whole turn"],["straight","goes straight on"]])fill("SlitRows",[s,whole(R[k].ends[2]),few(A[k][0]),few(A[k][1])])
+  const R=D.runs,A=D.astray,few=q=>num(100*q,0),one=q=>num(100*q,1),landed=k=>R[k].hits.reduce((s,v)=>s+v,0),way=hypot(FROM,1.5)+hypot(TO,1.5)-FROM-TO;
+  $("SlitRunSay").textContent=`In longer runs we sent ${whole(R.fine.photons)} photons, with finer cells. ${whole(landed("fine"))} made dots on the screen. To lie just as the light does, ${one(A.fine[0])} in a hundred of them would have to move. By chance alone it would be ${one(A.fine[1])}, so they don’t follow it perfectly, but closely. And nothing in these runs is faster than light.`;
+  $("SlitHopSay").textContent=`Fleming’s pairs live for half a turn. If the photon goes in hops that long, ${few(A["hop/0.5"][0])} in a hundred dots are out of place, but the fringes are still clear and still where they were. With hops of a quarter of a turn it is ${few(A["hop/0.25"][0])}, and with hops of a whole turn ${few(A["hop/1"][0])}. So the wave has to tell each new pair where to form. Twice in a turn is enough for clear fringes here, and once isn’t.`;
+  $("SlitTimeSay").textContent=`He also says that a photon gets from the lamp to the middle of the screen in “the same time t” with the wall as without. In our runs it doesn’t. The way through the middle of a slit is ${num(way,2)} waves longer, and the pulse got there ${num(R.flow.back-R.open.back,2)} turns later on average. (Most of it goes through the outer half of each slit, which is further still.) The dark places need that. There, the wave from one slit has further to go than the other, and comes half a turn later.`;
+  for(const [k,s] of [["flow","goes where the energy goes"],["hop/0.25","in hops of a quarter of a turn"],["hop/0.5","in hops of half a turn"],["hop/1","in hops of a whole turn"],["straight","goes straight on"]])fill("SlitRows",[s,whole(landed(k)),one(A[k][0]),one(A[k][1])])
  }
  function show(part){(looks[part]??looks.one)()}
  return {draw,tick,start(){if(!ray)begin()},setup,show}

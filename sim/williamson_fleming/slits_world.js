@@ -49,8 +49,8 @@ export const SlitsWorld=(()=>{
    const {dt,how,hop}=this;let {x,y}=z,X=x,Y=y;
    if(how==="straight"){X+=z.cx*dt;Y+=z.cy*dt}
    else{
-    const [u,sx,sy,lost]=this.at(x,y),vx=sx/u,vy=sy/u;this.fastest=max(this.fastest,hypot(vx,vy/this.side));
-    if(this.chance()<lost/u*dt){z.end=abs(x)<1.2*DEEP?"wall":"edge";return}
+    const [u,sx,sy,lost]=this.at(x,y),vx=sx/u,vy=sy/u;this.fastest=max(this.fastest,hypot(vx,vy));
+    if(this.chance()<1-exp(-lost/u*dt)){z.end=abs(x)<1.2*DEEP?"wall":"edge";return}
     if(how==="flow"){X+=vx*dt;Y+=vy*dt}
     else{const s=z.s;s[0]+=sx;s[1]+=sy;s[2]+=u;s[3]+=dt;if(s[3]>=hop-1e-9){X+=hop*s[0]/s[2];Y+=hop*s[1]/s[2];z.s=[0,0,0,0]}}
    }
