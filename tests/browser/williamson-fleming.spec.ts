@@ -1184,7 +1184,7 @@ test('the overview answers each question and opens the lab behind it', async ({ 
         await expect(page.locator(`#blPushPair [data-k=${part === 'pair' ? 'unlike' : 'one'}]`)).toHaveAttribute('aria-pressed', 'true');
         await expect(page.locator('#blPushPlay')).toHaveText(/Play/);
       } else if (view === 'atom') {
-        await expect(page.locator('#blAtomLightOut')).toHaveText('0.002');
+        await expect(page.locator('#blAtomLightOut')).toHaveText('a quantum of 0.002');
         await expect(page.locator('#blAtomPlay')).toHaveText(/Play/);
       } else if (view === 'live') await expect(page.locator(`#blLiveKind [data-k=${part}]`)).toHaveAttribute('aria-pressed', 'true');
       else if (target === 'slow/lasts') await expect(page.locator('#blLastSay')).toContainText('It stays.');
@@ -1739,25 +1739,31 @@ test('an electron falls into a nucleus without random light, and hovers in a clo
   // With no random light it falls in.
   await page.locator('#blAtomFallShow').click();
   await expect(page.locator('#blAtomLightOut')).toHaveText('none');
-  await expect(say).toContainText('It is going round');
+  await expect(say).toContainText(/push it sideways|It is going round/);
   await expect(say).toContainText('It has fallen in, after about', { timeout: 90_000 });
   expect(parseFloat(await mean.innerText())).toBeLessThan(.1);
   // With a little it hovers, and the cloud is about as big as in the careful runs.
   await page.locator('#blAtomSomeShow').click();
   await pace.selectOption('1000');
-  await expect(say).toContainText('It never settles and it never falls in', { timeout: 90_000 });
+  await expect(say).toContainText('It doesn’t settle, and it hasn’t fallen in', { timeout: 90_000 });
   await past(100);
   expect(Math.abs(parseFloat(await mean.innerText()) / data.runs['pull/light/' + data.ours.quantum].mean - 1)).toBeLessThan(.3);
-  // Turning the light up starts the count again once the waves have followed.
-  await page.locator('#blAtomLight').fill('6');
-  await expect(say).toContainText('The new random light is still spreading');
+  // Turning the light up starts the count again once the waves have followed. How often it jumps can be changed as it goes too.
+  await page.locator('#blAtomLight').fill('5');
+  await expect(say).toContainText('We wait 25 T₀ before we start the average');
+  const before = await time();
+  await page.locator('#blAtomWait').selectOption('0.005');
+  await past(before + 1);
+  expect(await time()).toBeGreaterThan(before);
   // Far too much, and it gets away.
   await page.locator('#blAtomMuchShow').click();
   await pace.selectOption('1000');
   await expect(say).toContainText('knocked it right out of the atom', { timeout: 120_000 });
   await expect(play).toHaveText(/Play/);
-  // A click lets it go from there, and a drag only turns the view.
+  // Turning the light down lets it go again. A click lets it go from there, and a drag only turns the view.
   await page.locator('#blAtomLight').fill('0');
+  await expect(play).toHaveText(/Pause/);
+  await play.click();
   await stage.scrollIntoViewIfNeeded();
   const box = (await stage.boundingBox())!;
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
@@ -1769,6 +1775,7 @@ test('an electron falls into a nucleus without random light, and hovers in a clo
   await expect(play).toHaveText(/Pause/);
   await expect(say).toContainText('it swings to and fro');
   await play.click();
+  await expect(page.locator('#blAtomFreeSay')).toContainText(`${data.free.pull[0][1].at(-1)[1].toFixed(0)} λ₀ however often it jumps`);
   expect(errors).toEqual([]);
 });
 

@@ -35,7 +35,7 @@ class SolverTest(unittest.TestCase):
     def test_jumps_keep_the_energy(self):
         r = np.linspace(0, 3, 30001)
         for stray in (False, True):
-            c = atom.Case(quantum=.002, time=8., rest=2., loss=0., settle=0., atoms=3, stray=stray, finest=12.)
+            c = atom.Case(quantum=.002, time=8., rest=2., loss=0., atoms=3, stray=stray, finest=12.)
             w, energy = atom.Waves(c), []
             middle = (r[1:]+r[:-1])/2
             depth = np.concatenate([[0], np.cumsum(atom.hold(c, middle)*middle)*1e-4])
@@ -56,9 +56,18 @@ class SolverTest(unittest.TestCase):
         data = json.loads(atom.OUT.read_text(encoding="utf-8"))
         c = atom.cases()["fall"]
         path = atom.run(atom.replace(c, time=6., rest=1.))["path"]
-        for (t, r), p in zip(data["falls"][""], path):
-            self.assertAlmostEqual(t, p[0], places=3)
-            self.assertAlmostEqual(r, math.hypot(*p[1:]), delta=1e-3)
+        self.assertEqual(len(path), 31)
+        np.testing.assert_allclose(path, data["track"][:31], atol=1e-3)
+
+    def test_the_answer_for_a_spring_settles_as_the_jumps_come_more_often(self):
+        c = atom.cases()["spring"]
+        usual, often = (atom.on_a_spring(atom.replace(c, wait=t)) for t in (.02, .01))
+        self.assertAlmostEqual(often/usual, 1, delta=.002)
+
+    def test_shaken_slowly_its_inertia_is_that_of_a_slow_push(self):
+        # Far below the slowest wave in the box, its inertia is that of a slow push.
+        c = atom.Case(nucleus=1e-4, loss=0.)
+        self.assertAlmostEqual(atom.heavier(c)[1], 1, delta=2e-3)
 
 
 class ArchiveTest(unittest.TestCase):
@@ -78,8 +87,11 @@ class ArchiveTest(unittest.TestCase):
         def cut(d): d["falls"]["any"].pop()
         def stops(d): d["free"]["pull"] = d["free"]["any"]
         def spring(d): d["springs"][0][0] *= 1.2
+        def lost(d): d["track"][40][1] += .1
+        def light(d): d["heavier"][1] = .9
+        def few(d): d["free"]["any"].reverse()
         def exact(d): d["spring"].pop()
-        for harm in (lose, other, swap, nothing, up, cut, stops, spring, exact):
+        for harm in (lose, other, swap, nothing, up, cut, stops, spring, lost, light, few, exact):
             data = copy.deepcopy(self.data)
             harm(data)
             with self.subTest(harm.__name__), self.assertRaises(ValueError):
