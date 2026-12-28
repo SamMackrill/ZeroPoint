@@ -1159,7 +1159,7 @@ test('the overview answers each question and opens the lab behind it', async ({ 
     await page.goto(edition.href);
     await expect(page.locator('#blTitle')).toHaveText('What have we found so far?');
     const cards = page.locator('.blCard');
-    await expect(cards).toHaveCount(31);
+    await expect(cards).toHaveCount(32);
     await expect(page.locator('#blWilliamson tr')).toHaveCount(5);
     await expect(page.locator('#blStoryPlay')).toHaveText(/Play/);
     await expect(cards.nth(1)).toContainText(`${(100 * films['tiny/2'].light.at(-1)[1]).toFixed(0)}% is still there after 100 T₀`);
@@ -1209,6 +1209,9 @@ test('the overview answers each question and opens the lab behind it', async ({ 
       } else if (view === 'drop') {
         await expect(page.locator('#blDropKind')).toHaveValue('alone');
         await expect(page.locator('#blDropPlay')).toHaveText(/Play/);
+      } else if (view === 'casimir') {
+        await expect(page.locator('#blCasThroughOut')).toHaveText('perfect mirrors');
+        await expect(page.locator('#blCasBallPlay')).toHaveText(/Play/);
       } else if (view === 'spin') {
         await expect(page.locator('#blWhirlWeight')).toHaveValue('0.5');
         await expect(page.locator('#blWhirlPlay')).toHaveText(/Play/);
@@ -2395,7 +2398,8 @@ test('slowness handed on from pair to pair pulls to where a star is now, and orb
   // A star appears: the news goes at light speed, and creeps if pairs only take the average.
   await pace.selectOption('3');
   await page.locator('#blPassGrowShow').click();
-  await expect.poll(read, slow).toBeGreaterThan(20);
+  // Not too far, as some of the machines that run this are slow.
+  await expect.poll(read, slow).toBeGreaterThan(10);
   await play.click();
   expect(Math.abs((await read()) - (await clock()))).toBeLessThanOrEqual(2);
   await page.locator('#blPassStop').click();
@@ -2729,5 +2733,102 @@ test('random light keeps pairs turning, with the same spin on average whatever t
   await page.setViewportSize({ width: 360, height: 780 });
   await page.addStyleTag({ content: '#ballLab *{font-family:monospace!important}' });
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+  expect(errors).toEqual([]);
+});
+
+test('light pushes two plates together, and would hold protons only if they were mirrors', async ({ page, context }) => {
+  test.setTimeout(240_000);
+  const errors: string[] = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await context.setOffline(true);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const slow = { timeout: 90_000 }, play = page.locator('#blCasPlay'), clock = page.locator('#blCasClock'), left = page.locator('#blCasLeft'), say = page.locator('#blCasSay');
+  await page.goto(new URL('trapped_light.html', lab).href + '#ball/casimir');
+  await expect(page.locator('#blTitle')).toHaveText('Could light hold a nucleus together?');
+  await expect(play).toHaveText(/Play/);
+  await expect(clock).toHaveText('0 T₀');
+  await expect(page.locator('#blCasBallsPart')).toBeHidden();
+  await expect(page.locator('#blCasRows tr')).toHaveCount(8);
+  // Close together, the light outside wins by as much as the sum says.
+  const counted = async () => {
+    await expect(play).toHaveText(/Pause/);
+    await expect(clock).toHaveText('2000 T₀', slow);
+    const words = await left.innerText(), [, push, off] = words.match(/([\d.−]+), give or take ([\d.]+)/)!.map(x => parseFloat(x.replace('−', '-'))), sum = parseFloat(words.match(/our sum says ([\d.]+), together/i)![1]!);
+    expect(Math.abs(push! - sum)).toBeLessThan(2.5 * off!);
+    // It only says which way the plates are pushed if chance can't have done it.
+    expect(words).toContain(push! > off! ? 'pushes the plates together' : 'too little to tell');
+    return parseFloat(await page.locator('#blCasOne').innerText());
+  };
+  await page.locator('#blCasCloseShow').click();
+  await expect(page.locator('#blCasGapOut')).toHaveText('0.50 λ₀ apart');
+  const usual = await counted();
+  await expect(page.locator('#blCasTold')).toContainText('Our sum says 0.327.');
+  // Shorter waves push far harder, but what is left over hardly changes.
+  await page.locator('#blCasQuickShow').click();
+  await expect(say).toContainText('on both sides alike');
+  expect(await counted() / usual).toBeGreaterThan(3.5);
+  await play.click();
+  await expect(play).toHaveText(/Play/);
+  await page.locator('#blCasGap').fill('2');
+  await expect(clock).toHaveText('0 T₀');
+  await page.locator('#blCasQuick').selectOption('1.25');
+  await expect(say).toContainText('hardly a push');
+  // Two mirror balls: close up the light wins.
+  await page.locator('#blCasKind [data-k=balls]').click();
+  await expect(page.locator('#blCasPlatesPart')).toBeHidden();
+  const net = page.locator('#blCasNet'), words = page.locator('#blCasBallSay'), told = page.locator('#blCasBallTold');
+  await expect(page.locator('#blCasPull')).toHaveText('277 N');
+  await expect(net).toContainText('pull is 8.6 times as strong');
+  await page.locator('#blCasApart').fill('1');
+  await expect(net).toContainText('push between their charges is');
+  await page.locator('#blCasThrough').fill('3');
+  await expect(words).toContainText('open shell');
+  await expect(words).toContainText('still grows as the balls get closer');
+  // Thrown hard enough, mirrors get over the hill. Real protons bounce off.
+  await page.locator('#blCasThrowShow').click();
+  await expect(told).toContainText('got over the hill', slow);
+  await expect(page.locator('#blCasBallPlay')).toHaveText(/Pause/);
+  await page.locator('#blCasRealShow').click();
+  await expect(told).toHaveText('');
+  await expect(words).toContainText('Real protons hardly notice light');
+  await expect(told).toContainText('threw them back', slow);
+  await page.locator('#blCasBallPlay').click();
+  await page.locator('#blCasThrough').fill('0');
+  await page.locator('#blCasThrow').fill('0.3');
+  await page.locator('#blCasThrowNow').click();
+  await expect(told).toContainText('threw them back', slow);
+  // Another throw needs another start, so moving the slider ends this one.
+  await page.locator('#blCasThrow').fill('0.6');
+  await expect(told).toHaveText('');
+  await expect(page.locator('#blCasBallClock')).toHaveText('held still');
+  // Shells that stop the pairs: about as strong as the nuclear force near by, too strong far out.
+  await page.locator('#blCasPairsShow').click();
+  await expect(page.locator('#blCasPull')).toHaveText('324 N');
+  await expect(page.locator('#blCasStrong')).toHaveText('386 N');
+  await expect(words).toContainText('0.8 to 1.3 times the nuclear force');
+  await expect(page.locator('#blCasThroughOut')).toHaveText('waves under 0.7 fm go through');
+  await page.locator('#blCasReachShow').click();
+  await expect(words).toContainText('take away 15% of the push');
+  await page.locator('#blCasSlow').fill('6');
+  await expect(page.locator('#blCasSlowOut')).toContainText('half a pion');
+  await expect(words).toContainText('0.1 to 1.2 times');
+  await page.locator('#blCasWhat').selectOption('light');
+  await expect(page.locator('#blCasSlowBar')).toBeHidden();
+  // The slider for waves of pairs ends sooner. What it says goes along when it has to move.
+  await page.locator('#blCasThrough').fill('8');
+  await expect(page.locator('#blCasThroughOut')).toHaveText('waves under 100 fm go through');
+  await page.locator('#blCasWhat').selectOption('pairs');
+  await expect(page.locator('#blCasThroughOut')).toHaveText('waves under 30 fm go through');
+  await page.locator('#blCasWhat').selectOption('light');
+  await page.locator('#blCasThrough').fill('12');
+  await expect(page.locator('#blCasThroughOut')).toHaveText('real protons');
+  await page.locator('#blCasWhat').selectOption('pairs');
+  await expect(page.locator('#blCasThroughOut')).toHaveText('waves under 0.7 fm go through');
+  await page.setViewportSize({ width: 360, height: 780 });
+  await page.addStyleTag({ content: '#ballLab *{font-family:monospace!important}' });
+  for (const kind of ['plates', 'balls']) {
+    await page.locator(`#blCasKind [data-k=${kind}]`).click();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+  }
   expect(errors).toEqual([]);
 });

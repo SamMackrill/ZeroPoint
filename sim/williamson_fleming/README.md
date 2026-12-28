@@ -69,6 +69,11 @@ If a wave half as long has twice the energy, as in Planck's zero-point light, th
 **Spinning pairs** asks what keeps Fleming's pairs turning, when a pair that turns gives off light and is slowed by it. We leave pairs alone with random light. In light with Planck's zero-point energies they settle at a spin close to ℏ on average, or ½ ℏ along any one line,
 however hard they are to turn, however much charge they have, and with or without matter close by. But only the average is that, and each pair's spin keeps changing. Timothy Boyer did a sum like it in 1970 (`spin.py`, and `spin_world.js` in the browser, [study](spin.md)).
 
+**Casimir's push** asks whether random light could hold a nucleus together, as Fleming says. Two plates in random light are pushed together, and most of the light doesn't matter, as it pushes on both sides alike.
+Then we do the sum that he asked for, for two balls the size of protons at any distance. If they were perfect mirrors, light would pull them together about as hard as the nuclear force does. But the pull never stops close up, not even between open shells like his,
+and real protons let nearly all light through, which leaves less than a millionth of the pull by our estimate.
+If protons stopped waves of the pairs instead, the pull would stay close to the nuclear force from 0.5 to 5 fm, but it would reach too far, and never turn into a push close up (`casimir.py`, and `casimir_world.js` in the browser, [study](casimir.md)).
+
 **Pairs only** is the current direction. The pairs carry the whole field (s = 0),
 as in Fleming's aether, with no pivot. A limit on alignment and a reach for the van der Waals torque let a
 charge hold weak light for 400 T₀. Strong light breaks it, and one quantum at the electron's rate of turning has a third of its energy and twice its spin.

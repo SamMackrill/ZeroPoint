@@ -183,6 +183,12 @@
       g.strokeStyle=j?"#ffc46e":"#8fe0ea";g.globalAlpha=.2+.3*spin;g.lineWidth=.8+1.6*spin;g.beginPath();for(let t=0;t<=40;t++){const p=e(t*TAU/40);if(t)g.lineTo(...p);else g.moveTo(...p)}g.stroke();g.globalAlpha=1;
       for(const [t,c] of [[a,"#ffaa6e"],[a+Math.PI,"#aae8ff"]]){const p=e(t);g.strokeStyle=g.fillStyle=c;g.lineWidth=2.4;g.beginPath();g.moveTo(x0,y0);g.lineTo(...p);g.stroke();g.beginPath();g.arc(...p,j?3:4.4,0,TAU);g.fill()}}
      label(g,"hard to turn, or easy: the same spin",W/2,H*.96)}},
+   {q:"Could light hold a nucleus together?",chip:"Only if protons were mirrors",tone:"part",to:"casimir/balls",
+    text:()=>`Fleming says that random light pushes protons together, and that this is the nuclear force. For mirror balls as big as protons we get a pull of ${num(mirrored.pull(1),0)} newtons at a gap of 1 fm, against a push of ${num(mirrored.push(1),0)} from their charges. That is about as strong as he hoped. But real protons let nearly all light through, and then the pull is more than a million times too weak. If they stopped the pairs instead it would come close, but reach too far.`,
+    draw(g,W,H,s){const d=.5+.5*Math.cos(s*.5),R=Math.min(H*.2,W*.12),gap=R*(.35+2.1*d),y=H*.46;for(const i of [-1,1]){const x=W/2+i*(R+gap/2),q=g.createRadialGradient(x+i*R*.3,y-R*.4,R*.05,x,y,R);q.addColorStop(0,"#fff");q.addColorStop(.25,"#b9d3df");q.addColorStop(.7,"#5f8296");q.addColorStop(1,"#20394a");
+       for(let k=0;k<4;k++){const u=((s*.22+k/4)%1),X=x+i*(R+(1-u)*W*.3),a=.55*Math.sin(Math.PI*u);g.strokeStyle=`rgba(143,224,234,${a})`;g.lineWidth=2;g.beginPath();g.ellipse(X,y,R*.13,R*(.55+.35*(1-u)),0,0,TAU);g.stroke()}
+       g.fillStyle=q;g.beginPath();g.arc(x,y,R,0,TAU);g.fill();g.fillStyle="#ffaa6e";g.font=`600 ${Math.round(R*.7)}px system-ui,sans-serif`;g.textAlign="center";g.fillText("+",x,y+R*.24)}
+     label(g,"less light between them, so they are pushed together",W/2,H*.93)}},
    {q:"Could one electron’s charge hold one quantum?",chip:"No, far too weak",tone:"no",to:"free/quantum",
     text:()=>"One electron’s charge lines up at most 0.3% of the pairs inside a quantum of this light. When turning gets harder as fast as lining up, it takes between 30 and 60 such charges to stop the light swelling.",
     draw(g,W,H,s){const u=ease((s%6)/4.5);
