@@ -54,6 +54,9 @@ But they must keep the light they stop, and so heat up. If they give it back, th
 **Two kinds of pairs** tries Fleming's own way for that push to reach far. Electron-like and proton-like pairs have an electric and a matter charge at each end, and between one of each kind the matter ends push when the electric ends pull. He takes that push for gravity.
 Worked out between every two ends, the pull is always just as strong, so the two kinds don't feel each other. In a whole jittering sea of both, two bodies are pushed together, but the energy goes down as 1/distance⁶, as it does with one kind (`kinds.py`, and `kinds_world.js` in the browser, [study](kinds.md)). The springs and the even grid are ours.
 
+**Speed of gravity** takes up Fleming's claim that gravity must go at least 2 × 10¹⁰ times as fast as light, or stars and planets would be pulled to where things were and fly off. He also says that gravity goes from pair to pair, so we let each new pair take over how slow it is, and how that is changing, from the pair before it and its neighbours.
+At light speed, that is enough: the dent round a star goes down as 1/distance, a star on the move takes it along, and two stars keep going round each other, coming nearer only by as much as their waves carry off (`passing.py`, and `passing_world.js` in the browser, [study](passing.md)). The rule for how pairs hand it on is ours.
+
 **Pairs only** is the current direction. The pairs carry the whole field (s = 0),
 as in Fleming's aether, with no pivot. A limit on alignment and a reach for the van der Waals torque let a
 charge hold weak light for 400 T₀. Strong light breaks it, and one quantum at the electron's rate of turning has a third of its energy and twice its spin.

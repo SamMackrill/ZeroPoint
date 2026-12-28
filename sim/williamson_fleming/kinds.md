@@ -71,7 +71,7 @@ The jitter has to go there and back. A pair near one body leans, and that makes 
 
 - **A charge that isn't cancelled.** Its force is steady and needs no answer. Pairs have as much of every charge as of its opposite. Fleming does use this for his matter force between bodies, but that one pushes things apart.
 - **A shadow in a steady push.** A body twice as far away covers a quarter as much of the sky. If it cuts off a push that comes from there, the push drops as gravity does. Fleming describes something like this (p. 135 and 138 to 141): pressure is handed on from pair to pair along straight lines, and bodies stand in the way. Our sum tests where he says the pressure comes from. It doesn't test how a shadow might cross space. In [Fatio's push](shadow.md) we tried shadows in light. They last only if the bodies keep the light, and that heats them.
-- **Light that is slowed.** In [Slow light and gravity](fall.md) we put in that it is slowed as 1/distance, and trapped light then falls as it should. We don't yet know how pairs would do that.
+- **Light that is slowed.** In [Slow light and gravity](fall.md) we put in that it is slowed as 1/distance, and trapped light then falls as it should. [Speed of gravity](passing.md) shows how pairs could do that, by handing it on.
 
 ## Does it depend on our choices?
 

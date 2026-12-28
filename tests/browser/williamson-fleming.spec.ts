@@ -1157,7 +1157,7 @@ test('the overview answers each question and opens the lab behind it', async ({ 
     await page.goto(edition.href);
     await expect(page.locator('#blTitle')).toHaveText('What have we found so far?');
     const cards = page.locator('.blCard');
-    await expect(cards).toHaveCount(26);
+    await expect(cards).toHaveCount(27);
     await expect(page.locator('#blWilliamson tr')).toHaveCount(5);
     await expect(page.locator('#blStoryPlay')).toHaveText(/Play/);
     await expect(cards.nth(1)).toContainText(`${(100 * films['tiny/2'].light.at(-1)[1]).toFixed(0)}% is still there after 100 T₀`);
@@ -1201,6 +1201,9 @@ test('the overview answers each question and opens the lab behind it', async ({ 
       } else if (view === 'kinds') {
         await expect(page.locator('#blKindsPair')).toHaveValue('mix');
         await expect(page.locator('#blKindsPlay')).toHaveText(/Play/);
+      } else if (view === 'pass') {
+        await expect(page.locator('#blPassLook')).toHaveValue('two');
+        await expect(page.locator('#blPassPlay')).toHaveText(/Play/);
       } else if (view === 'live') await expect(page.locator(`#blLiveKind [data-k=${part}]`)).toHaveAttribute('aria-pressed', 'true');
       else if (target === 'slow/lasts') await expect(page.locator('#blLastSay')).toContainText('It stays.');
       else if (view === 'slow') await expect(page.locator('#blSlowHeld')).toHaveText('Yes');
@@ -2347,6 +2350,81 @@ test('one electron-like and one proton-like pair do not feel each other, and a s
   await matter.fill('2');
   await expect(meter).toHaveText(weaker(8, '0.5'));
   await expect(say).toContainText('it fades as fast');
+  await page.setViewportSize({ width: 360, height: 780 });
+  await page.addStyleTag({ content: '#ballLab *{font-family:monospace!important}' });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+  expect(errors).toEqual([]);
+});
+
+test('slowness handed on from pair to pair pulls to where a star is now, and orbits last', async ({ page, context }) => {
+  test.setTimeout(300_000);
+  const { runs, orbits } = JSON.parse(await readFile(new URL('passing.json', lab), 'utf8'));
+  const errors: string[] = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await context.setOffline(true);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const say = page.locator('#blPassSay'), meter = page.locator('#blPassMeter'), sum = page.locator('#blPassSum'), play = page.locator('#blPassPlay'), stage = page.locator('#blPassStage'), pace = page.locator('#blPassPace'), slow = { timeout: 120_000 };
+  const look = () => page.evaluate(() => (document.getElementById('blPassStage') as HTMLCanvasElement).toDataURL());
+  const read = async () => parseFloat(await meter.innerText());
+  const clock = async () => parseFloat(await page.locator('#blPassClock').innerText());
+  await page.goto(new URL('trapped_light.html', lab).href + '#ball/pass');
+  await expect(page.locator('#blTitle')).toHaveText('Does gravity have to be faster than light?');
+  await expect(play).toHaveText(/Play/);
+  await expect(page.locator('#blPassRows tr')).toHaveCount(9);
+  // A star appears: the news goes at light speed, and creeps if pairs only take the average.
+  await pace.selectOption('3');
+  await page.locator('#blPassGrowShow').click();
+  await expect.poll(read, slow).toBeGreaterThan(20);
+  await play.click();
+  expect(Math.abs((await read()) - (await clock()))).toBeLessThanOrEqual(2);
+  await page.locator('#blPassStop').click();
+  await expect(page.locator('#blPassMeterOf')).toHaveText('The news that it is gone has got');
+  await play.click();
+  await page.locator('#blPassInkShow').click();
+  await expect.poll(clock, slow).toBeGreaterThan(60);
+  expect(await read()).toBeLessThan(10);
+  await expect(say).toContainText('like ink in water');
+  // A star on the move: the pull points at it, until it stops.
+  await page.locator('#blPassMoveShow').click();
+  await expect(meter).toHaveText('at the star');
+  await expect(sum).toContainText('further back');
+  await expect.poll(clock, slow).toBeGreaterThan(12);
+  await expect(meter).toHaveText('at the star');
+  await pace.selectOption('0.35');
+  await page.locator('#blPassStop').click();
+  await expect(page.locator('#blPassSpeedOut')).toHaveText('0% of light speed');
+  await expect(meter).toContainText('ahead of it', slow);
+  await expect(say).toContainText('The star has stopped');
+  await pace.selectOption('3');
+  await expect(meter).toHaveText('at the star', slow);
+  await play.click();
+  // Dragging and the arrow keys turn the view, and do not start it.
+  let before = await look();
+  await stage.scrollIntoViewIfNeeded();
+  const box = (await stage.boundingBox())!;
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width / 2 + 60, box.y + box.height / 2 + 20, { steps: 4 });
+  await page.mouse.up();
+  expect(await look()).not.toBe(before);
+  before = await look();
+  await stage.focus();
+  await page.keyboard.press('ArrowLeft');
+  expect(await look()).not.toBe(before);
+  await expect(play).toHaveText(/Play/);
+  // Two stars stay together when they are drawn to slow pairs, and fly apart when drawn to where the other was.
+  await page.locator('#blPassOldShow').click();
+  await expect(page.locator('#blPassRushBar')).toBeHidden();
+  await expect(sum).toContainText('They have flown apart', slow);
+  await expect(play).toHaveText(/Play/);
+  await page.locator('#blPassTwoShow').click();
+  const turns = async () => parseFloat((await sum.innerText()).replace(/^After /, ''));
+  await expect.poll(turns, slow).toBeGreaterThanOrEqual(1);
+  expect(Math.abs((await read()) - runs['circle/' + orbits[2]][2][1])).toBeLessThan(.5);
+  await play.click();
+  await page.locator('#blPassPlanetShow').click();
+  await expect(say).toContainText('figure 19-1');
+  await expect(sum).toContainText('It has flown off', slow);
   await page.setViewportSize({ width: 360, height: 780 });
   await page.addStyleTag({ content: '#ballLab *{font-family:monospace!important}' });
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
