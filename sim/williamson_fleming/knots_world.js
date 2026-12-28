@@ -1,5 +1,5 @@
 /** Pairs that point, in three dimensions, without charges and without wheels, by the same rules as knots.py. Far away they all point up.
- * It costs energy if neighbours differ, and if the four pairs round a small square take in much of the sky. All pairs that point one way lie on closed loops, and those of any two ways are linked. */
+ * It costs energy if neighbours differ, and if the four pairs round a small square take in much of the sky. The places where pairs point one way make closed loops, and those of any two ways are linked. */
 export const KnotsWorld=(()=>{
  const {sin,cos,sqrt,exp,hypot,atan2,min,max,abs,round,floor,PI}=Math,TAU=2*PI,UNIT=32*PI*PI*sqrt(2),STEP=.3;
  const KINDS={one:{a:1,b:1,wide:[11,11,11]},two:{a:2,b:1,wide:[12,12,12]},double:{a:1,b:2,wide:[12,12,12]},three:{a:3,b:1,size:1.7,wide:[13,13,13]},seven:{knot:[2,1,3,2],size:2.2,wide:[16,16,16]},join:{rings:4,wide:[12,12,16]}};
@@ -10,7 +10,7 @@ export const KnotsWorld=(()=>{
  class Pairs{
   /** If they are `bare`, what the squares take in costs nothing. */
   constructor({kind="one",h=.3,bare=false}={}){
-   const k=KINDS[kind],size=k.wide.map(w=>round(w/h)+1),[nx,ny,nz]=size,n=nx*ny*nz;Object.assign(this,{kind,h,bare,size,sites:n,off:[ny*nz,nz,1],half:size.map(v=>(v-1)/2),dt:STEP*h,time:0,last:Infinity,energy:0,near:0});
+   const k=KINDS[kind],size=k.wide.map(w=>round(w/h)+1),[nx,ny,nz]=size,n=nx*ny*nz;Object.assign(this,{kind,h,bare,free:false,size,sites:n,off:[ny*nz,nz,1],half:size.map(v=>(v-1)/2),dt:STEP*h,time:0,last:Infinity,energy:0,near:0});
    for(const c of ["p","v","g"])this[c]=new Float32Array(3*n);this.has=new Uint8Array(n);
    for(let i=0,x=0;x<nx;x++)for(let y=0;y<ny;y++)for(let z=0;z<nz;z++,i++){
     this.has[i]=(x<nx-1?1:0)|(y<ny-1?2:0)|(z<nz-1?4:0)|(x&&y&&z&&x<nx-1&&y<ny-1&&z<nz-1?8:0);const at=this.place(i).map(v=>v+.013);let w;
@@ -25,6 +25,12 @@ export const KnotsWorld=(()=>{
    for(let i=0;i<sites;i++){if(!(has[i]&8))continue;const [x,y,z]=this.place(i),o=3*i,far=much*sqrt(2/24)*exp(-(x*x+y*y+z*z)/16);if(far<1e-4)continue;for(let c=0;c<3;c++){let s=0;for(let k=0;k<24;k++){const w=waves[24*c+k];s+=cos(w[0]*x+w[1]*y+w[2]*z+w[3])}p[o+c]+=far*s}const l=1/hypot(p[o],p[o+1],p[o+2]);for(let c=0;c<3;c++)p[o+c]*=l}
    this.v.fill(0);this.last=Infinity;return this
   }
+  /** Shift the upper half by `much` one way and the lower half the other way, all smoothly and less further out. `turn` says which way. */
+  slide(much,turn=0){
+   const {p,has,sites,h,half}=this,out=p.slice(),q=[0,0,0];
+   for(let i=0;i<sites;i++){if(!(has[i]&8))continue;const x=this.place(i),far=much*Math.tanh(x[2])*exp(-(x[0]*x[0]+x[1]*x[1]+x[2]*x[2])/12);if(abs(far)<1e-5)continue;this.at(max(0,min(this.size[0]-1.001,(x[0]-far*cos(turn))/h+half[0])),max(0,min(this.size[1]-1.001,(x[1]-far*sin(turn))/h+half[1])),x[2]/h+half[2],q);const l=1/hypot(...q);for(let c=0;c<3;c++)out[3*i+c]=q[c]*l}
+   p.set(out);this.v.fill(0);this.last=Infinity;return this
+  }
   /** Which way each pair is pushed, and the energy */
   push(){
    const {p,g,has,off,sites,h,bare}=this,A=2/h/h,B=4/h**4;let near=0,sky=0;g.fill(0);
@@ -36,8 +42,7 @@ export const KnotsWorld=(()=>{
      const a=(c+1)%3,b=(c+2)%3;if(!(there>>a&1)||!(there>>b&1))continue;
      // The square's corners are P, Q, R and S. We cut it into the triangles P Q R and P R S.
      const q=o+3*off[a],r=q+3*off[b],s=o+3*off[b],q0=p[q],q1=p[q+1],q2=p[q+2],r0=p[r],r1=p[r+1],r2=p[r+2],s0=p[s],s1=p[s+1],s2=p[s+2];
-     const e0=q1*r2-q2*r1,e1=q2*r0-q0*r2,e2=q0*r1-q1*r0,f0=r1*s2-r2*s1,f1=r2*s0-r0*s2,f2=r0*s1-r1*s0,N=X*e0+Y*e1+Z*e2,M=X*f0+Y*f1+Z*f2;if(abs(N)+abs(M)<1e-6)continue;
-     const pr=X*r0+Y*r1+Z*r2,D=1+X*q0+Y*q1+Z*q2+q0*r0+q1*r1+q2*r2+pr,E=1+pr+r0*s0+r1*s1+r2*s2+s0*X+s1*Y+s2*Z;
+     const e0=q1*r2-q2*r1,e1=q2*r0-q0*r2,e2=q0*r1-q1*r0,f0=r1*s2-r2*s1,f1=r2*s0-r0*s2,f2=r0*s1-r1*s0,N=X*e0+Y*e1+Z*e2,M=X*f0+Y*f1+Z*f2,pr=X*r0+Y*r1+Z*r2,D=1+X*q0+Y*q1+Z*q2+q0*r0+q1*r1+q2*r2+pr,E=1+pr+r0*s0+r1*s1+r2*s2+s0*X+s1*Y+s2*Z;if(abs(N)+abs(M)<1e-6&&D>.1&&E>.1)continue;
      // atan2, quickly where it is small
      let u=N/D,w=M/E;if(D>0&&abs(u)<.3){const k=u*u;u*=1-k*(1/3-k*(.2-k/7))}else u=atan2(N,D);if(E>0&&abs(w)<.3){const k=w*w;w*=1-k*(1/3-k*(.2-k/7))}else w=atan2(M,E);
      const all=2*(u+w);sky+=all*all;const k=-B*all/(N*N+D*D+1e-9),l=-B*all/(M*M+E*E+1e-9),kD=k*D,kN=k*N,lE=l*E,lM=l*M;
@@ -50,9 +55,9 @@ export const KnotsWorld=(()=>{
    }
    this.near=near*h/UNIT;return this.energy=this.near+sky/h/UNIT
   }
-  /** One step. If the energy has begun to rise, stop all the pairs first and take shorter steps for a while: where a knot comes undone, the pairs jump. */
+  /** One step. If they are `free`, they just swing on. If not: if the pairs have begun to swing against what drives them, stop them all first. Where a knot comes undone the pairs jump, and the energy with them, so then take shorter steps for a while. */
   step(){
-   const {p,v,g,has,off,sites,h,bare}=this,e=this.push(),k=1/2/h,[ox,oy,oz]=off.map(o=>3*o);if(e>this.last){v.fill(0);this.dt=max(this.dt/2,STEP*h/64)}else this.dt=min(1.1*this.dt,STEP*h);this.last=e;const dt=this.dt,most=.3/dt;
+   const {p,v,g,has,off,sites,h,bare}=this,e=this.push(),k=1/2/h,[ox,oy,oz]=off.map(o=>3*o),jump=e>this.last*1.0002;if(!this.free){let along=0;for(let o=0;o<3*sites;o++)along+=v[o]*g[o];if(along<0||jump)v.fill(0)}this.dt=jump?max(this.dt/2,STEP*h/64):min(1.1*this.dt,STEP*h);this.last=e;const dt=this.dt,most=.3/dt;
    for(let i=0;i<sites;i++){
     if(!(has[i]&8))continue;const o=3*i,X=p[o],Y=p[o+1],Z=p[o+2];let x=g[o],y=g[o+1],z=g[o+2],s=x*X+y*Y+z*Z;x-=s*X;y-=s*Y;z-=s*Z;
     if(!bare){
@@ -66,7 +71,9 @@ export const KnotsWorld=(()=>{
    this.time+=dt;return e
   }
   run(steps){for(;steps>0;steps--)this.step();return this}
-  /** Every place that all pairs round it point away from (a plus) or towards (a minus). There can only be some if pairs next to each other have come to point in nearly opposite ways, and then nothing ties the loops any more. */
+  /** How many pairs point down rather than up. If none does, the knot is gone. */
+  down(){let n=0;for(let o=2;o<3*this.sites;o+=3)if(this.p[o]<0)n++;return n}
+  /** Every charge: a small cube of the grid round which the pairs point every way there is, outwards (a plus) or inwards (a minus). There a line of pairs that point one way can end, so nothing ties the loops any more. */
   charges(){
    const {p,has,off,sites,h}=this,out=[],P=i=>[p[3*i],p[3*i+1],p[3*i+2]],dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],three=(a,b,c)=>2*atan2(a[0]*(b[1]*c[2]-b[2]*c[1])+a[1]*(b[2]*c[0]-b[0]*c[2])+a[2]*(b[0]*c[1]-b[1]*c[0]),1+dot(a,b)+dot(b,c)+dot(c,a)),corners=[1,2,3,4,5,6,7].map(k=>(k&1?off[0]:0)+(k&2?off[1]:0)+(k&4?off[2]:0));
    for(let i=0;i<sites;i++){
@@ -107,6 +114,17 @@ export const KnotsWorld=(()=>{
  const link=(a,b)=>{let s=0;const n=a.length,m=b.length;for(let i=0;i<n;i+=3){const k=(i+3)%n,x=(a[i]+a[k])/2,y=(a[i+1]+a[k+1])/2,z=(a[i+2]+a[k+2])/2,X=a[k]-a[i],Y=a[k+1]-a[i+1],Z=a[k+2]-a[i+2];for(let j=0;j<m;j+=3){const l=(j+3)%m,u=b[l]-b[j],v=b[l+1]-b[j+1],w=b[l+2]-b[j+2],p=x-(b[j]+b[l])/2,q=y-(b[j+1]+b[l+1])/2,r=z-(b[j+2]+b[l+2])/2;s+=((Y*w-Z*v)*p+(Z*u-X*w)*q+(X*v-Y*u)*r)/(p*p+q*q+r*r)**1.5}}return s/2/TAU};
  /** How often a closed loop goes round the upright line through the middle */
  const rounds=a=>{let s=0;const n=a.length;for(let i=0;i<n;i+=3){const k=(i+3)%n;s+=atan2(a[i]*a[k+1]-a[i+1]*a[k],a[i]*a[k]+a[i+1]*a[k+1])}return round(s/TAU)};
+ /** A whole number that tells knots apart, as in knots.py: 1 for a loop that isn't knotted, and 3 for a trefoil */
+ const colours=a=>{
+  // Look at it from somewhere odd
+  const n=a.length/3,[u,v,w]=[[.62,.55,.56],[-.66,.75,0],[-.42,-.37,.83]],q=Array.from({length:n},(_,i)=>[u,v,w].map(d=>d[0]*a[3*i]+d[1]*a[3*i+1]+d[2]*a[3*i+2])),hits=[];
+  for(let i=0;i<n;i++)for(let j=i+2;j<n;j++){
+   if(!i&&j===n-1)continue;const A=q[i],B=q[(i+1)%n],C=q[j],D=q[(j+1)%n],x=B[0]-A[0],y=B[1]-A[1],X=D[0]-C[0],Y=D[1]-C[1],m=x*Y-y*X;if(!m)continue;
+   const e=C[0]-A[0],f=C[1]-A[1],s=(e*Y-f*X)/m,t=(e*y-f*x)/m;if(s<0||s>=1||t<0||t>=1)continue;const top=A[2]+s*(B[2]-A[2])>C[2]+t*(D[2]-C[2]);hits.push(top?[j+t,i+s]:[i+s,j+t])
+  }
+  const k=hits.length;if(k<3)return 1;const cuts=hits.map(h=>h[0]).sort((a,b)=>a-b),strand=x=>{const c=cuts.findIndex(v=>v>=x);return c<0?0:c},M=hits.map(([a,b])=>{const r=new Float64Array(k);r[strand(b)]+=2;r[strand(a)]--;r[(strand(a)+1)%k]--;return r});
+  let det=1;for(let c=1;c<k;c++){let p=c;for(let r=c+1;r<k;r++)if(abs(M[r][c])>abs(M[p][c]))p=r;if(abs(M[p][c])<1e-9)return 0;[M[c],M[p]]=[M[p],M[c]];det*=M[c][c];for(let r=c+1;r<k;r++){const f=M[r][c]/M[c][c];for(let i=c;i<k;i++)M[r][i]-=f*M[c][i]}}return abs(round(det))
+ };
  const toward=(lean,turn)=>[sin(lean)*cos(turn),sin(lean)*sin(turn),cos(lean)];
- return {Pairs,KINDS,link,rounds,toward,TAU}
+ return {Pairs,KINDS,link,rounds,colours,toward,TAU}
 })();

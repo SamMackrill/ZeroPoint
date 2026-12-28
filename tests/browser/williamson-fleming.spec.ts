@@ -3261,7 +3261,7 @@ test('A charge in real space can be turned round, led about, sent through a ring
   expect(errors).toEqual([]);
 });
 
-test('knots of pairs hold together, come back when shaken and join, offline', async ({ page, context }) => {
+test('rings of pairs last, the double loop falls over, and two rings join, offline', async ({ page, context }) => {
   test.setTimeout(240_000);
   const slow = { timeout: 60_000 };
   const errors: string[] = [];
@@ -3275,6 +3275,8 @@ test('knots of pairs hold together, come back when shaken and join, offline', as
   await expect(page.locator('#blTitle')).toHaveText('Can Williamson’s double loop hold itself together as a knot?');
   await expect(at('KindRows').locator('tr')).toHaveCount(5);
   await expect(at('ShakeRows').locator('tr')).toHaveCount(3);
+  await expect(at('ToppleRows').locator('tr')).toHaveCount(5);
+  await expect(at('SpunFell')).toHaveText('21');
   await expect(at('Size')).toHaveText('150');
   // With reduced motion the double loop is worked out until it is at rest.
   await expect(at('Say')).toContainText('Each loop goes round twice before it closes.', slow);
@@ -3301,12 +3303,20 @@ test('knots of pairs hold together, come back when shaken and join, offline', as
   await expect(at('Say')).toContainText('It is back as it was.', slow);
   await expect(at('Left')).toHaveText('2');
   await at('Hard').click();
-  await expect(at('LeftSay')).toHaveText('the pairs are torn', slow);
+  await expect(at('LeftSay')).toHaveText('there are charges', slow);
+  // The charges stay in the picture when we change what a field costs.
+  await at('Costs').uncheck();
+  await at('Costs').check();
+  await expect(at('LeftSay')).toHaveText('there are charges', slow);
   await at('ShrinkShow').click();
   await expect(at('Costs')).not.toBeChecked();
   await expect(at('Say')).toContainText('it shrinks and shrinks', slow);
   await at('Play').click();
-  await expect(at('Say')).toContainText('Gone.', slow);
+  await expect(at('Say')).toContainText('The ring has gone.', slow);
+  // The double loop falls over if its halves slide apart.
+  await at('NudgeShow').click();
+  await expect(at('Say')).toContainText('The double loop has fallen over into a ring', slow);
+  expect(await read('Right')).toBeLessThan(1.68);
   // Two rings become one double loop, and a trefoil is linked seven times.
   await at('JoinShow').click();
   await expect(at('Costs')).toBeChecked();
@@ -3314,6 +3324,17 @@ test('knots of pairs hold together, come back when shaken and join, offline', as
   await at('SevenShow').click();
   await expect(at('Say')).toContainText('linked seven times', slow);
   await expect(at('Left')).toHaveText('7');
+  await at('Lean').fill('25');
+  await expect(at('Say')).toContainText('lie on two loops, and neither is knotted');
+  // Without reduced motion it plays by itself. A shake while it is paused sets it going again.
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await at('OneShow').click();
+  await expect(at('Play')).toHaveText(/Pause/);
+  await at('Play').click();
+  await expect(at('Play')).toHaveText(/Play/);
+  await at('Shake').click();
+  await expect(at('Play')).toHaveText(/Pause/);
+  await expect(at('Say')).toContainText('It is back as it was.', slow);
   await page.setViewportSize({ width: 390, height: 844 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
   expect(errors).toEqual([]);

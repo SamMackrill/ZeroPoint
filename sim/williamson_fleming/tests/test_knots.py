@@ -60,17 +60,58 @@ class KnotTests(unittest.TestCase):
     def test_the_double_loop_goes_round_twice_and_comes_back(self):
         s = k.Pairs(k.WIDE["double"], .4).ring(**k.KINDS["double"])
         s.settle(150)
-        middle, e = (np.array(s.p.shape[1:])-1)/2, s.energy()
-        q, = k.loops(s, k.toward(1.75, .7))
-        self.assertEqual(abs(k.rounds(q, middle)), 2)
+        e = s.energy()
+        self.assertEqual(k.turns(s), [[2], [2]])
         s.shake(.2, 2)
-        self.assertEqual(s.charges(), 0)
-        self.assertGreater(s.energy(), 1.1*e)
-        s.settle(250)
-        self.assertAlmostEqual(s.energy()/e, 1, delta=.015)
+        v = k.after(s, 250)
+        self.assertGreater(v["start"], 1.05*e)
+        self.assertAlmostEqual(v["end"]/e, 1, delta=.015)
+        self.assertEqual((v["most"], v["charges"], v["rounds"]), (0, 0, [[2], [2]]))
         a, b = (k.loops(s, k.toward(1.75, t)) for t in (.7, 3.8))
-        self.assertEqual((len(a), len(b), abs(k.rounds(a[0], middle))), (1, 1, 2))
         self.assertAlmostEqual(abs(k.link(a[0], b[0])), 2, delta=.03)
+        self.assertEqual(k.colours(a[0]), 1)                  # It goes round twice, but it isn't knotted
+
+    def test_the_whole_equation_keeps_energy_and_spin(self):
+        s = k.Pairs(12, .3).ring(**k.KINDS["one"])
+        s.settle(150)
+        s.turned(.5, 4).time = 0
+        e, j, near, sky, p, h = s.energy()+s.moving(), s.spin(), s.spin(k.NEAR), s.push()[1], s.p.copy(), s.h
+        self.assertGreater(s.moving(), .03)
+        for _ in range(50):
+            s.swing()
+        self.assertAlmostEqual(s.time, 50*k.SWING*h)
+        self.assertGreater(float(np.abs(s.p-p).max()), .5)
+        self.assertAlmostEqual((s.energy()+s.moving())/e, 1, delta=.0005)
+        self.assertAlmostEqual(s.spin()/j, 1, delta=.0005)
+        self.assertLess(s.spin(k.NEAR), .7*near)              # But waves carry it away
+
+    def test_the_double_loop_falls_over_and_a_ring_comes_back(self):
+        for name, ends, rounds in (("double", "two", [[1], [1]]), ("two", "two", [[1], [1]])):
+            s = k.Pairs(k.WIDE[name], .3).ring(**k.KINDS[name])
+            s.settle(200)
+            v = k.after(s.slide(2, k.WAY), 900)
+            self.assertEqual((v["most"], v["rounds"]), (0, rounds))
+            self.assertAlmostEqual(v["end"]/self.data["rest"][ends]["energy"], 1, delta=.012)
+            self.assertAlmostEqual(v["linked"], 2, delta=.05)
+
+    def test_the_loops_of_a_trefoil_are_trefoils(self):
+        s = k.Pairs(k.WIDE["seven"], .4).ring(**k.KINDS["seven"])
+        s.settle(120)
+        q, = k.loops(s, k.toward(2, .7))
+        self.assertEqual((abs(k.rounds(q, k.middle(s))), k.colours(q)), (2, 3))
+
+    def test_colours_tell_knots_apart(self):
+        t = np.linspace(0, 2*math.pi, 240, endpoint=False)
+        for x, says in ((np.stack([np.cos(t), np.sin(t), .3*np.sin(2*t)], 1), 1), (np.stack([np.sin(t)+2*np.sin(2*t), np.cos(t)-2*np.cos(2*t), -np.sin(3*t)], 1), 3),
+                        (np.stack([(2+np.cos(2*t))*np.cos(3*t), (2+np.cos(2*t))*np.sin(3*t), np.sin(4*t)], 1), 5)):
+            for turn in range(3):
+                self.assertEqual(k.colours(np.roll(x, turn, 1)), says)
+
+    def test_a_cube_with_pairs_that_all_point_outwards_is_one_charge(self):
+        # Neighbours there are only 70 degrees apart.
+        s = k.Pairs(2., .5)
+        s.p = (s.x-.25)/np.sqrt(k.dot(s.x-.25, s.x-.25))
+        self.assertEqual(s.charges(), 1)
 
     def test_a_tear_makes_as_many_plus_as_minus(self):
         s = k.Pairs(k.WIDE["double"], .4).ring(**k.KINDS["double"])
@@ -107,8 +148,10 @@ class KnotTests(unittest.TestCase):
                 del d[at[-1]]
             else:
                 d[at[-1]] = to
-        for at, to in (((("rest", "two")), None), (("rest", "double", "energy"), 1.9), (("fine", "one", "linked"), .5), (("shape", "double", "loops", 3), [50, [[1, 19.]]]),
-                       (("shape", "seven", "loops", 0), None), (("bare", "one", "time"), math.nan), (("shaken", 0), None), (("shaken", 1, 2, 2), 2.0), (("above", 0, 1, "rounds"), [1]), (("set", "above"), 5.), (("roomy",), None)):
+        for at, to in ((("rest", "two"), None), (("rest", "two", "energy"), None), (("rest", "double", "energy"), 1.9), (("rest", "one", "sky"), -.6), (("fine", "one", "linked"), .5), (("shape", "double", "core"), -1.3),
+                       (("shape", "double", "loops", 3, 1, 2), [[1, 19., 1]]), (("shape", "seven", "loops", 9, 1, 0, 0, 2), 1), (("shape", "seven", "loops", 0), None), (("bare", "one", "time"), math.nan), (("shaken", 0), None),
+                       (("shaken", 0, 2, "linked"), -7.), (("shaken", 1, 2, "end"), 2.), (("shaken", 1, 2, "most"), 2), (("nudged", "double", "rounds"), [[2], [2]]), (("nudged", "one"), None), (("topple", 0, 2, "fell"), 0), (("topple", 1, 2, "energy", 3), 3.), (("spun", "one", "spin", 10), 2.), (("spun", "double"), None), (("shaken", 1, 2, "last"), 3.), (("turning", "one", "speed"), .5),
+                       (("above", 0, 1, "rounds"), [[1], [1]]), (("set", "above"), 5.), (("roomy",), None)):
             d = copy.deepcopy(self.data)
             spoil(d, *at, to=to)
             with self.subTest(at=at), self.assertRaises(ValueError):
