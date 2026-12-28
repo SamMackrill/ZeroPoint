@@ -268,6 +268,27 @@
    {q:"So is it an electron?",chip:"Not yet",tone:"no",to:"pairs/electron",
     text:()=>"One quantum of light held this way, going round at the electron’s rate, has about a third of its energy and twice its spin. The charge is put in by hand, and nothing here explains it.",
     draw(g,W,H,s){const rise=Math.min(1,s/1.2);for(const [y,name,v,shown] of [[.24,"energy",1/Math.PI,"about a third"],[.6,"spin",2,"twice"]]){const x=W*.24,w=W*.3;label(g,name,x-10,H*y+13,"right");g.fillStyle="#35566b";g.fillRect(x,H*y-6,w,11);g.fillStyle="#4ddac8";g.fillRect(x,H*y+8,w*v*rise,11);label(g,shown,x+w*v+8,H*y+18,"left")}label(g,"dark: a real electron",W*.24,H*.95,"left")}}];
+  // What an electron has to do, and how far we are. The first thing on the page, so keep each to two or three lines.
+  const ringsKeep=()=>Object.values(keepData.most).map(v=>2*v/keepData.set.hbar).sort((a,b)=>a-b).map(v=>pct(v,0)).join(" or ");
+  const NEEDS=[
+   {q:"Go round for ever",chip:"A single ring does",tone:"part",to:"keep/held",text:()=>"Light on Williamson’s double loop leaks away. A double loop made of the pairs themselves falls over into a single ring. That ring does go on turning, if each pair has a swing of its own."},
+   {q:"Fit together after two rounds, not one",chip:"Yes",tone:"yes",to:"belt/two",text:()=>"Pairs that hold on to their neighbours do that. Turn a ball among them once and they are twisted. Turn it twice and they come free."},
+   {q:"Have a charge",chip:"Yes, but not on a ring",tone:"part",to:"hedgehog/meet",text:()=>"A place that all pairs point away from acts as a charge, if there is something like Maxwell’s wheels between the pairs. But it isn’t a loop, and our rings have no charge."},
+   {q:"Have its spin",chip:"Only a small part",tone:"part",to:"keep/fast",text:()=>`A ring of pairs keeps ${ringsKeep()} of an electron’s spin, in the two cases we tried. A knot of pairs that can be turned in every way can keep all of a proton’s.`},
+   {q:"Be a small magnet",chip:"Not tried yet",tone:"no",mark:"?",to:"current/wheels",text:()=>"An electron is a magnet, twice as strong as its spin alone would explain. We have only looked at charges that move past, and there the magnetism can come out right."},
+   {q:"Go on when nobody pushes",chip:"Yes",tone:"yes",to:"push/go",text:()=>"A charge is handed on from place to place, and the pairs that it sets turning carry it along. Near light speed it gets harder and harder to push."},
+   {q:"Have the right weight and size",chip:"No",tone:"no",to:"hedgehog/lead",text:()=>"We can’t work out its weight. If all of it came from our charge, the charge would have to be wider than a proton, and experiments see nothing that big."},
+   {q:"Do all of that at once",chip:"No",tone:"no",to:"pairs/electron",text:()=>"Each of these is a study of its own, some with different rules. This is what is missing most."}];
+  // Williamson and van der Mark's electron: a path that goes twice round before it closes, light that runs along it, and pairs that point at it
+  function goal(g,W,H,s){
+   const S=Math.min(W*.26,H*.5),yaw=.25*Math.sin(s*.12),tip=.62+.12*Math.sin(s*.17),c=Math.cos(yaw),q=Math.sin(yaw),C=Math.cos(tip),Q=Math.sin(tip),eye=([x,y,z])=>{const u=c*x-q*y,v=q*x+c*y;return [W/2+S*u,H*.5-S*(z*C+v*Q),v*C-z*Q]};
+   const path=a=>{const r=1+.34*Math.cos(a/2);return [r*Math.cos(a),r*Math.sin(a),.34*Math.sin(a/2)]},items=[],n=200,now=s*1.5%(2*TAU);
+   for(let i=0;i<n;i++){const a=2*TAU*i/n,p=eye(path(a)),r=eye(path(a+2*TAU/n)),lag=((now-a)%(2*TAU)+2*TAU)%(2*TAU),lit=Math.max(0,1-lag/5.5);items.push([p[2]+.02,()=>{g.lineCap="round";g.lineWidth=S*(.05+.07*lit);g.strokeStyle=`rgb(${Math.round(70+185*lit)},${Math.round(120+98*lit)},${Math.round(150-50*lit)})`;g.beginPath();g.moveTo(p[0],p[1]);g.lineTo(r[0],r[1]);g.stroke()}])}
+   // Each pair lies along the line to the nearest part of the ring, with its plus end inward, as at a minus charge
+   for(const [R,z,m] of [[1.95,0,16],[1.7,.62,14],[1.7,-.62,14],[.75,1.05,8],[.75,-1.05,8],[2.6,.35,18],[2.6,-.35,18]])for(let i=0;i<m;i++){const a=TAU*(i+(z>0?.5:0))/m,x=[R*Math.cos(a),R*Math.sin(a),z],d=[Math.cos(a)-x[0],Math.sin(a)-x[1],-z],l=Math.hypot(...d),e=d.map(v=>v/l*.13),P=eye(x.map((v,k)=>v+e[k])),N=eye(x.map((v,k)=>v-e[k])),M=eye(x);
+    items.push([M[2],()=>{g.globalAlpha=Math.max(.25,Math.min(1,.75-.22*M[2]))*(R>2.4?.55:1);for(const [E,color] of [[P,"#ff9e5c"],[N,"#5cb0ff"]]){g.strokeStyle=g.fillStyle=color;g.lineWidth=S*.03;g.beginPath();g.moveTo(M[0],M[1]);g.lineTo(E[0],E[1]);g.stroke();g.beginPath();g.arc(E[0],E[1],S*.032,0,TAU);g.fill()}g.globalAlpha=1}])}
+   items.sort((a,b)=>b[0]-a[0]).forEach(i=>i[1]());const h=eye(path(now)),G=g.createRadialGradient(h[0],h[1],0,h[0],h[1],S*.32);G.addColorStop(0,"rgba(255,244,205,.95)");G.addColorStop(.3,"rgba(255,215,120,.5)");G.addColorStop(1,"rgba(255,205,95,0)");g.fillStyle=G;g.beginPath();g.arc(h[0],h[1],S*.32,0,TAU);g.fill()
+  }
   let time=0;
   const canvases=[];
   function paint(){canvases.forEach(([canvas,card])=>{const box=canvas.getBoundingClientRect();if(!box.width||box.bottom<-50||box.top>innerHeight+50)return;
@@ -279,8 +300,21 @@
     ["What keeps it in","They take it as given. In 2015 Williamson added an extra field, the pivot","Pairs near the charge are lined up, so they swing faster than any wave outside"],
     ["Its charge","Comes from the twist, which keeps the electric field pointing in","Put in by hand"],
     ["Its spin","½ ħ","ħ, for one quantum of light"]]){const tr=document.createElement("tr");row.forEach((x,i)=>{const c=document.createElement(i?"td":"th");c.textContent=x;tr.append(c)});$("Williamson").append(tr)}
+   canvases.push([$("Goal"),{draw:goal}]);
+   for(const need of NEEDS){
+    const li=document.createElement("li"),a=document.createElement("a"),mark=document.createElement("span"),h=document.createElement("h3"),chip=document.createElement("strong"),p=document.createElement("p");
+    a.href="#ball/"+need.to;mark.className="blMark "+need.tone;mark.textContent=need.mark??{yes:"✓",part:"½",no:"✗"}[need.tone];mark.setAttribute("aria-hidden","true");h.textContent=need.q;chip.textContent=need.chip;chip.className="blChip "+need.tone;p.textContent=need.text();
+    const head=document.createElement("div");head.append(h,chip);a.append(mark,head,p);li.append(a);$("Needs").append(li)}
+   const tally=tone=>NEEDS.filter(need=>need.tone===tone).length;
+   $("Count").textContent=`${tally("yes")} done, ${tally("part")} partly, ${tally("no")} still to do.`;
+   $("Next").innerHTML="<strong>What we try next.</strong> A charge that turns. In the middle of our charge the pairs don’t agree, so a wave may be able to hide there. If it counts how far pairs have turned, and not just where they end up, it only fits together after two rounds, just as in their drawing. Then one thing would have both charge and spin, and it should be a small magnet too. We’ll see how strong.";
+   // The rest is there for those who want it, but folded away
+   let back=false;
    for(const chapter of CHAPTERS){const h=document.createElement("h2"),p=document.createElement("p"),grid=document.createElement("div");
-    h.textContent=chapter.name;p.className="t";p.textContent=chapter.ask;grid.className="blGrid";$("Cards").append(h,p,grid);chapter.grid=grid}
+    h.textContent=chapter.name;p.className="t";p.textContent=chapter.ask;grid.className="blGrid";chapter.grid=grid;
+    if(!chapter.back){$("Cards").append(h,p,grid);continue}
+    if(!back){back=true;const h=document.createElement("h2"),p=document.createElement("p");h.textContent="Background: what else would the same pairs do?";p.className="t";p.textContent="These try Fleming’s aether on other things. They show which rules the pairs can and can’t have, but they don’t bring the electron nearer by themselves.";$("Cards").append(h,p)}
+    const fold=document.createElement("details"),summary=document.createElement("summary");fold.className="blBack";summary.append(h);fold.append(summary,p,grid);fold.ontoggle=()=>paint();$("Cards").append(fold)}
    for(const card of CARDS){
     const a=document.createElement("a"),canvas=document.createElement("canvas"),h=document.createElement("h3"),chip=document.createElement("strong"),p=document.createElement("p");
     a.href="#ball/"+card.to;a.className="blCard";canvas.setAttribute("aria-hidden","true");h.textContent=card.q;chip.textContent=card.chip;chip.className="blChip "+card.tone;p.className="t";p.textContent=card.text();

@@ -1034,7 +1034,7 @@ test('trapped light opens first and replays the recorded patches and pulses offl
   for (const edition of [lab, new URL('trapped_light.html', lab)]) {
     await page.goto(edition.href);
     await expect(page.locator('#ballLab')).toBeVisible();
-    await expect(page.locator('#blTitle')).toHaveText('What have we found so far?');
+    await expect(page.locator('#blTitle')).toHaveText('How close are we to an electron?');
     await openLab(page, 'Pairs only');
     await expect(page.locator('#blTitle')).toHaveText('Light held by the pairs alone');
     await expect(page.locator('#blPairFreq')).toHaveText(pairs.shells[0].f.toFixed(2));
@@ -1171,17 +1171,40 @@ test('the overview answers each question and opens the lab behind it', async ({ 
   await page.emulateMedia({ reducedMotion: 'reduce' });
   for (const edition of [lab, new URL('trapped_light.html', lab)]) {
     await page.goto(edition.href);
-    await expect(page.locator('#blTitle')).toHaveText('What have we found so far?');
+    await expect(page.locator('#blTitle')).toHaveText('How close are we to an electron?');
     const cards = page.locator('.blCard');
     await expect(cards).toHaveCount(41);
-    await expect(page.locator('#blCards h2')).toHaveCount(6);
+    await expect(page.locator('#blCards h2')).toHaveCount(8);
+    // What an electron has to do comes first, and each line opens its lab
+    const needs = page.locator('#blNeeds a');
+    await expect(needs).toHaveCount(8);
+    await expect(page.locator('#blCount')).toHaveText('2 done, 3 partly, 3 still to do.');
+    for (let i = 0; i < 8; i++) {
+      await page.goto(edition.href + '#ball/story');
+      const [view, part] = (await needs.nth(i).getAttribute('href'))!.slice('#ball/'.length).split('/');
+      await needs.nth(i).click();
+      await expect(page.locator('#blView_' + view)).toBeVisible();
+      expect(new URL(page.url()).hash).toBe(`#ball/${view}/${part}`);
+    }
+    await page.goto(edition.href + '#ball/story');
+    // The background is folded away until someone opens it
+    const back = page.locator('.blBack');
+    await expect(back).toHaveCount(4);
+    await expect(back.first().locator('.blCard').first()).toBeHidden();
+    for (let i = 0; i < 4; i++) await back.nth(i).locator('summary').click();
+    await expect(back.first().locator('.blCard').first()).toBeVisible();
     await expect(page.locator('#blWilliamson tr')).toHaveCount(5);
     await expect(page.locator('#blStoryPlay')).toHaveText(/Play/);
-    await expect(cards.nth(1)).toContainText(`${(100 * films['tiny/2'].light.at(-1)[1]).toFixed(0)}% is still there after 100 T₀`);
-    const looks = (card: number) => cards.nth(card).locator('canvas').evaluate((c: HTMLCanvasElement) => c.toDataURL());
-    const still = await looks(0);
+    await expect(cards.filter({ hasText: 'after 100 T₀' }).first()).toContainText(`${(100 * films['tiny/2'].light.at(-1)[1]).toFixed(0)}% is still there after 100 T₀`);
+    const looks = () => page.locator('#blGoal').evaluate((c: HTMLCanvasElement) => c.toDataURL());
+    const still = await looks();
     await page.locator('#blStoryPlay').click();
-    await expect.poll(() => looks(0)).not.toBe(still);
+    await expect.poll(looks).not.toBe(still);
+    // It has to read well on a phone
+    const size = page.viewportSize()!;
+    await page.setViewportSize({ width: 390, height: 844 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+    await page.setViewportSize(size);
     for (let i = 0; i < await cards.count(); i++) {
       await page.goto(edition.href + '#ball/story');
       const target = (await cards.nth(i).getAttribute('href'))!.slice('#ball/'.length), [view, part] = target.split('/');
@@ -1266,7 +1289,7 @@ test('the overview answers each question and opens the lab behind it', async ({ 
     await page.goto(edition.href + '#ball/pairs');
     await page.locator('#blMode [data-k=story]').click();
     await cards.nth(0).click();
-    await expect(page.locator('#blView_pairs')).toBeVisible();
+    await expect(page.locator('#blView_williamson')).toBeVisible();
   }
   // How many electron charges it takes to hold one quantum of light
   await page.goto(new URL('trapped_light.html', lab).href + '#ball/free/quantum');
