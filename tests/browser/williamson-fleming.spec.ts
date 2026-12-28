@@ -1173,7 +1173,7 @@ test('the overview answers each question and opens the lab behind it', async ({ 
     await page.goto(edition.href);
     await expect(page.locator('#blTitle')).toHaveText('What have we found so far?');
     const cards = page.locator('.blCard');
-    await expect(cards).toHaveCount(35);
+    await expect(cards).toHaveCount(36);
     await expect(page.locator('#blCards h2')).toHaveCount(6);
     await expect(page.locator('#blWilliamson tr')).toHaveCount(5);
     await expect(page.locator('#blStoryPlay')).toHaveText(/Play/);
@@ -1197,6 +1197,8 @@ test('the overview answers each question and opens the lab behind it', async ({ 
       } else if (target === 'make/whole') {
         await expect(page.locator('#blMakeFar')).toHaveText('0.60 λ₀');
         await expect(page.locator('#blMakePlay')).toHaveText(/Play/);
+      } else if (view === 'belt') {
+        await expect(page.locator('#blBeltSay')).toContainText('after 2 turns');
       } else if (view === 'push') {
         await expect(page.locator(`#blPushPair [data-k=${part === 'pair' ? 'unlike' : 'one'}]`)).toHaveAttribute('aria-pressed', 'true');
         await expect(page.locator('#blPushPlay')).toHaveText(/Play/);
@@ -1762,15 +1764,17 @@ test('light that turns pairs too far leaves charge, live', async ({ page, contex
   await pick.selectOption('round');
   expect(await chart('#blMakeLines')).not.toBe(lines);
   await expect(page.locator('#blMakeLinesSay')).toContainText(`They meet at ${freed.events.round[1][0].toFixed(1)} T₀`);
-  // They are there for only 4 T₀, which a quick machine gets through between two looks. So take it slowly until they have been seen.
-  await page.locator('#blMakePace').selectOption('0.5');
+  // They are there for only 4 T₀, which a busy machine can miss between two looks. So take it slowly, and stop it to look.
+  await page.locator('#blMakePace').selectOption('0.25');
   await page.locator('#blMakeMeetShow').click();
   await expect(count).toHaveText('None');
   await expect(page.locator('#blMakeNear')).toHaveValue('0');
   await expect(page.locator('#blMakeWhole')).toHaveValue('1');
   await expect(count).toHaveText('1 of each kind', { timeout: 90_000 });
   await past(2.5);
+  await play.click();
   await expect(say).toContainText('one whole charge of each kind');
+  await play.click();
   await page.locator('#blMakePace').selectOption('50');
   await expect(count).toHaveText('None', { timeout: 90_000 });
   await past(6.5);
@@ -3066,5 +3070,62 @@ test('Spinning pairs beside a wire cannot tell plus from minus, and Maxwell’s 
     await page.locator(`#blCurKind [data-k=${kind}]`).click();
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
   }
+  expect(errors).toEqual([]);
+});
+
+test('A ball that keeps turning winds up flat pairs, and others come free after two turns', async ({ page, context }) => {
+  test.setTimeout(240_000);
+  const errors: string[] = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await context.setOffline(true);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const at = (id: string) => page.locator(`#blBelt${id}`);
+  const turned = async () => parseFloat((await at('Left').innerText()).replace('−', '-')), held = async () => parseFloat(await at('Right').innerText());
+  await page.goto(new URL('trapped_light.html', lab).href + '#ball/belt');
+  await expect(page.locator('#blTitle')).toHaveText('Can a ball keep turning without tearing the aether?');
+  await expect(at('FreeRows').locator('tr')).toHaveCount(8);
+  await expect(at('CostRows').locator('tr')).toHaveCount(5);
+  // With reduced motion each run goes straight to its end. After two turns the ball stays where it is.
+  await expect(at('Say')).toContainText('It stays where it is, after 2 turns.');
+  expect(Math.abs(await turned() - 2)).toBeLessThan(.03);
+  expect(await held()).toBeLessThan(.03);
+  // After one turn it goes all the way back, and after one and a quarter on to two.
+  await at('OneShow').click();
+  await expect(at('Say')).toContainText('It went all the way back.');
+  expect(Math.abs(await turned())).toBeLessThan(.03);
+  await at('MoreShow').click();
+  await expect(at('Say')).toContainText('It went on by itself to 2 turns.');
+  // Flat pairs wind it all the way back from two turns, and pairs that line up are free after one.
+  await at('FlatShow').click();
+  await expect(at('Say')).toContainText('It went all the way back.');
+  await at('LineShow').click();
+  await expect(at('Say')).toContainText('It stays where it is, after 1 turn.');
+  await expect(at('ShowRow')).toBeHidden();
+  // Held still after one turn, pairs that hold on keep their twist.
+  await at('OneShow').click();
+  await at('Then').selectOption('stay');
+  await expect(at('Say')).toContainText('Held still after 1 turn. The twist is still there.');
+  expect(Math.abs(await held() - 1)).toBeLessThan(.05);
+  await at('Free').click();
+  await expect(at('Say')).toContainText('It went all the way back.');
+  // Without end, side by side.
+  await at('CompareShow').click();
+  await expect(at('GoalOut')).toHaveText('without end');
+  await expect(at('ThenRow')).toBeHidden();
+  await expect(at('Key').locator('span')).toHaveCount(4);
+  await expect(at('Play')).toHaveText(/Pause/);
+  await at('Play').click();
+  await at('Free').click();
+  await expect(at('Say')).toContainText('Let go, the first ball went back to where it began. The second came to rest at');
+  // Three kinds go on playing. A run picked then goes to its end too, and stays there.
+  await at('CompareShow').click();
+  await expect(at('Play')).toHaveText(/Pause/);
+  await at('TwoShow').click();
+  await expect(at('Play')).toHaveText(/Play/);
+  await page.waitForTimeout(300);
+  await expect(at('Say')).toContainText('It stays where it is, after 2 turns.');
+  await page.setViewportSize({ width: 360, height: 780 });
+  await page.addStyleTag({ content: '#ballLab *{font-family:monospace!important}' });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
   expect(errors).toEqual([]);
 });

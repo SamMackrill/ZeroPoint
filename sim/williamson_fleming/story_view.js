@@ -183,6 +183,10 @@
       g.strokeStyle=j?"#ffc46e":"#8fe0ea";g.globalAlpha=.2+.3*spin;g.lineWidth=.8+1.6*spin;g.beginPath();for(let t=0;t<=40;t++){const p=e(t*TAU/40);if(t)g.lineTo(...p);else g.moveTo(...p)}g.stroke();g.globalAlpha=1;
       for(const [t,c] of [[a,"#ffaa6e"],[a+Math.PI,"#aae8ff"]]){const p=e(t);g.strokeStyle=g.fillStyle=c;g.lineWidth=2.4;g.beginPath();g.moveTo(x0,y0);g.lineTo(...p);g.stroke();g.beginPath();g.arc(...p,j?3:4.4,0,TAU);g.fill()}}
      label(g,"hard to turn, or easy: the same spin",W/2,H*.96)}},
+   {q:"Can a ball keep turning without tearing the aether?",chip:"Yes, two turns at a time",tone:"yes",to:"belt/two",
+    text:()=>"A ball holds on to the pairs that touch it, and we turn it. After one turn the aether around it is wound up tight. A little later the pairs tip over sideways, and after two turns they are as they were before. The wave of an electron needs two turns as well. But the ball gives off waves, so somebody has to keep turning it.",
+    draw(g,W,H,s){if(!this.ball||s<this.then||s-this.then>8){this.ball=new BeltWorld.Aether("hold",{seed:7});this.ball.advance(30,.1);this.then=s}
+     this.ball.advance(Math.min(.12,s-this.then)*11,.1);this.then=s;belted.scene(g,W/2,H*.45,H*.135,this.ball,"threads",.5,.42,10);const t=this.ball.turns%2;label(g,t<.12||t>1.88?"after two turns: free again":`${num(t,1)} turns`,W/2,H*.95)}},
    {q:"Is magnetism spinning pairs?",chip:"Half of it",tone:"part",to:"current/wire",
     text:()=>`Fleming says that a magnetic field is pairs that spin beside moving charges. If charges come past at random gaps, his pairs do keep turning on average, the way he says, and about half as fast at twice the distance. But they turn the same way for plus and minus charges, and a compass doesn’t. With wheels between the pairs, as Maxwell had them in 1861, it comes out right.`,
     draw(g,W,H,s){const T=6,n=Math.floor(s/T),u=s/T-n,q=n%2?-1:1,y=H*.47,k=W/9,row=[0,.5,2.1,3.4,3.9,4.5,6.4,7.2,9,9.6,10.2];g.fillStyle="rgba(120,160,185,.18)";g.fillRect(0,y-H*.055,W,H*.11);
