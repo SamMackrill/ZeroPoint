@@ -1,0 +1,42 @@
+<div id="blView_pass" hidden>
+ <div class="blBar"><button id="blPassGrowShow">▶ A star appears</button><button id="blPassInkShow">▶ If pairs only averaged</button><button id="blPassMoveShow">▶ A star on the move</button><button id="blPassTwoShow">▶ Two stars go round</button><button id="blPassOldShow">▶ Eddington’s picture</button><button id="blPassPlanetShow">▶ Fleming’s planet</button></div>
+ <div class="blPair blStage">
+  <div><div class="blBox"><canvas id="blPassStage" tabindex="0" role="img" aria-label="A sheet that dips where the pairs are slow, with a star in the dip and pairs turning all over it. Drag, or use the arrow keys, to turn the view."></canvas></div>
+   <div class="blBar"><button id="blPassPlay">▶ Play</button><button id="blPassAgain">Again</button><button id="blPassStop">Stop it dead</button><span class="blClock" id="blPassClock">0 s</span><label for="blPassPace">Show it</label><select id="blPassPace"><option value="0.35">slowly</option><option value="1" selected>as usual</option><option value="3">fast</option></select></div>
+   <p class="note" id="blPassNote"></p>
+  </div>
+  <div>
+   <div class="eyebrow" id="blPassMeterOf"></div><div class="big" id="blPassMeter"></div><p class="t" id="blPassSum"></p>
+   <p class="t" id="blPassSay" aria-live="polite"></p>
+   <canvas id="blPassLine" class="blPlot tall" role="img" aria-label="What the runs give, as you watch"></canvas>
+   <div class="blBar"><label for="blPassLook">Look at</label><select id="blPassLook"><option value="grow" selected>a star that appears</option><option value="move">a star on the move, and a planet beside it</option><option value="two">two stars that go round each other</option><option value="planet">a planet that goes round a star</option></select></div>
+   <div class="blBar" id="blPassRuleBar"><label for="blPassRule">Each new pair</label><select id="blPassRule"><option value="wave" selected>goes on changing, and is drawn to its neighbours</option><option value="average">is just the average of its neighbours</option></select></div>
+   <div class="blBar" id="blPassForgetBar"><label for="blPassForget">Pairs forget</label><input id="blPassForget" type="range" min="0" max="3" step="1" value="0"><output id="blPassForgetOut" class="blClock" for="blPassForget"></output></div>
+   <div class="blBar" id="blPassSpeedBar"><label for="blPassSpeed">The star goes at</label><input id="blPassSpeed" type="range" min="-50" max="50" step="5" value="30"><output id="blPassSpeedOut" class="blClock" for="blPassSpeed"></output></div>
+   <div class="blBar" id="blPassFarBar"><label for="blPassFar">The planet is out to the side by</label><input id="blPassFar" type="range" min="8" max="32" step="1" value="16"><output id="blPassFarOut" class="blClock" for="blPassFar"></output></div>
+   <div class="blBar" id="blPassPullBar"><label for="blPassPull">What pulls</label><select id="blPassPull"><option value="pass" selected>slow pairs, where you are</option><option value="old">something thrown across at light speed</option></select></div>
+   <div class="blBar" id="blPassOrbitBar"><label for="blPassOrbit">They begin at</label><input id="blPassOrbit" type="range" min="0" max="3" step="1" value="2"><output id="blPassOrbitOut" class="blClock" for="blPassOrbit"></output></div>
+   <div class="blBar" id="blPassRushBar"><label for="blPassRush">Both rush through space at</label><input id="blPassRush" type="range" min="0" max="20" step="5" value="0"><output id="blPassRushOut" class="blClock" for="blPassRush"></output></div>
+  </div>
+ </div>
+ <p class="t" id="blPassHonest"></p>
+ <h2>Why Fleming needs it to be faster</h2>
+ <p class="t">Light from the Sun takes 8 minutes to get here. If the Sun’s pull took as long, wouldn’t we be pulled to where things were 8 minutes ago? Fleming says so (<cite>The Zero-Point Universe</cite>, chapter 19). Such a pull would point a little off the line between two bodies, and always the same way, so it would push them on and their orbits would grow. <span id="blPassEarthSay"></span> As that doesn’t happen, he says that gravity must go at least 20 thousand million times as fast as light. He gets that number from Tom Van Flandern.</p>
+ <p class="t">He begins the chapter with Arthur Eddington, who described this in 1920. But he stops a line too soon. Eddington goes on: “The argument is fallacious, because the effect of propagation will not necessarily be that <i>S</i> is attracted in the direction towards <i>J′</i>.” He says that two electric charges are drawn very nearly to where the other one is now, though their pull goes at light speed (<a href="https://www.gutenberg.org/ebooks/29782"><cite>Space, Time and Gravitation</cite></a>, p. 94).</p>
+ <h2>How can a pull point to where a star is now?</h2>
+ <div class="blPair">
+  <div><p class="t">Because nothing is thrown across. Fleming himself says that gravity goes “zepton-to-zepton” (p. 143). So we let each new pair take over from the pair before it and from its six neighbours, and from nothing else. What it takes over is not only how slow they are, but also how that is changing. A star that goes along at a steady speed makes the pairs change in a steady way, and each of them carries on with that. So the whole dent goes along with the star.</p><p class="t" id="blPassStopSay"></p></div>
+  <div><canvas id="blPassLaw" class="blPlot tall" role="img" aria-label="Where the pull points after the star stops dead, seen from three distances"></canvas></div>
+ </div>
+ <h2>And two stars that go round each other?</h2>
+ <p class="t" id="blPassTwoSay"></p>
+ <p class="t">Stars really do this. In 1974 two of them were found that go round each other in 8 hours, and <a href="https://en.wikipedia.org/wiki/Hulse%E2%80%93Taylor_pulsar">their orbit shrinks</a> as Einstein’s theory says it should. The last waves from two such stars that met came in on 17 August 2017. After more than 100 million years on the way, the waves and a flash of gamma rays <a href="https://doi.org/10.3847/2041-8213/aa920c">got here less than 2 seconds apart</a>. So the news of gravity goes at light speed, to within a few parts in 10¹⁵.</p>
+ <h2>What this gives Fleming</h2>
+ <p class="t">He asks how space can know where all the matter is, without magic (p. 143 and 144). It doesn’t have to. Each pair only knows its neighbours, and that gives a pull that goes down as 1/distance² and points the right way. His push from <a href="#ball/kinds">two kinds of pairs</a> doesn’t reach that far by our sums, but slowness that is handed on does. And in <a href="#ball/fall">Slow light and gravity</a>, things made of trapped light fall to where light is slower, with no pull added.</p>
+ <p class="t" id="blPassForgetSay"></p>
+ <h2>What is Fleming’s here, and what is ours?</h2>
+ <p class="t">That heavy things slow the pairs near them, and that new pairs take over from old ones, are his. The rule for how they do it is ours. It is the plainest one that makes waves. That a star takes the same bit off the pace of the pairs in it each time is ours too.</p>
+ <p class="t" id="blPassAverageSay"></p>
+ <p class="t">One thing is left over. The dent of a star that rushes along is a little flatter, by about its speed squared, and that makes orbits a little less round. The Sun and its planets go through space at 370 km/s, and nothing of the kind shows. In relativity nothing shows, because everything else changes with speed as well, and in step: lengths, clocks, how heavy things are, and every other force. We only have the flatter dent.</p>
+ <details><summary>Does it depend on our choices?</summary><div class="scroll"><table id="blPassTable"><thead><tr><th>Seen from straight out to the side</th><th>Star’s speed</th><th>The pull points</th><th>When the news left, the star was</th></tr></thead><tbody id="blPassRows"></tbody></table></div><p class="note" id="blPassFineSay"></p></details>
+</div>

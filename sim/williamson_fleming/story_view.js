@@ -145,6 +145,16 @@
      at.forEach(([x,y,kind],k)=>{const c=kind<0?["#c8fff7","#1f7d72"]:["#efe6ff","#6d55a3"];g.strokeStyle=c[1];g.lineWidth=R*.7;g.beginPath();g.moveTo(...ends[k][0]);g.lineTo(...ends[k][1]);g.stroke();
       ends[k].forEach(([u,v],i)=>{const G=g.createRadialGradient(u-R*.35,v-R*.4,R*.1,u,v,R);G.addColorStop(0,c[0]);G.addColorStop(1,c[1]);g.fillStyle=G;g.beginPath();g.arc(u,v,R,0,7);g.fill();g.fillStyle="#071420";g.font=`700 ${Math.round(R*.85)}px system-ui,sans-serif`;g.textAlign="center";g.textBaseline="middle";g.fillText((i?"a":"m")+((i?-kind:kind)>0?"+":"−"),u,v+1);g.textBaseline="alphabetic"})});
      label(g,"each line is a push and a pull, just as strong",W/2,H*.95)}},
+   {q:"Does gravity have to be faster than light?",chip:"Not if pairs hand it on",tone:"yes",to:"pass/two",
+    text:()=>{const r=passData.runs,o=r["old/0.15"].at(-1)[0];return `Fleming says it must be, or stars would pull each other to where they were, and fly apart. But he also says that gravity goes from pair to pair. We let each new pair take over from its neighbours, at light speed. The pull then points to where a star is now, or very nearly, and goes down as gravity does. Two stars still go round each other after ${num(r["circle/0.15"].at(-1)[0],0)} turns. Drawn to where they were, they fly apart within ${o<1?"one":"two"}.`},
+    draw(g,W,H,s){const cx=W/2,cy=H*.45,A=W*.2,B=H*.23,at=t=>[[cx+A*Math.cos(t),cy+B*Math.sin(t)],[cx-A*Math.cos(t),cy-B*Math.sin(t)]],t=.9*s+.6,now=at(t),was=at(t-.55),paint=["#ffcd6e","#7ec4ff"],R=H*.075;
+     // Darker where the pairs are slower
+     for(let i=0;i<34;i++)for(let j=0;j<16;j++){const x=(i+.5)*W/34,y=(j+.5)*H/16,u=now.reduce((q,p)=>q+R*1.5/Math.max(R,Math.hypot(x-p[0],(y-p[1])*1.4)),0),f=s*2.4-u*3,l=H*.024;g.strokeStyle=`rgba(${Math.round(110+110*Math.min(1,u))},${Math.round(165-30*Math.min(1,u))},${Math.round(200+40*Math.min(1,u))},${.28+.5*Math.min(1,u)})`;g.lineWidth=1.5;g.beginPath();g.moveTo(x-l*Math.cos(f),y-l*Math.sin(f));g.lineTo(x+l*Math.cos(f),y+l*Math.sin(f));g.stroke()}
+     g.strokeStyle="rgba(200,220,235,.35)";g.lineWidth=1.2;g.beginPath();g.ellipse(cx,cy,A,B,0,0,7);g.stroke();
+     was.forEach((p,k)=>{g.strokeStyle=paint[k];g.setLineDash([4,4]);g.lineWidth=1.4;g.beginPath();g.arc(p[0],p[1],R,0,7);g.stroke();g.setLineDash([])});
+     now.forEach((p,k)=>{const q=now[1-k],d=Math.hypot(q[0]-p[0],q[1]-p[1]),n=[(q[0]-p[0])/d,(q[1]-p[1])/d],e=[p[0]+n[0]*R*2.6,p[1]+n[1]*R*2.6];g.strokeStyle="#ffe08a";g.lineWidth=2.5;g.beginPath();g.moveTo(...p);g.lineTo(...e);g.stroke();g.fillStyle="#ffe08a";g.beginPath();g.moveTo(e[0]+n[0]*8,e[1]+n[1]*8);g.lineTo(e[0]-n[1]*5,e[1]+n[0]*5);g.lineTo(e[0]+n[1]*5,e[1]-n[0]*5);g.fill();
+      const G=g.createRadialGradient(p[0]-R*.35,p[1]-R*.4,R*.1,p[0],p[1],R);G.addColorStop(0,"#fff6dd");G.addColorStop(1,paint[k]);g.fillStyle=G;g.beginPath();g.arc(p[0],p[1],R,0,7);g.fill()});
+     label(g,"drawn to where the other is, not to where it was",W/2,H*.95)}},
    {q:"Could one electron’s charge hold one quantum?",chip:"No, far too weak",tone:"no",to:"free/quantum",
     text:()=>"One electron’s charge lines up at most 0.3% of the pairs inside a quantum of this light. When turning gets harder as fast as lining up, it takes between 30 and 60 such charges to stop the light swelling.",
     draw(g,W,H,s){const u=ease((s%6)/4.5);
