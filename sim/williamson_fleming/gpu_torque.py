@@ -83,7 +83,7 @@ kernel void rest(global const real *Pi, global const real *B, global const real 
   global const real *x=s, *y=s+N3, *z=s+2*N3; real t[3]={CX(c,jp,kp),CY(c,kp,ip),CZ(c,ip,jp)};
   for(int d=0;d<3;d++) o[c+d*N3]=Pi[c+d*N3]-B[c+d*N3]-t[d]*IH; }
 kernel void largest(global const real *x, volatile global int *top) { int c=get_global_id(0); if(c>=3*N3) return;
-  float a=fabs(x[c]); int bits=as_int(isfinite(a)?a:INFINITY); if(bits>*top) atomic_max(top, bits); }
+  float a=fabs(x[c]); int bits=as_int(isfinite(a)?a:INFINITY); atomic_max(top, bits); }
 
 /* Add the correction to B. A large one comes as a potential, whose curl is taken in double precision. Then rounding gives B no
    divergence, which the loss would pass on to Pi and no later correction could take out again. */
@@ -100,7 +100,7 @@ kernel void align(global const real *p, global const real *f, global const real 
                   global real *F, global real *G, global float *V, global float *Y, volatile global int *top) { WHERE
   global const real *u=p+N3, *w=p+2*N3;
   real x=1-(SQ(p[c])+SQ(p[c+im])+SQ(u[c])+SQ(u[c+jm])+SQ(w[c])+SQ(w[c+km]))/2; float q=1-x;
-  int full=!(q<1), bits=as_int(!full?q:isfinite(q)?2.0f:4.0f); if(bits>*top) atomic_max(top, bits); if(full) x=1;
+  int full=!(q<1), bits=as_int(!full?q:isfinite(q)?2.0f:4.0f); atomic_max(top, bits); if(full) x=1;
   int at=min(as_int((float)x), 0x3f7fffff)>>18, row=at-ROW0; real t=(x-as_float(at<<18|1<<17))*as_float(260-(at>>5)<<23);
   f+=8*row; g+=8*row; y+=8*row;
   real a=POLY(real,f,t), b=BETA==1?a:POLY(real,g,t); F[c]=a; if(BETA!=1) G[c]=b; V[SINGLE(c)+3*PART]=b; Y[c]=POLY(float,y,t); }
@@ -484,7 +484,7 @@ class HeavyGPU:
 
     def most(self):
         """Ask for the largest |p|^2 since the last time, or 4 where it is not a number. The answer is a function that waits
-        for it, so that the card can be given more to do meanwhile."""
+        for it, so that the card can be given more to do meanwhile. Always call it, or the card may write to memory that has been let go."""
         wait = self.buffers["top"].read_later(self.queue, np.zeros(1, np.float32))
         self.buffers["top"].write(self.queue, self.none, blocking=False)
         def answer(limit=1):
@@ -577,7 +577,7 @@ class HeavyGPU:
         self.align("p")
         self.run("zero", "B", items=3*self.n3)
         self.find("Pi", "p1")
-        self.most()
+        self.most()(math.inf)          # any alignment will do here
         return list(torch.from_numpy(self.buffers["B"].read(self.queue, np.empty((3,)+(self.n,)*3))))
 
     def find(self, Pi, spare, close=1e-9, enough=1e-7):

@@ -38,10 +38,9 @@ import torch
 from sim.williamson_fleming import charge_torque as ct, free_light_runs as fr, full_aether as fa
 from sim.williamson_fleming.geometry import build_torus_curve, seed_frame_fields
 from sim.williamson_fleming.solver_3d import _yee_curl_B, _yee_curl_E
-from sim.williamson_fleming.torque_check import Heavy, back
+from sim.williamson_fleming.torque_check import SOLVER, Heavy, back
 
 OUT = Path(__file__).with_name("output")/"double_loop.json"
-SOLVER = 3
 TUBE = .5           # the tube's radius over the loop's, as in the plan
 WALL = .8           # width of the light across the tube, over the tube's radius
 NEAR = 4            # light within this many loop radii of the middle counts as still there

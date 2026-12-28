@@ -57,6 +57,7 @@ Pairs of mixed rates still let a charge hold its light, as long as none is as sl
 (`one_way.py`, [study](one_way.md)).
 See [Pairs only](full_aether.md), `full_aether.py`, `full_aether_runs.py`,
 `free_light.py`, `free_light_runs.py` and `renewal_check.py`.
+`study_tables.py` works out the study's tables from the recorded runs. Add `--write` to put them in the text.
 
 **Softened pocket** and **Free rings** in the same tab add a twist round the axis. Free rings are exact
 but break when pushed. A central charge holds weak twisted light without the pivot for 100 T₀ or

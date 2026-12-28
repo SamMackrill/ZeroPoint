@@ -150,6 +150,8 @@ class ArchiveTests(unittest.TestCase):
         spoil(lambda d: d["films"][name].update(failed=3.))
         spoil(lambda d: d["films"][name]["places"].pop())
         spoil(lambda d: d["films"][name]["film"].update(columns=7))
+        spoil(lambda d: d["films"][name]["light"][20].__setitem__(1, d["films"][name]["light"][20][1]+.1))
+        spoil(lambda d: d["films"][name].update(light=[[q[0]+.01, *q[1:]] for q in d["films"][name]["light"]]))
         spoil(lambda d: d.update(rates=d["rates"][1:]))
         spoil(lambda d: d.update(rates=[[*q[:2], None] for q in d["rates"]]))
 
