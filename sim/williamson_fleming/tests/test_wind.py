@@ -119,6 +119,8 @@ class WindTests(unittest.TestCase):
         damage(lambda q: q["arms"]["passed"][12].__setitem__(2, 6.3))
         damage(lambda q: q["seen"].__setitem__("rest/all", [[t, 0.] for t, _ in q["seen"]["rest/all"]]))
         damage(lambda q: q["seen"]["rest/all"].reverse())
+        damage(lambda q: q["seen"].__setitem__("rest/all", [[t, 2*u] for t, u in q["seen"]["rest/all"]]))
+        damage(lambda q: q.pop("peaks"))
         damage(lambda q: q["tried"].pop("prompt"))
         damage(lambda q: q["tried"]["patch"][1].__setitem__(5, .8))
         damage(lambda q: q["fine"].__setitem__("kept", 1.))
