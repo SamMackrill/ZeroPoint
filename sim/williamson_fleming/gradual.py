@@ -48,6 +48,10 @@ class Relay:
     def periods(self):
         return self.hops*self.fade+self.after
 
+    def place(self, hop):
+        """Where the charge is after this many steps."""
+        return hop*self.jump
+
 
 @dataclass(frozen=True)
 class Uneven(Relay):
@@ -80,7 +84,7 @@ def moves(c):
         tick = min(5 if c.law == "barrier" else 10, max(1, int(FINEST*whole/(1.5*c.jump))))
         ends = [*range(0, whole, tick), whole]
         grown = lambda i: (i/whole)**2*(3-2*i/whole)
-        a, b = hop*c.jump, (hop+1)*c.jump
+        a, b = c.place(hop), c.place(hop+1)
         for i, j in zip(ends, ends[1:]):
             out[begun+(i+j)//2] = a, b, grown(j)-grown(i), b if i+j >= whole else a
         begun += whole

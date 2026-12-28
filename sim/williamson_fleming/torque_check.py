@@ -172,6 +172,14 @@ class Heavy:
         v = _yee_curl_B(*B, 1/self.h)
         return [b+x for b, x in zip(B, _yee_curl_E(*self.turning(v, G), 1/self.h))]
 
+    def begin(self, p, B):
+        """The momentum that goes with B when the pairs lie like this."""
+        return self.momentum(B, fa.stiffness(self.q(p), self.law)**self.beta)
+
+    def motion(self):
+        """How fast the pairs line up, for the B that energy() last used."""
+        return _yee_curl_B(*self.B, 1/self.h)
+
     def field(self, Pi, G, tolerance=1e-7):
         """Invert the momentum for B, starting from the last answer. The part of Pi with divergence, which
         only the absorbing edge makes, moves nothing and is dropped."""

@@ -1130,10 +1130,11 @@ test('trapped light opens first and replays the recorded patches and pulses offl
   expect(csv).toContain(`\n${gradual.halfway[0].join(',')},${gradual.ceiling}\n`);
   expect(csv).toContain(`\n${gradual.ringing[0].join(',')}\n`);
   // Williamson's loop, and light slowed near a charge
-  const loop = JSON.parse(await readFile(new URL('double_loop.json', lab), 'utf8')), slowLight = JSON.parse(await readFile(new URL('slow_light.json', lab), 'utf8'));
+  const loop = JSON.parse(await readFile(new URL('double_loop.json', lab), 'utf8')), slowLight = JSON.parse(await readFile(new URL('slow_light.json', lab), 'utf8')), slowRuns = JSON.parse(await readFile(new URL('slow_pairs.json', lab), 'utf8')).runs;
   for (const row of [loop.spin[0], ['ring', ...loop.left.ring], ['both', ...loop.slowed.both[6]], ['electric', ...loop.slowed.electric.at(-1)],
     ['share', 1, .9, 'through', 2, 1, ...slowLight.runs['share/1/0.9/through/2'][10].slice(0, 2), slowLight.ceiling],
-    ['share', 1, .9, 'round', 1, 1, '', '', slowLight.ceiling], ['share', 1, 'through', 2, .9, slowLight.limits['share/1/through/2']]]) expect(csv).toContain(`\n${row.join(',')}\n`);
+    ['share', 1, .9, 'round', 1, 1, '', '', slowLight.ceiling], ['share', 1, 'through', 2, .9, slowLight.limits['share/1/through/2']],
+    ['slowed_light last/1/0.02/128', ...slowRuns['last/1/0.02/128'].rows.at(-1)], ['slowed_light glide/1/0.004', ...slowRuns['glide/1/0.004'].rows.at(-1)]]) expect(csv).toContain(`\n${row.join(',')}\n`);
   const made = JSON.parse(await readFile(new URL('letting_go.json', lab), 'utf8'));
   for (const run of ['base', 'turn/180', 'long/0.8/90.0']) expect(csv).toContain(`\n${[run, ...made.runs[run]].join(',')}\n`);
   await page.goto(lab.href + '#ball/pulses');
@@ -1156,7 +1157,7 @@ test('the overview answers each question and opens the lab behind it', async ({ 
     await page.goto(edition.href);
     await expect(page.locator('#blTitle')).toHaveText('What have we found so far?');
     const cards = page.locator('.blCard');
-    await expect(cards).toHaveCount(19);
+    await expect(cards).toHaveCount(20);
     await expect(page.locator('#blWilliamson tr')).toHaveCount(5);
     await expect(page.locator('#blStoryPlay')).toHaveText(/Play/);
     await expect(cards.nth(1)).toContainText(`${(100 * films['tiny/2'].light.at(-1)[1]).toFixed(0)}% is still there after 100 T₀`);
@@ -1164,7 +1165,7 @@ test('the overview answers each question and opens the lab behind it', async ({ 
     const still = await looks(0);
     await page.locator('#blStoryPlay').click();
     await expect.poll(() => looks(0)).not.toBe(still);
-    for (let i = 0; i < 18; i++) {
+    for (let i = 0; i < 19; i++) {
       await page.goto(edition.href + '#ball/story');
       const target = (await cards.nth(i).getAttribute('href'))!.slice('#ball/'.length), [view, part] = target.split('/');
       await cards.nth(i).click();
@@ -1183,6 +1184,7 @@ test('the overview answers each question and opens the lab behind it', async ({ 
         await expect(page.locator(`#blPushPair [data-k=${part === 'pair' ? 'unlike' : 'one'}]`)).toHaveAttribute('aria-pressed', 'true');
         await expect(page.locator('#blPushPlay')).toHaveText(/Play/);
       } else if (view === 'live') await expect(page.locator(`#blLiveKind [data-k=${part}]`)).toHaveAttribute('aria-pressed', 'true');
+      else if (target === 'slow/lasts') await expect(page.locator('#blLastSay')).toContainText('It stays.');
       else if (view === 'slow') await expect(page.locator('#blSlowHeld')).toHaveText('Yes');
       else if (part) await expect(page.locator('#ball_' + part)).toBeInViewport();
     }
@@ -1382,6 +1384,97 @@ test('slow light shows which light a charge can hold at every setting', async ({
   const before = await look();
   await page.locator('#blSlowStage').press('ArrowLeft');
   expect(await look()).not.toBe(before);
+  await page.setViewportSize({ width: 360, height: 780 });
+  await page.addStyleTag({ content: '#ballLab *{font-family:monospace!important}' });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+  expect(errors).toEqual([]);
+});
+
+test('light on a film is sorted by how many crests go round', async () => {
+  const code = await readFile(new URL('../slow_runs.js', lab), 'utf8');
+  const start = code.indexOf('  function sortCrests('), end = code.indexOf('  const BARS=');
+  const sortCrests = new Function(`${code.slice(start, end)};return sortCrests`)() as (parts: Float32Array[], side: number, frame: number, x0: number) => number[];
+  // In-and-out light with these crests and strengths, on a sheet whose charge sits x0 cells in. Negative crests go backwards.
+  const side = 27, film = (x0: number, waves: [number, number][]) => {
+    const parts = [0, 1, 2, 3].map(() => new Float32Array(2 * side * side));
+    for (let p = 0; p < side; p++) for (let q = 0; q < side; q++) {
+      const x = p - x0, y = q - 13, a = side * side + p * side + q, f = Math.atan2(y, x), R = Math.hypot(x, y);
+      for (const [k, size] of waves) for (const [i, turn] of [[0, 0], [2, Math.PI / 2]]) {
+        const v = size * R * Math.exp(-R * R / 60) * Math.cos(k * f - turn);
+        parts[i][a] += v * Math.cos(f);
+        parts[i + 1][a] += v * Math.sin(f);
+      }
+    }
+    return parts;
+  };
+  const near = (got: number[], want: Record<number, number>) => got.forEach((v, i) => expect(Math.abs(v - (want[i] ?? 0)), `part ${i} is ${v}`).toBeLessThan(.02));
+  for (const x0 of [13, 12.6]) {
+    near(sortCrests(film(x0, [[4, 1]]), side, 1, x0), { 5: 1 });
+    near(sortCrests(film(x0, [[-4, 1]]), side, 1, x0), { 0: 1 });
+    near(sortCrests(film(x0, [[4, 2], [2, 1]]), side, 1, x0), { 5: .8, 3: .2 });
+    near(sortCrests(film(x0, [[4, 1], [-3, 1]]), side, 1, x0), { 5: .5, 0: .5 });
+  }
+});
+
+test('slowed light can be watched in 3D, round a still charge and a moving one', async ({ page, context }) => {
+  const expect = patient;
+  test.setTimeout(180_000);
+  const { runs, films } = JSON.parse(await readFile(new URL('slow_pairs.json', lab), 'utf8'));
+  const errors: string[] = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await context.setOffline(true);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const left = page.locator('#blLastLeft'), say = page.locator('#blLastSay'), seek = page.locator('#blLastSeek'), stage = page.locator('#blLastStage');
+  const look = () => stage.evaluate((c: HTMLCanvasElement) => c.toDataURL());
+  const percent = (v: number) => `${(100 * v).toFixed(0)}%`;
+  for (const edition of [lab, new URL('trapped_light.html', lab)]) {
+    await page.goto(edition.href + '#ball/slow/lasts');
+    await expect(page.locator('#blSlowShape')).toBeHidden();
+    // Round a still charge, on the finest grid that light of each strength was run on
+    for (const [i, key] of ['last/1/0.02/128', 'last/1/0.03/160', 'last/1/0.05/160'].entries()) {
+      await page.locator('#blLastSize').fill(String(i));
+      await expect(page.locator('#blLastHonest')).toContainText(`on a grid of ${runs[key].config.n}³`);
+      await expect(left).toHaveText('100%');
+      const end = films[key].t.at(-1);
+      await seek.fill(String(end));
+      const row = runs[key].rows.findLast((r: number[]) => r[0] <= end + 1e-9);
+      expect(Math.abs(parseFloat(await left.innerText()) - 100 * row[1])).toBeLessThan(3);
+      await expect(say).toContainText(runs[key].tenth_gone === null ? 'It stays.' : `gone by ${runs[key].tenth_gone.toFixed(0)} T₀`);
+    }
+    await page.locator('#blLastWay [data-k="moving"]').click();
+    for (const slows of [true, false]) {
+      await page.locator('#blLastSlow').setChecked(slows);
+      for (const [i, jump] of ['0.001', '0.002', '0.004', '0.006', '0.01', '0.02', '0.03'].entries()) {
+        const run = runs[`gentle/${slows ? 1 : 0}/${jump}`], kept = run.rows.at(-1)[3];
+        await page.locator('#blLastSpeed').fill(String(i));
+        await expect(page.locator('#blLastSpeedOut')).toHaveText(`${[1, 2, 4, 6, 10, 20, 30][i]}% of light speed`);
+        await expect(say).toContainText(run.failed !== null ? `After ${run.failed.toFixed(1)} T₀ the charge has reached` : kept < .01 ? 'almost none of the light is near it' : kept < .5 ? `only ${percent(kept)} of the light is near it` : `${percent(kept)} of the light is near it`);
+        await expect(page.locator('#blLastPlay')).toBeEnabled();
+        await expect(page.locator('#blLastNoFilm')).toBeHidden();
+      }
+    }
+    const hefts = ['0.001', '0.002', '0.004', '0.006', '0.01'].filter(d => runs[`gentle/1/${d}`].heft && runs[`gentle/0/${d}`].heft);
+    await expect(page.locator('#blLastHeftRows tr')).toHaveCount(hefts.length);
+    await expect(page.locator('#blLastHeftRows tr').first()).toHaveText(`1%${runs['gentle/1/0.001'].heft[0].toFixed(1)}${runs['gentle/0/0.001'].heft[0].toFixed(1)}−${Math.abs(runs['gentle/1/0.001'].heft[1]).toFixed(0)}+${runs['gentle/0/0.001'].heft[1].toFixed(0)}`);
+    await expect(page.locator('#blLastHeft')).toContainText('as if its mass were negative');
+    await expect(page.locator('#blLastCrests tr')).toHaveCount(6);
+    await expect(page.locator('#blLastLoop')).toContainText(percent(runs['loop/1'].rows.at(-1)[1]));
+  }
+  // The film plays, and can be looked at from another side
+  await page.locator('#blLastSlow').setChecked(true);
+  await page.locator('#blLastSpeed').fill('1');
+  await expect(page.locator('#blLastCrestBars')).toHaveAttribute('aria-label', 'Crests going round: 4 100%');
+  const still = await look();
+  await page.locator('#blLastPlay').click();
+  await expect.poll(async () => parseFloat(await page.locator('#blLastClock').innerText())).toBeGreaterThan(1);
+  await page.locator('#blLastPlay').click();
+  const before = await look();
+  expect(before).not.toBe(still);
+  await stage.press('ArrowLeft');
+  expect(await look()).not.toBe(before);
+  await page.locator('#blSlowPart [data-k="shape"]').click();
+  await expect(page.locator('#blSlowHeld')).toBeVisible();
+  await page.locator('#blSlowPart [data-k="runs"]').click();
   await page.setViewportSize({ width: 360, height: 780 });
   await page.addStyleTag({ content: '#ballLab *{font-family:monospace!important}' });
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);

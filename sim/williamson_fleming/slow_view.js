@@ -2,7 +2,7 @@
  const slowData=/*SLOW*/;
  const slow=(()=>{
   const TAU=2*Math.PI,D=slowData,LIGHTS=[["round",1],["through",1],["through",2],["through",3],["through",4],["through",5]],clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
-  let pick=0,phase=0,yaw=-.5,pitch=.95;
+  let pick=0,phase=0,yaw=-.5,pitch=.95,part="shape";
   const rule=()=>$("SlowRule").value,align=()=>$("SlowAlign").value,dial=()=>+$("SlowDial").value,m=()=>D.dials[dial()],rows=(k=pick)=>D.runs[`${rule()}/${align()}/${LIGHTS[k].join("/")}`];
   const F=(p,law)=>law==="share"?(p<1e-4?1:Math.atanh(p)/p):1/(1-p*p),along=(p,law)=>law==="share"?1/(1-p*p):(1+p*p)/(1-p*p)**2;
   const speeds=(p,law=rule().split("/")[0],k=m())=>{const M=along(p,law)**k;return [Math.sqrt(F(p,law)/M),Math.sqrt(along(p,law)/M)]};
@@ -52,15 +52,17 @@
    [...$("SlowLight").children].forEach((b,i)=>{const on=!!rows(i)[dial()];b.setAttribute("aria-pressed",String(i===pick));b.style.opacity=on||i===pick?1:.5;b.title=on?"The charge holds this light":"The charge can’t hold this light"});
    const n=LIGHTS.filter((_,i)=>rows(i)[dial()]).length;$("SlowCount").textContent=`At this setting the charge holds ${n===6?"all six":n?["","one","two","three","four","five"][n]+" of the six":"none of the six"} kinds we tried. Among these, more crests need more slowing to shake off.`
   }
-  function draw(){stage();charts()}
+  function draw(){if(part==="runs"){lasting.draw();return}stage();charts()}
+  function turnTo(p){pause();part=p;press("SlowPart",b=>b.dataset.k===p);$("SlowShape").hidden=p!=="shape";$("SlowRuns").hidden=p!=="runs";if(p==="runs")lasting.choose();else change()}
   function change(){read();draw()}
   function setup(){
+   for(const b of $("SlowPart").children)b.onclick=()=>{turnTo(b.dataset.k);history.replaceState(null,"","#ball/slow"+(part==="runs"?"/lasts":""))};press("SlowPart",b=>b.dataset.k===part);lasting.setup();
    for(const id of ["SlowDial","SlowAlign","SlowRule"])$(id).oninput=change;for(const b of $("SlowLight").children)b.onclick=()=>{pick=+b.dataset.k;change()};
    const c=$("SlowStage");let from=null;c.onpointerdown=e=>{from=[e.clientX,e.clientY,yaw,pitch];c.setPointerCapture(e.pointerId)};c.onpointermove=e=>{if(!from)return;yaw=from[2]+(e.clientX-from[0])*.008;pitch=clamp(from[3]+(e.clientY-from[1])*.006,.05,1.57);if(!playing)draw()};c.onpointerup=c.onpointercancel=()=>{from=null};
    c.onkeydown=e=>{const d={ArrowLeft:[-.12,0],ArrowRight:[.12,0],ArrowUp:[0,.1],ArrowDown:[0,-.1]}[e.key];if(!d)return;e.preventDefault();yaw+=d[0];pitch=clamp(pitch+d[1],.05,1.57);draw()};
    for(const [law,label] of [["share","share"],["rotor","rotor"],["barrier","barrier"]])for(const beta of ["1","0"])fill("SlowRows",[`${label}, β = ${beta}`,...LIGHTS.map(q=>{const v=D.limits[`${law}/${beta}/${q.join("/")}`];return v===null?"over 4":num(v,2)})]);
    read()
   }
-  function show(part){const i=LIGHTS.findIndex(q=>q.join("")===part);if(i>=0){pick=i;if(!rows()[dial()]||dial()===0)$("SlowDial").value=10}change()}
-  return {draw,tick(dt){phase=(phase+dt*2.4)%(TAU*60);draw();return true},start(){},setup,show}
+  function show(to){if(to==="lasts"||to==="moving"){turnTo("runs");lasting.show(to);return}turnTo("shape");const i=LIGHTS.findIndex(q=>q.join("")===to);if(i>=0){pick=i;if(!rows()[dial()]||dial()===0)$("SlowDial").value=10}change()}
+  return {draw,tick(dt){if(part==="runs")return lasting.tick(dt);phase=(phase+dt*2.4)%(TAU*60);draw();return true},start(){if(part==="runs")lasting.start()},setup,show}
  })();

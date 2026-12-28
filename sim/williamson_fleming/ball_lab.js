@@ -523,7 +523,7 @@ const ballLab=(()=>{
   else{const s=seekers[mode],n=+s.max;frame+=dt*(mode===1?14:mode===5||mode===7?6:12);if(frame>=n){frame=n;playing=false}s.value=Math.floor(frame);if(!playing)buttons()}
   render();if(playing)requestAnimationFrame(tick)
  }
- function buttons(){for(const b of ["Play","FilmPlay","PulsePlay","GlobePlay","RingPlay","PairPlay","FreePlay","TurnPlay","MovePlay","StoryPlay","OnePlay","LivePlay","LoopPlay","SlowPlay","MakePlay","PushPlay"])$(b).textContent=playing?"❚❚ Pause":"▶ Play"}
+ function buttons(){for(const b of ["Play","FilmPlay","PulsePlay","GlobePlay","RingPlay","PairPlay","FreePlay","TurnPlay","MovePlay","StoryPlay","OnePlay","LivePlay","LoopPlay","SlowPlay","LastPlay","MakePlay","PushPlay"])$(b).textContent=playing?"❚❚ Pause":"▶ Play"}
  function pause(){playing=false;buttons();if(mode===11)live.stop();if(mode===14)make.stop();if(mode===15)push.stop()}
  function toggle(){
   if(playing){pause();return}
@@ -531,10 +531,11 @@ const ballLab=(()=>{
   if(mode===9)move.start();
   if(mode===11)live.start();
   if(mode===12)williamson.start();
+  if(mode===13)slow.start();
   if(mode===14)make.start();if(mode===15)push.start();
   playing=true;last=performance.now();buttons();requestAnimationFrame(tick)
  }
- for(const b of ["Play","FilmPlay","PulsePlay","GlobePlay","RingPlay","PairPlay","FreePlay","TurnPlay","MovePlay","StoryPlay","OnePlay","LivePlay","LoopPlay","SlowPlay","MakePlay","PushPlay"])$(b).onclick=toggle;
+ for(const b of ["Play","FilmPlay","PulsePlay","GlobePlay","RingPlay","PairPlay","FreePlay","TurnPlay","MovePlay","StoryPlay","OnePlay","LivePlay","LoopPlay","SlowPlay","LastPlay","MakePlay","PushPlay"])$(b).onclick=toggle;
  const press=(box,on)=>[...$(box).children].forEach(b=>b.setAttribute("aria-pressed",String(on(b))));
  function setMode(i){
   pause();mode=i;press("Mode",b=>b.dataset.k===names[i]);
@@ -584,6 +585,8 @@ const ballLab=(()=>{
   rows.push("law,beta,lined_up,light,crests,magnetic_rise,turns_per_T0,half_radius,ceiling");
   for(const [k,set] of Object.entries(slowData.runs))set.forEach((q,i)=>rows.push([...k.split("/"),slowData.dials[i],q?.[0]??"",q?.[1]??"",slowData.ceiling].join(",")));
   rows.push("law,beta,light,crests,lined_up,lost_once_the_magnetic_rise_is");for(const [k,v] of Object.entries(slowData.limits))rows.push([...k.split("/"),.9,v??"over 4"].join(","));
+  // The same light in 3D: round a still charge, then a moving one, then on Williamson's loop.
+  for(const [kind,cols] of Object.entries(slowRuns.columns)){rows.push(["slowed_light",...cols].join(","));for(const [k,r] of Object.entries(slowRuns.runs))if((k.startsWith("loop")?"loop":r.speed===undefined?"still":"moving")===kind)for(const q of r.rows)rows.push(["slowed_light "+k,...q].join(","))}
   rows.push("letting_go,charge_of_each_kind,pointing_one_way,let_go,pairs_lined_up",...Object.entries(makeData.runs).map(([k,q])=>[k,...q].join(",")),"whole_charge,after_ring,x,y",...Object.entries(makeData.whole.after).flatMap(([k,q])=>q.map((p,i)=>[k,i+1,...p].join(","))),"whole_pairs,freed,left,apart,nearest_to_another",...Object.entries(freedData.runs).map(([k,q])=>[k,...q].join(",")));
   rows.push("push_a_charge,energy_of_its_field_at_rest,inertia_foretold,push_for_each_unit_of_speed,speed_after,speed_at_the_end,how_far",...Object.entries(pushData.runs).map(([k,q])=>[k,q.still,q.foretold,q.took,q.speed,q.late,q.far].join(",")),"two_charges,t,x_1,x_2",...Object.entries(pushData.two).flatMap(([k,q])=>q.map(p=>[k,...p].join(","))));
   const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([rows.join("\n")+"\n"],{type:"text/csv"}));a.download="trapped-light.csv";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)
