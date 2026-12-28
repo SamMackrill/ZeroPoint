@@ -2954,6 +2954,15 @@ test('Twin photons only do as real ones do if word goes faster than light', asyn
   await expect(page.locator('#blTwinLost')).toHaveText('75 minutes');
   await page.locator('#blTwinWind').selectOption('30');
   await expect(page.locator('#blTwinLost')).toHaveText('24 hours');
+  // A button that sets everything afresh also does so for the part that isn't shown.
+  await page.locator('#blTwinToldShow').click();
+  await counted();
+  await expect(same).toHaveText('100%');
+  await page.locator('#blTwinDayShow').click();
+  await page.locator('#blTwinKind [data-k=filters]').click();
+  await expect(page.locator('#blTwinRule')).toHaveValue('chance');
+  await counted();
+  expect(Math.abs(await share(same) - 75)).toBeLessThan(5);
   // Word as fast as Fleming's fields would hardly ever be late, as the photons don't come in step well enough.
   await page.locator('#blTwinFlemingShow').click();
   await expect(page.locator('#blTwinLost')).toHaveText('one couple in 140,000');

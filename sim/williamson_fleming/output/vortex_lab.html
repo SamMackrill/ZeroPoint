@@ -8271,7 +8271,7 @@ const twinned=(()=>{
  }
  const restart=()=>{controls();if(kind==="day")newDay();else begin();if(!playing)paint()};
  const run=()=>{if(calm()){if(kind==="day")day.advance(300,40);else{sim.many(400);time=.62*AWAY}}paint();if(!playing)toggle()};
- function look({part="filters",rule:r="chance",cards=[1,2,3,4,5,6],fast=9,late:l=2,pace="usual",word=4,stream=370,tilt=-7,spread=1}={}){kind=part;deck=[...cards];for(const [k,v] of Object.entries({Rule:r,Speed:fast,Late:l,Pace:pace,DaySpeed:word,Wind:stream,Tilt:tilt,Spread:spread}))$("Twin"+k).value=String(v);controls();if(kind==="day")newDay();else begin();run()}
+ function look({part="filters",rule:r="chance",cards=[1,2,3,4,5,6],fast=9,late:l=2,pace="usual",word=4,stream=370,tilt=-7,spread=1}={}){kind=part;deck=[...cards];for(const [k,v] of Object.entries({Rule:r,Speed:fast,Late:l,Pace:pace,DaySpeed:word,Wind:stream,Tilt:tilt,Spread:spread}))$("Twin"+k).value=String(v);controls();sim=day=null;if(kind==="day")newDay();else begin();run()}
  const looks={chance:()=>look(),cards:()=>look({rule:"cards"}),light:()=>look({rule:"told",fast:0}),told:()=>look({rule:"told"}),many:()=>look({rule:"told",pace:"many"}),day:()=>look({part:"day"}),fleming:()=>look({part:"day",word:10.3})};
  function setup(){
   for(const b of $("TwinDeck").querySelectorAll("button"))b.onclick=()=>{const k=+b.dataset.k;deck=deck.includes(k)?deck.filter(c=>c!==k):[...deck,k];if(!deck.length)deck=[k];restart()};
