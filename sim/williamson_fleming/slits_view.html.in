@@ -1,0 +1,44 @@
+<div id="blView_slits" hidden>
+ <div class="blBar"><button id="blSlitOneShow">▶ One photon at a time</button><button id="blSlitManyShow">▶ Thousands</button><button id="blSlitShutShow">▶ Shut one slit</button><button id="blSlitGlassShow">▶ Glass in one slit</button><button id="blSlitAnyShow">▶ Glass that keeps changing</button><button id="blSlitFastShow">▶ Fields that are faster</button><button id="blSlitHopsShow">▶ In hops, as pairs come and go</button><button id="blSlitStraightShow">▶ Take no notice of the wave</button></div>
+ <div class="blPair blStage">
+  <div><div class="blBox"><canvas id="blSlitStage" role="img" aria-label="A lamp on the left sends a wave towards a wall with two slits. The wave goes through both. The photon’s central pair goes through one of them, and makes a dot on the screen on the right."></canvas></div>
+   <div class="blBar"><button id="blSlitPlay">▶ Play</button><button id="blSlitAgain">Start again</button><span class="blClock" id="blSlitClock">0 turns</span><label for="blSlitPace">Show it</label><select id="blSlitPace"><option value="1">slowly</option><option value="3" selected>as usual</option><option value="6">fast</option><option value="12">very fast</option></select></div>
+   <p class="blKey"><span><i style="background:#ffba60"></i><i style="background:#60ceff"></i>the wave, up and down</span><span><i style="background:rgba(127,227,176,.75)"></i>dots in each strip of the screen</span><span>dashed: how much light gets there</span><span>thin lines: the ways some of the central pairs went</span></p>
+   <p class="note" style="margin-top:10px">The wave is drawn a little stronger the further it is from the lamp, or you wouldn’t see it at the screen. The screen lets it by, so that you can see it all. If you send one photon at a time, we only follow those that head for a slit. The wall would take nearly all of the others.</p>
+  </div>
+  <div>
+   <div class="blBoth"><div><div class="big" id="blSlitDots"></div><span>dots on the screen</span></div><div class="amber"><div class="big" id="blSlitNext"></div><span id="blSlitNextOf"></span></div></div>
+   <p class="t" id="blSlitSay" aria-live="polite"></p><p class="t" id="blSlitSum"></p><p class="blHush" id="blSlitTold" aria-live="polite"></p>
+   <canvas id="blSlitSideLine" class="blPlot" role="img" aria-label="How far the next bright fringe is from the middle, for each speed at which the wave could spread sideways"></canvas>
+   <div class="blBar"><label for="blSlitMany">Send</label><select id="blSlitMany"><option value="1" selected>one photon at a time</option><option value="50">50 at a time</option><option value="2000">2000 at a time</option></select></div>
+   <div class="blBar"><label for="blSlitHow">The central pair</label><select id="blSlitHow"><option value="flow" selected>goes where the energy goes</option><option value="hop">does so in hops of half a turn</option><option value="straight">goes straight on</option></select></div>
+   <div class="blBar"><label for="blSlitOpen">Slits</label><select id="blSlitOpen"><option value="" selected>both open</option><option value="lower">only the upper one open</option><option value="upper">only the lower one open</option></select></div>
+   <div class="blBar"><label for="blSlitGlass">Glass in the upper slit</label><select id="blSlitGlass"><option value="0" selected>none</option><option value="0.25">light a quarter of a turn late</option><option value="0.5">light half a turn late</option><option value="0.75">light three quarters late</option><option value="1">light a whole turn late</option><option value="any">another piece for each photon</option></select></div>
+   <div class="blBar"><label for="blSlitApart">The slits are</label><input id="blSlitApart" type="range" min="2" max="4" step="0.25" value="3"><output id="blSlitApartOut" class="blClock" for="blSlitApart"></output></div>
+   <div class="blBar"><label for="blSlitSide">The wave spreads sideways</label><input id="blSlitSide" type="range" min="1" max="1.5" step="0.1" value="1"><output id="blSlitSideOut" class="blClock" for="blSlitSide"></output></div>
+  </div>
+ </div>
+ <h2>What does Fleming say?</h2>
+ <div class="blPair">
+  <div><p class="t">His photon is a row of central pairs. Each lives for half a wave, and then the next one carries on. All round it, other pairs turn a little too. That is its field. He says that a photon goes through two slits because its field does, and that the field has to be much faster than light for that. Otherwise “the fields would only go out a half wavelength to either side of the photon’s path”, and “the fields, and thus the photon, could never make it through the slits” (<cite>The Zero-Point Universe</cite>, p. 147).</p></div>
+  <div><p class="t">But each pair can pass its turning on to the ones next to it, as they did in “Falling alike”. A wave made like that doesn’t end with the pair that began it. It spreads at light speed, for as long as you like, and it gets to both slits in good time. So we tried what else he says: “Anything in the way of the wave front can affect the movement of the central pair” (p. 45). In our runs that is enough.</p></div>
+ </div>
+ <h2>How does one photon know about both slits?</h2>
+ <div class="blPair">
+  <div><p class="t">It doesn’t need to. The wave has been through both, and where its two halves meet, its energy goes some ways and not others. The central pair only follows the energy of the wave right where it is. It never needs to be told anything from far away.</p>
+   <p class="t" id="blSlitRunSay"></p></div>
+  <div><p class="t">Look at the paths. None of them crosses the middle, so each dot in the upper half has come through the upper slit. (That is so when both slits are alike. With glass in one of them, some do cross.) If you want to know how hard it is for the pair to be told where to go, try “In hops”.</p>
+   <p class="t" id="blSlitHopSay"></p></div>
+ </div>
+ <h2>Could the field be faster than light all the same?</h2>
+ <div class="blPair">
+  <div><p class="t">Not this field, not if it makes the fringes. Try “Fields that are faster”. If the wave spreads sideways faster than it goes forwards, the fringes move apart, about as the square of that speed. At one and a half times light speed the next one is already more than twice as far from the middle. In a real laboratory the fringes are where they should be for light speed, and people measure wavelengths by them.</p></div>
+  <div><p class="t" id="blSlitTimeSay"></p></div>
+ </div>
+ <h2>What this leaves out</h2>
+ <p class="t">Our world is flat, and the wave only goes up and down, so it has no direction of its own as light has. We put in that all of a photon’s energy goes with its central pair, and that it makes one dot. The runs don’t explain that. Real photons do behave so: when <a href="https://doi.org/10.1209/0295-5075/1/4/004">Philippe Grangier, Gérard Roger and Alain Aspect</a> sent photons one by one to a half-silvered mirror, the counters behind it almost never clicked together. We also don’t say what becomes of the rest of the wave once the photon has landed. Here it just goes on without it.</p>
+ <p class="t">And there is a harder test. Two photons can be made together, and measured far apart. Experiments with such pairs rule out every picture where each photon carries its own instructions and nothing goes faster than light. This one is such a picture. So Fleming’s faster fields may be needed there after all. We haven’t tried that yet.</p>
+ <h2>What is Fleming’s here, and what is ours?</h2>
+ <p class="t">The central pair, the wave of pairs all round it and the question are his. The rule that the pair goes where the energy goes is ours, for this lab, but it isn’t new. <a href="https://doi.org/10.1007/BF01807089">R. D. Prosser</a> drew such lines for light at two slits in 1976, and <a href="https://arxiv.org/abs/0805.3330">Milena Davidović and others</a> have worked them out since. In 2011 <a href="https://doi.org/10.1126/science.1202218">Sacha Kocsis and others</a> measured the average paths of real photons behind two slits. They look much like these.</p>
+ <details><summary>The numbers, and does it depend on our choices?</summary><div class="scroll"><table id="blSlitTable"><thead><tr><th>The central pair</th><th>Dots on the screen, from 100,000 photons</th><th>Out of place, in a hundred</th><th>By chance alone</th></tr></thead><tbody id="blSlitRows"></tbody></table></div><p class="note">“Out of place” is how many dots would have to move for them to lie just as the light does. The page works with 16 cells to a wave, and the longer runs with 24. With 32 the fringes and the dots come out alike. The slits are one wave wide, the lamp is 6 waves from the wall and the screen 10 waves behind it. Real slits are many waves apart and the screen is very far away, so real fringes are far finer than these.</p></details>
+</div>

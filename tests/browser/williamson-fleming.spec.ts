@@ -1159,7 +1159,7 @@ test('the overview answers each question and opens the lab behind it', async ({ 
     await page.goto(edition.href);
     await expect(page.locator('#blTitle')).toHaveText('What have we found so far?');
     const cards = page.locator('.blCard');
-    await expect(cards).toHaveCount(32);
+    await expect(cards).toHaveCount(33);
     await expect(page.locator('#blWilliamson tr')).toHaveCount(5);
     await expect(page.locator('#blStoryPlay')).toHaveText(/Play/);
     await expect(cards.nth(1)).toContainText(`${(100 * films['tiny/2'].light.at(-1)[1]).toFixed(0)}% is still there after 100 T₀`);
@@ -1209,6 +1209,9 @@ test('the overview answers each question and opens the lab behind it', async ({ 
       } else if (view === 'drop') {
         await expect(page.locator('#blDropKind')).toHaveValue('alone');
         await expect(page.locator('#blDropPlay')).toHaveText(/Play/);
+      } else if (view === 'slits') {
+        await expect(page.locator('#blSlitMany')).toHaveValue('2000');
+        await expect(page.locator('#blSlitPlay')).toHaveText(/Play/);
       } else if (view === 'casimir') {
         await expect(page.locator('#blCasThroughOut')).toHaveText('perfect mirrors');
         await expect(page.locator('#blCasBallPlay')).toHaveText(/Play/);
@@ -2823,5 +2826,61 @@ test('light pushes two plates together, and would hold protons only if they were
     await page.locator(`#blCasKind [data-k=${kind}]`).click();
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
   }
+  expect(errors).toEqual([]);
+});
+
+test('Photons go through two slits one by one and make fringes, unless they take no notice of the wave', async ({ page, context }) => {
+  test.setTimeout(240_000);
+  const errors: string[] = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await context.setOffline(true);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const slow = { timeout: 90_000 }, play = page.locator('#blSlitPlay'), say = page.locator('#blSlitSay'), next = page.locator('#blSlitNext'), dots = page.locator('#blSlitDots');
+  await page.goto(new URL('trapped_light.html', lab).href + '#ball/slits');
+  await expect(page.locator('#blTitle')).toHaveText('Do two slits need fields faster than light?');
+  // With motion turned down it waits, but shows a wave that is on its way.
+  await expect(play).toHaveText(/Play/);
+  await expect(page.locator('#blSlitClock')).not.toHaveText('0.0 turns');
+  await expect(next).toHaveText('3.2');
+  await expect(page.locator('#blSlitRows tr')).toHaveCount(5);
+  // One at a time: each photon makes one dot, or the wall takes it.
+  await page.locator('#blSlitOneShow').click();
+  await expect(play).toHaveText(/Pause/);
+  await page.locator('#blSlitPace').selectOption('12');
+  await expect.poll(async () => +(await dots.innerText()), slow).toBeGreaterThan(1);
+  await expect(page.locator('#blSlitTold')).toContainText(/made a dot|The wall took|missed the screen/, slow);
+  // Thousands: the bars on the screen follow the light.
+  await page.locator('#blSlitManyShow').click();
+  await page.locator('#blSlitPace').selectOption('12');
+  await expect.poll(async () => +(await dots.innerText()).replace(',', ''), slow).toBeGreaterThan(500);
+  await expect(page.locator('#blSlitSum')).toContainText('No central pair has gone faster than light');
+  await play.click();
+  await expect(play).toHaveText(/Play/);
+  // Faster sideways: further apart. The curve for other settings is worked out here.
+  await page.locator('#blSlitSide').fill('1.5');
+  await expect(next).toHaveText('7.9');
+  await expect(say).toContainText('2.5 times as far');
+  await expect(dots).toHaveText('0');
+  await page.locator('#blSlitSide').fill('1');
+  await page.locator('#blSlitApart').fill('3.25');
+  await expect(page.locator('#blSlitApartOut')).toHaveText('3.3 waves apart');
+  await expect(next).toHaveText('2.9', slow);
+  await page.locator('#blSlitApart').fill('3');
+  await page.locator('#blSlitGlass').selectOption('0.5');
+  await expect(say).toContainText('by half a turn');
+  await expect(next).toHaveText('–');
+  await page.locator('#blSlitGlass').selectOption('any');
+  await expect(say).toContainText('wash out');
+  await page.locator('#blSlitOpen').selectOption('upper');
+  await expect(page.locator('#blSlitGlass')).toBeDisabled();
+  await expect(say).toContainText('With one slit');
+  await page.locator('#blSlitStraightShow').click();
+  await expect(say).toContainText('two stripes');
+  await expect(page.locator('#blSlitGlass')).toHaveValue('0');
+  await page.locator('#blSlitHopsShow').click();
+  await expect(say).toContainText('a row of pairs');
+  await page.setViewportSize({ width: 360, height: 780 });
+  await page.addStyleTag({ content: '#ballLab *{font-family:monospace!important}' });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
   expect(errors).toEqual([]);
 });

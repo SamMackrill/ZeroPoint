@@ -11,7 +11,7 @@ from pathlib import Path
 import numpy as np
 import torch
 
-from sim.williamson_fleming import atom, casimir, double_loop, drag, drop, fall, glass, gradual, inertia, kinds, letting_go, mixed_pairs, move_films, one_way, own_light, passing, push3d, shadow, slow_light, slow_pairs, spin, two_atoms, whole_pairs, wind
+from sim.williamson_fleming import atom, casimir, double_loop, drag, drop, fall, glass, gradual, inertia, kinds, letting_go, mixed_pairs, move_films, one_way, own_light, passing, push3d, shadow, slits, slow_light, slow_pairs, spin, two_atoms, whole_pairs, wind
 from sim.williamson_fleming.run_phase2d import STATE
 from sim.williamson_fleming.trapped_states import TrapConfig, run_trap
 
@@ -299,6 +299,7 @@ def ball_view(template):
     dragged = archive("drag.json", check=drag.check, recorded=False)
     spun = archive("spin.json", check=spin.check, recorded=False)
     pressed = archive("casimir.json", check=casimir.check, recorded=False)
+    slotted = archive("slits.json", check=slits.check, recorded=False)
     view = view.replace("<!--GLASS-->", (ROOT / "glass_view.html.in").read_text(encoding="utf-8"))
     view = view.replace("<!--FALL-->", (ROOT / "fall_view.html.in").read_text(encoding="utf-8"))
     view = view.replace("<!--SHADE-->", (ROOT / "shadow_view.html.in").read_text(encoding="utf-8"))
@@ -309,6 +310,7 @@ def ball_view(template):
     view = view.replace("<!--DRAG-->", (ROOT / "drag_view.html.in").read_text(encoding="utf-8"))
     view = view.replace("<!--SPIN-->", (ROOT / "spin_view.html.in").read_text(encoding="utf-8"))
     view = view.replace("<!--CASIMIR-->", (ROOT / "casimir_view.html.in").read_text(encoding="utf-8"))
+    view = view.replace("<!--SLITS-->", (ROOT / "slits_view.html.in").read_text(encoding="utf-8"))
     free = archive("free_light.json")
     renew = archive("renewal_check.json")
     script = (ROOT / "ball_lab.js").read_text(encoding="utf-8").replace("/*MOVE_SCRIPT*/", (ROOT / "move_view.js").read_text(encoding="utf-8"))
@@ -331,6 +333,7 @@ def ball_view(template):
     script = script.replace("/*DRAG_SCRIPT*/", "".join((ROOT / name).read_text(encoding="utf-8").replace("export const", "const", 1) for name in ("drag_world.js", "drag_view.js"))).replace("/*DRAG*/", dragged)
     script = script.replace("/*SPIN_SCRIPT*/", "".join((ROOT / name).read_text(encoding="utf-8").replace("export const", "const", 1) for name in ("spin_world.js", "spin_view.js"))).replace("/*SPIN*/", spun)
     script = script.replace("/*CASIMIR_SCRIPT*/", "".join((ROOT / name).read_text(encoding="utf-8").replace("export const", "const", 1) for name in ("casimir_world.js", "casimir_view.js"))).replace("/*CASIMIR*/", pressed)
+    script = script.replace("/*SLITS_SCRIPT*/", "".join((ROOT / name).read_text(encoding="utf-8").replace("export const", "const", 1) for name in ("slits_world.js", "slits_view.js"))).replace("/*SLITS*/", slotted)
     script = script.replace("/*FLAT*/", json.dumps({k: v for k, v in flat.items() if k != "checks"}, separators=(",", ":")))
     script = script.replace("/*FLAT_SOURCE*/", json.dumps(source, ensure_ascii=False).replace("<", r"\u003c"))
     script = script.replace("/*FILMS*/", films).replace("/*BALLS*/", data).replace("/*RINGS*/", rings).replace("/*PAIRS*/", pairs).replace("/*RENEW*/", renew).replace("/*FREE*/", free).replace("/*TORQUE*/", torque).replace("/*HELD*/", held).replace("/*ONE*/", one).replace("/*MOVING*/", moving).replace("/*HANDOVER*/", handover).replace("/*GRADUAL*/", slow).replace("/*OWN*/", own).replace("/*MIXED*/", mixed).replace("/*ONEWAY*/", ways)
