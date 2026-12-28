@@ -60,6 +60,9 @@ At light speed, that is enough: the dent round a star goes down as 1/distance, a
 **Falling alike** lets go of patches of light that hold themselves together, where light and pairs are slower. Slow light and slow pairs pull on each just as hard as its energy says they should, and make it shrink by the right amount.
 But if each pair keeps its swing to itself, as in most of this lab, a patch is too easy to get going. It falls 1.2 to 1.3 times as far as a stone, and a strong patch falls further than a weak one. If pairs hand their swing on to their neighbours at light speed, all of them fall as a stone does. Push such a patch along, and it gets shorter and its clock slower, as relativity says (`drop.py`, and `drop_world.js` in the browser, [study](drop.md)).
 
+**Aether wind** asks whether anyone in a room that rushes through Fleming's aether would notice. A lamp flashes among mirrors. If the room keeps its shape and only its clocks slow, light from the ends comes back late, and the flash comes back blurred.
+If the room is made as our patches are when pairs hand their swing on, it gets shorter by itself, and light comes back just as it does at rest (`wind.py`, and `wind_world.js` in the browser, [study](wind.md)). The shape of the room is put in, from the runs of the study before.
+
 **Pairs only** is the current direction. The pairs carry the whole field (s = 0),
 as in Fleming's aether, with no pivot. A limit on alignment and a reach for the van der Waals torque let a
 charge hold weak light for 400 T₀. Strong light breaks it, and one quantum at the electron's rate of turning has a third of its energy and twice its spin.

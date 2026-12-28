@@ -125,7 +125,7 @@ By the last row the patch was above the limit, and light could get out.
 When pairs hand their swing on, the patch's clock and the limit slow down alike, and they never meet.
 
 **Michelson and Morley.** In 1887 Albert Michelson and Edward Morley looked for a sign that we rush through an aether, by sending light along two arms and back. They found none. [Newer tests](https://arxiv.org/abs/1002.1284) with turning boxes of light find that light takes as long one way as another, to one part in 10¹⁷.
-Fleming says that this doesn't rule out an aether, and that nothing has to get shorter to explain it (chapters 21 and 22). We agree about the aether. But George FitzGerald and Hendrik Lorentz thought that things do get shorter along the way they go, and that this hides it. Patches do that by themselves, if their pairs hand on their swing. If the pairs keep it, they do the opposite. We haven't sent light through anything made of them here.
+Fleming says that this doesn't rule out an aether, and that nothing has to get shorter to explain it (chapters 21 and 22). We agree about the aether. But George FitzGerald and Hendrik Lorentz thought that things do get shorter along the way they go, and that this hides it. Patches do that by themselves, if their pairs hand on their swing. If the pairs keep it, they do the opposite. In [Could we feel the aether rush by?](wind.md) we try their test.
 
 This is part of an answer to a question that was left over in [Speed of gravity](passing.md). The dent of a star that rushes along is flatter, and nothing else in that lab changed to make up for it. Here is something that does. We haven't put the two together yet.
 
