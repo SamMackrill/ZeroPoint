@@ -9,19 +9,32 @@ from sim.williamson_fleming import atom
 
 
 class SolverTest(unittest.TestCase):
-    def test_the_waves_lie_across_their_own_direction(self):
-        w = atom.Waves(atom.Case(finest=8.))
-        for k in range(2):
-            self.assertLess(abs((w.across[k]*w.kay).sum(0)).max(), 1e-12)
-            self.assertLess(abs((w.across[k]**2).sum(0)-1).max(), 1e-12)
-        self.assertLess(abs((w.across[0]*w.across[1]).sum(0)).max(), 1e-12)
+    def test_the_inertia_is_that_of_open_space(self):
+        # Without the pairs' own share it is 1/(6 pi^1.5 width)
+        k, w, g = atom.waves(.12)
+        self.assertAlmostEqual((g/k**2).sum()*6*math.pi**1.5*.12, 1, places=6)
+        self.assertGreater(atom.inertia(), (g/k**2).sum())
 
-    def test_the_inertia_comes_near_that_of_open_space(self):
-        # Without the pairs' own share, and with room all round, it is 1/(6 pi^1.5 width)
-        w = atom.Waves(atom.Case(box=8., finest=20.))
-        bare = 4/3*(w.shape**2/w.k**2).sum()/w.room
-        self.assertAlmostEqual(bare/(1/(6*math.pi**1.5*.12)), 1, delta=.09)          # the box leaves out the longest waves
-        self.assertGreater(w.inertia, bare)
+    def test_what_is_left_of_a_jump_is_found_closely(self):
+        _, w, g = atom.waves(.12)
+        z, c = atom.echo()
+        self.assertTrue((z.real > 0).all())
+        for t in (0., .013, .3, 2.7, 20.):
+            self.assertAlmostEqual(float((c*np.exp(-z*t)).sum().real), float((g*np.cos(w*t)).sum()), delta=2e-4*g.sum())
+        # Those the browser has are one of each pair
+        half = np.array(atom.swings())
+        self.assertAlmostEqual(2*half[:, 2].sum(), g.sum(), delta=1e-4*g.sum())
+
+    def test_the_random_light_is_as_strong_as_it_should_be_every_way(self):
+        c = atom.Case(quantum=.002, atoms=600)
+        light = atom.Light(c, np.random.default_rng(3))
+        pull, slope = light.next(np.zeros((3, c.atoms)))
+        k, w, g = atom.waves(c.width)
+        np.testing.assert_allclose((pull**2).mean(1), (g*w).sum()*c.quantum/2, rtol=.2)
+        self.assertLess(abs(slope[0, 0]+slope[1, 1]+slope[2, 2]).max(), 1e-9)       # waves pull across the way they go
+        move = 1e-5*np.random.default_rng(4).standard_normal((3, c.atoms))
+        light.on = np.ones_like(light.on)
+        np.testing.assert_allclose(light.next(move)[0]-pull, np.einsum("abe,be->ae", slope, move), atol=1e-7)
 
     def test_the_nucleus_pulls_as_it_should(self):
         c = atom.Case()
@@ -32,42 +45,47 @@ class SolverTest(unittest.TestCase):
         below, above = atom.hold(c, np.array([.0047999, .0048001]))              # where one formula takes over from the other
         self.assertAlmostEqual(below/above, 1, places=5)
 
-    def test_jumps_keep_the_energy(self):
-        r = np.linspace(0, 3, 30001)
-        for stray in (False, True):
-            c = atom.Case(quantum=.002, time=8., rest=2., loss=0., atoms=3, stray=stray, finest=12.)
-            w, energy = atom.Waves(c), []
-            middle = (r[1:]+r[:-1])/2
-            depth = np.concatenate([[0], np.cumsum(atom.hold(c, middle)*middle)*1e-4])
-            q = atom.run(c, watch=lambda t, x, P, Q: energy.append((abs(P)**2+abs(Q)**2).sum((0, 1))/w.room+np.interp(np.sqrt((x**2).sum(0)), r, depth)))
-            energy = np.array(energy)
-            self.assertLess(abs(energy-energy[0]).max(), 2e-4)                   # the electron's own share is about .009
-            self.assertEqual(q["rough"], 0)
+    def test_a_pushed_electron_keeps_going_at_the_speed_it_was_given(self):
+        path = np.array(atom.run(atom.Case(nucleus=0., throw=.2, atoms=1, time=30., rest=29.))["drift"])
+        speed = np.diff(path[:, 1])/np.diff(path[:, 0])
+        np.testing.assert_allclose(speed[path[1:, 0] > 8], .2, rtol=5e-3)
+
+    def test_an_electron_on_a_spring_does_what_quantum_mechanics_says(self):
+        c = atom.Case(spring=2., quantum=.0002, even=True, time=80., rest=20.)
+        q = atom.run(c)
+        exact = 1.5*atom.natural(c)**2*atom.light_adds(c)**2
+        self.assertLess(abs(q["square"]/exact-1), max(.03, 3*q["wobble"]/exact))
+        self.assertEqual(q["rough"], 0)
 
     def test_quantum_mechanics_of_a_spring_is_right(self):
-        c, inertia = atom.Case(spring=.54, quantum=.001), .23
-        size = c.quantum/math.sqrt(c.spring*inertia)
-        q = atom.ground_state(c, inertia)
-        self.assertAlmostEqual(q["square"]/(1.5*size), 1, places=3)
-        self.assertAlmostEqual(q["mean"]/(2*math.sqrt(size/math.pi)), 1, places=3)
+        c = atom.Case(spring=.54, quantum=.001)
+        q, size = atom.ground_state(c), atom.natural(c)
+        self.assertAlmostEqual(q["square"]/(1.5*size**2), 1, places=3)
+        self.assertAlmostEqual(q["mean"]/(2*size/math.sqrt(math.pi)), 1, places=3)
         self.assertAlmostEqual(sum(q["spread"]), 1, places=9)
+
+    def test_light_adds_little_to_a_very_weak_spring(self):
+        # The electron then swings so slowly that it sheds next to no light.
+        weak, usual = (atom.light_adds(atom.Case(nucleus=z)) for z in (1e-5, .125))
+        self.assertLess(abs(weak-1), abs(usual-1))
 
     def test_the_first_steps_of_a_recorded_run_come_out_again(self):
         data = json.loads(atom.OUT.read_text(encoding="utf-8"))
-        c = atom.cases()["fall"]
-        path = atom.run(atom.replace(c, time=6., rest=1.))["path"]
-        self.assertEqual(len(path), 31)
-        np.testing.assert_allclose(path, data["track"][:31], atol=1e-3)
+        path = atom.run(atom.replace(atom.cases()["fall"], time=16., rest=1.))["path"]
+        self.assertEqual(len(path), 81)
+        np.testing.assert_allclose(path, data["track"][:81], atol=1e-3)
 
-    def test_the_answer_for_a_spring_settles_as_the_jumps_come_more_often(self):
-        c = atom.cases()["spring"]
-        usual, often = (atom.on_a_spring(atom.replace(c, wait=t)) for t in (.02, .01))
-        self.assertAlmostEqual(often/usual, 1, delta=.002)
-
-    def test_shaken_slowly_its_inertia_is_that_of_a_slow_push(self):
-        # Far below the slowest wave in the box, its inertia is that of a slow push.
-        c = atom.Case(nucleus=1e-4, loss=0.)
-        self.assertAlmostEqual(atom.heavier(c)[1], 1, delta=2e-3)
+    def test_its_own_trail_only_matters_once_it_has_moved(self):
+        c = atom.Case(own=True)
+        trail, rng = atom.Trail(c), np.random.default_rng(1)
+        for _ in range(5):
+            trail.jumped(np.zeros((3, 4)), rng.standard_normal((3, 4)))
+        self.assertLess(abs(trail.pull(np.zeros((3, 4)))).max(), 1e-6)
+        # From straight ahead and from the side it is what the sum over waves gives
+        k, w, g = atom.waves(c.width, 40000)
+        for way, share in (([.3, 0, 0], lambda x: 3*(np.sin(x)/x-np.cos(x))/x**2), ([0, .3, 0], lambda x: 1.5*(np.sin(x)/x-(np.sin(x)/x-np.cos(x))/x**2))):
+            trail.jumps = [(np.zeros((3, 1)), np.array([[1.], [0], [0]]))]
+            self.assertAlmostEqual(float(trail.pull(np.array(way)[:, None])[0, 0]), -float((g*(share(.3*k)-1)*np.cos(w*c.wait)).sum()), delta=2e-3*g.sum())
 
 
 class ArchiveTest(unittest.TestCase):
@@ -79,19 +97,20 @@ class ArchiveTest(unittest.TestCase):
         atom.check(self.data)
 
     def test_a_damaged_archive_is_refused(self):
-        def lose(d): d["runs"].pop("any/check/box/7")
-        def other(d): d["ours"]["short"] = 1.
-        def swap(d): d["quantum"].reverse()
-        def nothing(d): d["runs"]["pull/light/0.002"]["mean"] = None
+        def lose(d): d["runs"].pop("width/0.18")
+        def other(d): d["ours"]["width"] = .1
+        def nothing(d): d["runs"]["light/0.0002"]["mean"] = None
+        def wide(d): d["runs"]["light/0.00002"]["mean"] *= 1.1
+        def fewer(d): d["runs"]["later"]["atoms"] = 3
         def up(d): d["falls"][""][-1][1] = .5
         def cut(d): d["falls"]["any"].pop()
         def stops(d): d["free"]["pull"] = d["free"]["any"]
-        def spring(d): d["springs"][0][0] *= 1.2
+        def spring(d): d["springs"][0][1] *= 1.2
         def lost(d): d["track"][40][1] += .1
-        def light(d): d["heavier"][1] = .9
         def few(d): d["free"]["any"].reverse()
-        def exact(d): d["spring"].pop()
-        for harm in (lose, other, swap, nothing, up, cut, stops, spring, lost, light, few, exact):
+        def adds(d): d["adds"].pop()
+        def echo(d): d["echo"][0][0] = -1.
+        for harm in (lose, other, nothing, wide, fewer, up, cut, stops, spring, lost, few, adds, echo):
             data = copy.deepcopy(self.data)
             harm(data)
             with self.subTest(harm.__name__), self.assertRaises(ValueError):

@@ -1184,7 +1184,7 @@ test('the overview answers each question and opens the lab behind it', async ({ 
         await expect(page.locator(`#blPushPair [data-k=${part === 'pair' ? 'unlike' : 'one'}]`)).toHaveAttribute('aria-pressed', 'true');
         await expect(page.locator('#blPushPlay')).toHaveText(/Play/);
       } else if (view === 'atom') {
-        await expect(page.locator('#blAtomLightOut')).toHaveText('a quantum of 0.002');
+        await expect(page.locator('#blAtomLightOut')).toHaveText('a quantum of 0.00005');
         await expect(page.locator('#blAtomPlay')).toHaveText(/Play/);
       } else if (view === 'live') await expect(page.locator(`#blLiveKind [data-k=${part}]`)).toHaveAttribute('aria-pressed', 'true');
       else if (target === 'slow/lasts') await expect(page.locator('#blLastSay')).toContainText('It stays.');
@@ -1722,7 +1722,7 @@ test('light that turns pairs too far leaves charge, live', async ({ page, contex
   expect(errors).toEqual([]);
 });
 
-test('an electron falls into a nucleus without random light, and hovers in a cloud with it', async ({ page, context }) => {
+test('electrons fall into a nucleus without random light, and hover in a cloud with it', async ({ page, context }) => {
   test.setTimeout(180_000);
   const data = JSON.parse(await readFile(new URL('atom.json', lab), 'utf8'));
   const errors: string[] = [];
@@ -1734,36 +1734,42 @@ test('an electron falls into a nucleus without random light, and hovers in a clo
   await page.goto(new URL('trapped_light.html', lab).href + '#ball/atom');
   await expect(page.locator('#blTitle')).toHaveText('Why doesn’t the electron fall in?');
   await expect(play).toHaveText(/Play/);
-  await expect(page.locator('#blAtomRows tr')).toHaveCount(data.checks.length + data.nuclei.length + data.waits.length + data.weak.length);
-  await expect(page.locator('#blAtomQuantum')).toContainText(data.quantum[data.amounts.indexOf(data.ours.quantum)].toFixed(3));
-  // With no random light it falls in.
+  await expect(page.locator('#blAtomRows tr')).toHaveCount(Object.keys(data.runs).length);
+  await expect(page.locator('#blAtomQuantum')).toContainText(data.runs['light/0.00005'].light.toFixed(3));
+  // With no random light they fall in.
   await page.locator('#blAtomFallShow').click();
   await expect(page.locator('#blAtomLightOut')).toHaveText('none');
-  await expect(say).toContainText(/push it sideways|It is going round/);
-  await expect(say).toContainText('It has fallen in, after about', { timeout: 90_000 });
-  expect(parseFloat(await mean.innerText())).toBeLessThan(.1);
-  // With a little it hovers, and the cloud is about as big as in the careful runs.
+  await expect(say).toContainText('We push each one sideways');
+  await expect(say).toContainText('They are going round', { timeout: 30_000 });
+  await pace.selectOption('1000');
+  await expect(say).toContainText('They have fallen in. Going round made light', { timeout: 60_000 });
+  expect(parseFloat(await mean.innerText())).toBeLessThan(.03);
+  // In weak light they hover, and the cloud is as big as in the careful runs.
   await page.locator('#blAtomSomeShow').click();
   await pace.selectOption('1000');
-  await expect(say).toContainText('It doesn’t settle, and it hasn’t fallen in', { timeout: 90_000 });
-  await past(100);
-  expect(Math.abs(parseFloat(await mean.innerText()) / data.runs['pull/light/' + data.ours.quantum].mean - 1)).toBeLessThan(.3);
-  // Turning the light up starts the count again once the waves have followed. How often it jumps can be changed as it goes too.
-  await page.locator('#blAtomLight').fill('5');
-  await expect(say).toContainText('We wait 25 T₀ before we start the average');
+  await expect(say).toContainText('They don’t settle, and they haven’t fallen in', { timeout: 90_000 });
+  await past(50);
+  expect(Math.abs(parseFloat(await mean.innerText()) / data.runs['light/0.00005'].mean - 1)).toBeLessThan(.12);
+  // Turning the light up starts the count again once the clouds have followed. How often they jump can be changed as it goes too.
+  await page.locator('#blAtomLight').fill('4');
+  await expect(say).toContainText('We wait 20 T₀ before we start the average');
   const before = await time();
   await page.locator('#blAtomWait').selectOption('0.005');
   await past(before + 1);
-  expect(await time()).toBeGreaterThan(before);
-  // Far too much, and it gets away.
+  // In strong light they get away, unless it is the same all over the atom.
   await page.locator('#blAtomMuchShow').click();
   await pace.selectOption('1000');
-  await expect(say).toContainText('knocked it right out of the atom', { timeout: 120_000 });
-  await expect(play).toHaveText(/Play/);
-  // Turning the light down lets it go again. A click lets it go from there, and a drag only turns the view.
-  await page.locator('#blAtomLight').fill('0');
-  await expect(play).toHaveText(/Pause/);
+  await expect(say).toContainText('got away so far', { timeout: 120_000 });
+  await page.locator('#blAtomEvenShow').click();
+  await expect(page.locator('#blAtomKind')).toHaveValue('even');
+  await pace.selectOption('1000');
+  await expect(say).toContainText('They don’t settle, and they haven’t fallen in', { timeout: 90_000 });
+  // One atom by itself. A click starts it from there, and a drag only turns the view.
   await play.click();
+  await pace.selectOption('2');
+  await page.locator('#blAtomMany').selectOption('1');
+  await page.locator('#blAtomLight').fill('0');
+  await expect(play).toHaveText(/Play/);
   await stage.scrollIntoViewIfNeeded();
   const box = (await stage.boundingBox())!;
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
@@ -1773,7 +1779,7 @@ test('an electron falls into a nucleus without random light, and hovers in a clo
   await expect(play).toHaveText(/Play/);
   await stage.click({ position: { x: box.width * .75, y: box.height / 2 } });
   await expect(play).toHaveText(/Pause/);
-  await expect(say).toContainText('it swings to and fro');
+  await expect(say).toContainText('they swing to and fro');
   await play.click();
   await expect(page.locator('#blAtomFreeSay')).toContainText(`${data.free.pull[0][1].at(-1)[1].toFixed(0)} λ₀ however often it jumps`);
   expect(errors).toEqual([]);

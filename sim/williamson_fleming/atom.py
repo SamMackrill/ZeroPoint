@@ -1,14 +1,17 @@
 """Why doesn't the electron fall into the nucleus? A charge with no mass near one that is held still, with and without random light.
 
-This is ordinary 3D space, and the pairs line up only a little, so they answer in proportion and light doesn't act on light. Then the field is a sum of plain waves, and each one
-swings by itself between the electron's jumps. The electron's charge is 1, the nucleus has `nucleus` of that, and both are round blurs `width` wide.
+This is ordinary 3D space with no walls, and the pairs line up only a little, so they answer in proportion and light doesn't act on light. The electron's charge is 1,
+the nucleus has `nucleus` of that, and both are round blurs `width` wide.
 
-The electron has no mass. Every `wait` it jumps the way the pairs pull it, just far enough that the energy stays what it was. What pulls it, and what it leaves
-behind, are taken half way along the jump. That makes each jump an equation to solve, and solving it roughly lets electrons escape that shouldn't. With `stray` each
-jump goes in a direction that chance decides instead, as far as keeps the energy. Between jumps the waves swing by themselves, which is worked out exactly.
+The electron has no mass. Every `wait` it jumps the way the pairs pull it, just far enough that the energy stays what it was. What pulls it is taken half way along the
+jump, which makes each jump an equation to solve. With `stray` each jump goes in a direction that chance decides instead, as far as keeps the energy.
 
-Random light: far-off matter soaks up light at the rate `loss` and gives it back at random, so that each wave has half a quantum on average, hf/2. That is what zero-point light
-means. `quantum` is Planck's constant over 2π. Waves shorter than `short` are faded out, and that is our choice.
+Three things pull on it: the nucleus, the light it gave off itself in earlier jumps, and random light. Its own light leaves for good, so what is left of a jump soon
+fades. `echo` works that out from the waves of open space and writes it as a few fading swings, which makes it quick to follow many atoms. It takes that light to be
+the same all over the atom, unless `own` is set.
+
+Random light: waves from every side, each with half a quantum on average, hf/2, as in Planck's zero-point light. `quantum` is Planck's constant over 2π. Waves shorter than
+`short` can be faded out, and with `even` the random light is the same all over the atom too, as if every wave were much longer than the atom is wide.
 
     python -m sim.williamson_fleming.atom            what is missing is run, then packed for the lab
 """
@@ -17,6 +20,7 @@ from __future__ import annotations
 import argparse
 from concurrent.futures import ProcessPoolExecutor
 from dataclasses import asdict, dataclass, replace
+from functools import lru_cache
 import hashlib
 import json
 import math
@@ -27,60 +31,62 @@ import numpy as np
 from sim.williamson_fleming import full_aether_runs as fr
 
 OUT = Path(__file__).with_name("output")/"atom.json"
-SOLVER = 3
+SOLVER = 4
 W0, A = 10*math.pi, .06
-BINS, FAR = 50, .5            # how far off the electron was is counted in this many bins, up to here
+TOP = 45.                     # waves shorter than 2π over this are too fine to feel a blur this wide
+BINS, BIN = 50, .1            # how far off the electron was is counted in bins, this wide in the electron's natural size
+GENTLE = 3.                   # the pull, the push and the random light all come on smoothly over this long
+NEAR = 3.                     # with `own`, how long ago it matters just where the electron was
+MANY = 2000                   # waves of random light
 
 
 @dataclass(frozen=True)
 class Case:
     nucleus: float = .125
     quantum: float = 0.
-    start: float = .2
-    throw: float = 0.         # the speed it is thrown sideways at, held up until it has it
+    start: float = 0.
+    throw: float = 0.         # the speed it is thrown sideways at
     spring: float = 0.        # hold it with a spring this stiff instead of a nucleus
     wait: float = .02
     stray: bool = False
-    time: float = 600.
-    rest: float = 60.         # when to start counting
-    atoms: int = 16
+    time: float = 300.
+    rest: float = 40.         # when to start counting
+    atoms: int = 96
     seed: int = 1
-    short: float = 1.25
     width: float = .12
-    box: float = 5.
-    finest: float = 16.       # the shortest wave kept, as 2π over its length
-    loss: float = .1
     out: float = 2.           # it has got away once it is this far off
+    short: float = 0.
+    even: bool = False
+    own: bool = False
 
 
-class Waves:
-    """The waves in a cube, all that differ. Wave k is Re[p e^{ikx}] along either of two directions across k, and p swings at w."""
-    def __init__(self, c):
-        self.unit = unit = 2*math.pi/c.box
-        self.m = m = int(c.finest/unit)
-        q = np.arange(-m, m+1)
-        i, j, l = np.meshgrid(q[m:], q, q, indexing="ij")
-        ok = ((i > 0) | (j > 0) | ((j == 0) & (l > 0))) & ((i*i+j*j+l*l)*unit**2 <= c.finest**2)
-        self.i, self.j, self.l = i[ok], j[ok]+m, l[ok]+m
-        self.kay = np.array([i[ok], j[ok], l[ok]])*unit
-        self.k = np.sqrt((self.kay**2).sum(0))
-        away = np.where(np.abs(self.kay[2]) < .9*self.k, np.array([[0.], [0.], [1.]]), np.array([[1.], [0.], [0.]]))
-        one = np.cross(self.kay, away, axis=0)
-        one /= np.sqrt((one**2).sum(0))
-        self.across = np.array([one, np.cross(self.kay/self.k, one, axis=0)])      # which of the two, x y z, wave
-        self.w = self.k/np.sqrt(1+self.k**2*(1+A*A*self.k**2)/W0**2)
-        self.room = c.box**3
-        self.shape = np.exp(-(self.k*c.width)**2/2)                             # of the electron
-        self.stiff = float(4/3*(self.shape**2).sum()/self.room)                 # what a jump meets, in any direction
-        self.inertia = float(4/3*(self.shape**2/self.w**2).sum()/self.room)     # push over speed gained
-        # how big each of the four real parts of a wave is: p and its swing, one along and one a quarter of a wave behind
-        self.random = np.sqrt(c.quantum*self.w/4*self.room)*np.exp(-(self.k*c.short/(2*math.pi))**4/2)
+def waves(width, n=200000):
+    """Every length of wave in open space: 2π over it, how fast it swings, and how much of a jump goes into it. The last is for a jump in any one direction."""
+    k = (np.arange(n)+.5)*TOP/n
+    return k, k/np.sqrt(1+k*k*(1+A*A*k*k)/W0**2), np.exp(-(k*width)**2)*k*k/(3*math.pi**2)*TOP/n
 
-    def turned(self, x):
-        """e^{ikx} for every wave and every electron"""
-        ex = np.exp(1j*self.unit*np.arange(self.m+1)[:, None]*x[0])
-        ey, ez = (np.exp(1j*self.unit*np.arange(-self.m, self.m+1)[:, None]*q) for q in x[1:])
-        return ex[self.i]*ey[self.j]*ez[self.l]
+
+@lru_cache(None)
+def echo(width=.12, step=.02, many=1500, close=1e-5):
+    """What is left of a jump after a time t, as the pull on the electron per λ₀ jumped: the sum of the real parts of c·e^(-zt). Gives z and c.
+    The pull is worked out at every step, and the matrix pencil method finds the swings."""
+    k, w, g = waves(width, 20000)
+    left = np.concatenate([(g[:, None]*np.cos(np.outer(w, t))).sum(0) for t in np.array_split(np.arange(many)*step, 30)])
+    H = np.lib.stride_tricks.sliding_window_view(left, many//2)
+    _, size, V = np.linalg.svd(H, full_matrices=False)
+    V = V[:int((size > close*size[0]).sum())].T
+    turn = np.linalg.eigvals(np.linalg.pinv(V[:-1])@V[1:])
+    c = np.linalg.lstsq(turn[None]**np.arange(many)[:, None], left.astype(complex), rcond=None)[0]
+    z = -np.log(turn)/step
+    if not (z.real > 0).all() or abs((c*np.exp(-np.outer(np.arange(many)*step, z))).sum(1).real-left).max() > 1e-4*left[0]:
+        raise RuntimeError("What is left of a jump was not found closely enough")
+    return z, c
+
+
+def inertia(width=.12):
+    """Push over speed gained, for a slow push"""
+    _, w, g = waves(width)
+    return float((g/w**2).sum())
 
 
 ERF = np.vectorize(math.erf, otypes=[float])
@@ -98,88 +104,131 @@ def hold(c, r):
 
 def round_speed(c, r):
     """The speed that would keep it going round at r, if it shed no light"""
-    return r*math.sqrt(float(hold(c, np.array([r]))[0])/Waves(c).inertia)
+    return r*math.sqrt(float(hold(c, np.array([r]))[0])/inertia(c.width))
+
+
+def gently(t):
+    """How far the pull, the push and the light have come on, and how fast they are coming on"""
+    u = min(1., t/GENTLE)
+    return u**3*(10-15*u+6*u*u), 30*u*u*(1-u)**2/GENTLE
+
+
+class Light:
+    """Random light for many atoms at once. All have the same waves, but meet them at different moments, so what each one feels is its own."""
+    def __init__(self, c, rng):
+        k, w, g = waves(c.width)
+        # Few waves swing as slowly as the electron, and most of the light is in the short ones, so take half from each, spread evenly
+        loud = g*w*np.exp(-(k*c.short/math.tau)**4)
+        chance = .5*(w < 4)/(w < 4).sum()+.5*loud/loud.sum()
+        pick = np.searchsorted(np.cumsum(chance), (np.arange(MANY)+rng.random(MANY))/MANY).clip(0, len(k)-1)
+        way = rng.standard_normal((3, MANY))
+        way /= np.sqrt((way**2).sum(0))
+        e = np.cross(way, rng.standard_normal((3, MANY)), axis=0)               # which way each wave pulls, across the way it goes
+        self.e = e/np.sqrt((e**2).sum(0))*np.sqrt(3*loud[pick]*c.quantum/chance[pick]/MANY)
+        self.k, self.on = way*k[pick], np.exp(-1j*w[pick]*c.wait)[:, None]
+        self.wave, self.slope = np.exp(2j*math.pi*rng.random((MANY, c.atoms))), -(self.e[:, None]*self.k).reshape(9, MANY)
+
+    def next(self, d):
+        """The pull after another wait, now that the electrons have moved by d, and how it changes from there. With d = None it is the same all over."""
+        self.wave *= self.on
+        if d is None:
+            return self.e@self.wave.real, 0
+        self.wave *= np.exp(1j*(self.k.T@d))
+        return self.e@self.wave.real, (self.slope@self.wave.imag).reshape(3, 3, -1)
+
+
+class Trail:
+    """What has to be added to the pull of the electron's own light because it has moved since it gave it off"""
+    def __init__(self, c):
+        # what is left of a jump, over how far off it was made and how long ago, across that way and along it, less what is left where it was made
+        self.far, self.old = np.linspace(0, 1.5, 151), np.arange(1, round(NEAR/c.wait)+1)*c.wait
+        k, w, g = waves(c.width, 3000)
+        x = np.maximum(np.outer(self.far, k), 1e-4)
+        j0, j1 = np.sin(x)/x, np.where(x < .01, 1/3-x*x/30, (np.sin(x)/x-np.cos(x))/x**2)
+        swing = g[:, None]*np.cos(np.outer(w, self.old))
+        self.across, self.along, self.jumps = (1.5*(j0-j1)-1)@swing, (3*j1-1)@swing, []
+
+    def pull(self, x):
+        if not self.jumps:
+            return 0.
+        at, d = (np.stack(q) for q in zip(*self.jumps[::-1]))                   # jump, which way, atom: the latest first
+        off = x-at
+        r = np.sqrt((off**2).sum(1))
+        u = np.minimum(r/self.far[1], len(self.far)-1.001)
+        i, f, m = u.astype(int), u % 1, np.arange(len(at))[:, None]
+        across, along = ((1-f)*q[i, m]+f*q[i+1, m] for q in (self.across, self.along))
+        n = off/np.maximum(r, 1e-9)[:, None]
+        return -(across[:, None]*d+((along-across)*(n*d).sum(1))[:, None]*n).sum(0)
+
+    def jumped(self, at, d):
+        self.jumps = (self.jumps+[(at, d)])[-len(self.old):]
 
 
 def run(c, every=.2, watch=None):
     """Many atoms at once. Gives how far off the electrons were on average, with its error, how that was spread, when any got away, and the first electron's path.
-    `watch(t, x, P, Q)` is called after every jump, for tests: P is every wave, and Q what it swings into."""
-    rng, w, many, half = np.random.default_rng(c.seed), Waves(c), c.atoms, c.loss/2
+    `watch(t, x)` is called after every jump, for tests."""
+    rng, many, steps = np.random.default_rng(c.seed), c.atoms, round(c.time/c.wait)
     error = lambda q: float(q.std(ddof=1)/math.sqrt(len(q))) if len(q) > 1 else 0.
-    on, n = np.exp(1j*w.w*c.wait)[:, None], len(w.k)
-    U, W = np.zeros((2, 2, n, many), complex)                  # p - iq and p + iq, for a wave whose p swings into q
-    if c.quantum:                                              # start with all the random light there will be
-        a, b = (w.random[:, None]*(rng.standard_normal(U.shape)+1j*rng.standard_normal(U.shape)) for _ in range(2))
-        U, W = a-1j*b, a+1j*b
-    x = np.zeros((3, many))
-    x[0] = c.start
+    z, amount = echo(c.width)
+    fade, stiff, heavy = np.exp(-z*c.wait)[:, None, None], float(amount.sum().real), inertia(c.width)
+    light, trail = Light(c, rng) if c.quantum else None, Trail(c) if c.own else None
+    R, bin = np.linspace(0, 12, 60001), BIN*max(1e-9, natural(c))
+    H = hold(c, R)
+    slope = np.gradient(H, R)
+    x, own, eye = np.zeros((3, many)), np.zeros((len(z), 3, many), complex), np.eye(3)[:, :, None]
+    x[0], d = c.start, np.zeros((3, many))
     gone, path, drift, biggest, rough = np.full(many, np.nan), [[0., *x[:, 0].tolist()]], [[0., 0., 0.]], 0., 0
     sums, spread, count = np.zeros((2, many)), np.zeros(BINS+1), np.zeros(many)
-    skip, look, note = 10, max(1, round(.1/c.wait)), max(1, round(every/c.wait))       # a tenth of the waves lose and gain light after each jump
-    keep = math.exp(-half*skip*c.wait)
-    noise = (w.random*math.sqrt(1-keep*keep))[:, None]
-    weigh = 2/w.room*w.shape*w.across                          # half of the waves stand for all
-    slope = -(weigh[:, :, None]*w.kay)                         # how that changes from place to place
-    flat = lambda q: np.moveaxis(q, 0, -2).reshape(*q.shape[1:-1], 2*n)
-    weigh, slope = flat(weigh), flat(slope).reshape(9, 2*n)
-
-    def pull(P, at, t):
-        """The pull at these places, and how it changes from there"""
-        here, r = w.turned(at), np.sqrt((at**2).sum(0))
-        both = (P*here).reshape(2*n, -1)
-        f, g = weigh@both.real, (slope@both.imag).reshape(3, 3, -1)
-        if c.throw and t < 2+c.wait/2:
-            f[1] += w.inertia*c.throw/2
-            return f, g
-        h = hold(c, r)
-        dh = (hold(c, r+1e-4)-hold(c, np.abs(r-1e-4)))/2e-4
-        return f-h*at, g-h*np.eye(3)[:, :, None]-dh*at[:, None]*at[None]/np.maximum(r, 1e-9)
-
-    for k in range(1, round(c.time/c.wait)+1):
+    look, note = max(1, round(.1/c.wait)), max(1, round(every/c.wait))
+    for k in range(1, steps+1):
         t = k*c.wait
-        U *= on
-        W *= on.conj()
-        P, d = (U+W)/2, np.zeros((3, many))
-        way = rng.standard_normal((3, many)) if c.stray else None
+        own *= fade
+        on, coming = gently(t)
+        F0, slopes = -own.sum(0).real, np.zeros((3, 3, many))
+        F0[1] += heavy*c.throw*coming
+        if trail:
+            F0 += trail.pull(x)
+        if light:
+            f, g = light.next(None if c.even else d)
+            F0, slopes = F0+on*f, slopes+on*g
+        way = None
         if c.stray:
+            way = rng.standard_normal((3, many))
             way /= np.sqrt((way**2).sum(0))
-        left = np.arange(many)                                 # Newton's way, for those electrons still to solve
+        d, left = np.zeros((3, many)), np.arange(many)         # Newton's way, for those electrons still to solve
         for go in range(30):
-            f, g = pull(P[:, :, left] if len(left) < many else P, x[:, left]+d[:, left]/2, t)
+            D, s = d[:, left], slopes[:, :, left]
+            at = x[:, left]+D/2
+            r = np.sqrt((at**2).sum(0))
+            h = on*np.interp(r, R, H)
+            f = F0[:, left]+np.einsum("abe,be->ae", s, D)/2-h*at
+            g = s-h*eye-on*np.interp(r, R, slope)*at[:, None]*at[None]/np.maximum(r, 1e-9)
             if c.stray:
                 v = way[:, left]
-                far = (v*d[:, left]).sum(0)
-                change = v*-(2*(v*f).sum(0)-w.stiff*far)/(np.einsum("ae,abe,be->e", v, g, v)-w.stiff)
+                change = v*-(2*(v*f).sum(0)-stiff*(v*D).sum(0))/(np.einsum("ae,abe,be->e", v, g, v)-stiff)
             else:
-                change = -np.linalg.solve(np.moveaxis(g, 2, 0)-w.stiff*np.eye(3), (2*f-w.stiff*d[:, left]).T[:, :, None])[:, :, 0].T
+                change = -np.linalg.solve(np.moveaxis(g-stiff*eye, 2, 0), (2*f-stiff*D).T[:, :, None])[:, :, 0].T
             size = np.sqrt((change**2).sum(0))
             change *= np.minimum(1, .1/np.maximum(size, 1e-30))                      # no leaps
             d[:, left] += change
-            left = left[size > 1e-4]                           # each round squares the error
+            left = left[size > 1e-6]
             if not len(left):
                 break
         rough += int(np.isnan(gone[left]).sum())
-        drop = w.turned(x+d/2).conj()*w.shape[:, None]*np.einsum("sak,ae->ske", w.across, d)
-        U -= drop
-        W -= drop
+        own += amount[:, None, None]*d
+        if trail:
+            trail.jumped(x+d/2, d)
         x = x+d
         biggest = max(biggest, float(np.sqrt((d**2).sum(0))[np.isnan(gone)].max(initial=0)))
-        s = slice(k % skip, None, skip)
-        U[:, s] *= keep
-        W[:, s] *= keep
-        if c.quantum:
-            a, b = (noise[s]*(rng.standard_normal(U[:, s].shape)+1j*rng.standard_normal(U[:, s].shape)) for _ in range(2))
-            U[:, s] += a-1j*b
-            W[:, s] += a+1j*b
         r = np.sqrt((x**2).sum(0))
         gone = np.where(np.isnan(gone) & ~(r < c.out), t, gone)
         if watch:
-            watch(t, x, (U+W)/2, (W-U)/2j)
+            watch(t, x)
         if t > c.rest and k % look == 0:
             here = np.isnan(gone)
             sums += np.where(here, [r, r*r], 0)
             count += here
-            spread += np.bincount(np.minimum((r[here]/FAR*BINS).astype(int), BINS), minlength=BINS+1)
+            spread += np.bincount(np.minimum(r[here]/bin, BINS).astype(int), minlength=BINS+1)
         if k % note == 0 and len(path) <= 300:
             path.append([round(t, 3), *x[:, 0].tolist()])
             drift.append([round(t, 3), float(x[1].mean()), error(x[1])])
@@ -187,72 +236,67 @@ def run(c, every=.2, watch=None):
             break                                              # they have all got away
     ok = count > 0
     each = np.divide(sums, count, where=ok, out=np.zeros_like(sums))[:, ok]
-    return dict(inertia=w.inertia, mean=float(sums[0].sum()/max(1, count.sum())), square=float(sums[1].sum()/max(1, count.sum())), error=error(each[0]), wobble=error(each[1]),
+    return dict(mean=float(sums[0].sum()/max(1, count.sum())), square=float(sums[1].sum()/max(1, count.sum())), error=error(each[0]), wobble=error(each[1]),
                 spread=(spread/max(1, spread.sum())).tolist(), gone=sorted(float(t) for t in gone[~np.isnan(gone)]), biggest=biggest, rough=rough, path=path, drift=drift)
 
 
-def ground_state(c, inertia, n=1200):
+def natural(c):
+    """The size that a cloud on a spring has in quantum mechanics, for the spring that the nucleus is like near its middle"""
+    return math.sqrt(c.quantum/math.sqrt(max(1e-30, float(hold(c, np.zeros(1))[0]))*inertia(c.width)))
+
+
+def ground_state(c, n=1200):
     """What quantum mechanics gives for the same pull, inertia and Planck's constant: how far off the electron is on average, and how that is spread"""
-    size = 4*math.pi*c.quantum**2/(inertia*c.nucleus) if c.nucleus else 0
-    h = 7*max(1.5*c.width, size)/n
+    M = inertia(c.width)
+    size = 4*math.pi*c.quantum**2/(M*c.nucleus) if c.nucleus else 0
+    h = max(10*natural(c), 7*size)/n
     r = (np.arange(n)+1)*h
     depth = np.cumsum(hold(c, r-h/2)*(r-h/2))*h
-    a = c.quantum**2/(2*inertia*h*h)
-    energy, waves = np.linalg.eigh(np.diag(2*a+depth)-a*np.eye(n, k=1)-a*np.eye(n, k=-1))
-    p = waves[:, 0]**2                                         # this wave is r times the usual one, so its square is how likely each distance is
-    return dict(mean=float((p*r).sum()), square=float((p*r*r).sum()), spread=np.bincount(np.minimum((r/FAR*BINS).astype(int), BINS), p, BINS+1).tolist())
+    a = c.quantum**2/(2*M*h*h)
+    energy, shapes = np.linalg.eigh(np.diag(2*a+depth)-a*np.eye(n, k=1)-a*np.eye(n, k=-1))
+    p = shapes[:, 0]**2                                        # this wave is r times the usual one, so its square is how likely each distance is
+    return dict(mean=float((p*r).sum()), square=float((p*r*r).sum()), spread=np.bincount(np.minimum(r/(BIN*natural(c)), BINS).astype(int), p, BINS+1).tolist())
 
 
-def on_a_spring(c):
-    """How far off an electron on a spring should be, as a mean square, if it jumps the way it is pulled. It comes from how each wave drives the
-    electron and answers it, jump by jump. Good for weak light only."""
-    w, r = Waves(c), math.exp(-c.loss/2*c.wait)
-    a = np.linspace(0, math.pi, 100001)                                           # how far a swing gets from one jump to the next
-    back, drive = np.zeros_like(a, complex), np.zeros_like(a)
-    level, which = np.unique(np.round(w.k, 9), return_inverse=True)
-    for i in range(len(level)):                                                   # waves of one length all swing alike
-        here = which == i
-        q, s, u, alike = w.w[here][0], w.shape[here][0], w.random[here][0], here.sum()
-        echo = sum(p/(1-p) for p in (r*np.exp(1j*(v*q*c.wait-a)) for v in (1, -1)))/2       # what is left of every jump before
-        back += alike*4/3*s*s/w.room*echo                                         # how the wave answers the electron's own jumps
-        drive += alike*2*(2*s*u/w.room)**2*(1+2*echo.real)                        # and how hard it pushes
-    return float(np.trapezoid(drive/abs(((w.stiff+c.spring)/2+back)*(np.exp(1j*a)-1)+c.spring)**2, a)/math.pi)
+def light_adds(c):
+    """What the light adds to the size of the cloud, by quantum mechanics: how far off the electron is when the light round it is treated by quantum mechanics as well, over
+    how far off it is with light left out. For a spring this can be worked out exactly, and near its middle the nucleus pulls like one. It is a sum over all rates of how
+    readily the electron follows a push, and the size of the quantum drops out."""
+    _, w, g = waves(c.width, 5000)
+    stiff = float(hold(c, np.zeros(1))[0])
+    u = (np.arange(4000)+.5)/4000
+    rate, share = 3*u/(1-u), 3/(1-u)**2/4000                  # taken at imaginary rates, where nothing resonates
+    held = np.concatenate([(g*q*q/(q*q+w*w)).sum(1) for q in np.array_split(rate[:, None], 20)])
+    return math.sqrt(float((share*(1/(stiff+held)-1/(stiff+g.sum()))).sum()*2/math.pi*math.sqrt(stiff*inertia(c.width))))
 
 
-def heavier(c):
-    """How fast the electron swings near the middle of the nucleus, and its inertia when shaken that fast, over its inertia when pushed slowly."""
-    w, half = Waves(c), c.loss/2
-    f = math.sqrt(float(hold(c, np.zeros(1))[0])/w.inertia)
-    back = (4/3*w.shape**2/w.room*(f*f+1j*half*f)/(w.w**2+half*half-f*f-2j*half*f)).sum()
-    return f, float(back.real/f/f/w.inertia)
+USUAL = .00005
+LIGHT = (.00002, .00005, .0001, .0002, .0003, .0005, .0007, .001)
+EVEN = (.00005, .0001, .0002, .0005, .001, .002, .003, .004, .006, .01)          # the same all over the atom
+LONG = (.00005, .0005, .001, .002)                                        # waves shorter than about SHORT left out
+SHORT = 1.25
+NUCLEI = (.06, .25, .5, 1.)
+WIDTHS = (.08, .18)
+WAITS = (.005, .01, .05, .1, .2, .3, .5)
+OFTEN = (.02, .01, .005, .0025, .00125)         # how often an electron jumps if chance picks the way
 
 
-AMOUNTS = (.0005, .001, .002, .003, .004, .006, .01)
-NUCLEI = (.06, .25, .5)
-WAITS = (.0025, .005, .01, .1, .2, .3, .5)
-FREE = (.02, .01, .005, .0025, .00125)          # how often a pushed electron jumps
-USUAL = .002
-WEAK = (.00025, .0005, .001)  # weak enough that every wave can be let in
-SHORT = (2., 1.25, .8, .6, 0.)
-CHECKS = [["", "As above"], ["short/2", "Leaving out waves shorter than about 2 λ₀"], ["short/0.8", "Letting in waves down to about 0.8 λ₀"], ["short/0.6", "Letting in waves down to about 0.6 λ₀"], ["short/0", "Letting in every wave"], ["box/4", "Box 4 λ₀ wide"], ["box/7", "Box 7 λ₀ wide"],
-          ["loss/0.05", "Light lost half as fast"], ["loss/0.2", "Light lost twice as fast"], ["finest/20", "Finer detail in the electron’s own field"], ["start/0.6", "Starting further off"]]
+def num(q):
+    """How a number is written in the name of a run: never as 5e-05, so that the browser writes it the same way"""
+    return f"{q:.5f}".rstrip("0").rstrip(".")
 
 
 def cases():
-    thrown = dict(start=.6, atoms=1, time=60., rest=40.)
+    usual, thrown = Case(quantum=USUAL), dict(start=.6, atoms=1, time=60., rest=50.)
     thrown["throw"] = round(round_speed(Case(), .6), 3)
-    out = {"fall": Case(**thrown), "fall/any": Case(**thrown, stray=True), "fall/box": Case(**thrown, box=8., loss=.02), "fall/often": Case(**thrown, wait=.01)}
-    out |= {f"free/{rule}/{t:g}": Case(nucleus=0., start=0., throw=.2, atoms=12 if rule == "any" else 1, time=60., rest=40., stray=rule == "any", loss=.01, out=99., wait=t) for rule in ("pull", "any") for t in FREE}
-    out["spring"] = Case(spring=.54, start=0., quantum=1e-4, atoms=48)
-    out["spring/short"] = replace(out["spring"], short=.8)
-    for rule in ("", "any/"):
-        base = Case(quantum=USUAL, stray=bool(rule))
-        out |= {f"{rule}light/{q:g}": replace(base, quantum=q) for q in AMOUNTS} | {f"{rule}all/{q:g}": replace(base, quantum=q, short=0.) for q in WEAK}
-        out |= {f"{rule}nucleus/{z:g}": replace(base, nucleus=z) for z in NUCLEI} | {f"{rule}wait/{t:g}": replace(base, wait=t) for t in WAITS}
-        for k, _ in CHECKS[1:]:
-            what, value = k.split("/")
-            out[f"{rule}check/{k}"] = replace(base, **{what: float(value)})
-    return out
+    out = {"fall": Case(**thrown), "fall/any": Case(**thrown, stray=True), "fall/often": Case(**thrown, wait=.01)}
+    out |= {f"free/{rule}/{num(t)}": Case(nucleus=0., throw=.2, atoms=96 if rule == "any" else 1, time=60., rest=50., stray=rule == "any", out=99., wait=t) for rule in ("pull", "any") for t in OFTEN}
+    out |= {f"spring/{num(s)}": Case(spring=s, quantum=USUAL, even=True) for s in (.27, .54, 4.33)}
+    out |= {f"light/{num(q)}": replace(usual, quantum=q) for q in LIGHT}
+    out |= {f"even/{num(q)}": replace(usual, quantum=q, even=True) for q in EVEN} | {f"long/{num(q)}": replace(usual, quantum=q, short=SHORT) for q in LONG}
+    out |= {f"nucleus/{num(z)}": replace(usual, nucleus=z) for z in NUCLEI} | {f"width/{num(a)}": replace(usual, width=a) for a in WIDTHS} | {f"wait/{num(t)}": replace(usual, wait=t) for t in WAITS}
+    out |= {f"any/{num(t)}": replace(usual, wait=t, stray=True, even=True, time=150.) for t in OFTEN}
+    return out | {"own": replace(usual, own=True), "later": replace(usual, time=1500., rest=1000.), "start": replace(usual, start=.1)}
 
 
 def cached(c):
@@ -272,36 +316,25 @@ def tidy(x):
     return {k: tidy(v) for k, v in x.items()} if isinstance(x, dict) else [tidy(v) for v in x] if isinstance(x, (list, tuple)) else float(f"{x:.4g}") if isinstance(x, float) else x
 
 
-def as_on_a_spring():
-    """For weak light the pull is that of a spring, and then we can work out how far off the electron is, on average. Gives that over what quantum
-    mechanics says for a spring, for each choice of the shortest wave let in."""
-    out = []
-    for nucleus in sorted({Case().nucleus, *NUCLEI}):
-        c = Case(quantum=1e-4, nucleus=nucleus)
-        k = float(hold(c, np.zeros(1))[0])
-        out.append([nucleus, [[s, math.sqrt(on_a_spring(replace(c, spring=k, short=s))*math.sqrt(k*Waves(c).inertia)/c.quantum/1.5)] for s in SHORT]])
-    return out
+def swings(width=.12):
+    """What the browser needs to follow the electron's own light: how fast each swing fades and turns, and how much of it there is. They come in pairs, and one of each will do."""
+    return [[float(f"{v:.10g}") for v in (a.real, a.imag, b.real, b.imag)] for a, b in zip(*echo(width)) if a.imag > 0]
 
 
 def pack(runs):
-    """What the lab needs. Runs with random light are named after their rule, `pull` or `any`."""
-    all_, out, spreads = cases(), {}, {}
+    """What the lab needs"""
+    all_, out, usual = cases(), {}, Case(quantum=USUAL)
     for name, q in runs.items():
         c = all_[name]
-        if not c.quantum or c.spring:
-            continue
-        rule, what = ("any", name[4:]) if c.stray else ("pull", name)
-        best = ground_state(c, q["inertia"])
-        out[f"{rule}/{what}"] = dict(mean=q["mean"], error=q["error"], gone=len(q["gone"]), atoms=c.atoms, quantum=best["mean"], shared=1-sum(abs(a-b) for a, b in zip(q["spread"], best["spread"]))/2)
-        if what == f"light/{USUAL:g}":
-            spreads |= {rule: q["spread"], "quantum": best["spread"]}
+        if c.quantum and not c.spring:
+            best = ground_state(c)
+            out[name] = dict(mean=q["mean"], error=q["error"], gone=len(q["gone"]), atoms=c.atoms, plain=best["mean"], light=best["mean"]*light_adds(c), shared=1-sum(abs(a-b) for a, b in zip(q["spread"], best["spread"]))/2)
     paths = lambda name: [[p[0], math.hypot(*p[1:])] for p in runs[name]["path"]]
-    c = Case()
-    return tidy(dict(ours=dict(quantum=USUAL, nucleus=c.nucleus, start=c.start, width=c.width, short=c.short, wait=c.wait, box=c.box), amounts=AMOUNTS, nuclei=NUCLEI, waits=WAITS, checks=CHECKS, weak=WEAK,
-                     inertia=runs["fall"]["inertia"], quantum=[out[f"pull/light/{q:g}"]["quantum"] for q in AMOUNTS], runs=out, spreads=spreads, spring=as_on_a_spring(),
-                     springs=[[runs[k]["square"], runs[k]["wobble"], on_a_spring(all_[k])] for k in ("spring", "spring/short")], heavier=heavier(c),
-                     falls={k: paths("fall/"+k if k else "fall") for k in ("", "any", "box", "often")}, track=runs["fall"]["path"][:91],
-                     free={rule: [[t, runs[f"free/{rule}/{t:g}"]["drift"]] for t in FREE] for rule in ("pull", "any")}))
+    return tidy(dict(ours=dict(quantum=USUAL, nucleus=usual.nucleus, width=usual.width, wait=usual.wait, short=SHORT), light=LIGHT, even=EVEN, long=LONG, nuclei=NUCLEI, widths=WIDTHS, waits=WAITS, often=OFTEN,
+                     inertia=inertia(), adds=[[z, light_adds(replace(usual, nucleus=z))] for z in sorted((usual.nucleus, *NUCLEI))], runs=out,
+                     springs=[[c.spring, runs[k]["square"], runs[k]["wobble"], 1.5*natural(c)**2*light_adds(c)**2] for k, c in all_.items() if c.spring],
+                     falls={k: paths("fall/"+k if k else "fall") for k in ("", "any", "often")}, track=runs["fall"]["path"][:151],
+                     free={rule: [[t, runs[f"free/{rule}/{num(t)}"]["drift"]] for t in OFTEN] for rule in ("pull", "any")}))|dict(echo=swings())
 
 
 def check(data):
@@ -311,24 +344,26 @@ def check(data):
             raise ValueError(f"The results for an electron near a nucleus are damaged: {why}")
     number = lambda x: isinstance(x, (int, float)) and not isinstance(x, bool) and math.isfinite(x)
     need(isinstance(data, dict) and isinstance(data.get("runs"), dict) and isinstance(data.get("ours"), dict), "a part is missing")
-    runs, c = data["runs"], Case()
-    need(data["ours"] == dict(quantum=USUAL, nucleus=c.nucleus, start=c.start, width=c.width, short=c.short, wait=c.wait, box=c.box) and [list(data.get(k, [])) for k in ("amounts", "nuclei", "waits", "weak")] == [list(q) for q in (AMOUNTS, NUCLEI, WAITS, WEAK)]
-         and [list(q) for q in data.get("checks", [])] == CHECKS, "they were made with other settings")
-    need(set(runs) == {("" if c.stray else "pull/")+k for k, c in cases().items() if c.quantum and not c.spring}, "a run is missing")
+    runs, c, all_ = data["runs"], Case(quantum=USUAL), cases()
+    need(data["ours"] == dict(quantum=USUAL, nucleus=c.nucleus, width=c.width, wait=c.wait, short=SHORT)
+         and [list(data.get(k, [])) for k in ("light", "even", "long", "nuclei", "widths", "waits", "often")] == [list(q) for q in (LIGHT, EVEN, LONG, NUCLEI, WIDTHS, WAITS, OFTEN)], "they were made with other settings")
+    need(set(runs) == {k for k, c in all_.items() if c.quantum and not c.spring}, "a run is missing")
     for name, q in runs.items():
-        need(isinstance(q, dict) and set(q) == {"mean", "error", "gone", "atoms", "quantum", "shared"} and all(map(number, q.values())) and 0 < q["mean"] and 0 < q["quantum"] and 0 <= q["gone"] <= q["atoms"], name)
-    need(isinstance(data.get("quantum"), list) and data["quantum"] == [runs[f"pull/light/{q:g}"]["quantum"] for q in AMOUNTS] and all(a < b for a, b in zip(data["quantum"], data["quantum"][1:])), "what quantum mechanics says is missing")
+        need(isinstance(q, dict) and set(q) == {"mean", "error", "gone", "atoms", "plain", "light", "shared"} and all(map(number, q.values())) and 0 <= q["mean"] and 0 < q["plain"] and 0 < q["light"] and 0 <= q["gone"] <= q["atoms"] == all_[name].atoms, name)
+    size = lambda k: runs[k]["mean"]/runs[k]["light"]
+    need(all(abs(size(k)-1) < .03 for k in ("light/0.00002", f"even/{num(USUAL)}")), "in weak light the cloud should be as big as quantum mechanics says")
+    need(all(size(a) < size(b)+.03 for a, b in zip([f"light/{num(q)}" for q in LIGHT[:6]], [f"light/{num(q)}" for q in LIGHT[1:6]])), "stronger light should make it bigger than that")
+    need(isinstance(data.get("springs"), list) and len(data["springs"]) == 3 and all(abs(square/exact-1) < max(.03, 3*error/exact) for _, square, error, exact in data["springs"]), "an electron on a spring should do what the exact answer says")
+    need(isinstance(data.get("adds"), list) and [q[0] for q in data["adds"]] == sorted((c.nucleus, *NUCLEI)) and all(number(q[1]) and q[1] > 0 for q in data["adds"]), "what the light adds is missing")
     free = data.get("free") or {}
-    need(set(free) == {"pull", "any"} and all([q[0] for q in rows] == list(FREE) for rows in free.values()), "a pushed electron is missing")
-    for name, path, size in [*((k, q, 2) for k, q in (data.get("falls") or {}).items()), *((f"{k}/{t:g}", q, 3) for k, rows in free.items() for t, q in rows)]:
+    need(set(free) == {"pull", "any"} and all([q[0] for q in rows] == list(OFTEN) for rows in free.values()), "a pushed electron is missing")
+    for name, path, size in [*((k, q, 2) for k, q in (data.get("falls") or {}).items()), *((f"{k}/{num(t)}", q, 3) for k, rows in free.items() for t, q in rows)]:
         need(isinstance(path, list) and len(path) == 301 and all(len(p) == size and all(map(number, p)) for p in path) and all(p[0] < q[0] for p, q in zip(path, path[1:])), f"the path {name or 'of the fall'} is missing")
-    need(isinstance(data.get("track"), list) and len(data["track"]) == 91 and all(len(p) == 4 and all(map(number, p)) and abs(math.hypot(*p[1:])-q[1]) < 2e-3 for p, q in zip(data["track"], data["falls"][""])), "the places it fell through are missing")
-    need(isinstance(data.get("heavier"), list) and len(data["heavier"]) == 2 and all(map(number, data["heavier"])) and data["heavier"][1] > 1, "its inertia at the rate it swings is missing")
-    need(set(data["falls"]) == {"", "any", "box", "often"} and all(max(r for t, r in path if t >= 40) < .12 for path in data["falls"].values()), "without random light it should fall in and stay there")
+    need(isinstance(data.get("track"), list) and len(data["track"]) == 151 and all(len(p) == 4 and all(map(number, p)) and abs(math.hypot(*p[1:])-q[1]) < 2e-3 for p, q in zip(data["track"], data["falls"][""])), "the places it fell through are missing")
+    need(set(data["falls"]) == {"", "any", "often"} and all(max(r for t, r in path if t >= 30) < .02 for path in data["falls"].values()), "without random light it should fall in and stay there")
     ends = {rule: [path[-1][1] for _, path in rows] for rule, rows in free.items()}
-    need(min(ends["pull"]) > .98*max(ends["pull"]) > 2*ends["any"][-1] and all(a < b for a, b in zip(ends["any"], ends["any"][1:])), "a pushed electron should go further the more often it jumps, if chance picks the way, and equally far if not")
-    need(isinstance(data.get("springs"), list) and len(data["springs"]) == 2 and all(abs(square/exact-1) < max(.03, 3*error/exact) for square, error, exact in data["springs"]), "an electron on a spring should do what the exact answer says")
-    need([q[0] for q in data.get("spring", [])] == sorted({c.nucleus, *NUCLEI}) and all([x[0] for x in q[1]] == list(SHORT) and all(a[1] < b[1] for a, b in zip(q[1], q[1][1:])) for q in data["spring"]), "the exact answer for weak light is missing")
+    need(min(ends["pull"]) > .98*max(ends["pull"]) > ends["any"][-1] and all(a < b for a, b in zip(ends["any"], ends["any"][1:])), "a pushed electron should go further the more often it jumps, if chance picks the way, and equally far if not")
+    need(isinstance(data.get("echo"), list) and len(data["echo"]) > 4 and all(len(q) == 4 and all(map(number, q)) and q[0] > 0 for q in data["echo"]), "what is left of a jump is missing")
 
 
 def main():
@@ -344,8 +379,8 @@ def main():
     with ProcessPoolExecutor(a.workers) as pool:
         for name, q in pool.map(one, [(k, c) for k, c in all_.items() if k.startswith(a.only)]):
             c, runs[name] = all_[name], q
-            print(f"{name}: mean {q['mean']:.4f}±{q['error']:.4f} square {q['square']:.6f} gone {len(q['gone'])}/{c.atoms} biggest {q['biggest']:.3f}", f"quantum {ground_state(c, q['inertia'])['mean']:.4f}" if c.quantum and c.nucleus and not c.spring else "", f"foretold {on_a_spring(c):.6f}" if c.spring else "", flush=True)
-
+            best = ground_state(c)["mean"] if c.quantum and not c.spring else 0
+            print(f"{name}: gone {len(q['gone'])}/{c.atoms} biggest {q['biggest']:.4f} rough {q['rough']}", f"mean {q['mean']:.4f}±{q['error']:.4f} quantum {best:.4f} with light {best*light_adds(c):.4f} over {q['mean']/best/light_adds(c):.3f}" if best else f"square {q['square']:.4g}±{q['wobble']:.2g} exact {1.5*natural(c)**2*light_adds(c)**2:.4g}" if c.spring else "", flush=True)
     if not a.only:
         data = pack(runs)
         check(data)

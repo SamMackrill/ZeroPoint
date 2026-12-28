@@ -2,49 +2,49 @@ import {readFileSync} from "node:fs";
 import {expect,test} from "vitest";
 import {AtomWorld as Solver} from "../sim/williamson_fleming/atom_world.js";
 
-interface World{n:number;time:number;far:number;x:number;y:number;z:number;stiff:number;inertia:number;solved:boolean;spare:number|null;
- a:Float64Array;loud:Float64Array;across:Float64Array[];kx:Float64Array;ky:Float64Array;kz:Float64Array;
- advance():void;put(x:number,y?:number,z?:number,thrown?:number):void;light(q:number):void;pick(short:number):void;every(step:number):void;hold(r:number):number;roundSpeed(r:number):number;energy():number;still(x:number,y:number,z:number):number[];
+interface World{atoms:number;time:number;far:Float64Array;x:Float64Array;y:Float64Array;z:Float64Array;gone:Float64Array;here:number;stiff:number;inertia:number;solved:boolean;
+ advance():void;put(far?:number,thrown?:number,line?:boolean):void;light(q:number):void;every(step:number):void;hold(r:number):number;roundSpeed(r:number):number;still(x:number,y:number,z:number,a?:number):number[];
  quantumCloud():{step:number;chance:Float64Array;mean:number}}
+interface Options{echo:number[][];nucleus?:number;quantum?:number;any?:boolean;even?:boolean;short?:number;atoms?:number;many?:number;step?:number;random?:()=>number}
 // The solver is plain JavaScript, so say here what the tests use of it.
-const AtomWorld=Solver as unknown as new(options?:{nucleus?:number;quantum?:number;any?:boolean;box?:number;short?:number;loss?:number;step?:number;finest?:number;random?:()=>number})=>World;
-const data=JSON.parse(readFileSync("sim/williamson_fleming/output/atom.json","utf8")) as {ours:{quantum:number;nucleus:number};inertia:number;amounts:number[];quantum:number[];runs:Record<string,{mean:number;quantum:number}>;track:number[][]};
+const AtomWorld=Solver as unknown as new(options:Options)=>World;
+const data=JSON.parse(readFileSync("sim/williamson_fleming/output/atom.json","utf8")) as {ours:{quantum:number;nucleus:number;short:number};inertia:number;echo:number[][];adds:number[][];runs:Record<string,{mean:number;plain:number;light:number;gone:number}>;track:number[][]};
+const echo=data.echo,usual=data.ours.quantum;
 
 /** The same numbers every time */
 function dice(seed:number){return ()=>{seed=(seed+0x6D2B79F5)|0;let t=Math.imul(seed^seed>>>15,seed|1);t^=t+Math.imul(t^t>>>7,t|61);return ((t^t>>>14)>>>0)/4294967296}}
+/** How far off the electrons are on average, from 20 T₀ on, and how many are left */
+function cloud(options:Omit<Options,"echo">,time=60){const w=new AtomWorld({echo,random:dice(1),...options});let sum=0,count=0,solved=true;while(w.time<time){w.advance();solved&&=w.solved;if(w.time>20)for(let a=0;a<w.atoms;a++)if(!w.gone[a]){sum+=w.far[a]!;count++}}return {mean:sum/count,here:w.here,solved}}
 
-test("the waves lie across their own direction, and the electron's inertia is that of the careful runs",()=>{
- const w=new AtomWorld();expect(w.inertia).toBeCloseTo(data.inertia,3);
- for(let o=0;o<w.n;o+=97){const k=[w.kx[o]!,w.ky[o]!,w.kz[o]!],e=w.across.map(q=>q[o]!),f=w.across.map(q=>q[o+w.n]!),dot=(p:number[],q:number[])=>p.reduce((s,v,i)=>s+v*q[i]!,0);
-  for(const [p,q,v] of [[k,e,0],[k,f,0],[e,f,0],[e,e,1],[f,f,1]] as const)expect(dot([...p],[...q])).toBeCloseTo(v,9)}
-});
+test("the electron's inertia is that of the careful runs",()=>{expect(new AtomWorld({echo,atoms:1}).inertia).toBeCloseTo(data.inertia,4)});
 test("the nucleus pulls by the inverse-square law outside the blur, and like a spring inside",()=>{
- const w=new AtomWorld();for(const r of [1,1.5])expect(w.hold(r)*r*4*Math.PI*r*r/data.ours.nucleus).toBeCloseTo(1,5);
+ const w=new AtomWorld({echo,atoms:1});for(const r of [1,1.5])expect(w.hold(r)*r*4*Math.PI*r*r/data.ours.nucleus).toBeCloseTo(1,5);
  expect(w.hold(0)).toBeCloseTo(.125/(4*Math.PI*6*Math.sqrt(Math.PI)*.12**3),6);expect(w.hold(.1201)/w.hold(.1199)).toBeCloseTo(1-.0002*2*.6*.12/.24**2,3);
- w.put(0,0,3);for(const r of [.8,1.2])expect(-w.still(r,0,0)[0]!*4*Math.PI*r*r).toBeCloseTo(data.ours.nucleus-r*r*r/(r*r+9)**1.5,3)
-});
-test("the electron's jumps keep the energy, with random light about",()=>{
- for(const any of [false,true]){const w=new AtomWorld({quantum:.002,loss:0,any,random:dice(3)}),start=w.energy();for(let i=0;i<600;i++){w.advance();expect(w.solved).toBe(true)}
-  // The electron's own share of it is about .009.
-  expect(w.far).toBeGreaterThan(0);expect(Math.abs(w.energy()-start)).toBeLessThan(2e-4)}
+ w.put(3,0,true);for(const r of [.8,1.2])expect(-w.still(0,r,0)[1]!*4*Math.PI*r*r).toBeCloseTo(data.ours.nucleus-r*r*r/(r*r+9)**1.5,3)
 });
 test("thrown round the nucleus with no random light, it falls in just as in the careful run",()=>{
- const w=new AtomWorld(),path=data.track;expect(w.roundSpeed(.6)).toBeCloseTo(.268,2);w.put(.6,0,0,.268);        // as it was thrown there
- for(let i=1;i<=1500;i++){w.advance();if(i%10===0&&i<=900){const [,x,y,z]=path[i/10]!;expect(Math.hypot(w.x-x!,w.y-y!,w.z-z!)).toBeLessThan(1e-3)}}
- expect(w.far).toBeLessThan(.1);expect(Math.abs(w.z)).toBeLessThan(1e-4)
+ const w=new AtomWorld({echo,atoms:1}),path=data.track;expect(w.roundSpeed(.6)).toBeCloseTo(.251,3);w.put(.6,.251,true);        // as it was thrown there
+ for(let i=1;i<=1500;i++){w.advance();if(i%10===0){const [,x,y,z]=path[i/10]!;expect(Math.hypot(w.x[0]!-x!,w.y[0]!-y!,w.z[0]!-z!)).toBeLessThan(1e-3)}}
+ expect(w.far[0]).toBeLessThan(.02)
 });
-test("it can be told to jump more or less often as it goes, and falls in the same way if that is often enough",()=>{
- const fall=(step:number)=>{const w=new AtomWorld();w.put(.6,0,0,.268);w.every(step);while(w.time<10-step/2)w.advance();expect(w.time).toBeCloseTo(10,6);return [w.x,w.y] as const},a=fall(.02),b=fall(.005);
- expect(Math.hypot(a[0]-b[0],a[1]-b[1])).toBeLessThan(.02);
- const w=new AtomWorld({quantum:.002,random:dice(4)});for(const step of [.02,.5,.005]){w.every(step);for(let i=0;i<40;i++){w.advance();expect(w.solved).toBe(true)}}expect(w.far).toBeLessThan(1)
+test("thrown from every side, they all fall in alike, and as often as they jump",()=>{
+ const w=new AtomWorld({echo,atoms:8,random:dice(2)});w.put(.6,.251);const sides=new Set(Array.from(w.x,v=>v.toFixed(3)));expect(sides.size).toBe(8);
+ while(w.time<10-1e-6)w.advance();for(const r of w.far)expect(r).toBeCloseTo(w.far[0]!,6);
+ const often=new AtomWorld({echo,atoms:1,step:.005});often.put(.6,.251);while(often.time<10-1e-6)often.advance();expect(often.far[0]).toBeCloseTo(w.far[0]!,2)
 });
 test("quantum mechanics gives the same cloud as in the careful runs",()=>{
- const w=new AtomWorld();data.amounts.forEach((q,i)=>{w.light(q);const cloud=w.quantumCloud();expect(cloud.mean/data.quantum[i]!).toBeCloseTo(1,2);expect(cloud.chance.reduce((s,v)=>s+v,0)).toBeCloseTo(1,6)})
+ const w=new AtomWorld({echo,atoms:1});for(const q of [2e-5,1e-4,1e-3]){w.light(q);const c=w.quantumCloud();expect(c.mean/data.runs[`light/${q}`]!.plain).toBeCloseTo(1,2);expect(c.chance.reduce((s,v)=>s+v,0)).toBeCloseTo(1,6)}
 });
-test("random light holds it up in a cloud of the right size, under both rules",()=>{
- for(const any of [false,true]){let sum=0,count=0;for(const seed of [1,2,3]){const w=new AtomWorld({quantum:data.ours.quantum,any,random:dice(seed)});for(let i=0;i<6000;i++){w.advance();if(i>1000&&i%5===0){sum+=w.far;count++}}}
-  expect(Math.abs(sum/count/data.runs[`${any?"any":"pull"}/light/${data.ours.quantum}`]!.mean-1)).toBeLessThan(.15)}
+test("random light holds them up in clouds as big as in the careful runs",()=>{
+ for(const [options,name] of [[{quantum:usual},"light/0.00005"],[{quantum:.0005},"light/0.0005"],[{quantum:.0005,even:true},"even/0.0005"],[{quantum:.0005,short:data.ours.short},"long/0.0005"]] as const){
+  const {mean,here,solved}=cloud({...options,atoms:60,many:500});expect(solved).toBe(true);expect(here).toBe(60);expect(Math.abs(mean/data.runs[name]!.mean-1)).toBeLessThan(.07)}
 },60_000);
-test("turning the random light down lets it sink",()=>{
- const w=new AtomWorld({quantum:.004,random:dice(5)});for(let i=0;i<500;i++)w.advance();w.light(0);let late=0;for(let i=0;i<6000;i++){w.advance();if(i>=5000)late=Math.max(late,w.far)}expect(late).toBeLessThan(.02)
+test("if chance picks the way, the cloud is wider, and less so the more often they jump",()=>{
+ const pull=data.runs["even/0.00005"]!.mean,[seldom,often]=[.02,.005].map(step=>cloud({quantum:usual,any:true,even:true,atoms:40,many:300,step},50).mean/pull);expect(often).toBeGreaterThan(1.02);expect(seldom!).toBeGreaterThan(often!)
+},60_000);
+test("strong light knocks them out, unless it is the same all over the atom",()=>{
+ expect(cloud({quantum:.004,atoms:20,many:300},40).here).toBeLessThan(20);expect(cloud({quantum:.002,even:true,atoms:20,many:300},40).here).toBe(20)
+},60_000);
+test("turning the random light down lets them sink",()=>{
+ const w=new AtomWorld({echo,quantum:usual,atoms:10,many:300,random:dice(5)});while(w.time<30)w.advance();w.light(0);while(w.time<80)w.advance();expect(Math.max(...w.far)).toBeLessThan(.002)
 });
