@@ -1,0 +1,46 @@
+<div id="blView_two" hidden>
+ <div class="blBar"><button id="blTwoSameShow">▶ The same light past both: they pull</button><button id="blTwoOwnShow">▶ Light of its own for each: they push</button><button id="blTwoRodShow">▶ On rods: one lines up with the other</button><button id="blTwoNoneShow">▶ No random light: nothing</button></div>
+ <div class="blPair blStage">
+  <div><div class="blBox"><canvas id="blTwoStage" tabindex="0" role="img" aria-label="Two atoms side by side among dipole pairs. Each is a nucleus with an electron jolted about it by random light. Arrows show how they pull or push. Drag, or use the arrow keys, to turn the view."></canvas></div>
+   <div class="blBar"><button id="blTwoPlay">▶ Play</button><output id="blTwoClock" class="blClock"></output><select id="blTwoPace" class="speed" aria-label="How fast time runs"><option value="2">2 T₀ a second</option><option value="10" selected>10 T₀ a second</option><option value="50">50 T₀ a second</option><option value="1000">As fast as it can</option></select><label><input type="checkbox" id="blTwoAll" checked> All 200 copies</label><label><input type="checkbox" id="blTwoPairs" checked> Pairs</label></div>
+   <div class="blBar"><label for="blTwoApart">Distance between them</label><input id="blTwoApart" type="range" min="0.8" max="2" step="0.05" value="0.8"><output id="blTwoApartOut" class="blClock" for="blTwoApart"></output></div>
+   <div class="blKey"><span><i style="background:#ff8f7d"></i>Pairs’ positive ends</span><span><i style="background:#7fc4ff"></i>Negative ends</span><span><i style="background:#ffe9b0"></i>One electron’s path just now</span><span><i style="background:#7dffb0"></i>Pull so far</span><span><i style="background:#ffb36f"></i>Push so far</span></div>
+   <p class="note" id="blTwoNote"></p>
+  </div>
+  <div>
+   <div class="eyebrow" id="blTwoMeterOf"></div><div class="big" id="blTwoMeter"></div><p class="t" id="blTwoQuantum"></p>
+   <p class="t" id="blTwoSay" aria-live="polite"></p>
+   <canvas id="blTwoSoFar" class="blPlot" role="img" aria-label="The average so far, against time, next to what quantum mechanics says"></canvas>
+   <canvas id="blTwoLean" class="blPlot" role="img" aria-label="How far one electron leans against how far the other does, along the line between the atoms and across it"></canvas>
+   <div class="blBar"><label for="blTwoLight">Random light</label><select id="blTwoLight"><option value="same" selected>the same goes past both</option><option value="own">each atom has its own</option><option value="none">none</option></select></div>
+   <div class="blBar"><label for="blTwoHold">Each electron is held</label><select id="blTwoHold"><option value="0.4">loosely</option><option value="0.54" selected>as we usually do</option><option value="1">twice as tightly</option><option value="4.33">as tightly as its nucleus could</option></select></div>
+   <div class="blBar"><label for="blTwoMoves">It can move</label><select id="blTwoMoves"><option value="any" selected>any way</option><option value="rod">only along a rod</option></select></div>
+   <div class="blBar" id="blTwoRodBar" hidden><label for="blTwoTurn">Second rod</label><input id="blTwoTurn" type="range" min="0" max="90" step="5" value="70"><output id="blTwoTurnOut" class="blClock" for="blTwoTurn"></output><label><input type="checkbox" id="blTwoFree" checked> Let it turn</label></div>
+  </div>
+ </div>
+ <p class="t" id="blTwoHonest"></p>
+ <h2>How fast does the pull fall off?</h2>
+ <div class="blPair">
+  <div><p class="t">Very fast. London worked out in 1930 why atoms with no charge left over still pull on each other. Their electrons sway, and the sways fall into step. Close together that pull falls with the seventh power of the distance, so twice as far apart it is 128 times weaker. Further off it falls with the eighth power. Light takes time to cross the gap, and by then the electron it came from has swung on.</p><p class="t" id="blTwoFallSay"></p></div>
+  <div><canvas id="blTwoFall" class="blPlot tall" role="img" aria-label="How hard two atoms pull on each other against the distance between them, on scales that go up in tenfolds"></canvas></div>
+ </div>
+ <div class="blPair">
+  <div><p class="t">Hendrik Casimir and Dirk Polder found the change from one law to the other in 1948, and Fleming opens his chapter on the Casimir effect with their words. The correction “is equal to unity for R small compared with the wave-lengths corresponding to the atomic frequencies, and is proportional to R⁻¹ for distances large compared with these wave-lengths”. This chart shows that correction for our atoms. We never put it in. We put in no force between the atoms at all, only the pairs, the light and two electrons.</p><p class="t" id="blTwoShareSay"></p></div>
+  <div><canvas id="blTwoShare" class="blPlot tall" role="img" aria-label="The pull over what London’s law gives, against distance"></canvas></div>
+ </div>
+ <h2>Why must it be the same light?</h2>
+ <div class="blPair">
+  <div><p class="t" id="blTwoOwnSay"></p></div>
+  <div><canvas id="blTwoOwnFall" class="blPlot tall" role="img" aria-label="How hard two atoms push each other away when each has light of its own, against distance"></canvas></div>
+ </div>
+ <h2>Can random light twist things as well?</h2>
+ <div class="blPair">
+  <div><p class="t">Yes. Let each electron slide only along a rod, and the second rod is twisted until it points at the first. Fleming says that any sea of dipoles must have such a twist, and that little research has been done on it. He calls it the van der Waals torque, and much of his later work rests on it. He means the torque among the aether’s own pairs, though, and this is the twist between two atoms.</p><p class="t" id="blTwoRodSay"></p></div>
+  <div><canvas id="blTwoTwist" class="blPlot tall" role="img" aria-label="How hard the second rod is twisted, against its angle"></canvas></div>
+ </div>
+ <details><summary>Every careful run</summary><div class="scroll"><table id="blTwoTable"><thead><tr><th>Careful runs</th><th>Quantum mechanics</th><th>What our jumps should give</th><th>Pull we counted</th></tr></thead><tbody id="blTwoRows"></tbody></table></div></details>
+ <h2>What is Fleming’s here, and what is ours?</h2>
+ <p class="t">Fleming calls the Casimir effect “the model force”, because he thinks every other force works the same way (<cite>The Zero-Point Universe</cite>, ch. 3). His account goes like this. The vacuum is full of short-lived dipoles that press on matter from all sides. Between two bodies there is no room for the longest of them, so the push from outside wins. He starts, as we do, from van der Waals’ forces between atoms.</p>
+ <p class="t">We haven’t shown his pressure. What we show is that two neutral atoms among pairs do pull on each other once random light goes past both, by the right amount and with the right change of law, although nothing here has mass and nothing slides: the electrons move in jumps, and the pairs only turn. It had to come out this way. For ordinary electrons on springs, physicists showed long ago that half a quantum of random light in each wave gives this pull (<a href="https://doi.org/10.1103/PhysRevA.7.1832">Timothy Boyer, 1973</a>). What is new is only that ours are massless and jump.</p>
+ <p class="t">The rest is ours. Springs hold the electrons, and we choose how stiff they are. We put the random light in by hand. We hold the nuclei still. The light is weak, so the electrons move far less than the gap between the atoms.</p>
+</div>

@@ -11,7 +11,7 @@ from pathlib import Path
 import numpy as np
 import torch
 
-from sim.williamson_fleming import atom, double_loop, gradual, inertia, letting_go, mixed_pairs, move_films, one_way, own_light, push3d, slow_light, slow_pairs, whole_pairs
+from sim.williamson_fleming import atom, double_loop, gradual, inertia, letting_go, mixed_pairs, move_films, one_way, own_light, push3d, slow_light, slow_pairs, two_atoms, whole_pairs
 from sim.williamson_fleming.run_phase2d import STATE
 from sim.williamson_fleming.trapped_states import TrapConfig, run_trap
 
@@ -287,6 +287,8 @@ def ball_view(template):
     view = view.replace("<!--PUSH-->", (ROOT / "push_view.html.in").read_text(encoding="utf-8"))
     near = archive("atom.json", check=atom.check, recorded=False)
     view = view.replace("<!--ATOM-->", (ROOT / "atom_view.html.in").read_text(encoding="utf-8"))
+    couple = archive("two_atoms.json", check=two_atoms.check, recorded=False)
+    view = view.replace("<!--TWO-->", (ROOT / "two_atoms_view.html.in").read_text(encoding="utf-8"))
     free = archive("free_light.json")
     renew = archive("renewal_check.json")
     script = (ROOT / "ball_lab.js").read_text(encoding="utf-8").replace("/*MOVE_SCRIPT*/", (ROOT / "move_view.js").read_text(encoding="utf-8"))
@@ -298,6 +300,7 @@ def ball_view(template):
     script = script.replace("/*MAKE_SCRIPT*/", (ROOT / "make_view.js").read_text(encoding="utf-8")).replace("/*MAKE*/", made).replace("/*FREED*/", freed)
     script = script.replace("/*PUSH_SCRIPT*/", (ROOT / "push_view.js").read_text(encoding="utf-8")).replace("/*PUSH*/", pushed).replace("/*PUSH3D*/", round_pushed)
     script = script.replace("/*ATOM_SCRIPT*/", "".join((ROOT / name).read_text(encoding="utf-8").replace("export const", "const", 1) for name in ("atom_world.js", "atom_view.js"))).replace("/*ATOM*/", near)
+    script = script.replace("/*TWO_SCRIPT*/", "".join((ROOT / name).read_text(encoding="utf-8").replace("export const", "const", 1) for name in ("two_atoms_world.js", "two_atoms_view.js"))).replace("/*TWO*/", couple)
     script = script.replace("/*FLAT*/", json.dumps({k: v for k, v in flat.items() if k != "checks"}, separators=(",", ":")))
     script = script.replace("/*FLAT_SOURCE*/", json.dumps(source, ensure_ascii=False).replace("<", r"\u003c"))
     script = script.replace("/*FILMS*/", films).replace("/*BALLS*/", data).replace("/*RINGS*/", rings).replace("/*PAIRS*/", pairs).replace("/*RENEW*/", renew).replace("/*FREE*/", free).replace("/*TORQUE*/", torque).replace("/*HELD*/", held).replace("/*ONE*/", one).replace("/*MOVING*/", moving).replace("/*HANDOVER*/", handover).replace("/*GRADUAL*/", slow).replace("/*OWN*/", own).replace("/*MIXED*/", mixed).replace("/*ONEWAY*/", ways)

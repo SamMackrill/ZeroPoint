@@ -1157,7 +1157,7 @@ test('the overview answers each question and opens the lab behind it', async ({ 
     await page.goto(edition.href);
     await expect(page.locator('#blTitle')).toHaveText('What have we found so far?');
     const cards = page.locator('.blCard');
-    await expect(cards).toHaveCount(21);
+    await expect(cards).toHaveCount(22);
     await expect(page.locator('#blWilliamson tr')).toHaveCount(5);
     await expect(page.locator('#blStoryPlay')).toHaveText(/Play/);
     await expect(cards.nth(1)).toContainText(`${(100 * films['tiny/2'].light.at(-1)[1]).toFixed(0)}% is still there after 100 T₀`);
@@ -1186,6 +1186,9 @@ test('the overview answers each question and opens the lab behind it', async ({ 
       } else if (view === 'atom') {
         await expect(page.locator('#blAtomLightOut')).toHaveText('a quantum of 0.00005');
         await expect(page.locator('#blAtomPlay')).toHaveText(/Play/);
+      } else if (view === 'two') {
+        await expect(page.locator('#blTwoLight')).toHaveValue('same');
+        await expect(page.locator('#blTwoPlay')).toHaveText(/Play/);
       } else if (view === 'live') await expect(page.locator(`#blLiveKind [data-k=${part}]`)).toHaveAttribute('aria-pressed', 'true');
       else if (target === 'slow/lasts') await expect(page.locator('#blLastSay')).toContainText('It stays.');
       else if (view === 'slow') await expect(page.locator('#blSlowHeld')).toHaveText('Yes');
@@ -1791,6 +1794,75 @@ test('electrons fall into a nucleus without random light, and hover in a cloud w
   await expect(say).toContainText('they swing to and fro');
   await play.click();
   await expect(page.locator('#blAtomFreeSay')).toContainText(`${data.free.pull[0][1].at(-1)[1].toFixed(0)} λ₀ however often it jumps`);
+  expect(errors).toEqual([]);
+});
+
+test('two atoms pull on each other in the same random light, and push in light of their own', async ({ page, context }) => {
+  test.setTimeout(240_000);
+  const { runs } = JSON.parse(await readFile(new URL('two_atoms.json', lab), 'utf8'));
+  const errors: string[] = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await context.setOffline(true);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const say = page.locator('#blTwoSay'), meter = page.locator('#blTwoMeter'), of = page.locator('#blTwoMeterOf'), play = page.locator('#blTwoPlay'), pace = page.locator('#blTwoPace'), stage = page.locator('#blTwoStage'), slow = { timeout: 90_000 };
+  const time = async () => parseFloat(await page.locator('#blTwoClock').innerText()), past = (t: number) => expect.poll(time, slow).toBeGreaterThan(t);
+  await page.goto(new URL('trapped_light.html', lab).href + '#ball/two');
+  await expect(page.locator('#blTitle')).toHaveText('Do two atoms pull on each other?');
+  await expect(play).toHaveText(/Play/);
+  await expect(page.locator('#blTwoRows tr')).toHaveCount(Object.keys(runs).length);
+  await expect(page.locator('#blTwoQuantum')).toContainText(`Quantum mechanics says ${runs['gap/0.8'].says.toFixed(2)}`);
+  // In the same light they pull, as hard as in the careful runs.
+  await page.locator('#blTwoSameShow').click();
+  await pace.selectOption('1000');
+  await expect(say).toContainText('They pull on each other, though neither has any charge left over', slow);
+  await past(400);
+  await play.click();
+  const [pull, off] = (await meter.innerText()).split('±').map(parseFloat) as [number, number];
+  expect(Math.abs(pull - runs['gap/0.8'].jumps)).toBeLessThan(4 * off + .01);
+  // Dragging turns the view, and does not start it.
+  const look = () => stage.evaluate((c: HTMLCanvasElement) => c.toDataURL()), before = await look();
+  await stage.scrollIntoViewIfNeeded();
+  const box = (await stage.boundingBox())!;
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width / 2 + 90, box.y + box.height / 2 + 30, { steps: 4 });
+  await page.mouse.up();
+  expect(await look()).not.toBe(before);
+  await expect(play).toHaveText(/Play/);
+  const dragged = await look();
+  await stage.focus();
+  await page.keyboard.press('ArrowLeft');
+  expect(await look()).not.toBe(dragged);
+  // Far apart the pull is too weak to make out.
+  await page.locator('#blTwoApart').fill('2');
+  await play.click();
+  await expect(say).toContainText('The pull is lost among the jolts at this distance', slow);
+  // In light of their own they push, unless they are close and held loosely.
+  await page.locator('#blTwoOwnShow').click();
+  await expect(of).toHaveText('How hard they push each other away');
+  await pace.selectOption('1000');
+  await expect(say).toContainText('They push each other away', slow);
+  await page.locator('#blTwoHold').selectOption('0.4');
+  await expect(say).toContainText('They pull, even with light of their own', slow);
+  await expect(of).toHaveText('How hard they pull on each other');
+  // A rod that is let go turns until it points at the other atom.
+  await page.locator('#blTwoRodShow').click();
+  await expect(of).toHaveText('The second rod points');
+  await pace.selectOption('1000');
+  await expect(say).toContainText('swung round until it points at the first atom', slow);
+  await page.locator('#blTwoFree').uncheck();
+  await page.locator('#blTwoTurn').fill('45');
+  await expect(of).toHaveText('Twist on the second rod');
+  await expect(say).toContainText('is twisted towards the line between the atoms', slow);
+  // With no random light nothing happens.
+  await page.locator('#blTwoNoneShow').click();
+  await expect(say).toContainText('Nothing moves');
+  await past(1);
+  await expect(meter).toHaveText('0');
+  await play.click();
+  await page.setViewportSize({ width: 360, height: 780 });
+  await page.addStyleTag({ content: '#ballLab *{font-family:monospace!important}' });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
   expect(errors).toEqual([]);
 });
 
