@@ -116,6 +116,13 @@
     draw(g,W,H,s){const y=H*.54,X=[W*.32,W*.68],own=s%12>=6,sway=k=>[Math.sin(2.1*s+k)+.6*Math.sin(3.4*s+2*k),.7*Math.sin(2.6*s+1+3*k)],one=sway(0),two=sway(1.7),e=X.map((x,k)=>{const [a,b]=k?own?two:[.6*one[0]+.4*two[0],-.5*one[1]+.5*two[1]]:one;return [x+H*.085*a,y+H*.085*b]});
      for(let i=0;i<14;i++)for(let j=0;j<5;j++){const x=W*(i+.5)/14,Y=H*(j+.5)/5;let ex=0,ey=0;X.forEach((n,k)=>{for(const [c,d,q] of [[n,y,1],[...e[k],-1]]){const r=((x-c)**2+(Y-d)**2+200)**1.5;ex+=q*(x-c)/r;ey+=q*(Y-d)/r}});if(X.some(n=>Math.hypot(x-n,Y-y)<H*.2))continue;needle(g,x,Y,Math.atan2(ey,ex),14,.2+.75*Math.min(1,Math.hypot(ex,ey)*900))}
      X.forEach((x,k)=>{plus(g,x,y,H*.06);minus(g,...e[k],H*.07)});g.strokeStyle=g.fillStyle=own?"#ffb36f":"#7dffb0";g.lineWidth=3.4;const L=W*.07;for(const k of [0,1]){const d=(k?-1:1)*(own?-1:1);arrow(g,X[k]-d*L/2,H*.15,X[k]+d*L/2,H*.15,9)}label(g,own?"light of its own for each: push":"the same light past both: pull",W/2,H*.95)}},
+   {q:"Why does light go slower in glass?",chip:"The atoms answer it",tone:"yes",to:"glass/block",
+    text:()=>{const q=glassData.runs["colour/1"];return `Light tips the pairs, and in glass the atoms’ electrons take over ${pct(1-q.left,0)} of that tilt. The pairs then pull back less, so the wave moves on more slowly, ${num(q.slower,2)} times slower here. No light is caught on the way. The light also bends as it should, and with the springs cut the glass becomes a mirror.`},
+    draw(g,W,H,s){const a=W*.36,b=W*.68,L=W*.115,k=TAU/L,n=1.5,late=x=>x<a?0:x<b?(n-1)*k*(x-a):(n-1)*k*(b-a),wave=(x,glass)=>Math.cos(k*x+(glass?late(x):0)-1.9*s),top=[H*.06,H*.4],low=[H*.5,H*.84];
+     for(const [q,[y0,y1]] of [top,low].entries())for(let x=0;x<W;x+=2){const v=wave(x,q===1);g.fillStyle=v>0?"#50e5d3":"#ffb36f";g.globalAlpha=.85*Math.abs(v)**1.4;g.fillRect(x,y0,2.4,y1-y0)}g.globalAlpha=1;
+     g.fillStyle="rgba(190,225,255,.12)";g.fillRect(a,low[0]-5,b-a,low[1]-low[0]+10);g.strokeStyle="rgba(210,235,255,.8)";g.lineWidth=1.5;g.strokeRect(a,low[0]-5,b-a,low[1]-low[0]+10);
+     for(let i=0;i<9;i++)for(let j=0;j<4;j++){const x=a+(b-a)*(i+.5)/9,y=low[0]+(low[1]-low[0])*(j+.5)/4,z=wave(x,true)*H*.028;g.fillStyle="#d4543f";g.beginPath();g.arc(x,y,1.8,0,7);g.fill();g.fillStyle="#eaf5ff";g.beginPath();g.arc(x,y-z,3.2,0,7);g.fill()}
+     label(g,"above: no glass. Below: through a block of atoms",W/2,H*.95)}},
    {q:"Could one electron’s charge hold one quantum?",chip:"No, far too weak",tone:"no",to:"free/quantum",
     text:()=>"One electron’s charge lines up at most 0.3% of the pairs inside a quantum of this light. When turning gets harder as fast as lining up, it takes between 30 and 60 such charges to stop the light swelling.",
     draw(g,W,H,s){const u=ease((s%6)/4.5);

@@ -56,10 +56,10 @@ def cases():
     yield "push/loudfine", fa.Run(noise=.3, amplitude=.1, n=96, **long)
 
 
-def save(file, data):
-    """Write JSON in one move, so an interruption cannot spoil the file already there. Each process has its own draft."""
+def save(file, data, nan=False):
+    """Write JSON in one move, so an interruption cannot spoil the file already there. Each process has its own draft. A run kept only for us may hold numbers that JSON has no name for (`nan`)."""
     part = file.with_name(f"{file.stem}.{os.getpid()}.part")
-    part.write_text(json.dumps(data, separators=(",", ":"), allow_nan=False)+"\n", encoding="utf-8", newline="\n")
+    part.write_text(json.dumps(data, separators=(",", ":"), allow_nan=nan)+"\n", encoding="utf-8", newline="\n")
     part.replace(file)
 
 

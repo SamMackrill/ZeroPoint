@@ -241,7 +241,7 @@ def one(job):
             got = run(c)
         except FloatingPointError as e:
             got = dict(broke=str(e))
-        path.write_text(json.dumps(got), encoding="utf-8")
+        fr.save(path, got, nan=True)
     return name, json.loads(path.read_text(encoding="utf-8"))
 
 

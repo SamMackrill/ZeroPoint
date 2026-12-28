@@ -1,0 +1,46 @@
+<div id="blView_glass" hidden>
+ <div class="blBar"><button id="blGlassBlockShow">▶ A block of glass</button><button id="blGlassLensShow">▶ A lens</button><button id="blGlassPrismShow">▶ A prism</button><button id="blGlassCutShow">▶ Cut the springs: a mirror</button><button id="blGlassOneShow">▶ One atom’s ripples</button></div>
+ <div class="blPair blStage">
+  <div><div class="blBox" id="blGlassBox"><canvas id="blGlassSea" aria-hidden="true"></canvas><canvas id="blGlassStage" tabindex="0" role="img" aria-label="A sheet of light seen at a slant, with waves coming from the left. Rows of atoms stand in it, and their electrons bob up and down as the waves go through. Drag, or use the arrow keys, to turn the view."></canvas></div>
+   <div class="blBar"><button id="blGlassPlay">▶ Play</button><output id="blGlassClock" class="blClock"></output><select id="blGlassPace" class="speed" aria-label="How fast time runs"><option value="0.5">½ T₀ a second</option><option value="1">1 T₀ a second</option><option value="3" selected>3 T₀ a second</option><option value="1000">As fast as it can</option></select><label for="blGlassSee">Show</label><select id="blGlassSee"><option value="now" selected>all the light</option><option value="give">only what the atoms give off</option><option value="clear">the same light with no glass</option><option value="strong">how strong the light is</option></select><label><input type="checkbox" id="blGlassAtoms" checked> Atoms</label></div>
+   <div class="blBar"><label for="blGlassColour">Length of the waves</label><input id="blGlassColour" type="range" min="0.7" max="2" step="0.1" value="1"><output id="blGlassColourOut" class="blClock" for="blGlassColour"></output></div>
+   <div class="blKey" id="blGlassKey"><span><i style="background:#50e5d3"></i>Pairs tipped up</span><span><i style="background:#ffb36f"></i>Tipped down</span><span><i style="background:#cfe6ff"></i>Electrons</span></div>
+   <p class="note" id="blGlassNote"></p>
+  </div>
+  <div>
+   <div class="eyebrow" id="blGlassMeterOf"></div><div class="big" id="blGlassMeter"></div><p class="t" id="blGlassSum"></p>
+   <p class="t" id="blGlassSay" aria-live="polite"></p>
+   <canvas id="blGlassLine" class="blPlot" role="img" aria-label="The light along the middle, with the glass and without it"></canvas>
+   <canvas id="blGlassNear" class="blPlot" role="img" aria-label="Close up, from the side: dipole pairs tipped by the light, with electrons on springs between them, and the same place with no glass"></canvas>
+   <div class="blBar"><label for="blGlassShape">Shape</label><select id="blGlassShape"><option value="block" selected>a block</option><option value="lens">a lens</option><option value="prism">a prism</option><option value="drop">a round drop</option><option value="muddle">a block, atoms in disorder</option><option value="few">a few atoms here and there</option><option value="one">one atom</option></select></div>
+   <div class="blBar"><label for="blGlassHold">Stiffness of the springs</label><input id="blGlassHold" type="range" min="0" max="14" step="1" value="4"><output id="blGlassHoldOut" class="blClock" for="blGlassHold"></output></div>
+   <div class="blBar"><label><input type="checkbox" id="blGlassCut"> Cut the springs</label><label><input type="checkbox" id="blGlassFlash"> Flashes, not steady light</label></div>
+  </div>
+ </div>
+ <p class="t" id="blGlassHonest"></p>
+ <h2>What slows the light down?</h2>
+ <div class="blPair">
+  <div><p class="t" id="blGlassWhySay"></p><p class="t">You can also look at it atom by atom. Every electron that bobs makes ripples of its own, and they spread at full speed. Press “One atom’s ripples” to see it. In a block, all those ripples add to the light that would have been there anyway, and the sum is a wave with its crests closer together. Richard Feynman explains glass this way in <a href="https://www.feynmanlectures.caltech.edu/I_31.html">his lectures</a>.</p><p class="t" id="blGlassHoldSay"></p></div>
+  <div><canvas id="blGlassHolds" class="blPlot tall" role="img" aria-label="How many times slower the light goes, against how stiff the springs are"></canvas></div>
+ </div>
+ <h2>Does the glass catch the light and let it go?</h2>
+ <div class="blPair">
+  <div><p class="t">That is how it is often told. Fleming has no patience with it. “You could call it the catch-and-release model”, he writes. “Why would some photons not go through uncaught, as gamma rays do through lead? Why would they all get caught the same amount of the time?” And then: “It is utter nonsense” (<cite>The Zero-Point Universe</cite>, ch. 20).</p><p class="t" id="blGlassQuickSay"></p></div>
+  <div><canvas id="blGlassQuick" class="blPlot tall" role="img" aria-label="Light that is switched on at once, as it arrives behind the glass and with no glass there"></canvas></div>
+ </div>
+ <h2>Why does it bend?</h2>
+ <div class="blPair">
+  <div><p class="t">When a wave meets glass at a slant, one end of each crest goes in first and falls behind first. So the crest swings round. Willebrord Snell found the rule for how far in 1621. We never put his rule in, and the light keeps it.</p><p class="t" id="blGlassBendSay"></p></div>
+  <div><canvas id="blGlassBend" class="blPlot tall" role="img" aria-label="The angle of the light inside the glass, against the angle at which it came in"></canvas></div>
+ </div>
+ <h2>Does every colour go as slowly?</h2>
+ <div class="blPair">
+  <div><p class="t" id="blGlassColourSay"></p></div>
+  <div><canvas id="blGlassColours" class="blPlot tall" role="img" aria-label="How many times slower the light goes, against the length of its waves"></canvas></div>
+ </div>
+ <details><summary>Every careful run</summary><div class="scroll"><table id="blGlassTable"><thead><tr><th>Careful runs</th><th>Times slower, by the sum</th><th>Times slower, measured</th><th>Gets through</th><th>Comes back</th></tr></thead><tbody id="blGlassRows"></tbody></table></div></details>
+ <h2>What is Fleming’s here, and what is ours?</h2>
+ <p class="t">Fleming says light speed isn’t a law of its own. It comes from the pairs that light has to turn, and it falls in glass because “the vacuum fluctuations respond to both the matter and the photon”. That much is what happens here. The pairs between the atoms are the same as anywhere else, and they feel both the light and the electrons.</p>
+ <p class="t">But he says the pairs in glass resist more, with a stronger van der Waals torque. In our runs they pull back less, because the electrons have taken over part of the tilt, and that is what slows the light. He also hopes to work out light speed itself from the torque. We don’t. Its speed in empty space is what we measure everything else by.</p>
+ <p class="t">Physicists have explained glass this way for more than a century. What is new is only that our electrons have no mass and move in jumps. The rest is ours too: a flat world, where an atom is a long thread seen end on, the springs and how stiff they are, and about six atoms to a wave where real glass has thousands.</p>
+</div>
