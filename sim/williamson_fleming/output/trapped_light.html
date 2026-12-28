@@ -1291,7 +1291,7 @@ body:has(#ballLab:not([hidden])){background:var(--background,light-dark(#fff,#12
  </div>
  <h2>What would do it?</h2>
  <div class="blPair">
-  <div><p class="t">Fleming takes his spinning pairs from James Clerk Maxwell, who in 1861 thought of magnetism as small whirls in the aether. But Maxwell had two things, not one. Between his whirls lay small round particles, like idle wheels between cogs, and those were electricity. If we let Fleming’s pairs be the particles, and put wheels between them, each has its own job. The pairs lean, and that is the electric field. The wheels spin, and that is the magnetic one.</p></div>
+  <div><p class="t">Fleming takes his spinning pairs from James Clerk Maxwell, who in 1861 thought of magnetism as small whirls in the aether. But Maxwell had two things, not one. Between his whirls lay small round particles, like idle wheels between cogs, and those were electricity. If we let Fleming’s pairs be the particles, and put wheels between them, each has its own job. The pairs lean, and that is the electric field. The wheels spin, and that is the magnetic one.</p><p class="t">There is another way out. <a href="#ball/twist/row">Let a charge be a twist in the pairs</a>, and their own turning gives the right sign.</p></div>
   <div><p class="t">The rules are short. A wheel is sped up by the leans round it. A pair leans more if the wheels on its two sides spin differently. These are Maxwell’s equations, so it is no surprise that they give the right field. (How the field pushes on a moving charge takes one more rule.) The turning of his pairs alone can’t be the magnetic field, at least not of pairs like ours. One way round that is to let something else turn between them that knows plus from minus. What that could be in Fleming’s aether, we don’t know.</p></div>
  </div>
  <h2>What is Fleming’s here, and what is ours?</h2>
@@ -1347,7 +1347,7 @@ body:has(#ballLab:not([hidden])){background:var(--background,light-dark(#fff,#12
 </div>
 
 <div id="blView_twist" hidden>
- <div class="blBar"><button id="blTwistLeadShow">▶ Lead a charge about</button><button id="blTwistMeetShow">▶ Plus and minus</button><button id="blTwistApartShow">▶ Two alike</button><button id="blTwistPlatesShow">▶ Push one</button><button id="blTwistRowShow">▶ A wire</button><button id="blTwistMinusShow">▶ A wire with minus charges</button><button id="blTwistBeamsShow">▶ Light against light</button><button id="blTwistAloneShow">▶ One beam alone</button><button id="blTwistFreeShow">▶ Your own</button></div>
+ <div class="blBar"><button id="blTwistLeadShow">▶ Lead a charge about</button><button id="blTwistMeetShow">▶ Plus and minus</button><button id="blTwistApartShow">▶ Two alike</button><button id="blTwistRoundShow">▶ Round each other</button><button id="blTwistPlatesShow">▶ Push one</button><button id="blTwistRowShow">▶ A wire</button><button id="blTwistMinusShow">▶ A wire with minus charges</button><button id="blTwistBeamsShow">▶ Light against light</button><button id="blTwistAloneShow">▶ One beam alone</button><button id="blTwistFreeShow">▶ Place your own</button></div>
  <div class="blPair blStage">
   <div><div class="blBox"><canvas id="blTwistStage" tabindex="0" role="img" aria-label="A flat world of pairs, seen from above, with charges in it. Drag a charge, or use the arrow keys, to lead it about."></canvas></div>
    <div class="blBar"><button id="blTwistPlay">▶ Play</button><button id="blTwistAgain">Start again</button><label for="blTwistPace">Show it</label><select id="blTwistPace"><option value="0.4">slowly</option><option value="1" selected>as usual</option><option value="2.5">fast</option></select><label for="blTwistShow">Draw</label><select id="blTwistShow"><option value="all" selected>everything</option><option value="pairs">the pairs</option><option value="lines">the field lines</option><option value="turning">how fast pairs turn</option></select></div>
@@ -1358,7 +1358,7 @@ body:has(#ballLab:not([hidden])){background:var(--background,light-dark(#fff,#12
    <p class="t" id="blTwistSay" aria-live="polite"></p>
    <canvas id="blTwistLine" class="blPlot" role="img" aria-label="How things change with time"></canvas>
    <p class="blKey" id="blTwistKey"></p>
-   <div class="blBar"><label for="blTwistKind">What goes on</label><select id="blTwistKind"><option value="lead" selected>one charge that is led about</option><option value="meet">a plus and a minus, let go</option><option value="apart">two alike, let go</option><option value="plates">one charge, pushed by plates</option><option value="row">charges that go along a wire</option><option value="beams">light against light</option><option value="free">your own</option></select></div>
+   <div class="blBar"><label for="blTwistKind">What goes on</label><select id="blTwistKind"><option value="lead" selected>one charge that is led about</option><option value="meet">a plus and a minus, let go</option><option value="apart">two alike, let go</option><option value="round">a plus and a minus that go round each other</option><option value="plates">one charge, pushed by plates</option><option value="row">charges that go along a wire</option><option value="beams">light against light</option><option value="free">charges as you like</option></select></div>
    <div class="blBar" id="blTwistSignRow"><label for="blTwistSign">The charge is</label><select id="blTwistSign"><option value="1" selected>plus</option><option value="-1">minus</option></select></div>
    <div class="blBar" id="blTwistApartRow"><label for="blTwistApart">How far apart at first</label><input id="blTwistApart" type="range" min="8" max="48" step="4" value="24"><output id="blTwistApartOut" class="blClock" for="blTwistApart"></output></div>
    <div class="blBar" id="blTwistPlatesRow"><label for="blTwistPlates">Plates turn each pair next to the last by</label><input id="blTwistPlates" type="range" min="2" max="14" step="2" value="6"><output id="blTwistPlatesOut" class="blClock" for="blTwistPlates"></output></div>
@@ -1366,7 +1366,7 @@ body:has(#ballLab:not([hidden])){background:var(--background,light-dark(#fff,#12
    <div class="blBar" id="blTwistBeamsRow"><label for="blTwistBeams">Beams</label><select id="blTwistBeams"><option value="2" selected>two, against each other</option><option value="1">one alone</option></select></div>
    <div class="blBar" id="blTwistSpeedRow"><label for="blTwistSpeed">They go at</label><input id="blTwistSpeed" type="range" min="10" max="80" step="10" value="20"><output id="blTwistSpeedOut" class="blClock" for="blTwistSpeed"></output></div>
    <div class="blBar" id="blTwistCrowdRow"><label for="blTwistCrowd">How many go along</label><input id="blTwistCrowd" type="range" min="5" max="30" step="5" value="10"><output id="blTwistCrowdOut" class="blClock" for="blTwistCrowd"></output></div>
-   <div class="blBar" id="blTwistAddRow"><button id="blTwistPlus">Put in a plus</button><button id="blTwistMinus">Put in a minus</button></div>
+   <div class="blBar" id="blTwistAddRow"><button id="blTwistPlus">Put in a plus</button><button id="blTwistMinus">Put in a minus</button><button id="blTwistHold">Let them all go</button></div>
   </div>
  </div>
  <h2>What is a charge here?</h2>
@@ -1394,7 +1394,7 @@ body:has(#ballLab:not([hidden])){background:var(--background,light-dark(#fff,#12
  </div>
  <h2>Where does it fall short?</h2>
  <div class="blPair">
-  <div><p class="t"><strong>It is flat.</strong> In real space a twist like this can’t sit at a point. It runs along a line, like the eye of a whirlwind, and that isn’t an electron. So something else would have to make the charge there. A knot that pairs can’t undo is one idea, and we haven’t tried it here.</p><p class="t"><strong>It doesn’t say why.</strong> All charges come out with the same size, but nothing sets that size next to anything else. A plus and a minus are mirror images, so there is no proton that is heavier than an electron. And nothing here comes in quanta but the charge.</p></div>
+  <div><p class="t"><strong>It is flat.</strong> In real space a twist like this can’t sit at a point. It runs along a line, like the eye of a whirlwind, and that isn’t an electron. So something else would have to make the charge there. A knot that pairs can’t undo is one idea, and we haven’t tried it here.</p><p class="t"><strong>Its atoms don’t last.</strong> Let a plus and a minus go round each other, and they fall in before they have been round once: here after <span id="blTwistRound"></span> of a turn. The light that they give off takes away what keeps them apart. There is no random light in this world to give it back, as there is in <a href="#ball/atom">the atom lab</a>.</p><p class="t"><strong>It doesn’t say why.</strong> All charges come out with the same size, but nothing sets that size next to anything else. A plus and a minus are mirror images, so there is no proton that is heavier than an electron. And nothing here comes in quanta but the charge.</p></div>
   <div><p class="t"><strong>It isn’t quite Fleming’s aether.</strong> His pairs point at charges, because their ends are pushed and pulled. That was also the rule in our other labs. Here the ends play no part, and we only draw them so that you can see how a pair stands.</p><p class="t">Our charges are smooth in the middle because each place stands for many pairs at once. When we tried it with single pairs on a grid, the charges got stuck between the pairs.</p></div>
  </div>
  <h2>Whose idea is this?</h2>
@@ -2550,6 +2550,10 @@ const ballLab=(()=>{
     draw(g,W,H,s){const u=ease((s%6)/4.5);
      for(const [x,n,name] of [[.27,1,"1 charge"],[.73,60,"60 charges"]]){const R=H*.26*(n>1?1+.05*Math.sin(s*3):1+.75*u);light(g,W*x,H*.45,R,s*2,n>1?1:1-.55*u);
       for(let i=0;i<n;i++){const r=n>1?H*.2*Math.sqrt((i+.5)/n):0,a=i*2.4;minus(g,W*x+r*Math.cos(a),H*.45+r*Math.sin(a),n>1?3.2:4)}label(g,name,W*x,H-9)}}},
+   {q:"What if a charge is a twist in the pairs?",chip:"It works, in a flat world",tone:"part",to:"twist/lead",
+    text:()=>"Here pairs don’t point at a charge. They only want to stand as their neighbours do, and a charge is a place round which they make a whole turn. That one rule gives light, charges that push and pull, and magnetism that can tell plus from minus. Two strong beams of light even make new charges. But in real space such a twist runs along a line, not round a point.",
+    draw(g,W,H,s){if(!this.w||s<this.then||s-this.then>8){this.w=new TwistWorld.World({size:[72,46]}).put(1,0,0);this.then=s}
+     const t=this.w.time;this.w.hands=[[7*Math.sin(.09*t),0]];this.w.go(Math.min(.12,s-this.then)*9);this.then=s;larmor.scene(g,W,H,this.w,"all",[52,24],4.6);g.fillStyle="rgba(5,15,26,.75)";g.fillRect(0,H*.875,W,H*.125);label(g,"lead a charge about, and its lines bend",W/2,H*.95)}},
    {q:"Does a bare charge set the pairs round it turning one way?",chip:"No",tone:"no",to:"turn",
     text:()=>"Fleming says they come to turn one way, and that this is the electron’s spin. In this model, at any moment about as many turn one way as the other.",
     draw(g,W,H,s){for(let i=0;i<22;i++){const a=TAU*i/22,life=(s/3+i*.618)%1,way=i*7%22<11?1:-1,R=H*.36,swing=way*(1-life)*2.6;
@@ -7142,25 +7146,26 @@ const TwistWorld=(()=>{
  return {World,Wire,around,wrap,TAU}
 })();
 // --- What if a charge is a twist in the pairs? ---
-const twistData={"held":[[9.475,17.86],[14.81,20.39],[23.31,23.2],[31.49,25.04],[39.6,26.41]],"coast":[0.09898,0.2968,0.495,0.6931,0.8505],"fine":0.8959,"side":[14.98,15.89,19.6,25.83],"pushed":[[0.1479,0.2352,0.307,0.3727,0.4293,0.4807,0.5241,0.5702,0.615,0.6661,0.7075,0.7462,0.7693,0.7948],[0.2833,0.4321,0.5422,0.6298,0.6964,0.7384,0.7735,0.7952,0.8185,0.8461,0.8539,0.87,0.8849,0.8902],[0.4893,0.6872,0.7934,0.8456,0.8751,0.8797,0.8815,0.8847,0.8874,0.9014,0.9035,0.9223,0.9317,0.9346]],"passing":{"plus":[[0.1048,0.1048],[0.05209,0.05241],[0.03472,0.03522],[0.01762,0.01775],[-0.05209,-0.05241],[0.0251,0.02621]],"minus":[[-0.1048,-0.1048],[-0.05209,-0.05241],[-0.03472,-0.03522],[-0.01762,-0.01775],[0.05209,0.05241],[-0.0251,-0.02621]]},"meet":{"apart":24.0,"time":26.0,"fast":0.8606,"before":21.92,"after":21.82,"left":0},"two":[[0,0,0],[0,0,0],[1,1,0],[3,3,0],[5,5,0],[6,6,0],[7,7,0],[12,12,0]],"one":[[0,0,0],[0,0,0],[0,0,0],[0,0,0],[0,0,0],[0,0,0],[0,0,0],[0,0,0]],"set":{"grid":0.5,"size":[110.0,80.0],"apart":[12,16,24,32,40],"speeds":[0.1,0.3,0.5,0.7,0.9],"side":[0.0,0.3,0.6,0.8],"fields":[0.03,0.06,0.12],"strong":[0.2,0.3,0.4,0.5,0.6,0.8,1.0,1.3],"wave":12.566370614359172,"places":[[0,3],[0,6],[4,6],[-8,6],[0,-6],[0,12]]}};
+const twistData={"held":[[9.475,17.86],[14.81,20.39],[23.31,23.2],[31.49,25.04],[39.6,26.41]],"coast":[0.09898,0.2968,0.495,0.6931,0.8505],"fine":0.8959,"side":[14.98,15.89,19.6,25.83],"pushed":[[0.1479,0.2352,0.307,0.3727,0.4293,0.4807,0.5241,0.5702,0.615,0.6661,0.7075,0.7462,0.7693,0.7948],[0.2833,0.4321,0.5422,0.6298,0.6964,0.7384,0.7735,0.7952,0.8185,0.8461,0.8539,0.87,0.8849,0.8902],[0.4893,0.6872,0.7934,0.8456,0.8751,0.8797,0.8815,0.8847,0.8874,0.9014,0.9035,0.9223,0.9317,0.9346]],"passing":{"plus":[[0.1048,0.1048],[0.05209,0.05241],[0.03472,0.03522],[0.01762,0.01775],[-0.05209,-0.05241],[0.0251,0.02621]],"minus":[[-0.1048,-0.1048],[-0.05209,-0.05241],[-0.03472,-0.03522],[-0.01762,-0.01775],[0.05209,0.05241],[-0.0251,-0.02621]]},"meet":{"apart":24.0,"time":26.0,"fast":0.8606,"before":21.92,"after":21.82,"left":0},"round":[66.0,0.4942],"two":[[0,0,0],[0,0,0],[1,1,0],[3,3,0],[5,5,0],[6,6,0],[7,7,0],[12,12,0]],"one":[[0,0,0],[0,0,0],[0,0,0],[0,0,0],[0,0,0],[0,0,0],[0,0,0],[0,0,0]],"set":{"grid":0.5,"size":[110.0,80.0],"apart":[12,16,24,32,40],"speeds":[0.1,0.3,0.5,0.7,0.9],"side":[0.0,0.3,0.6,0.8],"fields":[0.03,0.06,0.12],"strong":[0.2,0.3,0.4,0.5,0.6,0.8,1.0,1.3],"round":[32.0,0.6],"wave":12.566370614359172,"places":[[0,3],[0,6],[4,6],[-8,6],[0,-6],[0,12]]}};
 const larmor=(()=>{
  const D=twistData,{World,Wire,around,wrap,TAU}=TwistWorld,{sin,cos,min,max,abs,ceil,floor,round,hypot,atan2,PI}=Math,clamp=(v,a,b)=>max(a,min(b,v)),TURN=180/PI;
- const PLUS="#ffaa6e",MINUS="#aae8ff",GOLD="#ffe08a",VIEW=[96,66],SPOT=[0,22],QUICK=9,LEVELS=16,FASTEST=.85,GRAB=7;
- let kind="lead",s=null,seed=1,trace=[],told=0,most=0,quick=0,hand=null,grip=null,aim=null,watched=0,rest=0,over=false;
+ const PLUS="#ffaa6e",MINUS="#aae8ff",GOLD="#ffe08a",VIEW=[96,66],SPOT=[0,22],QUICK=9,LEVELS=16,FASTEST=.85,GRAB=7,ROUND=D.set.round[1];
+ let kind="lead",s=null,seed=1,trace=[],told=0,most=0,quick=0,gone=0,facing=0,hand=null,grip=null,aim=null,rest=0,over=false,pinned=false,taken=null;
  const put=(k,t)=>{const e=$("Twist"+k);if(e.textContent!==t)e.textContent=t},value=k=>$("Twist"+k).value,sign=()=>+value("Sign"),apart=()=>+value("Apart"),plates=()=>+value("Plates")/100,strong=()=>+value("Strong")/10,speed=()=>+value("Speed")/100,crowd=()=>+value("Crowd");
  const signed=(v,d=1)=>(v<-.5*10**-d?"−":"")+num(abs(v),d),percent=v=>`${num(100*v,0)}%`,quickness=c=>c?hypot(c.vx,c.vy):0,wire=()=>kind==="row",count=q=>s.charges.filter(c=>c.q===q).length,way=w=>abs(w)<1e-3?"none":w>0?"out ⊙":"in ⊗";
  const dice=n=>{const v=sin(n*12.9898)*43758.5453;return v-floor(v)};
 
  // --- What goes on ----------------------------------------------------------------------------------
  function begin(){
-  ++seed;trace=[];told=most=quick=watched=rest=0;hand=grip=aim=null;over=false;
+  ++seed;trace=[];told=most=quick=rest=gone=facing=0;hand=grip=aim=taken=null;over=false;
   if(wire()){s=new Wire({sign:sign(),speed:speed(),many:crowd(),seed});s.was=[s.at(...near(1)),s.at(...near(-1))];s.turned=[0,0];return}
   s=new World(kind==="beams"?{size:[120,80]}:kind==="plates"?{size:[130,80],field:[0,plates()*sign()]}:{});
   if(kind==="lead"){s.put(sign(),0,0);hand=[0,0]}
   else if(kind==="meet"||kind==="apart")s.put(1,-apart()/2,0).put(kind==="meet"?-1:1,apart()/2,0);
+  else if(kind==="round")s.put(1,-apart()/2,0,0,-ROUND).put(-1,apart()/2,0,0,ROUND);
   else if(kind==="plates")s.put(sign(),-42,0);
   else if(kind==="beams"){s.light(strong(),-28);if(value("Beams")==="2")s.light(strong(),28,-1)}
-  else{s.put(1,-22,9).put(-1,-20,-12).put(1,20,-8).put(-1,23,13)}
+  else{s.put(1,-24,11).put(-1,-20,-13).put(1,22,-9).put(-1,25,14)}
  }
  /** The two pairs next to the wire that we keep an eye on */
  const near=side=>[0,6*side];
@@ -7171,12 +7176,15 @@ const larmor=(()=>{
    if(s.time-told>=.5){told=s.time;trace.push([s.time,s.turned[0]/TAU,s.turned[1]/TAU])}if(trace.length>2400)trace.splice(0,600);return
   }
   if(hand){
-   const [x,y]=aim??[15*sin(.045*s.time),0],d=hypot(x-hand[0],y-hand[1]),k=min(1,FASTEST*dt/max(d,1e-9));hand=[hand[0]+k*(x-hand[0]),hand[1]+k*(y-hand[1])];s.hands=[hand]
-  }else s.hands=[];
+   const [x,y]=aim??[15*sin(.045*s.time),0],d=hypot(x-hand[0],y-hand[1]),k=min(1,FASTEST*dt/max(d,1e-9));hand=[hand[0]+k*(x-hand[0]),hand[1]+k*(y-hand[1])];if(taken)taken.home=hand
+  }
+  // Those that we hold stay where they are, until you let them go
+  const stay=pinned&&kind==="free";s.hands=[...hand?[hand]:[],...stay?s.charges.filter(c=>!hand||c!==taken).map(c=>c.home??=[c.x,c.y]):[]];
   s.go(dt);for(const c of s.charges)quick=max(quick,quickness(c));const n=count(1);if(n>most)most=n;
+  if(kind==="round"&&s.charges.length===2){const [a,b]=s.charges,t=atan2(b.y-a.y,b.x-a.x);gone+=wrap(t-facing);facing=t}
   if(s.time-told>=.5){
    told=s.time;const [a,b]=s.charges;
-   trace.push(kind==="lead"?[s.time,s.at(...SPOT)[3]*TURN,a?around(a.q,SPOT[0]-a.x,SPOT[1]-a.y,a.vx,a.vy)[2]*TURN:0]:kind==="meet"||kind==="apart"?[s.time,b?hypot(a.x-b.x,a.y-b.y):0]:kind==="plates"?[s.time,quickness(a)]:[s.time,n,-count(-1)]);
+   trace.push(kind==="lead"?[s.time,s.at(...SPOT)[3]*TURN,a?around(a.q,SPOT[0]-a.x,SPOT[1]-a.y,a.vx,a.vy)[2]*TURN:0]:kind==="meet"||kind==="apart"||kind==="round"?[s.time,b?hypot(a.x-b.x,a.y-b.y):0]:kind==="plates"?[s.time,quickness(a)]:[s.time,n,-count(-1)]);
    if(trace.length>1400)trace.splice(0,400)
   }
   const empty=!s.charges.length;if(kind==="beams"?s.time>70&&empty:empty&&s.time>3){rest+=dt;if(rest>30)over=true}
@@ -7240,7 +7248,7 @@ const larmor=(()=>{
   if(wire()){g.strokeStyle=GOLD;g.lineWidth=1.6;for(const q of [1,-1]){const [x,y]=near(q);g.beginPath();g.arc(px(x),py(y),r*1.5,0,TAU);g.stroke()}for(const q of [1,-1])write(g,`a compass: ${way(s.compass(q))}`,W-10,q>0?20:H-10,GOLD,small?11:13,"right")}
   if(kind==="plates"){
    // The plate that pushes is like the charge
-   g.fillStyle="rgba(170,200,220,.35)";g.fillRect(0,0,6,H);g.fillRect(W-6,0,6,H);const [p,q]=sign()>0?["+","−"]:["−","+"],c=t=>t==="+"?PLUS:MINUS;write(g,p,17,H/2+7,c(p),22);write(g,q,W-17,H/2+7,c(q),22)
+   g.fillStyle="rgba(170,200,220,.35)";g.fillRect(0,0,6,H);g.fillRect(W-6,0,6,H);const [p,q]=sign()>0?["+","−"]:["−","+"],c=t=>t==="+"?PLUS:MINUS;for(const [t,x] of [[p,18],[q,W-18]]){g.fillStyle="rgba(5,15,26,.8)";g.beginPath();g.arc(x,H/2,12,0,TAU);g.fill();write(g,t,x,H/2+7,c(t),22)}
   }
   words()
  }
@@ -7251,11 +7259,12 @@ const larmor=(()=>{
   const [top,left,ls,right,rs]={
    lead:["How fast the charge goes, and how fast the pairs turn at the ring",percent(quickness(a)),"of light speed",`${num(abs(turning),1)}°`,`in each unit of time, ${turning<0?"clockwise":"anticlockwise"}`],
    meet:["How far apart they are, and how fast they go",two?num(hypot(a.x-b.x,a.y-b.y),1):"gone",two?"in all, from middle to middle":"both of them",percent(two?quickness(a):quick),two?"of light speed":"of light speed, just before"],
+   round:["How far apart they are, and how far round they have come",two?num(hypot(a.x-b.x,a.y-b.y),1):"gone",two?"in all, from middle to middle":"both of them",num(abs(gone)/TAU,2),"turns round each other"],
    apart:["How far apart they are, and how fast they go",two?num(hypot(a.x-b.x,a.y-b.y),1):"gone",two?"in all, from middle to middle":"over the edge",percent(two?quickness(a):quick),two?"of light speed":"of light speed, at the most"],
    plates:["How fast the charge goes, and how far it has come",percent(a?quickness(a):quick),a?"of light speed":"of light speed, at the most",a?num(a.x+42,0):"gone",a?"units of length":"over the edge"],
    row:["Which way the pairs above the wire turn, and what a compass says",wire()?way(s.turned[0]/max(1,s.time)):"","pairs, on average so far",wire()?way(s.compass(1)):"","a compass"],
-   beams:["How many charges there are",wire()?"":String(count(1)),"plus",wire()?"":String(count(-1)),"minus"],
-   free:["How many charges there are",wire()?"":String(count(1)),"plus",wire()?"":String(count(-1)),"minus"]
+   beams:["How many charges there are",wire()?"":String(count(-1)),"minus",wire()?"":String(count(1)),"plus"],
+   free:["How many charges there are",wire()?"":String(count(-1)),"minus",wire()?"":String(count(1)),"plus"]
   }[kind];
   put("Top",top);put("Left",left);put("LeftSay",ls);put("Right",right);put("RightSay",rs);put("Say",say(a,b));graph()
  }
@@ -7265,8 +7274,9 @@ const larmor=(()=>{
    return grip!==null?"You lead the charge. The news of it goes out at light speed, and the lines bend where it has got to. Those bends are light.":hand?"We lead the charge to and fro. The news of it goes out at light speed, and the lines bend where it has got to. Those bends are light.":"You let go, and it goes on by itself. Nothing slows it down."
   }
   if(kind==="meet")return a&&b?hypot(a.x-b.x,a.y-b.y)>.6*apart()?"Go round one of them, and the pairs make a whole turn. Go round both, and they make none. So far away nothing shows, and in between they pull each other in.":"The nearer they get, the harder they pull.":"They have met, and both are gone. A whole turn one way and a whole turn the other undo each other. What they held runs off as light.";
+  if(kind==="round")return a&&b?abs(gone)<TAU/8?"They start out round each other, as if they were an atom. Light runs out from them all the while.":"The light takes away what keeps them apart, and so they spiral in.":`They fell in after ${num(abs(gone)/TAU,2)} turns. A real atom lasts. Something has to give back what the light takes, as random light does in our atom lab.`;
   if(kind==="apart")return a&&b?"Two alike push each other apart. It takes less twist if they are far from each other.":"They have gone their ways.";
-  if(kind==="plates"){if(!a)return `It has reached the other side. It got to ${percent(quick)} of light speed.`;const v=quickness(a);return v<.45?`Far-off plates make the pairs turn a little from each place to the next, all over. That pushes the charge, and it speeds up.`:v<.75?"The push stays the same, but the charge gains less and less from it.":"Now it hardly gains any more. We put in no speed limit for charges, only the rule for the pairs."}
+  if(kind==="plates"){if(!a)return `It has reached the other side. It got to ${percent(quick)} of light speed.`;const v=quickness(a);return v<.45?`Far-off plates make the pairs turn a little from each place to the next, all over. That pushes the charge, and it speeds up.`:v<.8?"The push stays the same, but the charge gains less and less from it.":"By now it hardly gains any more. We put in no speed limit for charges, only the rule for the pairs."}
   if(kind==="row"){
    const n=abs(s.turned[0])/PI;return n<1?`Each ${sign()>0?"plus":"minus"} that goes by turns the pairs above the wire by half a turn, ${sign()>0?"anticlockwise":"clockwise"}, and those below by half a turn the other way.`:`The upper pair in a ring has made ${num(n/2,1)} whole turns ${s.turned[0]>0?"anticlockwise":"clockwise"}, and the lower one ${num(abs(s.turned[1])/TAU,1)} ${s.turned[1]>0?"anticlockwise":"clockwise"}. ${s.turned[0]*s.compass(1)>0&&s.turned[1]*s.compass(-1)>0?"A compass agrees.":"A compass doesn’t agree yet."}`
   }
@@ -7276,49 +7286,49 @@ const larmor=(()=>{
    if(n||m)return `Where the beams cross, the pairs are bent so hard that they lose touch. That leaves ${n} plus and ${m} minus${n===m?", as many of each":""}.`;
    return s.time<24&&!most?"Two beams of light on their way.":most?`They have met again, and only light is left. There were up to ${most} of each.`:s.time<45?"The beams go through each other.":"The beams have gone through each other, and there is no charge. They weren’t strong enough."
   }
-  return n+m?"Drag any charge about, or put in more.":"All gone. Put in some more."
+  return n+m?pinned?"We hold them where they are, so this is the electric field of charges at rest. Drag one about, put in more, or let them all go.":"Now they push and pull each other as they like. Drag any charge about, or put in more.":"All gone. Put in some more."
  }
  function graph(){
   const [g,W,H]=fit($("TwistLine")),t=trace.at(-1)?.[0]??0;let S,key;
   const band=(rows,o)=>{const x1=max(o.wide??40,Math.ceil(t/20)*20),x0=max(0,x1-(o.most??1e9));S=axes(g,W,H,{x0,x1,xt:[0,.25,.5,.75,1].map(f=>x0+f*(x1-x0)),xf:v=>num(v,0),xl:"Time",...o});for(const [i,c,d,w] of rows)line(g,trace.filter(p=>p[0]>=x0).map(p=>[S.x(p[0]),S.y(clamp(p[i],o.y0,o.y1))]),css(c),w??2.2,d)};
   if(kind==="lead"){const y=max(1,...trace.slice(-320).flatMap(p=>[abs(p[1]),abs(p[2])])),h=y>4?ceil(y/2)*2:ceil(y);band([[2,"--sub",[4,4],1.4],[1,"--sea",[]]],{y0:-h,y1:h,yt:[-h,0,h],yf:v=>signed(v,0)+"°",most:160,wide:160});key=[["--sea","how fast the pairs at the ring turn"],["--sub","dashed: if news took no time"]]}
-  else if(kind==="meet"||kind==="apart"){const y=Math.ceil(max(apart(),...trace.map(p=>p[1]))/20)*20;band([[1,"--sea",[]]],{y0:0,y1:y,yt:[0,y/2,y],yf:v=>num(v,0)});key=[["--sea","how far apart they are"]]}
+  else if(kind==="meet"||kind==="apart"||kind==="round"){const y=Math.ceil(max(apart(),...trace.map(p=>p[1]))/20)*20;band([[1,"--sea",[]]],{y0:0,y1:y,yt:[0,y/2,y],yf:v=>num(v,0)});key=[["--sea","how far apart they are"]]}
   else if(kind==="plates"){band([[1,"--sea",[]]],{y0:0,y1:1.1,yt:[0,.5,1],yf:v=>percent(v),wide:60});line(g,[[S.L,S.y(1)],[S.right,S.y(1)]],css("--amber"),1.4,[5,4]);key=[["--sea","speed of the charge"],["--amber","dashed: light speed"]]}
-  else if(kind==="row"){const y=max(2,ceil(max(...trace.flatMap(p=>[abs(p[1]),abs(p[2])]),abs(s.compass(1)*t/TAU))));band([[1,"--amber",[]],[2,"--sea",[]]],{y0:-y,y1:y,yt:[-y,0,y],yf:v=>signed(v,0)});const T=S.x;for(const q of [1,-1])line(g,[[T(0),S.y(0)],[T(t),S.y(s.compass(q)*t/TAU)]],css("--sub"),1.4,[4,4]);key=[["--amber","turns made by the upper pair in a ring"],["--sea","and by the lower one"],["--sub","dashed: what a compass says"]]}
+  else if(kind==="row"){const y=max(2,ceil(max(...trace.flatMap(p=>[abs(p[1]),abs(p[2])]),abs(s.compass(1)*t/TAU))));band([[1,"--sea",[]],[2,"--lilac",[]]],{y0:-y,y1:y,yt:[-y,0,y],yf:v=>signed(v,0)});const T=S.x;for(const q of [1,-1])line(g,[[T(0),S.y(0)],[T(t),S.y(s.compass(q)*t/TAU)]],css("--amber"),1.4,[4,4]);key=[["--sea","turns made by the upper pair in a ring"],["--lilac","and by the lower one"],["--amber","dashed: what a compass says"]]}
   else{const y=max(2,most,...trace.map(p=>max(p[1],-p[2])));band([[1,"--amber",[]],[2,"--sea",[]]],{y0:-y,y1:y,yt:[-y,0,y],yf:v=>num(abs(v),0),wide:80});key=[["--amber","plus, upwards"],["--sea","minus, downwards"]]}
   const html=key.map(([c,t])=>`<span><i style="background:var(${c})"></i>${t}</span>`).join("");if($("TwistKey").innerHTML!==html)$("TwistKey").innerHTML=html;
   $("TwistLine").setAttribute("aria-label",`${$("TwistTop").textContent}: ${$("TwistLeft").textContent} ${$("TwistLeftSay").textContent}, ${$("TwistRight").textContent} ${$("TwistRightSay").textContent}.`)
  }
 
  // --- Controls ------------------------------------------------------------------------------------
- const ROWS={Sign:["lead","plates","row"],Apart:["meet","apart"],Plates:["plates"],Strong:["beams"],Beams:["beams"],Speed:["row"],Crowd:["row"],Add:["free"]};
+ const ROWS={Sign:["lead","plates","row"],Apart:["meet","apart","round"],Plates:["plates"],Strong:["beams"],Beams:["beams"],Speed:["row"],Crowd:["row"],Add:["free"]};
  function controls(){
   kind=value("Kind");for(const [k,where] of Object.entries(ROWS))$("Twist"+k+"Row").hidden=!where.includes(kind);
   const out=(k,t)=>{put(k+"Out",t);$("Twist"+k).setAttribute("aria-valuetext",t)};out("Apart",num(apart(),0));out("Plates",`${num(plates()*TURN,1)}°`);out("Strong",num(strong(),1));out("Speed",`${num(100*speed(),0)}% of light speed`);out("Crowd",`${crowd()} in the length of 100`);
-  $("TwistStage").style.cursor=wire()?"default":"grab"
+  $("TwistHold").textContent=pinned?"Let them all go":"Hold them all";$("TwistStage").style.cursor=wire()?"default":"grab"
  }
  /** For those who don't want things to move: go on to where there is something to see */
- const settle=()=>{const end={lead:58,meet:apart()*1.6,apart:30,plates:45,row:150,beams:value("Beams")==="1"?40:34,free:6}[kind];while(s.time<end)forward(.5)};
+ const settle=()=>{const end={lead:58,meet:apart()*1.6,round:apart()*3,apart:30,plates:45,row:150,beams:value("Beams")==="1"?40:36,free:6}[kind];while(s.time<end)forward(.5)};
  function first(){controls();begin();if(calm())settle()}
  const restart=()=>{first();if(!playing)draw()},run=()=>{first();draw();if(!playing)toggle()};
- function look(q){for(const [k,v] of Object.entries({Show:"all",Sign:1,Apart:24,Plates:6,Strong:8,Beams:2,Speed:20,Crowd:10,Pace:1,...q}))$("Twist"+k).value=String(v);run()}
- const looks={lead:()=>look({Kind:"lead"}),meet:()=>look({Kind:"meet"}),apart:()=>look({Kind:"apart",Apart:12}),plates:()=>look({Kind:"plates"}),row:()=>look({Kind:"row"}),minus:()=>look({Kind:"row",Sign:-1}),beams:()=>look({Kind:"beams"}),alone:()=>look({Kind:"beams",Beams:1,Strong:13}),free:()=>look({Kind:"free"})};
+ function look(q){for(const [k,v] of Object.entries({Show:"all",Sign:1,Apart:24,Plates:6,Strong:8,Beams:2,Speed:20,Crowd:10,Pace:1,...q}))$("Twist"+k).value=String(v);pinned=true;run()}
+ const looks={lead:()=>look({Kind:"lead"}),meet:()=>look({Kind:"meet"}),apart:()=>look({Kind:"apart",Apart:12}),round:()=>look({Kind:"round",Apart:D.set.round[0]}),plates:()=>look({Kind:"plates"}),row:()=>look({Kind:"row"}),minus:()=>look({Kind:"row",Sign:-1}),beams:()=>look({Kind:"beams"}),alone:()=>look({Kind:"beams",Beams:1,Strong:13}),free:()=>look({Kind:"free"})};
  function add(q){
   if(!s||s.charges.length>=10)return;let best=null,far=-1;for(let i=0;i<40;i++){const x=70*(dice(seed*7+i+s.n)-.5),y=44*(dice(seed*3+i*1.7+s.n)-.5),d=min(...s.charges.map(c=>hypot(c.x-x,c.y-y)),30);if(d>far){far=d;best=[x,y]}}
-  s.put(q,...best);rest=0;over=false;if(!playing)draw()
+  s.put(q,...best);rest=0;over=false;if(!playing)toggle()
  }
  function setup(){
   for(const k of ["Kind","Sign","Beams"])$("Twist"+k).onchange=restart;for(const k of ["Apart","Plates","Strong","Speed","Crowd"])$("Twist"+k).oninput=restart;$("TwistShow").onchange=()=>{if(!playing)draw()};
-  $("TwistAgain").onclick=run;$("TwistPlus").onclick=()=>add(1);$("TwistMinus").onclick=()=>add(-1);for(const k of Object.keys(looks))$("Twist"+k[0].toUpperCase()+k.slice(1)+"Show").onclick=looks[k];
+  $("TwistAgain").onclick=run;$("TwistPlus").onclick=()=>add(1);$("TwistMinus").onclick=()=>add(-1);$("TwistHold").onclick=()=>{pinned=!pinned;for(const c of s?.charges??[])delete c.home;controls();if(!playing)toggle()};for(const k of Object.keys(looks))$("Twist"+k[0].toUpperCase()+k.slice(1)+"Show").onclick=looks[k];
   const c=$("TwistStage"),place=e=>{const b=c.getBoundingClientRect(),k=min(b.width/VIEW[0],b.height/VIEW[1]);return [clamp((e.clientX-b.left-b.width/2)/k,-44,44),clamp(-(e.clientY-b.top-b.height/2)/k,-29,29)]};
   /** The charge nearest to a place, if one is near enough to take hold of */
   const take=([x,y])=>wire()||!s?null:s.charges.map(c=>[hypot(c.x-x,c.y-y),c]).filter(([d])=>d<GRAB).sort((p,q)=>p[0]-q[0])[0]?.[1]??null;
   c.addEventListener("touchstart",e=>{if(take(place(e.touches[0])))e.preventDefault()},{passive:false});
-  c.onpointerdown=e=>{const p=place(e),q=take(p);if(!q)return;grip=e.pointerId;aim=p;hand=[q.x,q.y];c.setPointerCapture(e.pointerId);if(!playing)toggle()};
-  c.onpointermove=e=>{if(grip===e.pointerId)aim=place(e)};c.onpointerup=c.onpointercancel=e=>{if(grip===e.pointerId){grip=hand=aim=null}};
-  c.onkeydown=e=>{const d={ArrowLeft:[-4,0],ArrowRight:[4,0],ArrowUp:[0,4],ArrowDown:[0,-4]}[e.key];if(!d||wire()||!s?.charges.length)return;e.preventDefault();const q=s.charges[0];if(!hand)hand=[q.x,q.y];const [x,y]=aim??hand;aim=[clamp(x+d[0],-44,44),clamp(y+d[1],-29,29)];if(!playing)toggle()};controls();
+  c.onpointerdown=e=>{const p=place(e),q=take(p);if(!q)return;grip=e.pointerId;aim=p;taken=q;hand=[q.x,q.y];c.setPointerCapture(e.pointerId);if(!playing)toggle()};
+  c.onpointermove=e=>{if(grip===e.pointerId)aim=place(e)};c.onpointerup=c.onpointercancel=e=>{if(grip===e.pointerId){grip=hand=aim=taken=null}};
+  c.onkeydown=e=>{const d={ArrowLeft:[-4,0],ArrowRight:[4,0],ArrowUp:[0,4],ArrowDown:[0,-4]}[e.key];if(!d||wire()||!s?.charges.length)return;e.preventDefault();const q=s.charges[0];if(!hand){hand=[q.x,q.y];taken=q}const [x,y]=aim??hand;aim=[clamp(x+d[0],-44,44),clamp(y+d[1],-29,29)];if(!playing)toggle()};controls();
   D.held.slice(1).forEach(([d,e],i)=>{const [o,f]=D.held[i];fill("TwistPullRows",[`${num(o,1)} to ${num(d,1)}`,num(e-f,2),num(TAU*Math.log(d/o),2)])});
-  put("Fastest",percent(max(...D.pushed.flat())));
+  put("Fastest",percent(max(...D.pushed.flat())));put("Round",num(D.round[1],2));
   D.set.side.forEach((v,i)=>fill("TwistSideRows",[v?`${num(100*v,0)}%`:"at rest",num(D.side[i]/D.side[0],2),num(1/Math.sqrt(1-v*v),2)]));
   D.set.strong.forEach((e,i)=>fill("TwistBeamRows",[num(e,1),num(D.one[i][0],0),`${D.two[i][0]} and ${D.two[i][1]}`]));
   D.set.places.forEach(([x,y],i)=>fill("TwistTurnRows",[`${x?`${num(abs(x),0)} ${x>0?"ahead":"behind"}, `:""}${num(abs(y),0)} ${y>0?"above":"below"}`,...["plus","minus"].flatMap(k=>D.passing[k][i].map(w=>signed(w*TURN,2)+"°"))]))
@@ -7537,7 +7547,7 @@ const larmor=(()=>{
   rows.push("twin_photons,rule,same_with_filters_alike,same_with_other_filters,error_alike,error_other,bells_sum",...Object.entries(twinsData.rules).map(([k,q])=>["twins",k,q.same,q.other,...q.sure,q.bell??""].join(",")),"twin_photons_word_too_late,speed_through_the_aether_km_per_s,word_in_light_speeds,minutes_a_day",...Object.entries(twinsData.late).flatMap(([w,q])=>q.map((m,i)=>["late",w,twinsData.set.speeds[i],m].join(","))));
   rows.push("magnetism,row_of_charges,distance_from_wire_in_gaps,radians_per_gap,part_that_keeps_turning",...Object.entries(currentData.beside).flatMap(([k,q])=>q.map((v,i)=>["beside",k,currentData.set.heights[i],...v].join(","))),"magnetism_neighbours,twist,row,radians_per_gap",...Object.entries(currentData.neighbours).flatMap(([k,q])=>q.map((v,i)=>["neighbours",k,i+1,v].join(","))),"magnetism_push_to_the_left,pairs_turn_at,plus_charge,minus_charge",...Object.entries(currentData.sweep).map(([k,q])=>["sweep",k,q.plus[1],q.minus[1]].join(",")),"magnetism_wheels,distance_from_wire,spin,compass",...currentData.wheels.at.map((v,i)=>["wheels",v,currentData.wheels.spin[i],currentData.wheels.compass[i]].join(",")));
   rows.push("turning_ball,pairs,turns,twist_held",...Object.entries(beltData.traces).flatMap(([k,q])=>q.map((v,i)=>["turning",k,i*beltData.set.turns/(q.length-1),v].join(","))),"turning_ball_let_go,pairs,turned_by,ended_at,twist_held_before",...Object.entries(beltData.free).flatMap(([k,q])=>q.map((v,i)=>["let_go",k,beltData.set.stops[Math.floor(i*beltData.set.stops.length/q.length)],...v].join(","))),"turning_ball_cost,pairs,rim_speed,work_each_time_round,carried_off_by_waves,twist_left_at_the_end",...Object.entries(beltData.costs).flatMap(([k,q])=>q.map((v,i)=>["cost",k,beltData.set.speeds[i],...v].join(","))));
-  rows.push("twists_held_apart,distance,energy",...twistData.held.map(q=>["held",...q].join(",")),"twist_left_alone,speed_at_first,speed_later",...twistData.coast.map((v,i)=>["alone",twistData.set.speeds[i],v].join(",")),"twists_side_by_side,speed,time_to_part",...twistData.side.map((v,i)=>["side",twistData.set.side[i],v].join(",")),"twist_pushed,field,time,speed",...twistData.pushed.flatMap((q,i)=>q.map((v,j)=>["pushed",twistData.set.fields[i],5*(j+1),v].join(","))),"twist_going_by,sign,ahead,above,pairs_turn,compass",...Object.entries(twistData.passing).flatMap(([k,q])=>q.map((v,i)=>["going_by",k,...twistData.set.places[i],...v].join(","))),"light_against_light,strength,beams,most_plus,most_minus,left",...["one","two"].flatMap((k,n)=>twistData[k].map((v,i)=>["beams",twistData.set.strong[i],n+1,...v].join(","))));
+  rows.push("twists_held_apart,distance,energy",...twistData.held.map(q=>["held",...q].join(",")),"twist_left_alone,speed_at_first,speed_later",...twistData.coast.map((v,i)=>["alone",twistData.set.speeds[i],v].join(",")),"twist_plus_and_minus_round_each_other,time_to_meet,turns",["round",...twistData.round].join(","),"twists_side_by_side,speed,time_to_part",...twistData.side.map((v,i)=>["side",twistData.set.side[i],v].join(",")),"twist_pushed,field,time,speed",...twistData.pushed.flatMap((q,i)=>q.map((v,j)=>["pushed",twistData.set.fields[i],5*(j+1),v].join(","))),"twist_going_by,sign,ahead,above,pairs_turn,compass",...Object.entries(twistData.passing).flatMap(([k,q])=>q.map((v,i)=>["going_by",k,...twistData.set.places[i],...v].join(","))),"light_against_light,strength,beams,most_plus,most_minus,left",...["one","two"].flatMap((k,n)=>twistData[k].map((v,i)=>["beams",twistData.set.strong[i],n+1,...v].join(","))));
   const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([rows.join("\n")+"\n"],{type:"text/csv"}));a.download="trapped-light.csv";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)
  };
  ringSetup();turnSetup();move.setup();story.setup();live.setup();williamson.setup();slow.setup();make.setup();push.setup();atom.setup();two.setup();glass.setup();fall.setup();fatio.setup();sorts.setup();onward.setup();galileo.setup();breeze.setup();headwind.setup();whirl.setup();mirrored.setup();young.setup();twinned.setup();rowland.setup();belted.setup();larmor.setup();quantaSetup();reseed();readBall();$("Holds").children[0].click();$("Launch").children[0].click();buttons();

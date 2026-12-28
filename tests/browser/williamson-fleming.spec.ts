@@ -3102,3 +3102,60 @@ test('A ball that keeps turning winds up flat pairs, and others come free after 
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
   expect(errors).toEqual([]);
 });
+
+test('A charge that is a twist in the pairs can be led about, held, let go and made from light', async ({ page, context }) => {
+  test.setTimeout(240_000);
+  const errors: string[] = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await context.setOffline(true);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const at = (id: string) => page.locator(`#blTwist${id}`);
+  const read = async (id: string) => parseFloat((await at(id).innerText()).replace('−', '-'));
+  await page.goto(new URL('trapped_light.html', lab).href + '#ball/twist');
+  await expect(page.locator('#blTitle')).toHaveText('What if a charge is a twist in the pairs?');
+  await expect(at('PullRows').locator('tr')).toHaveCount(4);
+  await expect(at('SideRows').locator('tr')).toHaveCount(4);
+  await expect(at('BeamRows').locator('tr')).toHaveCount(8);
+  await expect(at('TurnRows').locator('tr')).toHaveCount(6);
+  await expect(at('Fastest')).toHaveText(/^9\d%$/);
+  await expect(at('Say')).toContainText('We lead the charge to and fro.');
+  // With reduced motion each run goes straight to where there is something to see, and then stands still until you press Play.
+  await at('MeetShow').click();
+  await expect(at('Left')).toHaveText('gone');
+  await expect(at('Say')).toContainText('They have met, and both are gone.');
+  await at('BeamsShow').click();
+  await expect(at('Say')).toContainText('Where the beams cross');
+  expect(await read('Left')).toBeGreaterThan(1);
+  expect(await read('Right')).toBe(await read('Left'));
+  await at('AloneShow').click();
+  await expect(at('Say')).toContainText('One beam on its own.');
+  expect(await read('Left')).toBe(0);
+  // Pairs above a wire turn the way that a compass says, and the other way for minus charges.
+  await at('RowShow').click();
+  await expect(at('Right')).toHaveText('out ⊙');
+  await expect(at('Left')).toHaveText('out ⊙');
+  await expect(at('SpeedRow')).toBeVisible();
+  await expect(at('ApartRow')).toBeHidden();
+  await at('MinusShow').click();
+  await expect(at('Right')).toHaveText('in ⊗');
+  await expect(at('Left')).toHaveText('in ⊗');
+  // Your own: they are held until you let them go, you can put in more, and lead one about.
+  await at('FreeShow').click();
+  await expect(at('Say')).toContainText('We hold them where they are');
+  await at('Plus').click();
+  await expect(at('Right')).toHaveText('3');
+  await at('Stage').focus();
+  await page.keyboard.press('ArrowUp');
+  await expect(at('Play')).toHaveText(/Pause/);
+  await at('Hold').click();
+  await expect(at('Hold')).toHaveText('Hold them all');
+  await expect(at('Say')).toContainText('Now they push and pull each other as they like.');
+  await at('PlatesShow').click();
+  await expect(at('Say')).toContainText(/Far-off plates|The push stays the same|By now it hardly|It has reached/);
+  await at('Play').click();
+  await expect(at('Play')).toHaveText(/Play/);
+  await page.setViewportSize({ width: 360, height: 780 });
+  await page.addStyleTag({ content: '#ballLab *{font-family:monospace!important}' });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+  expect(errors).toEqual([]);
+});

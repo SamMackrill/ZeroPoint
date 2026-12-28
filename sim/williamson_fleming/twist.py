@@ -34,6 +34,7 @@ SIDE = (0., .3, .6, .8)                                      # of two like charg
 FIELDS = (.03, .06, .12)                                     # of plates that push a charge: how much the pairs turn from place to place
 STRONG = (.2, .3, .4, .5, .6, .8, 1., 1.3)                   # how strong the light is that we try to make charges with, in the same units
 WAVE = 2*math.pi/.5                                          # how long its waves are
+ROUND = (32., .6)                                             # a plus and a minus that go round each other: how far apart they start, and how fast
 WINDS = ((0, 3), (0, 6), (4, 6), (-8, 6), (0, -6), (0, 12))  # where we watch the pairs as a charge goes by, from where it is
 
 
@@ -244,6 +245,17 @@ def meet(apart=24.):
     return dict(apart=apart, time=when, fast=fast, before=e, after=s.energy(), left=len(s.charges))
 
 
+def circle(apart, speed):
+    """A plus and a minus that start out round each other: how long until they meet, and how many turns that takes"""
+    s, turns, was = World().put(1, -apart/2, 0., 0., -speed).put(-1, apart/2, 0., 0., speed), 0., 0.
+    while len(s.charges) == 2:
+        a, b = sorted(s.charges, key=lambda c: -c[0])
+        now = math.atan2(b[2]-a[2], b[1]-a[1])
+        turns, was = turns+wrap(now-was)/2/math.pi, now
+        s.go(.5)
+    return [s.time, turns]
+
+
 def beams(strong, both=True, time=70.):
     """Light against light, or on its own. The most plus and minus charges that were there at once, and how many are left at the end."""
     s, most = World((120., 80.)).light(strong, -28.), [0, 0]
@@ -258,11 +270,11 @@ def beams(strong, both=True, time=70.):
 
 def build():
     return dict(held=[held(d) for d in APART], coast=[coast(v) for v in SPEEDS], fine=coast(SPEEDS[-1], step=GRID/2), side=[side(v) for v in SIDE], pushed=[pushed(f) for f in FIELDS],
-                passing={"plus": passing(1), "minus": passing(-1)}, meet=meet(), two=[beams(e) for e in STRONG], one=[beams(e, False) for e in STRONG])
+                passing={"plus": passing(1), "minus": passing(-1)}, meet=meet(), round=circle(*ROUND), two=[beams(e) for e in STRONG], one=[beams(e, False) for e in STRONG])
 
 
 def world():
-    return dict(grid=GRID, size=list(SIZE), apart=list(APART), speeds=list(SPEEDS), side=list(SIDE), fields=list(FIELDS), strong=list(STRONG), wave=WAVE, places=[list(p) for p in WINDS])
+    return dict(grid=GRID, size=list(SIZE), apart=list(APART), speeds=list(SPEEDS), side=list(SIDE), fields=list(FIELDS), strong=list(STRONG), round=list(ROUND), wave=WAVE, places=[list(p) for p in WINDS])
 
 
 def check(data):
@@ -274,7 +286,7 @@ def check(data):
         if not shape:
             return isinstance(x, (int, float)) and not isinstance(x, bool) and math.isfinite(x)
         return isinstance(x, list) and len(x) == shape[0] and all(numbers(v, *shape[1:]) for v in x)
-    need(isinstance(data, dict) and set(data) == {"held", "coast", "fine", "side", "pushed", "passing", "meet", "two", "one", "set"}, "something is missing")
+    need(isinstance(data, dict) and set(data) == {"held", "coast", "fine", "side", "pushed", "passing", "meet", "round", "two", "one", "set"}, "something is missing")
     need(data["set"] == world(), "they were made in another world")
     h = data["held"]
     need(numbers(h, len(APART), 2) and all(abs((b[1]-a[1])/math.log(b[0]/a[0])/2/math.pi-1) < .12 for a, b in zip(h, h[1:])), "the pull should go down as 1 over the distance")
@@ -286,6 +298,7 @@ def check(data):
     need(all(a[0]*b[0] < 0 for a, b in zip(data["passing"]["plus"], data["passing"]["minus"])), "a minus should turn the pairs the other way")
     m = data["meet"]
     need(set(m) == {"apart", "time", "fast", "before", "after", "left"} and all(numbers(v) for v in m.values()) and m["left"] == 0 and abs(m["after"]/m["before"]-1) < .02, "nothing but light should be left when a plus and a minus meet")
+    need(numbers(data["round"], 2) and data["round"][0] > 0 and .1 < data["round"][1] < 1, "a plus and a minus should fall in before they have been round each other once")
     need(numbers(data["two"], len(STRONG), 3) and numbers(data["one"], len(STRONG), 3) and all(q[0] == q[1] for q in data["two"]), "charges should come in equal numbers")
     need(not any(sum(q) for q in data["one"]) and sum(data["two"][0]) == 0 < data["two"][-1][0], "two beams should make charges and one alone shouldn't")
 
