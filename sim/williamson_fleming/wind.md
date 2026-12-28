@@ -87,7 +87,7 @@ An aether that stays put is fine. But Fleming says that nothing has to get short
 
 - The lamp and the mirrors go along together, so the test can't show a wind, and "the angle relative to some perceived æther velocity is simply not relevant" (p. 159).
 - Light goes at c − v one way and at c + v the other, "with the two-way round trip of a light signal averaging out to c" (p. 174).
-- Einstein and Ludwig Hopf showed that "length contractions are unnecessary to explain the Michelson-Morley result" (p. 159). Their paper of 1910 is about how heat radiation pushes on something that moves through it, though, and not about light sent along two arms.
+- Einstein and Ludwig Hopf showed that "length contractions are unnecessary to explain the Michelson-Morley result" (p. 159). Their paper of 1910 is about how heat radiation pushes on something that moves through it, though, and not about light sent along two arms. We look at it in [Would the aether slow us down?](drag.md).
 - Waves of light get shorter on the move, and clocks slow (p. 168). Things may get smaller too, a little, and in all three dimensions, not just one (p. 172).
 
 In our room the lamp and the mirrors do go along together, and light does go at c − v and c + v. The mean of those two speeds is c. But light spends longer at the slower one, so the trip takes longer than it does at rest. Slow clocks alone don't hide that, because they change the time of both arms by the same share. For the same reason it wouldn't do if things shrank by the same share in all three dimensions.

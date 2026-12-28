@@ -11,7 +11,7 @@ from pathlib import Path
 import numpy as np
 import torch
 
-from sim.williamson_fleming import atom, double_loop, drop, fall, glass, gradual, inertia, kinds, letting_go, mixed_pairs, move_films, one_way, own_light, passing, push3d, shadow, slow_light, slow_pairs, two_atoms, whole_pairs, wind
+from sim.williamson_fleming import atom, double_loop, drag, drop, fall, glass, gradual, inertia, kinds, letting_go, mixed_pairs, move_films, one_way, own_light, passing, push3d, shadow, slow_light, slow_pairs, two_atoms, whole_pairs, wind
 from sim.williamson_fleming.run_phase2d import STATE
 from sim.williamson_fleming.trapped_states import TrapConfig, run_trap
 
@@ -296,6 +296,7 @@ def ball_view(template):
     handed_on = archive("passing.json", check=passing.check, recorded=False)
     dropped = archive("drop.json", check=drop.check, recorded=False)
     blown = archive("wind.json", check=wind.check, recorded=False)
+    dragged = archive("drag.json", check=drag.check, recorded=False)
     view = view.replace("<!--GLASS-->", (ROOT / "glass_view.html.in").read_text(encoding="utf-8"))
     view = view.replace("<!--FALL-->", (ROOT / "fall_view.html.in").read_text(encoding="utf-8"))
     view = view.replace("<!--SHADE-->", (ROOT / "shadow_view.html.in").read_text(encoding="utf-8"))
@@ -303,6 +304,7 @@ def ball_view(template):
     view = view.replace("<!--PASS-->", (ROOT / "passing_view.html.in").read_text(encoding="utf-8"))
     view = view.replace("<!--DROP-->", (ROOT / "drop_view.html.in").read_text(encoding="utf-8"))
     view = view.replace("<!--WIND-->", (ROOT / "wind_view.html.in").read_text(encoding="utf-8"))
+    view = view.replace("<!--DRAG-->", (ROOT / "drag_view.html.in").read_text(encoding="utf-8"))
     free = archive("free_light.json")
     renew = archive("renewal_check.json")
     script = (ROOT / "ball_lab.js").read_text(encoding="utf-8").replace("/*MOVE_SCRIPT*/", (ROOT / "move_view.js").read_text(encoding="utf-8"))
@@ -322,6 +324,7 @@ def ball_view(template):
     script = script.replace("/*PASS_SCRIPT*/", "".join((ROOT / name).read_text(encoding="utf-8").replace("export const", "const", 1) for name in ("passing_world.js", "passing_view.js"))).replace("/*PASS*/", handed_on)
     script = script.replace("/*DROP_SCRIPT*/", "".join((ROOT / name).read_text(encoding="utf-8").replace("export const", "const", 1) for name in ("drop_world.js", "drop_view.js"))).replace("/*DROP*/", dropped)
     script = script.replace("/*WIND_SCRIPT*/", "".join((ROOT / name).read_text(encoding="utf-8").replace("export const", "const", 1) for name in ("wind_world.js", "wind_view.js"))).replace("/*WIND*/", blown)
+    script = script.replace("/*DRAG_SCRIPT*/", "".join((ROOT / name).read_text(encoding="utf-8").replace("export const", "const", 1) for name in ("drag_world.js", "drag_view.js"))).replace("/*DRAG*/", dragged)
     script = script.replace("/*FLAT*/", json.dumps({k: v for k, v in flat.items() if k != "checks"}, separators=(",", ":")))
     script = script.replace("/*FLAT_SOURCE*/", json.dumps(source, ensure_ascii=False).replace("<", r"\u003c"))
     script = script.replace("/*FILMS*/", films).replace("/*BALLS*/", data).replace("/*RINGS*/", rings).replace("/*PAIRS*/", pairs).replace("/*RENEW*/", renew).replace("/*FREE*/", free).replace("/*TORQUE*/", torque).replace("/*HELD*/", held).replace("/*ONE*/", one).replace("/*MOVING*/", moving).replace("/*HANDOVER*/", handover).replace("/*GRADUAL*/", slow).replace("/*OWN*/", own).replace("/*MIXED*/", mixed).replace("/*ONEWAY*/", ways)
