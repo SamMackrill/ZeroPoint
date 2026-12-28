@@ -34,7 +34,7 @@ class WindTests(unittest.TestCase):
             each = lambda d: next(t for t in np.arange(0, 20, .0005) if math.hypot(d[0]+v*t, d[1]) <= t)
             self.assertAlmostEqual(w.trip(kind, v, turn), each(d)+each(-d), delta=.002)
 
-    def test_a_room_that_shrinks_by_itself_has_the_same_time_every_way(self):
+    def test_a_room_that_gets_shorter_by_the_rule_has_the_same_time_every_way(self):
         for v in w.SPEEDS["passed"]:
             for turn in np.linspace(0, math.pi, 9):
                 self.assertAlmostEqual(w.trip("passed", v, turn)*w.shape("passed", v)[2], 2*w.ROOM, 9)
@@ -42,6 +42,16 @@ class WindTests(unittest.TestCase):
     def test_slow_clocks_alone_leave_the_arms_apart(self):
         v = .4
         self.assertAlmostEqual(w.trip("kept", v)/w.trip("kept", v, math.pi/2), 1/math.sqrt(1-v*v), 9)
+        # Turned halfway, both arms are late by as much: they agree with each other, but not with a room at rest
+        halfway = [w.trip("kept", v, a)*w.shape("kept", v)[2] for a in (math.pi/4, 3*math.pi/4)]
+        self.assertAlmostEqual(*halfway, 9)
+        self.assertGreater(halfway[0], 2*w.ROOM+.2)
+
+    def test_the_mean_of_the_speeds_is_light_speed_but_the_trip_takes_longer(self):
+        v = .4
+        self.assertAlmostEqual(((1-v)+(1+v))/2, 1)
+        self.assertAlmostEqual(w.ROOM/(1-v)+w.ROOM/(1+v), w.trip("kept", v), 9)
+        self.assertGreater(w.trip("kept", v), 2*w.ROOM)
 
     def test_the_swimmer(self):
         # A stream half as fast as you swim. Up and back takes 2 minutes 40, and across and back 2 minutes 19.
@@ -55,6 +65,17 @@ class WindTests(unittest.TestCase):
         self.assertAlmostEqual(passed["back"]*math.sqrt(.75), rest["back"], delta=.03)
         self.assertLess(kept["high"]/rest["high"], .5)
 
+    def test_the_lamp_can_flash_all_at_once(self):
+        room = lambda **how: w.Room(.6, w.shape("passed", .6), h=1/16, **how).late
+        self.assertGreater(np.abs(room()).max(), 1)
+        self.assertEqual(np.abs(room(lag=False)).max(), 0)
+        self.assertEqual(np.abs(w.Room(.6, w.shape("kept", .6), h=1/16).late).max(), 0)
+
+    def test_the_shapes_that_our_patches_had_are_close_to_the_rule(self):
+        for v in w.patches():
+            for a, b in zip(w.shape("patch", v), w.shape("passed", v)):
+                self.assertAlmostEqual(a, b, delta=.01)
+
     def test_every_number_is_packed_and_they_hold(self):
         w.check(self.data)
 
@@ -63,6 +84,12 @@ class WindTests(unittest.TestCase):
         for kind, rows in self.data["rows"].items():
             for v, *_, high in rows:
                 self.assertIn(f"{high:.0%} |", text, (kind, v))
+        rows = [r for q in self.data["rows"].values() for r in q]
+        table = [line for line in text.splitlines() if line.startswith("|") and line.count("|") == 8 and "% |" in line]
+        self.assertEqual(len(table), len(rows))
+        shapes = [self.data["shapes"][f"{k}/{r[0]}"] for k, q in self.data["rows"].items() for r in q]
+        for line, (v, a, b, c, d, high), (_, _, pace) in zip(table, rows, shapes):
+            self.assertTrue(line.endswith(f"| {v:.0%} | "+" | ".join(f"{t*pace:.2f}" for t in (a, b, c, d))+f" | {high:.0%} |"), line)
 
     def test_damaged_results_are_refused(self):
         def damage(change):
@@ -82,6 +109,22 @@ class WindTests(unittest.TestCase):
         damage(lambda q: q["seen"].__setitem__("rest/two", []))
         damage(lambda q: q["fine"]["kept"].__setitem__(0, 7.4))
         damage(lambda q: q.__setitem__("turned", .5))
+        damage(lambda q: q["rows"]["kept"][5].__setitem__(5, -.3))
+        damage(lambda q: q["rows"]["kept"][5].__setitem__(2, 9.3))
+        damage(lambda q: q["rows"].__setitem__("kept", None))
+        damage(lambda q: q.__setitem__("rows", []))
+        damage(lambda q: q.__setitem__("arms", 3))
+        damage(lambda q: q["arms"]["kept"].pop())
+        damage(lambda q: q["arms"]["kept"][0].__setitem__(1, 6.6))
+        damage(lambda q: q["arms"]["passed"][12].__setitem__(2, 6.3))
+        damage(lambda q: q["seen"].__setitem__("rest/all", [[t, 0.] for t, _ in q["seen"]["rest/all"]]))
+        damage(lambda q: q["seen"]["rest/all"].reverse())
+        damage(lambda q: q["tried"].pop("prompt"))
+        damage(lambda q: q["tried"]["patch"][1].__setitem__(5, .8))
+        damage(lambda q: q["fine"].__setitem__("kept", 1.))
+        for whole in (None, [], 3, "wind"):
+            with self.assertRaises(ValueError):
+                w.check(whole)
 
 
 if __name__ == "__main__":

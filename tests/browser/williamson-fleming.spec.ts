@@ -2523,36 +2523,40 @@ test('a room of mirrors feels the aether rush by, unless it is made to get short
   await page.goto(new URL('trapped_light.html', lab).href + '#ball/wind');
   await expect(page.locator('#blTitle')).toHaveText('Could we feel the aether rush by?');
   await expect(play).toHaveText(/Play/);
-  await expect(page.locator('#blWindRows tr')).toHaveCount(15);
+  await expect(page.locator('#blWindRows tr')).toHaveCount(18);
   await expect(page.locator('#blWindTurnBar')).toBeHidden();
   await page.locator('#blWindPace').selectOption('2.5');
   // A room that keeps its shape: the flash comes back blurred.
   await page.locator('#blWindKeptShow').click();
   await expect(sum).toContainText('7.50 T₀ to the front and back, and 6.00 T₀ to the side');
   await expect(play).toHaveText(/Play/, slow);
-  await expect(meter).toContainText('as strong');
+  await expect(meter).toContainText('as far as at rest');
+  await expect(page.locator('#blWindTold')).toContainText('The light is back');
   expect(Math.abs(await strong() - 29)).toBeLessThanOrEqual(3);
   await expect(say).toContainText('can feel the aether rush by');
-  // One that shrinks by itself: just as at rest.
+  // Play starts a new flash once the last one is over.
+  await play.click();
+  await expect(meter).toContainText('T₀');
+  await expect(page.locator('#blWindTold')).toHaveText('The light is on its way.');
+  // One that gets shorter: just as at rest.
   await page.locator('#blWindPassedShow').click();
   await expect(play).toHaveText(/Pause/);
   await expect(play).toHaveText(/Play/, slow);
   expect(Math.abs(await strong() - 100)).toBeLessThanOrEqual(2);
-  await expect(sum).toContainText('6.00 T₀ to the mirrors and back, both ways');
+  await expect(sum).toContainText('6.00 T₀ to any mirror and back, just as it does at rest');
   // Two arms. Turned halfway into the wind they agree, and past that the other one is late.
   await page.locator('#blWindArmsShow').click();
   await expect(play).toHaveText(/Play/, slow);
   await expect(meter).toHaveText('1.50 T₀ apart');
-  await play.click();
-  await play.click();
-  for (const [turn, text] of [['45', 'to the mirrors and back'], ['90', '6.00 T₀ along the first arm, and 7.50 T₀ along the second']]) {
+  for (const [turn, text] of [['45', '6.79 T₀ along either arm and back. At rest it takes 6.00 T₀'], ['90', '6.00 T₀ along the first arm and back, and 7.50 T₀ along the second']]) {
     await page.locator('#blWindTurn').fill(turn!);
     await expect(page.locator('#blWindTurnOut')).toHaveText(turn + '°');
+    await expect(page.locator('#blWindClock')).toHaveText('0.0 T₀');
     await expect(sum).toContainText(text!);
   }
   await page.locator('#blWindHiddenShow').click();
   await expect(play).toHaveText(/Play/, slow);
-  await expect(meter).toHaveText('together');
+  await expect(meter).toHaveText('at once');
   // Seen from the aether, the room goes past.
   await page.locator('#blWindPastShow').click();
   await expect(page.locator('#blWindNote')).toContainText('the room rushes past them');

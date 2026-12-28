@@ -7,7 +7,8 @@ The aether stays where it is, and light goes at light speed next to it. We go al
 where v is the speed of the room, along x, and V is large in the mirrors. At rest the mirrors stand in a circle round the lamp. What the room looks like on the move depends on what it is made of:
 
     kept      it keeps its shape, and only its clocks slow down, as Fleming says (The Zero-Point Universe, ch. 21 and 22)
-    passed    it is made as patches of light are among pairs that hand their swing on. It gets √(1−v²) times as long along the way it goes, and its clocks slow by as much (drop.py)
+    passed    it has the shape and the clock that patches of light come close to among pairs that hand their swing on (drop.py). It is √(1−v²) times as long along the way it goes,
+              and its clocks slow by as much. Its lamp flashes a little earlier at the back than at the front. We put all that in, so what comes out is a check, and not a discovery
     alone     it is made as patches are among pairs that keep their swing to themselves. It gets longer, and wider too (drop.py)
 
 Lengths are in λ₀, times in T₀, and light speed is 1.
@@ -35,24 +36,30 @@ LAMP, BLINK, START = .08, .28, 1.1                           # how big the lamp 
 EDGE, SOAK = 2.4, 5.                                         # where there is no mirror, light is soaked up: how far that goes on, and how strong it gets
 ARC = .4                                                     # half of the angle that the mirror at the end of an arm takes up, in radians
 SPEEDS = dict(kept=(.1, .2, .3, .4, .5, .6), passed=(.1, .2, .3, .4, .5, .6), alone=(.1, .2, .3))
-TURNS = tuple(range(0, 105, 15))                             # degrees between an arm and the way the room goes
+ROUND = tuple(range(0, 195, 15))                             # degrees between an arm and the way the room goes. The second arm is always 90° further round
 TURNED = .3                                                  # how fast the room goes when we turn the arms
 
 
 def shape(kind, v):
-    """How long, how wide and how fast its clocks are, next to at rest"""
+    """How long, how wide and how fast its clocks are, next to at rest. `patch` is just as our patches were among pairs that hand their swing on, at the speeds that they went."""
     less = math.sqrt(1-v*v)
     if kind == "kept" or not v:
         return 1., 1., less
     if kind == "passed":
         return less, 1., less
-    rows = [[0., 0., 1., 1., 1.]]+json.loads(drop.OUT.read_text(encoding="utf-8"))["runs"]["rush/alone"]
+    rows = [[0., 0., 1., 1., 1.]]+json.loads(drop.OUT.read_text(encoding="utf-8"))["runs"]["rush/alone" if kind == "alone" else "rush/passed"]
     return tuple(float(np.interp(v, [r[1] for r in rows], [r[k] for r in rows])) for k in (2, 3, 4))
 
 
+def patches():
+    """How fast our patches went when we pushed them to 30% and 60%, among pairs that hand their swing on"""
+    return [r[1] for r in json.loads(drop.OUT.read_text(encoding="utf-8"))["runs"]["rush/passed"] if r[0] < .7]
+
+
 class Room:
-    """`arms` is None for mirrors all round, or how far each arm is turned from the way the room goes, in radians, as it is at rest"""
-    def __init__(self, v=0., shape=(1., 1., 1.), arms=None, h=1/32):
+    """`arms` is None for mirrors all round, or how far each arm is turned from the way the room goes, in radians, as it is at rest.
+    If the pairs of the lamp hand their swing on, those at its front are out of step with those at its back. `lag` can turn that off."""
+    def __init__(self, v=0., shape=(1., 1., 1.), arms=None, h=1/32, lag=True):
         long, wide, self.pace = shape
         self.v, self.h, self.dt, self.time = v, h, .5*h, 0.
         n = 2*round((ROOM*max(long, wide)+(.4 if arms is None else EDGE))/h)
@@ -68,8 +75,7 @@ class Room:
             self.wall *= 1-open_
             self.soak = SOAK*np.clip((far-ROOM)/EDGE, 0, 1)**2*open_
         self.lamp = np.exp(-far**2/2/LAMP**2)/LAMP**2
-        # If the pairs of the lamp hand their swing on, those at its front are out of step with those at its back
-        self.late = v*A if long < 1 else 0*A
+        self.late = v*A if lag and long < 1 else 0*A
         self.u, self.p, self.seen = 0*X, 0*X, []
 
     def flash(self, time):
@@ -108,10 +114,10 @@ def trip(kind, v, turn=0.):
     return 2*math.sqrt((a*a+b*b)*(1-v*v)+a*a*v*v)/(1-v*v)
 
 
-def echo(kind, v, arms=None, h=1/32):
-    """The light that comes back to the middle. `back` is when the middle of it gets there, and `high` is how strong it gets at most.
+def echo(kind, v, arms=None, h=1/32, lag=True):
+    """The light that comes back to the middle. `back` is when the middle of it gets there, and `high` is the most that it swings at the lamp.
     With mirrors all round or on more than one arm, `seen` is what is seen in the middle from the flash on, by the room's own clock."""
-    room = Room(v, shape(kind, v), arms, h)
+    room = Room(v, shape(kind, v), arms, h, lag)
     ways = arms or (0., math.pi/2)
     room.advance(max(trip(kind, v, a) for a in ways)+(START+6*BLINK)/room.pace)
     t, u = np.array(room.seen).T
@@ -127,15 +133,18 @@ def cases():
     for k, speeds in SPEEDS.items():
         for v in speeds:
             out |= {f"{k}/{v}/all": (echo, dict(kind=k, v=v)), f"{k}/{v}/along": (echo, dict(kind=k, v=v, arms=[0.])), f"{k}/{v}/across": (echo, dict(kind=k, v=v, arms=[side]))}
-    out |= {f"turned/{k}/{t}": (echo, dict(kind=k, v=TURNED, arms=[math.radians(t)])) for k in ("kept", "passed") for t in TURNS if t % 90}
+    out |= {f"turned/{k}/{t}": (echo, dict(kind=k, v=TURNED, arms=[math.radians(t)])) for k in ("kept", "passed") for t in ROUND if t not in (0, 90)}
+    ways = (("all", None), ("along", [0.]), ("across", [side]))
+    out |= {f"patch/{v}/{name}": (echo, dict(kind="patch", v=v, arms=a)) for v in patches() for name, a in ways}
+    out |= {f"prompt/{v}/{name}": (echo, dict(kind="passed", v=v, arms=a, lag=False)) for v in (.6,) for name, a in ways}
     for k in ("kept", "passed"):
-        out |= {f"fine/{k}/{name}": (echo, dict(kind=k, v=.5, arms=a, h=1/48)) for name, a in (("all", None), ("along", [0.]), ("across", [side]))}
+        out |= {f"fine/{k}/{name}": (echo, dict(kind=k, v=.5, arms=a, h=1/48)) for name, a in ways}
     return out | {"fine/rest/all": (echo, dict(kind="kept", v=0., h=1/48)), "fine/rest/arm": (echo, dict(kind="kept", v=0., arms=[0.], h=1/48))}
 
 
 def cached(name):
     f, how = cases()[name]
-    more = [shape(how["kind"], how["v"])] if how["kind"] == "alone" else []       # the shape comes from other runs
+    more = [shape(how["kind"], how["v"])] if how["kind"] in ("alone", "patch") else []  # the shape comes from other runs
     return fr.CACHE/f"wind_{hashlib.sha1(json.dumps([SOLVER, f.__name__, how, *more], sort_keys=True).encode()).hexdigest()[:12]}.json"
 
 
@@ -155,11 +164,26 @@ def went(runs, name, kind, v):
     return runs[name]["back"]-(runs[fine+("rest/all" if name.endswith("/all") else "rest/arm")]["back"]-2*ROOM)/pace
 
 
+def known():
+    """What needs no run: how we set it all up, and the shapes of the rooms"""
+    rooms = [(k, v) for k, s in SPEEDS.items() for v in s]+[("patch", v) for v in patches()]
+    return dict(speeds={k: list(s) for k, s in SPEEDS.items()}, turns=ROUND, turned=TURNED, shapes={f"{k}/{v}": shape(k, v) for k, v in rooms})
+
+
+def straight(kind, v):
+    """How long light takes to the end and back and to the side and back, in straight lines"""
+    return trip(kind, v), trip(kind, v, math.pi/2)
+
+
 def pack(runs):
-    out = dict(speeds={k: list(s) for k, s in SPEEDS.items()}, turns=TURNS, turned=TURNED, shapes={f"{k}/{v}": shape(k, v) for k, s in SPEEDS.items() for v in s}, seen={k: runs[k]["seen"] for k in ("rest/all", "rest/two")})
-    out["rows"] = {k: [[v, went(runs, f"{k}/{v}/along", k, v), trip(k, v), went(runs, f"{k}/{v}/across", k, v), trip(k, v, math.pi/2), runs[f"{k}/{v}/all"]["high"]/runs["rest/all"]["high"]] for v in s] for k, s in SPEEDS.items()}
-    arm = lambda k, t: f"{k}/{TURNED}/{'across' if t else 'along'}" if t % 90 == 0 else f"turned/{k}/{t}"
-    out["arms"] = {k: [[t, went(runs, arm(k, t), k, TURNED), trip(k, TURNED, math.radians(t))] for t in TURNS] for k in ("kept", "passed")}
+    def row(name, kind, v):
+        a, b = straight(kind, v)
+        return [v, went(runs, f"{name}/{v}/along", kind, v), a, went(runs, f"{name}/{v}/across", kind, v), b, runs[f"{name}/{v}/all"]["high"]/runs["rest/all"]["high"]]
+    out = known() | dict(seen={k: runs[k]["seen"] for k in ("rest/all", "rest/two")})
+    out["rows"] = {k: [row(k, k, v) for v in s] for k, s in SPEEDS.items()}
+    out["tried"] = {"patch": [row("patch", "patch", v) for v in patches()], "prompt": [row("prompt", "passed", .6)]}
+    arm = lambda k, t: f"{k}/{TURNED}/{'across' if t else 'along'}" if t in (0, 90) else f"turned/{k}/{t}"
+    out["arms"] = {k: [[t, went(runs, arm(k, t), k, TURNED), trip(k, TURNED, math.radians(t))] for t in ROUND] for k in ("kept", "passed")}
     out["fine"] = {k: [went(runs, f"fine/{k}/along", k, .5), went(runs, f"fine/{k}/across", k, .5), runs[f"fine/{k}/all"]["high"]/runs["fine/rest/all"]["high"]] for k in ("kept", "passed")}
     return tidy(out)
 
@@ -170,24 +194,38 @@ def check(data):
         if not ok:
             raise ValueError(f"The results for the room in the aether wind are damaged: {why}")
     number = lambda x: isinstance(x, (int, float)) and not isinstance(x, bool) and math.isfinite(x)
-    table = lambda q, wide: isinstance(q, list) and len(q) > 1 and all(isinstance(r, list) and len(r) == wide and all(map(number, r)) for r in q)
-    need(isinstance(data, dict) and set(data) == {"speeds", "turns", "turned", "shapes", "seen", "rows", "arms", "fine"}, "a part is missing")
-    need((data["speeds"], data["turns"], data["turned"]) == ({k: list(s) for k, s in SPEEDS.items()}, list(TURNS), TURNED), "they were made with other settings")
-    need(data["shapes"] == json.loads(json.dumps(tidy({f"{k}/{v}": shape(k, v) for k, s in SPEEDS.items() for v in s}))), "the rooms have other shapes")
-    need(set(data["seen"]) == {"rest/all", "rest/two"} and all(table(q, 2) and len(q) > 150 for q in data["seen"].values()), "what is seen at rest is missing")
-    need(set(data["rows"]) == set(SPEEDS) and all(table(q, 6) and [r[0] for r in q] == list(SPEEDS[k]) for k, q in data["rows"].items()), "a speed is missing")
-    need(set(data["arms"]) == {"kept", "passed"} == set(data["fine"]) and all(table(q, 3) and [r[0] for r in q] == list(TURNS) for q in data["arms"].values()) and all(len(q) == 3 and all(map(number, q)) for q in data["fine"].values()), "an arm is missing")
-    for k, q in data["rows"].items():
-        need(all(abs(along/a-1) < .03 and abs(across/b-1) < .01 for _, along, a, across, b, _ in q), "light should take as long as it does in straight lines")
-    for v, along, _, across, _, high in data["rows"]["passed"]:
-        need(abs(along-across) < .02 and abs(across*math.sqrt(1-v*v)/2/ROOM-1) < .005 and abs(high-1) < .01, "in a room that gets shorter by itself, nothing should show")
+    table = lambda q, wide, first=None: isinstance(q, list) and all(isinstance(r, list) and len(r) == wide and all(map(number, r)) for r in q) and (first is None or [r[0] for r in q] == list(first))
+    parts = lambda q, names: isinstance(q, dict) and set(q) == set(names)
+    near = lambda a, b, by: abs(a-b) <= by
+    need(parts(data, {"speeds", "turns", "turned", "shapes", "seen", "rows", "tried", "arms", "fine"}), "a part is missing")
+    for k, q in json.loads(json.dumps(tidy(known()))).items():
+        need(data[k] == q, f"they were made with other {k}")
+    need(parts(data["seen"], {"rest/all", "rest/two"}) and all(table(q, 2) and len(q) > 150 for q in data["seen"].values()), "what is seen at rest is missing")
+    for q in data["seen"].values():
+        late = [abs(u) for t, u in q if t > 5]
+        need(all(b[0] > a[0] for a, b in zip(q, q[1:])) and q[0][0] < .1 and q[-1][0] > 8 and max(late, default=0) > .1, "at rest the light should come back")
+    need(parts(data["rows"], SPEEDS) and all(table(q, 6, SPEEDS[k]) for k, q in data["rows"].items()), "a speed is missing")
+    need(parts(data["tried"], {"patch", "prompt"}) and table(data["tried"]["patch"], 6, tidy(patches())) and table(data["tried"]["prompt"], 6, (.6,)), "a room that we tried is missing")
+    need(parts(data["arms"], {"kept", "passed"}) and all(table(q, 3, ROUND) for q in data["arms"].values()), "an arm is missing")
+    need(parts(data["fine"], {"kept", "passed"}) and all(table([q], 3) for q in data["fine"].values()), "a run with smaller cells is missing")
+    every = [(k, r) for k, q in data["rows"].items() for r in q]+[("patch", r) for r in data["tried"]["patch"]]+[("passed", r) for r in data["tried"]["prompt"]]
+    for k, (v, along, a, across, b, high) in every:
+        need(all(near(x, y, 2e-3) for x, y in zip((a, b), straight(k, v))), "the times in straight lines aren't right")
+        need(near(along/a, 1, .03) and near(across/b, 1, .01) and high > 0, "light should take as long as it does in straight lines")
+    hides = lambda r, by: near(r[1], r[3], by) and near(r[3]*math.sqrt(1-r[0]**2)/2/ROOM, 1, by/4) and near(r[5], 1, by)
+    need(all(hides(r, .02) for r in data["rows"]["passed"]), "in a room that gets shorter by the rule, nothing should show")
+    need(all(hides(r, .08) for q in data["tried"].values() for r in q), "with the shape that our patches had, or a lamp that flashes all at once, very little should show")
     for k in ("kept", "alone"):
         late = [r[1]-r[3] for r in data["rows"][k]]
         need(all(b > a > 0 for a, b in zip(late, late[1:])) and data["rows"][k][-1][5] < .9, "in the other rooms light should come back late from the ends, and blurred")
-    need(all(abs(t/a-1) < .01 for q in data["arms"].values() for _, t, a in q), "light should take as long as it does in straight lines, however the arms are turned")
+    for k, q in data["arms"].items():
+        time = {t: x for t, x, _ in q}
+        need(all(near(a, trip(k, TURNED, math.radians(t)), 2e-3) and near(x/a, 1, .01) for t, x, a in q), "light should take as long as it does in straight lines, however the arms are turned")
+        need(all(near(time[t], time[180-t], .01) for t in ROUND), "an arm and its mirror image should agree")
+        need(near(time[0], data["rows"][k][SPEEDS[k].index(TURNED)][1], 2e-3) and near(time[90], data["rows"][k][SPEEDS[k].index(TURNED)][3], 2e-3), "the arms don't fit the other runs")
     for k in ("kept", "passed"):
         r = data["rows"][k][SPEEDS[k].index(.5)]
-        need(all(abs(a-b) < .03 for a, b in zip(data["fine"][k], (r[1], r[3], r[5]))), "the size of our cells shouldn't matter")
+        need(all(near(a, b, .03) for a, b in zip(data["fine"][k], (r[1], r[3], r[5]))), "the size of our cells shouldn't matter")
 
 
 def main():

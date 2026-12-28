@@ -28,6 +28,7 @@ body:has(#ballLab:not([hidden])){background:var(--background,light-dark(#fff,#12
 #ballLab .blPicks button[aria-pressed=true]{background:#146963;border-color:#146963;color:#fff}
 #ballLab #blHolds button:before{content:"";display:inline-block;width:14px;height:4px;border-radius:2px;margin-right:7px;vertical-align:3px;background:var(--c);outline:1px solid #ffffff60}
 #ballLab .blClock{font:600 13px var(--mono);min-width:64px}
+#ballLab .blHush{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);margin:0}
 @media(max-width:760px){#ballLab .blPair{grid-template-columns:minmax(0,1fr);gap:14px}#ballLab #blMode{display:grid;grid-template-columns:1fr 1fr;width:100%}}
 #ballLab .blBar .blBar{margin:0}
 #ballLab :is(.blBar .seg,#blMode){flex-wrap:wrap}
