@@ -57,6 +57,9 @@ Worked out between every two ends, the pull is always just as strong, so the two
 **Speed of gravity** takes up Fleming's claim that gravity must go at least 2 × 10¹⁰ times as fast as light, or stars and planets would be pulled to where things were and fly off. He also says that gravity goes from pair to pair, so we let each new pair take over how slow it is, and how that is changing, from the pair before it and its neighbours.
 At light speed, that is enough: the dent round a star goes down as 1/distance, a star on the move takes it along, and two stars keep going round each other. They come a little nearer in each turn, by as much as they should lose to the waves they send out (`passing.py`, and `passing_world.js` in the browser, [study](passing.md)). The rule for how pairs hand it on is ours.
 
+**Falling alike** lets go of patches of light that hold themselves together, where light and pairs are slower. Slow light and slow pairs pull on each just as hard as its energy says they should, and make it shrink by the right amount.
+But if each pair keeps its swing to itself, as in most of this lab, a patch is too easy to get going. It falls 1.2 to 1.3 times as far as a stone, and a strong patch falls further than a weak one. If pairs hand their swing on to their neighbours at light speed, all of them fall as a stone does. Push such a patch along, and it gets shorter and its clock slower, as relativity says (`drop.py`, and `drop_world.js` in the browser, [study](drop.md)).
+
 **Pairs only** is the current direction. The pairs carry the whole field (s = 0),
 as in Fleming's aether, with no pivot. A limit on alignment and a reach for the van der Waals torque let a
 charge hold weak light for 400 T₀. Strong light breaks it, and one quantum at the electron's rate of turning has a third of its energy and twice its spin.

@@ -139,7 +139,7 @@ Our waves aren't quite like those. Einstein's stretch things one way and squeeze
 ## What this doesn't show
 
 - **How a star slows the pairs in it**, and how a pair could take over a change from the one before. We have only said what they do.
-- **That nothing at all shows when everything rushes along.** The dent of a star on the move is a little flatter, by about its speed squared, and that makes orbits a little less round. The Sun and its planets go at 370 km/s next to the oldest light there is, and nothing of the kind shows. In relativity nothing shows, because everything else changes with speed as well, and in step: lengths, clocks, how heavy things are, and every other force. We only have the flatter dent, and Newton's laws for the rest.
+- **That nothing at all shows when everything rushes along.** The dent of a star on the move is a little flatter, by about its speed squared, and that makes orbits a little less round. The Sun and its planets go at 370 km/s next to the oldest light there is, and nothing of the kind shows. In relativity nothing shows, because everything else changes with speed as well, and in step: lengths, clocks, how heavy things are, and every other force. Here we only have the flatter dent, and Newton's laws for the rest. In [Do all things fall alike?](drop.md) lengths and clocks do change, if pairs hand on their swing as well as their slowness.
 - **What gravity is.** Newton's law of motion is put in. So is how strong each star is.
 - **Fleming's other reason for fast fields.** He says that they must get through both of two slits in time (p. 146 and 147). That isn't looked at here.
 
