@@ -35,7 +35,7 @@
    g.fillStyle="#cfe0ea";g.font="12px system-ui,sans-serif";g.textAlign="center";g.fillText("m matter, a antimatter, + and − electric charge",W/2,H-12)
   }
   function seaOf(g,W,H){
-   const s=sea,see=eye(W,H,Math.min(W/15.5,H/8.6),26),list=[];s.at.forEach((p,i)=>{const lean=[0,1,2].map(k=>.36*s.x[3*i+k]),a=see(p.map((v,k)=>v+lean[k])),b=see(p.map((v,k)=>v-lean[k]));list.push([see(p)[3],()=>{const near=clamp(1.05-(see(p)[3]+6)/17,.18,1),c=COLOR[s.kind[i]];g.globalAlpha=near;line(g,[b,a],rgb(c,.55),2.2);g.fillStyle=rgb(c,1.1);g.beginPath();g.arc(a[0],a[1],2.7,0,7);g.fill();g.globalAlpha=1}])});
+   const s=sea,see=eye(W,H,Math.min(W/15.5,H/8.6),26),list=[];s.at.forEach((p,i)=>{const lean=[0,1,2].map(k=>.36*s.kind[i]*s.x[3*i+k]),a=see(p.map((v,k)=>v+lean[k])),b=see(p.map((v,k)=>v-lean[k]));list.push([see(p)[3],()=>{const near=clamp(1.05-(see(p)[3]+6)/17,.18,1),c=COLOR[s.kind[i]];g.globalAlpha=near;line(g,[b,a],rgb(c,.55),2.2);g.fillStyle=rgb(c,1.1);g.beginPath();g.arc(a[0],a[1],2.7,0,7);g.fill();g.globalAlpha=1}])});
    s.bodies.forEach(b=>{const q=see(b);list.push([q[3],()=>{ball(g,q[0],q[1],1.55*q[2],[128,140,156]);g.strokeStyle="rgba(230,242,250,.5)";g.lineWidth=1.2;g.beginPath();g.arc(q[0],q[1],1.55*q[2],0,7);g.stroke()}])});g.lineCap="round";list.sort((a,b)=>b[0]-a[0]).forEach(q=>q[1]());g.lineCap="butt";
    g.fillStyle="#cfe0ea";g.font="12px system-ui,sans-serif";g.textAlign="center";g.fillText("the bright end of each pair is its matter end",W/2,H-12)
   }
@@ -74,7 +74,7 @@
   }
   function law(){const [g,W,H]=fit($("KindsSeaLine"));seaCurves(g,W,H,[0,.5,1])}
   function controls(){
-   const two=look()==="two",f=num(far(),1)+" lengths",s=gap()+" gaps",m=pct(matter(),0);for(const [id,on] of [["PairBar",two],["FarBar",two],["StillBar",two],["GapBar",!two]])$("Kinds"+id).hidden=!on;root.querySelectorAll(".blKindsTwo").forEach(e=>{e.hidden=!two});
+   const two=look()==="two",f=num(far(),1)+" lengths",s=gap()+" gaps",m=pct(matter(),0);for(const [id,on] of [["PairBar",two],["FarBar",two],["StillBar",two],["GapBar",!two]])$("Kinds"+id).hidden=!on;$("KindsLine").setAttribute("aria-label",two?"How the force goes down with distance, next to one that goes down as gravity does":"How the energy that holds the two bodies together goes down with distance, next to one that goes down as gravity does");root.querySelectorAll(".blKindsTwo").forEach(e=>{e.hidden=!two});
    $("KindsFarOut").textContent=f;$("KindsFar").setAttribute("aria-valuetext",f);$("KindsGapOut").textContent=s;$("KindsGap").setAttribute("aria-valuetext",s);$("KindsMatterOut").textContent=m;$("KindsMatter").setAttribute("aria-valuetext",m);
    $("KindsNote").textContent=two?"Drag, or use the arrow keys, to turn the view. Between every two ends, one line is the electric force and one the matter force. Thick lines are strong. A yellow arrow is what is left. The chart is for pairs that point at random: the push on average, and the typical size of all the forces together.":"Drag, or use the arrow keys, to turn the view. The jitter is worked out as you watch. The push it makes is far smaller than the jitter, so that comes from our sum."
   }
