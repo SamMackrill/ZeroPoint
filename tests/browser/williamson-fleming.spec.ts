@@ -1173,7 +1173,7 @@ test('the overview answers each question and opens the lab behind it', async ({ 
     await page.goto(edition.href);
     await expect(page.locator('#blTitle')).toHaveText('What have we found so far?');
     const cards = page.locator('.blCard');
-    await expect(cards).toHaveCount(36);
+    await expect(cards).toHaveCount(37);
     await expect(page.locator('#blCards h2')).toHaveCount(6);
     await expect(page.locator('#blWilliamson tr')).toHaveCount(5);
     await expect(page.locator('#blStoryPlay')).toHaveText(/Play/);
@@ -1197,6 +1197,8 @@ test('the overview answers each question and opens the lab behind it', async ({ 
       } else if (target === 'make/whole') {
         await expect(page.locator('#blMakeFar')).toHaveText('0.60 λ₀');
         await expect(page.locator('#blMakePlay')).toHaveText(/Play/);
+      } else if (view === 'twist') {
+        await expect(page.locator('#blTwistLeft')).toContainText('%');
       } else if (view === 'belt') {
         await expect(page.locator('#blBeltSay')).toContainText('after 2 turns');
       } else if (view === 'push') {
