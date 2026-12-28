@@ -1,7 +1,7 @@
 # Could a push from all sides be gravity?
 
 Fleming says gravity is a push. The random jitter of space presses on everything from all sides, each body shades the next from a little of it, and so they are pushed together.
-We put two bodies in random light and measured. It works, and it goes down with distance as gravity should, but only if the bodies keep the light they take in. Then they heat up. If they give the light back, the push is gone. (Fleming also has another push in mind, from two kinds of pairs. That isn't tested here.)
+We put two bodies in random light and measured. It works, and it goes down with distance as gravity should, but only if the bodies keep the light they take in. Then they heat up. If they give the light back, the push is gone. (Fleming also has another push in mind, [from two kinds of pairs](kinds.md).)
 
 This is the flat world. Lengths are in λ₀, times in T₀, and energies in units of the random light on each λ₀². Run it with `python -m sim.williamson_fleming.shadow`. The lab's "Fatio's push" tab works it out live, with its own solver (`shadow_world.js`).
 
@@ -98,7 +98,7 @@ Nothing is known that does it well enough to make gravity. The random light woul
 
 ## What this doesn't show
 
-- **Fleming's own long reach.** He knows that forces like the Casimir effect fall off too fast to be gravity (p. 132), and he doesn't want his pairs to be thought of as particles that fly about and hit things. He thinks that pairs of two kinds, one like electrons and one like protons, repel each other, that this makes a pressure that reaches further, and that matter disturbs it (p. 133 to 135). That is another way to press on things than ours, and we haven't tested it here. What we can say is about light: it leaves a lasting shadow only if something takes energy out of it.
+- **Fleming's own long reach.** He knows that forces like the Casimir effect fall off too fast to be gravity (p. 132), and he doesn't want his pairs to be thought of as particles that fly about and hit things. He thinks that pairs of two kinds, one like electrons and one like protons, repel each other, that this makes a pressure that reaches further, and that matter disturbs it (p. 133 to 135). That is another way to press on things than ours, and we [look at it by itself](kinds.md). What we can say is about light: it leaves a lasting shadow only if something takes energy out of it.
 - **The random light of empty space.** Ours has waves of about 1 λ₀, not of every length. That doesn't change how far shadows reach, or that they fill in. It does change what the push close up is like.
 - **Bodies on the move.** The lab lets them go, but the careful runs hold them still. As our light isn't that of empty space, it would hold back anything that goes fast. And there the bodies don't get heavier as they heat up.
 

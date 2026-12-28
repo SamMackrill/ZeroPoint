@@ -1157,7 +1157,7 @@ test('the overview answers each question and opens the lab behind it', async ({ 
     await page.goto(edition.href);
     await expect(page.locator('#blTitle')).toHaveText('What have we found so far?');
     const cards = page.locator('.blCard');
-    await expect(cards).toHaveCount(25);
+    await expect(cards).toHaveCount(26);
     await expect(page.locator('#blWilliamson tr')).toHaveCount(5);
     await expect(page.locator('#blStoryPlay')).toHaveText(/Play/);
     await expect(cards.nth(1)).toContainText(`${(100 * films['tiny/2'].light.at(-1)[1]).toFixed(0)}% is still there after 100 T₀`);
@@ -1198,6 +1198,9 @@ test('the overview answers each question and opens the lab behind it', async ({ 
       } else if (view === 'shade') {
         await expect(page.locator('#blShadeDo')).toHaveValue('keep');
         await expect(page.locator('#blShadePlay')).toHaveText(/Play/);
+      } else if (view === 'kinds') {
+        await expect(page.locator('#blKindsPair')).toHaveValue('mix');
+        await expect(page.locator('#blKindsPlay')).toHaveText(/Play/);
       } else if (view === 'live') await expect(page.locator(`#blLiveKind [data-k=${part}]`)).toHaveAttribute('aria-pressed', 'true');
       else if (target === 'slow/lasts') await expect(page.locator('#blLastSay')).toContainText('It stays.');
       else if (view === 'slow') await expect(page.locator('#blSlowHeld')).toHaveText('Yes');
@@ -2278,6 +2281,72 @@ test('two bodies in random light are pushed together only while they keep it', a
   await expect(meter).not.toHaveText('2.4 λ₀', slow);
   await expect(sum).toContainText('as much energy as each is worth itself');
   await play.click();
+  await page.setViewportSize({ width: 360, height: 780 });
+  await page.addStyleTag({ content: '#ballLab *{font-family:monospace!important}' });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+  expect(errors).toEqual([]);
+});
+
+test('one electron-like and one proton-like pair do not feel each other, and a sea of both does not push far', async ({ page, context }) => {
+  test.setTimeout(240_000);
+  const { balls, ours } = JSON.parse(await readFile(new URL('kinds.json', lab), 'utf8'));
+  const errors: string[] = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await context.setOffline(true);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const say = page.locator('#blKindsSay'), meter = page.locator('#blKindsMeter'), sum = page.locator('#blKindsSum'), play = page.locator('#blKindsPlay'), stage = page.locator('#blKindsStage'), matter = page.locator('#blKindsMatter');
+  const look = () => page.evaluate(() => (document.getElementById('blKindsStage') as HTMLCanvasElement).toDataURL());
+  await page.goto(new URL('trapped_light.html', lab).href + '#ball/kinds');
+  await expect(page.locator('#blTitle')).toHaveText('Do two kinds of pairs push further than one?');
+  await expect(play).toHaveText(/Play/);
+  // One of each kind: every push has its pull, and it stays so as they turn and move apart.
+  await expect(meter).toHaveText('0%');
+  let before = await look();
+  await play.click();
+  await expect.poll(look).not.toBe(before);
+  await play.click();
+  await expect(meter).toHaveText('0%');
+  await page.locator('#blKindsFar').fill('4');
+  await expect(page.locator('#blKindsFarOut')).toHaveText('4.0 lengths');
+  await expect(meter).toHaveText('0%');
+  const [push, pull] = (await sum.innerText()).match(/\d+\.\d+/g)!;
+  expect(push).toBe(pull);
+  // A weaker matter force leaves part of the electric one. So do two of a kind.
+  await matter.fill('0');
+  await expect(page.locator('#blKindsMatterOut')).toHaveText('0%');
+  await expect(meter).not.toHaveText('0%');
+  await expect(say).toContainText('two plain electric dipoles');
+  await matter.fill('4');
+  await page.locator('#blKindsPair').selectOption('electron');
+  await expect(meter).not.toHaveText('0%');
+  await expect(say).toContainText('what is left fades fast');
+  // Dragging and the arrow keys turn the view, and do not start it.
+  before = await look();
+  await stage.scrollIntoViewIfNeeded();
+  const box = (await stage.boundingBox())!;
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width / 2 + 60, box.y + box.height / 2 + 20, { steps: 4 });
+  await page.mouse.up();
+  expect(await look()).not.toBe(before);
+  before = await look();
+  await stage.focus();
+  await page.keyboard.press('ArrowLeft');
+  expect(await look()).not.toBe(before);
+  await expect(play).toHaveText(/Play/);
+  // The sea of both, with two bodies in it
+  await page.locator('#blKindsSeaShow').click();
+  await expect(page.locator('#blKindsPairBar')).toBeHidden();
+  const weaker = (apart: number, strong: string) => (balls[strong][ours.apart.indexOf(apart)] / balls[strong][ours.apart.indexOf(2 * apart)]).toFixed(0) + ' × less';
+  await expect(meter).toHaveText(weaker(6, '1.0'));
+  before = await look();
+  await expect.poll(look, { timeout: 30_000 }).not.toBe(before);
+  await play.click();
+  await page.locator('#blKindsGap').fill('8');
+  await expect(meter).toHaveText(weaker(8, '1.0'));
+  await matter.fill('2');
+  await expect(meter).toHaveText(weaker(8, '0.5'));
+  await expect(say).toContainText('it fades as fast');
   await page.setViewportSize({ width: 360, height: 780 });
   await page.addStyleTag({ content: '#ballLab *{font-family:monospace!important}' });
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);

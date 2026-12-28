@@ -49,7 +49,10 @@ If the gap between the mirrors stays the same, it falls twice as fast as a stone
 We put in that something heavy slows light, and haven't got it out of the pairs. The mirrors are ours.
 
 **Fatio's push** tries the account of gravity in Fleming's book: random light presses on everything from all sides, and bodies shade each other from it. Two bodies in random light are pushed together, and the push goes down with distance as gravity would in a flat world (`shadow.py`, and `shadow_world.js` in the browser, [study](shadow.md)).
-But they must keep the light they stop, and so heat up. If they give it back, that fills in the shadows, and only a little push close up is left. Fleming has another way for the push to reach far, with pairs of two kinds, that we haven't tried. The bodies are ours.
+But they must keep the light they stop, and so heat up. If they give it back, that fills in the shadows, and only a little push close up is left. The bodies are ours.
+
+**Two kinds of pairs** tries Fleming's own way for that push to reach far. Electron-like and proton-like pairs have an electric and a matter charge at each end, and between one of each kind the matter ends push when the electric ends pull. He takes that push for gravity.
+Worked out between every two ends, the pull is always just as strong, so the two kinds don't feel each other. In a whole jittering sea of both, two bodies are pushed together, but the energy goes down as 1/distance⁶, as it does with one kind (`kinds.py`, and `kinds_world.js` in the browser, [study](kinds.md)). The springs and the even grid are ours.
 
 **Pairs only** is the current direction. The pairs carry the whole field (s = 0),
 as in Fleming's aether, with no pivot. A limit on alignment and a reach for the van der Waals torque let a
