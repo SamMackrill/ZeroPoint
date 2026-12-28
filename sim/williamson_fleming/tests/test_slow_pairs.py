@@ -76,6 +76,32 @@ class SolverTests(unittest.TestCase):
                 size = max(float(a.abs().max()) for a in x)
                 self.assertLess(max(float((a-b).abs().max()) for a, b in zip(x, y)), 2e-6*size, (law, m, n))
 
+    @unittest.skipUnless(gpu_available("float64"), "needs a graphics card")
+    def test_the_processor_can_take_over_and_hand_back(self):
+        sim, p, Pi = begin(24, 1.2, 1.)
+        ends = []
+        for take_over in (False, True):
+            run = sp.engine(sim, True)
+            run.load(p, Pi)
+            run.go(2)
+            if take_over:
+                run.stages.creep(sim.dt)
+            else:
+                run.go(1)
+            run.go(2)
+            ends.append(run.state())
+        for x, y in zip(sum(ends[0], []), sum(ends[1], [])):
+            self.assertLess(float((x-y).abs().max()), 2e-6*max(float(a.abs().max()) for a in ends[0][0]+ends[0][1]))
+
+    def test_pairs_near_full_alignment_still_have_a_field(self):
+        """There M rises steeply over a few cells, and its average says little."""
+        sim, p, _ = begin(24, 1.2, 2.)
+        p = [.995/math.sqrt(float(sim.q(p).max()))*x for x in p]
+        B = _yee_curl_E(*(.01*x for x in p), 1/sim.h)
+        _, G, M, _ = sim.stiff(p)
+        got = sim.field(sim.momentum(B, G, M), G, M, 1e-9)
+        self.assertLess(max(float((a-b).abs().max()) for a, b in zip(got, B)), 1e-6*max(float(x.abs().max()) for x in B))
+
 
 class LaunchTests(unittest.TestCase):
     def test_light_sets_off_just_as_its_pattern_says(self):
@@ -218,7 +244,8 @@ class ArchiveTests(unittest.TestCase):
         spoil(lambda d: d["runs"]["bare"].update(rows=[d["runs"]["bare"]["rows"][i] for i in (0, -1)]))
         spoil(lambda d: d["runs"]["bare"].update(f=float("nan")))
         spoil(lambda d: d["runs"]["bare"].update(half_gone=50.))
-        spoil(lambda d: d["runs"]["last/1/0.05/160"].update(shape_tenth_gone=None))
+        for t in (None, 0., 16., 17.):
+            spoil(lambda d: d["runs"]["last/1/0.05/160"].update(shape_tenth_gone=t))
         spoil(lambda d: d["runs"]["glide/1/0.002"].update(speed=.05))
         spoil(lambda d: d["runs"]["glide/1/0.002"]["rows"][9].__setitem__(1, 0.))
         spoil(lambda d: d["runs"]["glide/0/0.01"].update(broke=None))
@@ -262,6 +289,7 @@ class ArchiveTests(unittest.TestCase):
         self.assertLessEqual(max(ends)-min(ends), 1)
         at = lambda name, t: np.interp(t, *np.array(self.runs[name]["rows"])[:, :2].T)
         self.assertAlmostEqual(at("last/1/0.05/128", 40), at("last/1/0.05/160", 40), delta=.02)
+        self.assertEqual([round(near("last/1/0.05"+k), 2) for k in ("/128", "/askew")], [.24, .17])
         # A charge sped up gently takes its light along at up to 10% of c if it doesn't slow it, and loses some if it does
         self.assertGreater(min(near(f"gentle/0/{d:g}") for d in (.001, .002, .004, .006, .01)), .95)
         self.assertLess(max(near(f"gentle/0/{d:g}") for d in (.02, .03)), .05)
@@ -273,7 +301,7 @@ class ArchiveTests(unittest.TestCase):
             r = self.runs[name]
             s = r["failed"]/r["config"]["ramp"]
             self.assertTrue(.095 < r["speed"]*(3*s*s-2*s**3) < .11)
-            self.assertEqual(r["broke"], "with light")
+            self.assertIn(r["broke"], ("with light", "handing on"))
         # Slowing light makes the charge heavier, but the light it holds has its momentum backwards
         heft = lambda m: {r["speed"]: r["heft"] for k, r in self.runs.items() if k.startswith(f"gentle/{m}") and r["heft"]}
         for v, (own, *_) in heft(0).items():
@@ -285,7 +313,6 @@ class ArchiveTests(unittest.TestCase):
         self.assertGreater(near("glide/0/0.004"), 1.2)      # set off at once, the light gains energy
         self.assertGreater(self.runs["loop/0"]["rows"][-1][1], 5*max(self.runs[f"loop/{m}"]["rows"][-1][1] for m in (1, 2)))
         self.assertEqual({k for k in self.runs if k.startswith("glide") and self.runs[k]["broke"]}, {"glide/1/0.006", "glide/1/0.01", "glide/0/0.01"})
-        self.assertEqual(self.runs["glide/1/0.006"]["broke"], "without light")
 
 
 if __name__ == "__main__":

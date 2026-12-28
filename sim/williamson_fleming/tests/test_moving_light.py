@@ -84,8 +84,14 @@ class ArchiveTests(unittest.TestCase):
             a, speed = self.runs[name], self.data["runs"][name]["config"]["speed"]
             self.assertAlmostEqual(float(np.polyfit(a[:3, 0], a[:3, 2], 1)[0])/speed, 1, delta=.02)
             self.assertLess(a[0, 3], 0)                         # momentum against the motion
-            self.assertTrue(20 < self.failed[name] < 71)
-            self.assertLess(a[-1, 4], .75*a[0, 4])
+            self.assertLess(a[:, 4].min(), .75*a[0, 4])         # they all shrink
+            if name in ("found/0.02", "found/0.03"):            # then stop and spread
+                self.assertIsNone(self.failed[name])
+                self.assertLess(np.ptp(a[a[:, 0] >= 48, 2]), .1)
+                self.assertGreater(a[:, 4].max(), 2.5*a[0, 4])
+                self.assertLess(a[-1, 1], .68*a[0, 1])
+            else:                                               # or break
+                self.assertTrue(20 < self.failed[name] < 63)
         weak = self.runs["found/0.05weak"]
         at = lambda t: float(weak[weak[:, 0] >= t][0, 2])
         self.assertAlmostEqual(at(39.9), 2., delta=.1)

@@ -73,19 +73,35 @@ class Slowed(Heavy):
         return [b+x for b, x in zip(B, _yee_curl_E(*self.turning(_yee_curl_B(*self.drive(B, M), 1/self.h), G), 1/self.h))]
 
     def field(self, Pi, G, M, tolerance=1e-7):
-        ratio = G/M
-        symbol = self.k2*(1+float(ratio.min()+ratio.max())/2*(self.k2+self.a**2*self.k2**2)/self.g)
-        symbol[0, 0, 0] = 1
-        solve = lambda x: self.base._inverse(list(_yee_curl_E(*_yee_curl_B(*x, 1/self.h), 1/self.h)), symbol)
-        B = self.B if self.B is not None else solve(Pi)
-        for _ in range(500):
-            change = solve([x-y for x, y in zip(Pi, self.momentum(B, G, M))])
-            B = [b+x for b, x in zip(B, change)]
-            size, last = (max(float(b.abs().max()) for b in y) for y in (B, change))
-            if last <= tolerance*size:
-                self.B = B
-                return B
-        raise RuntimeError(f"The field was not found: it still changed by {last/size:.0e}")
+        """Invert the momentum for B by conjugate gradients in H = B/M, which need few rounds even where M rises steeply. The part of
+        Pi with divergence, which only the absorbing edge makes, moves nothing and is dropped."""
+        twist = lambda x: list(_yee_curl_E(*_yee_curl_B(*x, 1/self.h), 1/self.h))
+        dot = lambda x, y: sum(float((a*b).sum()) for a, b in zip(x, y))
+        add = lambda x, y, c: [a+c*b for a, b in zip(x, y)]
+        k2, wide = self.k2.clone(), self.faces(M)
+        k2[0, 0, 0] = 1
+        left = self.base._inverse(twist(Pi), k2)
+        # Divide by the averages of M and G: what has no divergence by both, the rest by M alone.
+        m, g = float(M.mean()), float(G.mean())
+        share = k2/(1/(m+g*(k2+self.a**2*k2**2)/self.g)-1/m)
+        ease = lambda x: [a/m+b for a, b in zip(x, self.base._inverse(twist(x), share))]
+        whole = lambda H: self.momentum([a*b for a, b in zip(wide, H)], G, M)
+        size = dot(left, left)
+        H = self.drive(self.B, M) if self.B is not None and size else ease(left)
+        left = add(left, whole(H), -1)
+        step = ease(left)
+        now = dot(left, step)
+        for _ in range(1000):
+            if dot(left, left) <= tolerance**2*size:
+                self.B = [a*b for a, b in zip(wide, H)]
+                return self.B
+            bent = whole(step)
+            much = now/dot(step, bent)
+            H, left = add(H, step, much), add(left, bent, -much)
+            eased = ease(left)
+            now, last = dot(left, eased), now
+            step = add(eased, step, now/last)
+        raise RuntimeError(f"The field was not found: {math.sqrt(dot(left, left)/size):.0e} of the momentum is left")
 
     def flux(self, H):
         """|H|^2 gathered at the corners, as the adjoint of faces()."""
@@ -512,13 +528,12 @@ def film(name):
     return dict(config=asdict(c), solver=SOLVER, rows=r["rows"], failed=r["failed"], film=camera.pack())
 
 
-def apart(name, r):
-    """The most that a film's run differs from the recorded one in how much light is near the charge, and in where the light
+def apart(name, r, full):
+    """The most that a film's run differs from the recorded one, `full`, in how much light is near the charge, and in where the light
     is while at least half of it is near. The last T0 before the pairs break is left out: all runs away there, so the
     smallest difference grows large."""
     c = dict(cases())[name]
     near = (WEIGHED if isinstance(c, Walk) else COLUMNS).index("light_near" if isinstance(c, Walk) else "near")
-    full = recorded(path(name), c)
     old, end = {round(row[0], 3): row for row in full["rows"]}, math.inf if full["failed"] is None else full["failed"]-1
     both = [(row, old[round(row[0], 3)]) for row in r["rows"] if round(row[0], 3) in old and row[0] <= end]
     if len(both) < 2:
@@ -539,9 +554,13 @@ def falls(rows, k, share):
 ROWS = 150      # most rows kept for a chart
 
 
-def thinned(rows):
-    thin = rows[::-(-len(rows)//ROWS)]
-    return thin if thin[-1] is rows[-1] else [*thin, rows[-1]]
+def thinned(rows, keep=()):
+    """Few enough rows for a chart, with the last and any at the times to `keep`."""
+    every = -(-len(rows)//ROWS)
+    return [q for i, q in enumerate(rows) if i % every == 0 or i == len(rows)-1 or round(q[0], 3) in keep]
+
+
+GONE = ("tenth_gone", 1, .9), ("half_gone", 1, .5), ("shape_tenth_gone", 2, .9)      # when light round a still charge has lost this much
 
 
 def heft(c, r):
@@ -568,8 +587,9 @@ def brief(c, r):
                     rows=[[round(z, 4) for z in (q[t], q[place], q[x], q[near]/rows[0][near])] for q in thinned(rows)])
     near, shape = COLUMNS.index("near"), COLUMNS.index("onward")
     rates = [q[COLUMNS.index("rate")] for q in rows if 0 < q[0] <= 10] or [r["f"]]
-    return dict(f=r["f"], turns=round(float(np.median(rates)), 5), half=r["half"], failed=r["failed"], tenth_gone=falls(rows, near, .9), half_gone=falls(rows, near, .5), shape_tenth_gone=falls(rows, shape, .9),
-                rows=[[q[0], round(q[near]/rows[0][near], 4), round(q[shape]/rows[0][shape], 4)] for q in thinned(rows)])
+    rows = [[q[0], round(q[near]/rows[0][near], 4), round(q[shape]/rows[0][shape], 4)] for q in rows]
+    gone = {key: falls(rows, k, share) for key, k, share in GONE}
+    return dict(f=r["f"], turns=round(float(np.median(rates)), 5), half=r["half"], failed=r["failed"], **gone, rows=thinned(rows, gone.values()))
 
 
 COLUMNS_KEPT = dict(still=["t", "near", "shape"], moving=["t", "charge", "light", "near"], loop=["turns", "near", "peak"])
@@ -615,7 +635,7 @@ def check(data):
         if r["failed"] is not None and not 0 < r["failed"] <= (c.turns/r["f"] if kind == "loop" else c.periods)+c.step:
             raise ValueError(f"{name} breaks at a time it never reached")
         due = samples(c, r)
-        due = due if kind == "loop" else thinned(due)
+        due = due if kind == "loop" else thinned(due, [r[key] for key, *_ in GONE] if kind == "still" else ())
         if len(rows) != len(due) or not all(close(q[0], t) and (kind != "moving" or close(q[1], at)) for q, (t, at, _) in zip(rows, due)):
             raise ValueError(f"{name} lacks readings, or has them at the wrong times or places")
         # Light is a share of what was near at the start, but round the loop of all there was, and a little reaches further out.
@@ -626,10 +646,8 @@ def check(data):
         if kind == "moving" and (r["heft"] is not None) != (c.ramp > 0 and r["failed"] is None) or r.get("heft") and not (
                 len(r["heft"]) == 4 and all(map(gr.number, r["heft"])) and r["heft"][0] > 0 and r["heft"][2] <= r["heft"][1] <= r["heft"][3]):
             raise ValueError(f"{name} doesn't say how much momentum it had")
-        for key, k, share in (("tenth_gone", 1, .9), ("half_gone", 1, .5), ("shape_tenth_gone", 2, .9)) if kind == "still" else ():
-            t = r[key]
-            if any(q[k] < share-1e-4 for q in rows if t is None or q[0] < t) or t is not None and not any(close(t, x) for x, *_ in samples(c, r)):
-                raise ValueError(f"{name} loses its light at another time than its readings say")
+        if kind == "still" and any(r[key] != falls(rows, k, share) for key, k, share in GONE):
+            raise ValueError(f"{name} loses its light at another time than its readings say")
     for name, every in FILMS.items():
         r, c = films[name], shot(name)
         camera, frames = Camera(c, every), []
@@ -666,12 +684,12 @@ def main():
             print("film of", name, flush=True)
             fr.save(path(name, "slowfilm"), film(name))
     if not args.only and not args.films:
-        lost = [n for n, c in cases() if not recorded(path(n), c)]+["film of "+n for n in FILMS if not recorded(path(n, "slowfilm"), shot(n))]
+        runs, films = {n: recorded(path(n), c) for n, c in cases()}, {n: recorded(path(n, "slowfilm"), shot(n)) for n in FILMS}
+        lost = [n for n, r in runs.items() if not r]+["film of "+n for n, r in films.items() if not r]
         if lost:
             raise SystemExit("Nothing was packed. No finished run of: "+", ".join(lost))
-        films = {n: recorded(path(n, "slowfilm"), shot(n)) for n in FILMS}
-        data = dict(solver=SOLVER, columns=COLUMNS_KEPT, runs={n: dict(config=asdict(c), **brief(c, recorded(path(n), c))) for n, c in cases()},
-                    films={n: dict(config=asdict(shot(n)), failed=r.get("failed"), differs=float(f"{apart(n, r):.2g}"), **r["film"]) for n, r in films.items()})
+        data = dict(solver=SOLVER, columns=COLUMNS_KEPT, runs={n: dict(config=asdict(c), **brief(c, runs[n])) for n, c in cases()},
+                    films={n: dict(config=asdict(shot(n)), failed=r.get("failed"), differs=float(f"{apart(n, r, runs[n]):.2g}"), **r["film"]) for n, r in films.items()})
         for r in data["films"].values():
             r["seal"] = seal(json.loads(json.dumps(r)))
         check(json.loads(json.dumps(data)))

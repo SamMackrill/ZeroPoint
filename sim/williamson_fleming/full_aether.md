@@ -182,58 +182,59 @@ For the shape of the found patch the limit is **β = 1.17**. Below it, stronger 
 
 | Law | Ratio β | Strength | Grid | Pushed | Half radius, start → widest | Energy left | Outcome |
 |---|---:|---:|---:|---|---:|---:|---|
-| `barrier` | 0 | 1× | 80³ |  | 0.31 → 0.31 | 98% | to 100 T₀ |
-| `barrier` | 0.4 | 1× | 80³ |  | 0.31 → 0.68 | 93% | to 100 T₀ |
-| `barrier` | 0.8 | 1× | 80³ |  | 0.30 → 0.96 | 87% | to 100 T₀ |
-| `barrier` | 1 | 1× | 80³ |  | 0.30 → 1.05 | 84% | to 100 T₀ |
-| `barrier` | 1.5 | 1× | 80³ |  | 0.30 → 1.17 | 79% | to 100 T₀ |
-| none | – | 1× | 80³ |  | 0.31 → 1.11 | 82% | to 100 T₀ |
-| `barrier` | 0.4 | 1.39× | 80³ |  | 0.30 → 0.30 | 96% | to 100 T₀ |
-| `barrier` | 1 | 1.3× | 80³ |  | 0.30 → 0.99 | 86% | to 100 T₀ |
-| `barrier` | 1 | 1.6× | 80³ |  | 0.30 → 0.88 | 88% | to 100 T₀ |
+| `barrier` | 0 | 1× | 80³ |  | 0.31 → 0.31 | 99% | to 100 T₀ |
+| `barrier` | 0.4 | 1× | 80³ |  | 0.31 → 0.68 | 94% | to 100 T₀ |
+| `barrier` | 0.8 | 1× | 80³ |  | 0.30 → 0.96 | 88% | to 100 T₀ |
+| `barrier` | 1 | 1× | 80³ |  | 0.30 → 1.05 | 85% | to 100 T₀ |
+| `barrier` | 1.5 | 1× | 80³ |  | 0.30 → 1.17 | 80% | to 100 T₀ |
+| none | – | 1× | 80³ |  | 0.31 → 1.11 | 83% | to 100 T₀ |
+| `barrier` | 0.4 | 1.39× | 80³ |  | 0.30 → 0.30 | 97% | to 100 T₀ |
+| `barrier` | 1 | 1.3× | 80³ |  | 0.30 → 0.99 | 87% | to 100 T₀ |
+| `barrier` | 1 | 1.6× | 80³ |  | 0.30 → 0.88 | 89% | to 100 T₀ |
 | `barrier` | 1 | 2× | 80³ |  | 0.30 → 0.54 | 91% | to 100 T₀ |
 
 **Longer runs at β = 1, where both resistances grow together, are not secure.**
 
 | Law | Ratio β | Strength | Grid | Pushed | Half radius, start → widest | Energy left | Outcome |
 |---|---:|---:|---:|---|---:|---:|---|
-| `barrier` | 1 | 2× | 96³ |  | 0.30 → 0.65 | 88% | to 200 T₀ |
-| `barrier` | 1 | 2.2× | 96³ |  | 0.30 → 0.63 | 88% | broke by 165 T₀ |
-| `barrier` | 1 | 2.2× | 96³ | yes | 0.30 → 0.64 | 87% | broke by 140 T₀ |
+| `barrier` | 1 | 2× | 96³ |  | 0.30 → 0.65 | 89% | to 200 T₀ |
+| `barrier` | 1 | 2.2× | 96³ |  | 0.30 → 0.63 | 75% | to 200 T₀ |
+| `barrier` | 1 | 2.2× | 96³ | yes | 0.30 → 0.81 | 68% | to 200 T₀ |
 | `barrier` | 1 | 2.5× | 96³ |  | 0.30 → 0.33 | 99% | broke by 30 T₀ |
-| `barrier` | 1 | 2.5× | 96³ | yes | 0.30 → 0.37 | 97% | broke by 30 T₀ |
-| `barrier` | 1 | 2.5× | 96³ | step ⅔ | 0.30 → 0.33 | 99% | broke by 30 T₀ |
-| `barrier` | 1 | 2.5× | 128³ |  | 0.38 → 0.57 | 89% | broke by 180 T₀ |
-| `barrier` | 1 | 2.5× | 128³ | yes | 0.38 → 0.58 | 88% | broke by 130 T₀ |
-| `barrier` | 1 | 2.8× | 128³ |  | 0.38 → 0.39 | 97% | broke by 55 T₀ |
-| `share` | 1 | 3× | 96³ |  | 0.30 → 1.07 | 77% | to 400 T₀ |
-| `share` | 1 | 3× | 96³ | yes | 0.30 → 1.08 | 74% | to 400 T₀ |
-| `share` | 1 | 3.6× | 96³ |  | 0.30 → 0.56 | 86% | broke by 240 T₀ |
-| `share` | 1 | 3.6× | 96³ | yes | 0.30 → 0.56 | 84% | broke by 210 T₀ |
+| `barrier` | 1 | 2.5× | 96³ | yes | 0.30 → 0.43 | 95% | broke by 35 T₀ |
+| `barrier` | 1 | 2.5× | 96³ | step ⅔ | 0.30 → 0.36 | 98% | broke by 35 T₀ |
+| `barrier` | 1 | 2.5× | 128³ |  | 0.38 → 0.57 | 91% | broke by 160 T₀ |
+| `barrier` | 1 | 2.5× | 128³ | yes | 0.38 → 0.58 | 90% | broke by 125 T₀ |
+| `barrier` | 1 | 2.8× | 128³ |  | 0.38 → 0.40 | 98% | broke by 55 T₀ |
+| `share` | 1 | 3× | 96³ |  | 0.30 → 1.07 | 80% | to 400 T₀ |
+| `share` | 1 | 3× | 96³ | yes | 0.30 → 1.08 | 77% | to 400 T₀ |
+| `share` | 1 | 3.6× | 96³ |  | 0.30 → 0.56 | 88% | broke by 210 T₀ |
+| `share` | 1 | 3.6× | 96³ | yes | 0.30 → 0.57 | 86% | broke by 190 T₀ |
 | `share` | 1 | 4× | 96³ |  | 0.30 → 0.37 | 100% | broke by 30 T₀ |
-| `share` | 1 | 3.6× | 128³ |  | 0.38 → 0.92 | 79% | to 400 T₀ |
-| `share` | 1 | 3.6× | 128³ | yes | 0.39 → 0.92 | 77% | to 400 T₀ |
-| `barrier` | 1.5 | 2.5× | 96³ |  | 0.29 → 1.50 | 65% | to 200 T₀ |
-| none | – | 2.5× | 96³ |  | 0.31 → 1.48 | 77% | to 200 T₀ |
+| `share` | 1 | 3.6× | 128³ |  | 0.38 → 0.92 | 82% | to 400 T₀ |
+| `share` | 1 | 3.6× | 128³ | yes | 0.39 → 0.92 | 80% | to 400 T₀ |
+| `barrier` | 1.5 | 2.5× | 96³ |  | 0.29 → 1.49 | 66% | to 200 T₀ |
+| none | – | 2.5× | 96³ |  | 0.31 → 1.48 | 78% | to 200 T₀ |
 
 Weaker patches swell widely and leak, though less than the control. Stronger ones hold tightly for a while, then some pairs are driven to full alignment
-and the model breaks. No run at β = 1 was both tight and lasting. The row marked ⅔ takes shorter time steps, two thirds as long, and ends the same way. At β = 1.5 light spreads as the control does, as expected.
+and the model breaks. At 2.2× under `barrier` the patch lasts 200 T₀, but it swells and shrinks by turns and sheds a quarter of its energy or more. No run at β = 1 was both tight
+and lasting. The row marked ⅔ takes shorter time steps, two thirds as long, and breaks 5 T₀ later. At β = 1.5 light spreads as the control does, as expected.
 
 **The patch with β = 0, for twice as long.**
 
 | Law | Ratio β | Strength | Grid | Pushed | Half radius, start → widest | Energy left | Outcome |
 |---|---:|---:|---:|---|---:|---:|---|
-| `barrier` | 0 | 1× | 96³ |  | 0.31 → 0.36 | 94% | to 400 T₀ |
-| `barrier` | 0 | 1× | 96³ | yes | 0.31 → 0.36 | 91% | to 400 T₀ |
-| `barrier` | 0 | 1× | 128³ |  | 0.39 → 0.51 | 90% | to 400 T₀ |
-| `barrier` | 0 | 1× | 128³ | yes | 0.39 → 0.52 | 87% | to 400 T₀ |
-| `share` | 0 | 1.73× | 96³ |  | 0.31 → 0.35 | 94% | to 400 T₀ |
+| `barrier` | 0 | 1× | 96³ |  | 0.31 → 0.34 | 98% | to 400 T₀ |
+| `barrier` | 0 | 1× | 96³ | yes | 0.31 → 0.34 | 95% | to 400 T₀ |
+| `barrier` | 0 | 1× | 128³ |  | 0.39 → 0.50 | 94% | to 400 T₀ |
+| `barrier` | 0 | 1× | 128³ | yes | 0.39 → 0.50 | 91% | to 400 T₀ |
+| `share` | 0 | 1.73× | 96³ |  | 0.31 → 0.31 | 98% | to 400 T₀ |
 | `barrier` | 0 | 1× | 96³ | step ½ | 0.31 → 0.34 | 98% | to 400 T₀ |
-| none | – | 1× | 96³ |  | 0.31 → 1.48 | 64% | to 400 T₀ |
+| none | – | 1× | 96³ |  | 0.31 → 1.48 | 67% | to 400 T₀ |
 | none | – | 1× | 96³ | step ½ | 0.31 → 1.48 | 67% | to 400 T₀ |
-| `barrier` | 0 | 1.3× | 80³ |  | 0.30 → 0.73 | 65% | to 100 T₀ |
+| `barrier` | 0 | 1.3× | 80³ |  | 0.30 → 1.19 | 61% | to 100 T₀ |
 
-The rows marked ½ use half the time step. The patch then keeps 98% of its energy, not 94%, so most of the loss in these rows is the time stepping.
+The rows marked ½ use half the time step, and end the same way.
 
 The 30% stronger patch broke up in this solver, though it lasted 200 T₀ in the first one. It shrinks to about two cells and is not resolved in either.
 
@@ -241,8 +242,21 @@ The 30% stronger patch broke up in this solver, though it lasted 200 T₀ in the
 The strength factors for `share` are relative to the `barrier` patch. `share` stiffens a third as fast, so 1.73× is its equal.
 
 Strengths count the field, and so the tilt. The solver runs on a graphics card, one job at a time. In tests of ten steps it matches
-the processor to better than 1 part in a million. An earlier version stopped its inner solve too soon at large tilt. Every run with β > 0 was made again
-with the corrected one. All ended the same way, and breaks moved by 10 T₀ at most.
+the processor to better than 1 part in a million.
+
+**These runs were made again in December 2026,** with a new solver that loses less energy to its time steps. The first had been losing about
+1% in 100 T₀. The runs in the next six sections were made again too, 263 in all. Going by the time each run took, the new solver got through the same work about five times as fast.
+It gained most on light held by a still charge, about eight times, and nothing on light sent off with no charge. Most runs came out the same but for the energy lost. Where some pairs come close to full alignment they didn't, because a small difference then decides whether the pairs break:
+
+| Run | Before | Now |
+|---|---|---|
+| `barrier`, β = 1, 2.2× | broke by 165 T₀ | lasts 200 T₀, with 75% of the energy left |
+| The same, pushed | broke by 140 T₀ | lasts 200 T₀, with 68% left |
+| `barrier`, β = 1, 2.5×, 128³ | broke by 180 T₀, or 130 pushed | broke by 160 T₀, or 125 pushed |
+| `share`, β = 1, 3.6×, 96³ | broke by 240 T₀, or 210 pushed | broke by 210 T₀, or 190 pushed |
+| Shapes made for 2% and 3% of c (next section) | broke by 38 and 24 T₀ | stop, spread out and last 200 T₀ |
+
+So the times at which runs break are rough, and for a run that comes close, so is whether it breaks at all. The conclusions here don't rest on either.
 
 ## Can light that holds itself move?
 
@@ -256,19 +270,19 @@ its energy U and momentum P would go at P c²/U.
 |---|---:|---:|---:|---:|---:|---:|---|
 | Left alone | 0 | 96³ | 0.0 | 0.000 | 0.29 → 0.30 | 99% | to 60 T₀ |
 | Pushed, q = 0.5 | 0 | 96³ | 2.1 | 0.000 | 0.29 → 0.37 | 99% | to 60 T₀ |
-| Pushed, q = 1 | 0 | 96³ | 4.2 | 0.000 | 0.29 → 0.50 | 97% | to 60 T₀ |
-| Pushed, q = 2 | 0 | 96³ | 8.4 | −0.010 | 0.29 → 1.02 | 91% | to 60 T₀ |
-| Pushed, q = 4 | 0 | 96³ | 16.8 | −0.051 | 0.29 → 1.65 | 68% | to 60 T₀ |
-| Pushed, q = 1, along its spin | 0 | 96³ | 4.2 | −0.005 | 0.29 → 0.52 | 97% | to 60 T₀ |
-| Pushed, q = 2, along its spin | 0 | 96³ | 8.4 | −0.017 | 0.29 → 1.17 | 89% | to 60 T₀ |
-| Pushed, q = 1 | 0 | 128³ | 4.2 | −0.006 | 0.39 → 0.68 | 96% | to 60 T₀ |
+| Pushed, q = 1 | 0 | 96³ | 4.2 | 0.000 | 0.29 → 0.49 | 98% | to 60 T₀ |
+| Pushed, q = 2 | 0 | 96³ | 8.4 | −0.010 | 0.29 → 1.02 | 92% | to 60 T₀ |
+| Pushed, q = 4 | 0 | 96³ | 16.8 | −0.051 | 0.29 → 1.65 | 69% | to 60 T₀ |
+| Pushed, q = 1, along its spin | 0 | 96³ | 4.2 | −0.005 | 0.29 → 0.51 | 98% | to 60 T₀ |
+| Pushed, q = 2, along its spin | 0 | 96³ | 8.4 | −0.017 | 0.29 → 1.17 | 90% | to 60 T₀ |
+| Pushed, q = 1 | 0 | 128³ | 4.2 | −0.005 | 0.39 → 0.68 | 97% | to 60 T₀ |
 | Pushed, q = 1, half step | 0 | 96³ | 4.2 | 0.000 | 0.29 → 0.49 | 98% | to 60 T₀ |
-| Pushed, q = 1, `share` law | 0 | 96³ | 4.2 | 0.000 | 0.29 → 0.47 | 97% | to 60 T₀ |
-| Pushed, q = 1, 10% stronger | 0 | 96³ | 4.2 | −0.001 | 0.29 → 0.25 | 97% | to 60 T₀ |
-| Pushed, q = 1 | 0 | 96³ | 13.9 | −0.002 | 0.29 → 0.36 | 92% | to 200 T₀ |
-| Started at 5% of c | 0 | 96³ | 1.7 | −0.001 | 0.29 → 0.30 | 99% | to 60 T₀ |
-| Started at 10% of c | 0 | 96³ | 3.4 | −0.002 | 0.29 → 0.30 | 99% | to 60 T₀ |
-| Pushed, q = 1, 2× strength | 1 | 96³ | 4.2 | −0.010 | 0.29 → 0.81 | 95% | to 60 T₀ |
+| Pushed, q = 1, `share` law | 0 | 96³ | 4.2 | 0.000 | 0.29 → 0.44 | 98% | to 60 T₀ |
+| Pushed, q = 1, 10% stronger | 0 | 96³ | 4.2 | −0.001 | 0.29 → 0.25 | 98% | to 60 T₀ |
+| Pushed, q = 1 | 0 | 96³ | 13.9 | −0.003 | 0.29 → 0.35 | 94% | to 200 T₀ |
+| Started at 5% of c | 0 | 96³ | 1.7 | −0.001 | 0.29 → 0.29 | 99% | to 60 T₀ |
+| Started at 10% of c | 0 | 96³ | 3.4 | −0.002 | 0.29 → 0.29 | 99% | to 60 T₀ |
+| Pushed, q = 1, 2× strength | 1 | 96³ | 4.2 | −0.010 | 0.29 → 0.80 | 95% | to 60 T₀ |
 
 It never strays more than 0.09 λ₀ from where it began. Harder pushes spread it. As a control, weak pulses of short waves do move in the same setup:
 at 0.86 and 0.63 c for wavenumbers 6 and 12, where the wave formula gives 0.86 and 0.64.
@@ -277,18 +291,19 @@ at 0.86 and 0.63 c for wavenumbers 6 and 12, where the wave formula gives 0.86 a
 
 | Launch | Ratio β | Grid | At its set speed, λ₀ | It moved, λ₀ | Half radius, start → end | Energy left | Outcome |
 |---|---:|---:|---:|---:|---:|---:|---|
-| Shape made for 1% of c | 0 | 96³ | 0.7 | 1.147 | 0.34 → 0.15 | 97% | broke by 70 T₀ |
-| Shape made for 2% of c | 0 | 96³ | 0.7 | 0.916 | 0.34 → 0.18 | 99% | broke by 38 T₀ |
-| Shape made for 3% of c | 0 | 96³ | 0.7 | 0.753 | 0.31 → 0.20 | 100% | broke by 24 T₀ |
-| Shape made for 5% of c | 0 | 96³ | 1.0 | 1.022 | 0.33 → 0.22 | 100% | broke by 22 T₀ |
-| Shape made for 5% of c | 0 | 128³ | 1.4 | 1.508 | 0.37 → 0.22 | 99% | broke by 30 T₀ |
+| Shape made for 1% of c | 0 | 96³ | 0.6 | 0.996 | 0.34 → 0.18 | 99% | broke by 62 T₀ |
+| Shape made for 2% of c | 0 | 96³ | 4.0 | 0.890 | 0.34 → 0.40 | 67% | to 200 T₀ |
+| Shape made for 3% of c | 0 | 96³ | 6.0 | 0.725 | 0.31 → 0.57 | 62% | to 200 T₀ |
+| Shape made for 5% of c | 0 | 96³ | 1.0 | 1.020 | 0.33 → 0.22 | 100% | broke by 22 T₀ |
+| Shape made for 5% of c | 0 | 128³ | 1.4 | 1.509 | 0.37 → 0.22 | 100% | broke by 30 T₀ |
 | Shape made for 5% of c, half step | 0 | 96³ | 1.0 | 1.019 | 0.33 → 0.22 | 100% | broke by 22 T₀ |
-| Shape made for 5% of c, 5% weaker | 0 | 96³ | 10.0 | 2.214 | 0.33 → 0.31 | 49% | to 200 T₀ |
-| Shape made for 5% of c, further above the ceiling | 0 | 96³ | 10.0 | 0.112 | 0.18 → 1.54 | 49% | to 200 T₀ |
-| Shape made for 5% of c, 2× strength | 1 | 96³ | 10.0 | 8.788 | 0.33 → 1.33 | 85% | to 200 T₀ |
+| Shape made for 5% of c, 5% weaker | 0 | 96³ | 10.0 | 2.222 | 0.33 → 0.49 | 41% | to 200 T₀ |
+| Shape made for 5% of c, further above the ceiling | 0 | 96³ | 10.0 | 0.112 | 0.18 → 0.64 | 54% | to 200 T₀ |
+| Shape made for 5% of c, 2× strength | 1 | 96³ | 10.0 | 8.788 | 0.33 → 1.32 | 87% | to 200 T₀ |
 
-- All but one set off at the chosen speed. At β = 0 they then shrink and break, within 22 to 70 T₀. Halving the time step does not change this. The finer grid
-  moves one break from 22 to 30 T₀, so the times are not settled.
+- All but one set off at the chosen speed. At β = 0 they then shrink. Those made for 1% and 5% of c broke, after 22 to 62 T₀. Those made for 2% and 3% came to a
+  stop within about 50 T₀ and spread out, losing a third of their energy or more. With the first solver these two broke as well, so which of the two happens is not settled.
+- For the shape made for 5% of c, halving the time step changes nothing. The finer grid moves its break from 22 to 30 T₀.
 - The one sought further above the ceiling fell apart within about 10 T₀.
 - Starting 5% weaker keeps the shape on its way for 40 T₀, but then it collapses too.
 - At β = 1 the shape moves 8.8 λ₀ in 200 T₀ but spreads to four times its size.
@@ -309,11 +324,11 @@ a trap that weakens as β grows and is gone by about β = 1.75.
 
 | β | Tilt of the light | Grid | Pushed | Time, T₀ | Energy left | Pattern left |
 |---:|---:|---:|---|---:|---:|---:|
-| 0 | 0.02 | 64³ |  | 100 | 99.6% | 99% |
-| 0.5 | 0.02 | 64³ |  | 100 | 99.6% | 99% |
-| 1 | 0.02 | 64³ |  | 100 | 98.7% | 99% |
-| 1 | 0.02 | 96³ |  | 100 | 98.5% | 99% |
-| 1, `barrier` | 0.02 | 64³ |  | 100 | 98.4% | 98% |
+| 0 | 0.02 | 64³ |  | 100 | 99.9% | 99% |
+| 0.5 | 0.02 | 64³ |  | 100 | 99.9% | 99% |
+| 1 | 0.02 | 64³ |  | 100 | 98.9% | 99% |
+| 1 | 0.02 | 96³ |  | 100 | 98.7% | 99% |
+| 1, `barrier` | 0.02 | 64³ |  | 100 | 100.0% | 98% |
 | 1.5 | 0.02 | 64³ |  | 100 | 79% | 88% |
 | 1.75 | 0.02 | 64³ |  | 100 | 15% | 33% |
 | 2 | 0.02 | 64³ |  | 100 | 0% | 0% |
@@ -325,24 +340,24 @@ a trap that weakens as β grows and is gone by about β = 1.75.
 
 | β | Tilt of the light | Grid | Pushed | Time, T₀ | Energy left | Pattern left |
 |---:|---:|---:|---|---:|---:|---:|
-| 1 | 0.02 | 64³ | yes | 400 | 74% | 94% |
-| 1 | 0.02 | 96³ | yes | 400 | 73% | 96% |
+| 1 | 0.02 | 64³ | yes | 400 | 75% | 95% |
+| 1 | 0.02 | 96³ | yes | 400 | 74% | 96% |
 | 1 | 0.02 | 64³ | yes | 200 | 71% | 98% |
-| 1.5 | 0.02 | 64³ | yes | 400 | 35% | 62% |
+| 1.5 | 0.02 | 64³ | yes | 400 | 35% | 63% |
 | 2 | 0.02 | 64³ | yes | 100 | 4% | 0% |
 
 **Growing resistance to turning helps with strong light.** Each pair of runs differs only in β, and in the light that fits it.
 
 | β | Tilt of the light | Grid | Pushed | Time, T₀ | Energy left | Pattern left |
 |---:|---:|---:|---|---:|---:|---:|
-| 0 | 0.1 | 64³ |  | 200 | 99.3% | 99% |
-| 1 | 0.1 | 64³ |  | 200 | 97.6% | 89% |
-| 0 | 0.2 | 64³ |  | 200 | 99.1% | 88% |
-| 1 | 0.2 | 64³ |  | 200 | 97.8% | 92% |
+| 0 | 0.1 | 64³ |  | 200 | 99.9% | 99% |
+| 1 | 0.1 | 64³ |  | 200 | 97.9% | 89% |
+| 0 | 0.2 | 64³ |  | 200 | 99.8% | 88% |
+| 1 | 0.2 | 64³ |  | 200 | 98.2% | 93% |
 | 0 | 0.2 | 96³ |  | broke by 80 | – | – |
-| 1 | 0.2 | 96³ |  | 200 | 97.5% | 93% |
+| 1 | 0.2 | 96³ |  | 200 | 97.9% | 93% |
 | 0 | 0.2 | 64³ | yes | broke by 165 | – | – |
-| 1 | 0.2 | 64³ | yes | 200 | 69% | 52% |
+| 1 | 0.2 | 64³ | yes | 200 | 69% | 51% |
 | 0 | 0.3 | 64³ |  | broke by 40 | – | – |
 | 1 | 0.3 | 64³ |  | broke by 100 | – | – |
 | 0 | 0.3 | 96³ |  | broke by 25 | – | – |
@@ -360,31 +375,31 @@ or a multiple of it, goes in the middle, smeared over 0.15 λ₀. With β = 1 th
 
 | Electron charges | Pairs lined up, at most | Ratio β | Law | Strength | Grid | | Half radius, start → widest | Energy left | Outcome |
 |---:|---:|---:|---|---:|---:|---|---:|---:|---|
-| 0 | 0% | 0 | `barrier` | 1× | 96³ |  | 0.29 → 0.30 | 97% | to 200 T₀ |
-| 1 | 0.15% | 0 | `barrier` | 1× | 96³ |  | 0.29 → 0.30 | 97% | to 200 T₀ |
-| 1 | 0.15% | 0 | `barrier` | 1× | 96³ | pushed | 0.30 → 0.36 | 91% | to 400 T₀ |
-| 30 | 4.5% | 0 | `barrier` | 1× | 96³ |  | 0.29 → 0.29 | 97% | to 200 T₀ |
-| 100 | 15% | 0 | `barrier` | 1× | 96³ |  | 0.29 → 0.29 | 91% | to 200 T₀ |
-| 300 | 45% | 0 | `barrier` | 1× | 96³ |  | 0.29 → 0.30 | 88% | to 200 T₀ |
-| 0 | 0% | 1 | `barrier` | 2× | 96³ |  | 0.29 → 0.65 | 88% | to 200 T₀ |
-| 1 | 0.3% | 1 | `barrier` | 2× | 96³ |  | 0.29 → 0.65 | 88% | to 200 T₀ |
-| 30 | 9.1% | 1 | `barrier` | 2× | 96³ |  | 0.29 → 0.63 | 92% | to 200 T₀ |
-| 60 | 18% | 1 | `barrier` | 2× | 96³ |  | 0.29 → 0.32 | 89% | to 200 T₀ |
-| 100 | 30% | 1 | `barrier` | 2× | 96³ |  | 0.29 → 0.36 | 89% | to 200 T₀ |
-| 300 | 91% | 1 | `barrier` | 2× | 96³ |  | 0.29 → 0.53 | 65% | to 200 T₀ |
-| 100 | 31% | 1 | `barrier` | 2× | 96³ | pushed | 0.30 → 0.37 | 82% | to 400 T₀ |
-| 0 | 0% | 1 | `barrier` | 2× | 128³ |  | 0.39 → 0.95 | 87% | to 200 T₀ |
-| 100 | 30% | 1 | `barrier` | 2× | 128³ |  | 0.39 → 0.39 | 82% | to 200 T₀ |
+| 0 | 0% | 0 | `barrier` | 1× | 96³ |  | 0.29 → 0.30 | 99% | to 200 T₀ |
+| 1 | 0.15% | 0 | `barrier` | 1× | 96³ |  | 0.29 → 0.30 | 99% | to 200 T₀ |
+| 1 | 0.15% | 0 | `barrier` | 1× | 96³ | pushed | 0.30 → 0.35 | 95% | to 400 T₀ |
+| 30 | 4.5% | 0 | `barrier` | 1× | 96³ |  | 0.29 → 0.29 | 99% | to 200 T₀ |
+| 100 | 15% | 0 | `barrier` | 1× | 96³ |  | 0.29 → 0.29 | 93% | to 200 T₀ |
+| 300 | 45% | 0 | `barrier` | 1× | 96³ |  | 0.29 → 0.30 | 90% | to 200 T₀ |
+| 0 | 0% | 1 | `barrier` | 2× | 96³ |  | 0.29 → 0.65 | 89% | to 200 T₀ |
+| 1 | 0.3% | 1 | `barrier` | 2× | 96³ |  | 0.29 → 0.65 | 89% | to 200 T₀ |
+| 30 | 9.1% | 1 | `barrier` | 2× | 96³ |  | 0.29 → 0.62 | 94% | to 200 T₀ |
+| 60 | 18% | 1 | `barrier` | 2× | 96³ |  | 0.29 → 0.32 | 91% | to 200 T₀ |
+| 100 | 30% | 1 | `barrier` | 2× | 96³ |  | 0.29 → 0.36 | 91% | to 200 T₀ |
+| 300 | 91% | 1 | `barrier` | 2× | 96³ |  | 0.29 → 0.54 | 74% | to 200 T₀ |
+| 100 | 31% | 1 | `barrier` | 2× | 96³ | pushed | 0.30 → 0.37 | 85% | to 400 T₀ |
+| 0 | 0% | 1 | `barrier` | 2× | 128³ |  | 0.39 → 0.94 | 89% | to 200 T₀ |
+| 100 | 30% | 1 | `barrier` | 2× | 128³ |  | 0.39 → 0.39 | 83% | to 200 T₀ |
 | 100 | 30% | 1 | `barrier` | 2× | 96³ | step ½ | 0.29 → 0.36 | 91% | to 200 T₀ |
-| 1 | 0.33% | 1 | `barrier` | 2.2× | 96³ |  | 0.29 → 0.62 | 88% | broke by 165 T₀ |
-| 100 | 33% | 1 | `barrier` | 2.2× | 96³ |  | 0.29 → 0.39 | 87% | to 200 T₀ |
-| 0 | 0% | 1 | `share` | 3.6× | 96³ |  | 0.29 → 0.57 | 87% | to 200 T₀ |
-| 100 | 54% | 1 | `share` | 3.6× | 96³ |  | 0.29 → 0.36 | 85% | to 200 T₀ |
+| 1 | 0.33% | 1 | `barrier` | 2.2× | 96³ |  | 0.29 → 0.61 | 76% | to 200 T₀ |
+| 100 | 33% | 1 | `barrier` | 2.2× | 96³ |  | 0.29 → 0.39 | 89% | to 200 T₀ |
+| 0 | 0% | 1 | `share` | 3.6× | 96³ |  | 0.29 → 0.56 | 88% | to 200 T₀ |
+| 100 | 54% | 1 | `share` | 3.6× | 96³ |  | 0.29 → 0.36 | 86% | to 200 T₀ |
 
-- **One electron's charge changes almost nothing,** whichever resistance grows. It lines up at most 0.3% of the pairs.
+- **One electron's charge changes almost nothing,** whichever resistance grows. Even right beside it only about 0.3% of the pairs are lined up.
 - **It takes between 30 and 60 charges** to stop light swelling at β = 1. With 60 the half radius stays between 0.26 and 0.32 λ₀. With 100 it stays tight for 400 T₀ after a push, and for 200 T₀ on the
-  finer grid, at half the time step and under both laws. It also holds the light that broke at 165 T₀ with one charge.
-- **Too much charge hurts.** At 300 the light is thrown out of shape and loses a third of its energy.
+  finer grid, at half the time step and under both laws. It also steadies the 2.2× light, which with one charge swells to 0.61 λ₀ and loses a quarter of its energy.
+- **Too much charge hurts.** At 300 the light is thrown out of shape and loses a quarter of its energy.
 
 **So** in this model an electron can't be light held in place by its own charge. The light has to hold itself, and it does so securely only
 if lining up gets harder faster than turning does. Q² goes as α, so even 30 charges, which are not enough, would need α to be 900 times larger.
@@ -409,7 +424,7 @@ Here the steps are tiny, ten or more in each T₀. Runs last 100 T₀, or 140 T�
 
 | Law | Ratio β | Speed, of c | Speed ÷ predicted limit | Grid | | Light still with the charge | Light's momentum × c ÷ its energy |
 |---|---:|---:|---:|---:|---|---:|---:|
-| `share` | 1 | 0.5% | 0.14 | 64³ |  | 97% | +0.22 |
+| `share` | 1 | 0.5% | 0.14 | 64³ |  | 98% | +0.22 |
 | `share` | 1 | 1% | 0.28 | 64³ |  | 98% | +0.21 |
 | `share` | 1 | 2% | 0.56 | 64³ |  | 94% | −0.19 |
 | `share` | 1 | 3% | 0.84 | 64³ |  | 46% | −0.83 |
@@ -424,21 +439,21 @@ Here the steps are tiny, ten or more in each T₀. Runs last 100 T₀, or 140 T�
 | `share` | 1 | 4% | 1.12 | 96³ |  | 22% | −0.98 |
 | `share` | 1 | 2% | 0.56 | 64³ | half step | 94% | −0.19 |
 | `share` | 1 | 3% | 0.84 | 80³ | wider box | 49% | −0.88 |
-| `share` | 1 | 2% | 0.56 | 64³ | along its spin | 93% | −0.08 |
+| `share` | 1 | 2% | 0.56 | 64³ | along its spin | 94% | −0.08 |
 | `share` | 1 | 4% | 1.12 | 64³ | along its spin | 9% | −0.75 |
 | `share` | 0 | 3% | 0.31 | 64³ |  | 96% | +0.29 |
 | `share` | 0 | 6% | 0.63 | 64³ |  | 61% | −0.42 |
 | `share` | 0 | 9% | 0.94 | 64³ |  | 11% | −0.93 |
 | `share` | 0 | 12% | 1.25 | 64³ |  | 3% | −1.41 |
-| `barrier` | 1 | 10% | 0.58 | 64³ |  | 68% | −0.61 |
-| `barrier` | 1 | 15% | 0.88 | 64³ |  | 42% | −0.77 |
-| `barrier` | 1 | 20% | 1.17 | 64³ |  | 24% | −1.06 |
+| `barrier` | 1 | 10% | 0.58 | 64³ |  | 70% | −0.56 |
+| `barrier` | 1 | 15% | 0.88 | 64³ |  | 43% | −0.77 |
+| `barrier` | 1 | 20% | 1.17 | 64³ |  | 25% | −1.05 |
 | `share` | 1 | 3% | 0.84 | 64³ | only the half swinging about the line of motion | 46% | −0.96 |
 | `share` | 1 | 3% | 0.84 | 64³ | only the half swinging about an axis across it | 46% | −0.72 |
-| `share` | 1 | 4% | 1.12 | 64³ | only the half swinging about the line of motion | 24% | −1.06 |
+| `share` | 1 | 4% | 1.12 | 64³ | only the half swinging about the line of motion | 25% | −1.06 |
 | `share` | 1 | 4% | 1.12 | 64³ | only the half swinging about an axis across it | 9% | −0.74 |
 | `share` | 1 | 1% | 0.28 | 64³ | gentler start, 5× stronger light | 97% | +0.27 |
-| `share` | 1 | 2% | 0.56 | 64³ | gentler start, 5× stronger light | 94% | +0.03 |
+| `share` | 1 | 2% | 0.56 | 64³ | gentler start, 5× stronger light | 95% | +0.03 |
 
 - Up to a third of the limit, at least 96% of the light goes with the charge. At the limit and above, a third or less does.
 - It is a gradual loss, not a cliff. It is plain by about 60% of the limit in two of the three settings.
@@ -456,8 +471,8 @@ Here the steps are tiny, ten or more in each T₀. Runs last 100 T₀, or 140 T�
 | 90%, `share` | 0.02 | broke by step 1 | – |
 | 90%, `share` | 0.03 | broke by step 1 | – |
 | 60%, `barrier` | 0.005 | lasted all 190 steps | 54× |
-| 60%, `barrier` | 0.01 | lasted all 95 steps | 138× |
-| 60%, `barrier` | 0.02 | broke by step 16 | 162× |
+| 60%, `barrier` | 0.01 | lasted all 95 steps | 137× |
+| 60%, `barrier` | 0.02 | broke by step 16 | 163× |
 | 60%, `barrier` | 0.03 | broke by step 4 | 289× |
 | 60%, `barrier` | 0.04 | broke by step 1 | 539× |
 
@@ -503,16 +518,18 @@ Light counts as held if it turns faster than that ceiling, so that it can't leav
 
 | Step, λ₀ | Law | 1 T₀ | 2 T₀ | 5 T₀ | 10 T₀ | 20 T₀ | 40 T₀ | 80 T₀ | Shortest we expected, T₀ |
 |---:|---|---:|---:|---:|---:|---:|---:|---:|---:|
-| 0.05 | `share` | 97% | – | 99% | 100% | 99% | 99% | – | 8 |
-| 0.1 | `share` | 91% | – | 94% | 99% | 99% | 99% | – | 10 |
+| 0.05 | `share` | 98% | – | 99% | 100% | 99% | 99% | – | 8 |
+| 0.1 | `share` | 92% | – | 94% | 99% | 99% | 99% | – | 10 |
 | 0.2 | `share` | pairs broke | – | 85% | 88% | 95% | 99% | 99% | 18 |
-| 0.3 | `share` | pairs broke | 73% | 76% | 78% | 83% | 89% | 96% | 24 |
+| 0.3 | `share` | pairs broke | 73% | 76% | 78% | 83% | 89% | 96% | 33 |
 | 0.5 | `share` | – | 37% | – | – | can't tell | – | can't tell | 65 |
-| 1 | `share` | – | 5% | – | – | 2% | – | 7% | over 500, to cross |
-| 0.2 | `barrier` | mixed up | 76% | 86% | 93% | – | – | – | 5 |
-| 0.3 | `barrier` | – | – | 70% | 77% | – | – | – | 8 |
+| 1 | `share` | – | 0% | – | – | 2% | – | 4% | over 500, to cross |
+| 0.2 | `barrier` | mixed up | 77% | 87% | 94% | – | – | – | 5 |
+| 0.3 | `barrier` | – | – | 70% | 78% | – | – | – | 8 |
 
 - Up to 0.2 λ₀ the guess is about right: given that long, 95% or more stays. At 0.3 λ₀ it is too short. Even 40 T₀ keeps only 89%.
+  There, halfway, the light is shared about equally between two rates. Going by the strongest, as we first did, gave 24 T₀, but which of the two that is turned on rounding.
+  So where rates have nearly equal shares we now go by the slowest.
 - Under the stiffest law a 0.2 λ₀ step takes about half as long for the same share.
 - **Over a whole λ₀ the charge arrives without its light.** We expected that. Halfway, light that is alike at both places and light that is opposite at the two
   turn at the same rate, to within 0.001 turns per T₀. So light would need 500 T₀ or more to cross.
@@ -524,18 +541,18 @@ Light counts as held if it turns faster than that ceiling, so that it can't leav
 
 | Average speed, of c | Law | Tiny steps | 0.05 λ₀ | 0.1 λ₀ | 0.2 λ₀ |
 |---:|---|---:|---:|---:|---:|
-| 0.5% | `share` | 97% | – | 96% | 86% |
-| 1% | `share` | 98% | 92% | 84% | 77% |
+| 0.5% | `share` | 98% | – | 96% | 86% |
+| 1% | `share` | 98% | 92% | 84% | 78% |
 | 2% | `share` | 98% | pairs broke | 67% | – |
 | 3% | `share` | can't tell | – | – | – |
-| 2% | `barrier` | – | – | 80% | 54% |
-| 4% | `barrier` | mixed up | – | 53% | 38% |
+| 2% | `barrier` | – | – | 86% | 56% |
+| 4% | `barrier` | mixed up | – | 54% | 38% |
 
 - At each speed, the shorter the steps the more light stays, unless the pairs break.
-- The stiffest law seems to help: 80% against 67% for 0.1 λ₀ steps at 2% of c. But that 80% isn't settled. In a 3.75 λ₀ box the same walk ends mixed up, because
-  the charge's own field shakes harder there (see "Timing matters too"). The light's own pattern ends with 78% of its first strength in that box and 76% in the 3 λ₀ one,
+- The stiffest law seems to help: 86% against 67% for 0.1 λ₀ steps at 2% of c. But that 86% isn't settled. The first solver gave 80%. In a 3.75 λ₀ box the same walk ends mixed up, because
+  the charge's own field shakes harder there (see "Timing matters too"). The light's own pattern ends with 80% of its first strength in that box and 77% in the 3 λ₀ one,
   so the light itself is probably much the same. The other three figures for this law haven't been checked in a wider box.
-- At 3% of c the two estimates are 58% and 53%.
+- At 3% of c the two estimates are 59% and 53%.
 
 **Correction, 26 December 2026.** The first version of this table used a box 2 λ₀ wide for the walks at 2% of c and faster. That was too narrow. Its edge soaked up
 light that was still going along with the charge, and it damped the shaking that breaks the pairs. The 2% row read 95%, 90% and 61%, the 3% row 49%, and the stiffest
@@ -549,12 +566,12 @@ ringing should add up, as they do on a swing. So we tried even steps of other le
 |---:|---:|---:|---:|---:|
 | 0.046 | 2.3 | under 0.1 | 0.02 | 97% |
 | 0.0492 | 2.46 | 15 | 0.1 | 97% |
-| 0.05 | 2.5 | 8 | – | pairs broke at 91 T₀ |
+| 0.05 | 2.5 | 8 | – | pairs broke at 90 T₀ |
 | 0.054 | 2.7 | under 0.1 | 0.02 | 93% |
 | 0.0574 | 2.87 | 28 | – | pairs broke at 80 T₀ |
 | 0.058 | 2.9 | 0.5 | 0.4 | 92% |
 | 0.05 | 2.5 on average, at random | 1.3 | 1.8 | 89% |
-| 0.05 | the same, another try | 4.1 | 2.9 | 79% |
+| 0.05 | the same, another try | 4.1 | 2.8 | 79% |
 
 - The expected values take the charge's own field in a box as wide as the walks', and let the ringing slow down while the charge is split. Nothing is tuned to fit the walks.
 - They pick out the two timings that broke the pairs, 2.5 and 2.87 T₀, and come within a factor of 1.5 of the ringing seen at 2.9 T₀ and in the uneven walks.
@@ -563,15 +580,16 @@ ringing should add up, as they do on a swing. So we tried even steps of other le
 - **Correction, 26 December 2026.** We first worked this out in a box 2 λ₀ wide, and it then needed one number tuned to the walks at 2.3, 2.5, 2.7 and 2.9 T₀. In the right box it doesn't.
   The first version is the one that picked out 2.46 and 2.87 as the next timings to try.
 - The same sum does fairly well under the stiffest law, where the charge rings at 2.44, 3.25 and 5.19 turns per T₀. Steps of 0.1 λ₀ every 2.5 T₀ should leave at most 0.6 times the light's
-  energy, and leave 0.5. The other walks in a 3 λ₀ box leave 0.3 to 0.6 of the most expected. But it fails for the 0.1 λ₀ walk at 2% of c in the 3.75 λ₀ box: at most 0.03 expected, 0.36 seen.
+  energy, and leave 0.5. The other walks in a 3 λ₀ box leave 0.3 to 0.6 of the most expected. But it fails for the 0.1 λ₀ walk at 2% of c in the 3.75 λ₀ box: at most 0.03 expected, 0.41 seen.
   So something other than pushes adding up feeds the ringing there. We first blamed the steps keeping time with it, and that was wrong.
 - The bad timings are narrow. A step every 2.9 T₀ instead of 2.87 loses only 8% of the light.
 - With random timing the pairs survived both times. It doesn't always help the light, though: with 0.1 λ₀ steps 57% is held, against 67% with even ones.
   Fleming gives no rule for when a jump comes.
 
 **Checks.** For single steps, a wider box, a finer grid, half the time step, steps along the light's spin and 120 T₀ of waiting instead of 30 each change the share by 3 points or less.
+Each is set against a run alike in all else. Steps of 0.5 λ₀ are left out, as there it can't be told.
 At 1% of c a wider box changes a walk by 2 points or less. At 2%, 0.1 λ₀ steps keep 61%, 67% and 67% in boxes of 2, 3 and 3.75 λ₀. Under the stiffest law that check fails, as above.
-The walk with a step every 2.5 T₀ breaks 4 T₀ later with half the time step. In a 4 λ₀ box its pairs last, but it ends mixed up, so when it goes wrong depends on the box.
+The walk with a step every 2.5 T₀ breaks 5 T₀ later with half the time step. In a 4 λ₀ box its pairs last, but it ends mixed up, so when it goes wrong depends on the box.
 Long steps need wide boxes, because halfway the light spreads out. The instalments must also come often enough. Under the stiffest law, ten in each T₀ fed
 the light until it had five times its energy. Twenty and fifty agree, so those runs use at least twenty.
 
@@ -613,12 +631,12 @@ The new light builds up with it. It either turns at the rate of settled light, o
 |---:|---|---:|---:|---:|---:|---:|
 | 1 | `share` | 1 | – | pairs broke 2 to 3 T₀ after it | – | – |
 | 1 | `share` | 1.5 | – | 78% | 85% | 47% |
-| 1 | `share` | 2 | 5% | 72% | 83% | 20% |
+| 1 | `share` | 2 | 0% | 72% | 83% | 20% |
 | 1 | `share` | 3 | – | 57% | 77% | 3.1% |
-| 1 | `share` | 5 | – | 36% | 71% | 0.4% |
+| 1 | `share` | 5 | – | 33% | 71% | 0.4% |
 | 1 | `share` | 10 | – | – | 63% | under 0.1% |
 | 0.5 | `share` | 2 | 37% | – | 82% | 5.2% |
-| 0.3 | `share` | 2 | 73% | – | 87% | 1.8% |
+| 0.3 | `share` | 2 | 73% | – | 88% | 1.8% |
 | 1 | `barrier` | 2 | – | – | mixed up | 15% |
 | 1 | `barrier` | 5 | – | – | 38% | 0.3% |
 

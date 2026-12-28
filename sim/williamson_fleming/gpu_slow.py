@@ -135,15 +135,30 @@ class SlowStages(Stages):
 
     def march(self, H):
         """A single solver step that still sticks. Where M changes a lot over a few cells the sweeps gain less each time,
-        however short the step, so give them longer. If they don't settle even so, the pairs have really been pushed too far."""
+        however short the step, so give them longer. A sweep that went astray may have left `top` far too high, which slows them all, so
+        measure it again. A guess from the past can lead them astray too, so then try without one."""
         usual = self.sweeps, self.give_up
         self.sweeps, self.give_up = 60, .95
         try:
-            self.interval(H)
-        except Stuck:
-            raise FloatingPointError("The pairs change too fast to follow") from None
+            for _ in range(2):
+                self.gpu.top = None
+                self.top = self.gpu.highest()
+                try:
+                    return self.interval(H)
+                except Stuck:
+                    self.past = []
         finally:
             self.sweeps, self.give_up = usual
+        self.creep(H)
+
+    def creep(self, H, parts=10):
+        """The same on the processor, by short Runge-Kutta steps, whose field can always be found. That is very slow, but where even
+        this step sticks some pairs are close to full alignment. If they pass it, this says so."""
+        g = self.gpu
+        p, Pi = g.cpu.march(*g.state(), parts, H/parts)
+        g.load(p, Pi, fresh=False)
+        self.time += H
+        self.short += 1
 
     def now(self, close=1e-9):
         """B from p and Pi as they are: an interval of no length."""
@@ -161,8 +176,9 @@ class SlowStages(Stages):
                 break
             last = change
         self.highest()
-        if k and not change <= 1e-6*size:
-            raise RuntimeError(f"The field was not found: it still changed by {change/size:.0e}")
+        if k and not change <= 1e-6*size:       # some pairs are close to full alignment
+            p, Pi = g.state()
+            return g.cpu.field(Pi, *g.cpu.stiff(p)[1:3], close)
         return list(torch.from_numpy(g.buffers["B0"].read(g.queue, np.empty((3,)+(g.n,)*3))))
 
 
