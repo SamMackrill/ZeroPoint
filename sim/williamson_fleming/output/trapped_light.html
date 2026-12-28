@@ -6071,11 +6071,11 @@ const young=(()=>{
  // --- What it says ------------------------------------------------------------------------------
  const tag=(g,s,x,y,color,side="right")=>{g.fillStyle=color;g.font="600 12px system-ui,sans-serif";g.textAlign=side;g.fillText(s,x,y)};
  const whole=n=>n.toLocaleString("en-GB"),hits=()=>bars.reduce((s,v)=>s+v,0);
- /** Where the bright fringe next to the middle is, if there is one worth the name */
+ /** Where the bright fringe next to the middle is, if there is one worth the name. For waves that spread faster sideways it can be off this screen, so we take it from the longer runs, whose screens are wider, and the page says so. */
  const found=()=>{const p=setting();return any()||p.shut||p.glass||p.how==="straight"?null:p.apart===3&&p.side>1?sides(p.side):fringe(due)};
  function words(){
   const p=setting(),f=found(),side=p.side;
-  put("Dots",whole(hits()));put("Next",f?num(f,1):"–");put("NextOf",f?"waves from the middle to the next bright place":p.shut||p.how==="straight"?"no next bright place":any()?"the bright places move each time":p.glass?"the glass moves the bright places":p.side>1||p.apart<3?"the next bright place is off the screen":"working out where the light goes");
+  put("Dots",whole(hits()));put("Next",f?num(f,1):"–");put("NextOf",f?`waves from the middle to the next bright place${p.apart===3&&side>1?", from our longer runs":""}`:p.shut||p.how==="straight"?"no next bright place":any()?"the bright places move each time":p.glass?"the glass moves the bright places":p.side>1||p.apart<3?"the next bright place is off the screen":"working out where the light goes");
   put("Sum",`We sent ${whole(sent)} photon${sent===1?"":"s"} towards the slits. The wall took ${whole(taken)}. ${p.how==="straight"?"These go straight on at light speed.":!fastest?"":fastest<1.000001?"No central pair has gone faster than light.":`The fastest central pair went at ${num(fastest,2)} times light speed, since the wave does so here.`}`);
   put("Say",p.how==="straight"?`These photons take no notice of the wave. They go straight on, and make ${p.shut?"one stripe behind the open slit":"two stripes, one for each slit"}. There are no fringes.`
    :p.shut?"With one slit there is nothing to make fringes with. Photons now land in places that were dark with both slits open. More ways to get there meant fewer that did."
