@@ -137,7 +137,7 @@ export const HedgehogWorld=(()=>{
     const o=3*i,l=p[o]**2+p[o+1]**2+p[o+2]**2;s+=m2*((w[o]**2+w[o+1]**2+w[o+2]**2)/2+h*h/8*(l-1)**2);for(let k=0;k<9;k++)s+=e[9*i+k]**2/2;
     for(let a=0;a<3;a++){
      if(!(has[i]>>a&1))continue;const k=12*i+4*a,U=u[k],A=u[k+1],B=u[k+2],C=u[k+3],j=3*(i+off[a]),x=p[j],y=p[j+1],z=p[j+2],tx=2*(B*z-C*y),ty=2*(C*x-A*z),tz=2*(A*y-B*x);t[0]=x-U*tx+B*tz-C*ty-p[o];t[1]=y-U*ty+C*tx-A*tz-p[o+1];t[2]=z-U*tz+A*ty-B*tx-p[o+2];s+=m2*(t[0]**2+t[1]**2+t[2]**2)/2;
-     const b=(a+1)%3;if(!(has[i]>>b&1))continue;const g=(i,a)=>u.subarray(12*i+4*a,12*i+4*a+4),q=(a,b)=>[a[0]*b[0]-a[1]*b[1]-a[2]*b[2]-a[3]*b[3],a[0]*b[1]+a[1]*b[0]-a[2]*b[3]+a[3]*b[2],a[0]*b[2]+a[2]*b[0]-a[3]*b[1]+a[1]*b[3],a[0]*b[3]+a[3]*b[0]-a[1]*b[2]+a[2]*b[1]],r=q(g(i,a),g(i+off[a],b)),c=q(g(i,b),g(i+off[b],a));s+=4*(1-r[0]*c[0]-r[1]*c[1]-r[2]*c[2]-r[3]*c[3])
+     const b=(a+1)%3;if(!(has[i]>>b&1))continue;const g=(i,a)=>u.subarray(12*i+4*a,12*i+4*a+4),q=(a,b)=>[a[0]*b[0]-a[1]*b[1]-a[2]*b[2]-a[3]*b[3],a[0]*b[1]+a[1]*b[0]-a[2]*b[3]+a[3]*b[2],a[0]*b[2]+a[2]*b[0]-a[3]*b[1]+a[1]*b[3],a[0]*b[3]+a[3]*b[0]-a[1]*b[2]+a[2]*b[1]],r=q(g(i,a),g(i+off[a],b)),c=q(g(i,b),g(i+off[b],a));const k=r[0]*c[0]+r[1]*c[1]+r[2]*c[2]+r[3]*c[3];s+=4*(1-k*k)/max(1e-6,1+k)
     }
    }return s
   }
