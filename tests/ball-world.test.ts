@@ -95,3 +95,9 @@ test("a slice shows the pairs pointing at the charge, and no magnetic field at r
  expect(y[at(0,-3)]!).toBeCloseTo(-y[at(0,3)]!,6);
  expect(Math.max(...B.map(Math.abs))).toBeLessThan(1e-9);
 });
+
+test("a grid of 128 cells can be started too",()=>{
+ const world=new BallWorld({cells:128});world.charges=[{x:0,y:0,align:.4}];world.begin();
+ expect(world.broke).toBeNull();
+ expect(world.energy()).toBeGreaterThan(0);
+},60_000);

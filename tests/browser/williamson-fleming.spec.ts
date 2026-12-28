@@ -1510,10 +1510,13 @@ test('a charge with no mass can be pushed, and carries on by itself', async ({ p
       await expect(say).toContainText(rest);
       // Nothing runs until it is asked to, for someone who asked for less movement.
       if (name === 'round') await expect(play).toHaveText(/Play/);
-      // At a set pace, so that it's read soon after the push. Flat out, it can be 70 T₀ on by then, and the edges have slowed it.
-      await page.locator('#blPushPace').selectOption('2');
+      // Slowly during the push, which is short, so that a busy machine still catches it.
+      const pace = page.locator('#blPushPace');
+      await pace.selectOption('0.5');
       await page.locator('#blPushHard').click();
       await expect(say).toContainText('You are');
+      // Then at a set pace, so that it's read soon after the push. Flat out, it can be 70 T₀ on by then, and the edges have slowed it.
+      await pace.selectOption('2');
       await expect(say).toContainText('Nobody is pushing now, and it carries on', { timeout: 60_000 });
       // Its speed ripples by up to 8% as it goes, so take the average over a few T₀.
       const now = await time(), speeds: number[] = [];
@@ -1522,6 +1525,12 @@ test('a charge with no mass can be pushed, and carries on by itself', async ({ p
       expect(Math.abs(speeds.reduce((sum, v) => sum + v, 0) / speeds.length / data.runs[same].speed - 1)).toBeLessThan(.06);
     }
   }
+  // A link to the flat world starts that world afresh, even when the round one is running.
+  await page.locator('#blPushWorld [data-k=round]').click();
+  await expect.poll(time, { timeout: 60_000 }).toBeGreaterThan(2);
+  await page.evaluate(() => { location.hash = '#ball/push/flat'; });
+  await expect(page.locator('#blPushWorld [data-k=flat]')).toHaveAttribute('aria-pressed', 'true');
+  await expect.poll(time).toBeLessThan(1);
   // Pressing beside the charge pulls it that way until you let go.
   await page.locator('#blPushAgain').click();
   await expect(say).toContainText('A charge at rest');

@@ -178,7 +178,7 @@ export const BallWorld=(()=>{
    const {N,F,D,w,y:H,xr,xz,Wr,Wz,pr,pz}=this;for(const k of ["H","H1","H2","Pi","T","T1","T2","vr","vz","turn","twist"])this[k].fill(0);this.before=null;this.now=true;
    this.settle(this.charges,pr,pz);
    for(let k=0;k<400&&this.charges.length;k++){
-    this.stiffen(0,true);if(!(Math.max(...w)<.9998)){this.broke=this.time;return}
+    this.stiffen(0,true);if(!w.every(v=>v<.9998)){this.broke=this.time;return}
     let stiffest=1;for(let o=0;o<N;o++)stiffest=Math.max(stiffest,F[o]*(1+2*w[o]*D[o]));
     this.spread(F,Wr,Wz);for(let o=0;o<N;o++){Wr[o]*=pr[o];Wz[o]*=pz[o]}
     this.whirl(Wr,Wz,w);this.undo(this.still,w,H,2/(1+stiffest));this.curl(H,xr,xz);let most=0;for(let o=0;o<N;o++){pr[o]-=xr[o];pz[o]-=xz[o];most=Math.max(most,Math.abs(H[o]))}

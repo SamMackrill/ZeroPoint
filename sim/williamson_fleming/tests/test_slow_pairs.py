@@ -2,6 +2,7 @@
 import copy
 import json
 import math
+from types import SimpleNamespace
 import unittest
 
 import numpy as np
@@ -9,6 +10,7 @@ import torch
 
 from sim.williamson_fleming import gradual as gr, handover as ho, slow_light as sl, slow_pairs as sp
 from sim.williamson_fleming.gpu_backend import gpu_available
+from sim.williamson_fleming.gpu_slow import SlowStages
 from sim.williamson_fleming.solver_3d import _yee_curl_B, _yee_curl_E
 from sim.williamson_fleming.torque_check import Heavy, ahead
 from sim.williamson_fleming.tests.test_torque_check import TorqueTests
@@ -92,6 +94,13 @@ class SolverTests(unittest.TestCase):
             ends.append(run.state())
         for x, y in zip(sum(ends[0], []), sum(ends[1], [])):
             self.assertLess(float((x-y).abs().max()), 2e-6*max(float(a.abs().max()) for a in ends[0][0]+ends[0][1]))
+
+    def test_pairs_that_pass_on_the_very_last_step_are_noticed(self):
+        sim, over, kept = sp.Slowed(8, 1., 1.), [torch.full((8,)*3, x) for x in (1.01, 0., 0.)], []
+        cpu = SimpleNamespace(march=lambda *_: (over, over), stiff=sim.stiff)
+        stages = SimpleNamespace(gpu=SimpleNamespace(cpu=cpu, state=lambda: (over, over), load=lambda *_, **__: kept.append(1)), time=0., short=0)
+        self.assertRaises(FloatingPointError, SlowStages.creep, stages, .01)
+        self.assertEqual((kept, stages.time), ([], 0.))
 
     def test_pairs_near_full_alignment_still_have_a_field(self):
         """There M rises steeply over a few cells, and its average says little."""

@@ -156,6 +156,7 @@ class SlowStages(Stages):
         this step sticks some pairs are close to full alignment. If they pass it, this says so."""
         g = self.gpu
         p, Pi = g.cpu.march(*g.state(), parts, H/parts)
+        g.cpu.stiff(p)              # the march looks at every place but the last
         g.load(p, Pi, fresh=False)
         self.time += H
         self.short += 1
