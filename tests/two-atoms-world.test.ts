@@ -3,7 +3,7 @@ import {expect,test} from "vitest";
 import {TwoAtoms as Solver} from "../sim/williamson_fleming/two_atoms_world.js";
 
 interface Sure{mean:number;error:number}
-interface World{pairs:number;time:number;count:number;quiet?:boolean;rod:number|null;x:Float64Array;pull:Sure;plain:Sure;twist:Sure;together:number[];advance():void;put():void}
+interface World{pairs:number;time:number;count:number;quiet?:boolean;rod:number|null;x:Float64Array;lone:Float64Array;past:Float32Array;memory:number;pull:Sure;plain:Sure;twist:Sure;together:number[];advance():void;put():void;turn(rod:number):void}
 interface Options{echo:number[][];hold?:number;width?:number;apart?:number;shared?:boolean;rod?:number|null;pairs?:number;step?:number;random?:()=>number}
 // The solver is plain JavaScript, so say here what the tests use of it.
 const TwoAtoms=Solver as unknown as new(options:Options)=>World;
@@ -37,4 +37,10 @@ test("a rod is twisted towards the line, whichever side of it it points",()=>{
   // Each electron has stayed on its rod
   for(let p=0;p<w.pairs;p++){const [a,b,c,d,e,f]=w.x.subarray(6*p,6*p+6);expect([b,c,f]).toEqual([0,0,0]);expect(e!-side*d!).toBeCloseTo(0,9);expect(a).not.toBe(0)}}
 },60_000);
+test("turning a rod takes its electron along, and the light knows of it",()=>{
+ // Few enough jumps for the solver still to remember them all, so together they must have taken each electron to where it is
+ const w=new TwoAtoms({echo,rod:30,pairs:4,random:dice(1)}),M=w.memory;for(let i=0;i<100;i++){w.advance();w.turn(30+i)}expect(M).toBeGreaterThan(100);expect(w.rod).toBe(129);
+ const slope=Math.tan(129*Math.PI/180);for(let p=0;p<w.pairs;p++)for(const x of [w.x,w.lone]){expect(x[6*p+3]).not.toBe(0);expect(x[6*p+4]!/x[6*p+3]!).toBeCloseTo(slope,9)}
+ for(let o=0;o<w.x.length;o++)expect(w.past.subarray(2*o*M,(2*o+1)*M).reduce((s,v)=>s+v,0)).toBeCloseTo(w.x[o]!,5)
+});
 test("it starts afresh when asked",()=>{const w=follow({pairs:5},60);expect(w.count).toBeGreaterThan(0);w.put();expect([w.time,w.count]).toEqual([0,0]);expect(Math.max(...w.x)).toBe(0);w.advance();expect(Number.isFinite(w.x[0]!)).toBe(true)});

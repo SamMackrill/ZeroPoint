@@ -84,6 +84,13 @@ export const TwoAtoms=(()=>{
    this.at++;while(this.made<3*pairs*this.at/HALF)this.make(later,this.made++);
    if(this.at===HALF){this.at=this.made=0;this.now=(this.now+1)%3}
   }
+  /** Turns the second rod to a new angle, and takes its electron along. The light has to know of that as well, so it counts as part of the electron's last jump. */
+  turn(rod){
+   const {echo,past,memory:M,pairs}=this,P=echo.length,j=(this.from+M-1)%M,way=a=>[Math.cos(a*Math.PI/180),Math.sin(a*Math.PI/180)],old=way(this.rod),now=way(rod);this.rod=rod;
+   for(let p=0;p<pairs;p++)for(const [x,re,im] of [[this.x,this.re,this.im],[this.lone,this.re1,this.im1]]){
+    const a=6*p+3,along=x[a]*old[0]+x[a+1]*old[1];
+    for(let q=0;q<2;q++){const o=a+q,d=along*now[q]-x[o];x[o]+=d;if(x===this.x){past[o*2*M+j]+=d;past[o*2*M+M+j]+=d}for(let e=0,r=o*P;e<P;e++,r++){re[r]+=echo[e][2]*d;im[r]+=echo[e][3]*d}}}
+  }
   /** The average of something counted for every pair of atoms, and how far off that may be */
   average(sums,less=null){const n=this.pairs,v=Float64Array.from(sums,(q,i)=>(q-(less?less[i]:0))/Math.max(1,this.count)),mean=v.reduce((s,q)=>s+q,0)/n;return {mean,error:Math.sqrt(v.reduce((s,q)=>s+(q-mean)**2,0)/n/(n-1))}}
   /** How hard the atoms pull on each other, less what the same light does to each by itself. That comes to nothing on average, and without it the pull shows up sooner. */

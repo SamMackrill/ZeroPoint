@@ -18,7 +18,7 @@
    const w=world,every=gap=>Math.floor(w.time/gap+1e-6)>Math.floor((w.time-w.step)/gap+1e-6);path.push(Array.from(w.x.subarray(0,6)));if(path.length>90)path.splice(0,40);
    if(free()&&w.time>w.since){
     // The rods of all the copies point the same way, and turn together as they are twisted on average
-    const t=w.twist.mean*w.count,last=w.wasTwisted??0;w.wasTwisted=t;angle=clamp(angle+(t-last)*w.step*TURN*180/Math.PI,-179,179);w.rod=angle}
+    const t=w.twist.mean*w.count,last=w.wasTwisted??0;w.wasTwisted=t;angle=clamp(angle+(t-last)*w.step*TURN*180/Math.PI,-179,179);w.turn(angle)}
    if(every(1)&&w.count>5){const q=w.pull;sofar.push(free()?[w.time,Math.abs(angle),0]:rods()?[w.time,w.twist.mean,w.twist.error]:[w.time,q.mean,q.error]);if(sofar.length>1200)sofar=sofar.filter((_,i)=>i%2)}
   }
 

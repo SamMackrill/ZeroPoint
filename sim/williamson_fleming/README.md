@@ -38,7 +38,7 @@ in a cloud instead (`atom.py`, and `atom_world.js` in the browser, [study](atom.
 Fleming suggests that pairs which keep taking the electron's place would make such a cloud. The random light and the rule for the jumps are ours.
 
 **Two atoms** puts two of those electrons side by side, each held to a nucleus of its own by a spring. Neither atom has any charge left over. If the same random light goes past both, they pull on each other, as hard as quantum mechanics says
-and with the same change of law as they are moved apart (`two_atoms.py`, and `two_atoms_world.js` in the browser, [study](two_atoms.md)). If each has light of its own they push instead. With the electrons on rods, one rod turns until it points at the other atom.
+and with the same change of law as they are moved apart (`two_atoms.py`, and `two_atoms_world.js` in the browser, [study](two_atoms.md)). If each has light of its own they push instead, unless they are both close together and held loosely. With the electrons on rods, one rod turns until it points at the other atom.
 Fleming builds his account of forces on this pull. The springs, the random light and the rule for the jumps are ours.
 
 **Pairs only** is the current direction. The pairs carry the whole field (s = 0),
