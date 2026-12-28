@@ -1157,7 +1157,7 @@ test('the overview answers each question and opens the lab behind it', async ({ 
     await page.goto(edition.href);
     await expect(page.locator('#blTitle')).toHaveText('What have we found so far?');
     const cards = page.locator('.blCard');
-    await expect(cards).toHaveCount(24);
+    await expect(cards).toHaveCount(25);
     await expect(page.locator('#blWilliamson tr')).toHaveCount(5);
     await expect(page.locator('#blStoryPlay')).toHaveText(/Play/);
     await expect(cards.nth(1)).toContainText(`${(100 * films['tiny/2'].light.at(-1)[1]).toFixed(0)}% is still there after 100 T₀`);
@@ -1195,6 +1195,9 @@ test('the overview answers each question and opens the lab behind it', async ({ 
       } else if (view === 'fall') {
         await expect(page.locator('#blFallTry')).toHaveValue('drop');
         await expect(page.locator('#blFallPlay')).toHaveText(/Play/);
+      } else if (view === 'shade') {
+        await expect(page.locator('#blShadeDo')).toHaveValue('keep');
+        await expect(page.locator('#blShadePlay')).toHaveText(/Play/);
       } else if (view === 'live') await expect(page.locator(`#blLiveKind [data-k=${part}]`)).toHaveAttribute('aria-pressed', 'true');
       else if (target === 'slow/lasts') await expect(page.locator('#blLastSay')).toContainText('It stays.');
       else if (view === 'slow') await expect(page.locator('#blSlowHeld')).toHaveText('Yes');
@@ -2200,6 +2203,77 @@ test('slow light makes trapped light fall, bends free light, and turns a path on
   expect(await read()).toBeGreaterThan(parseFloat((await sum.innerText()).match(/(\d+)°/)![1]!));
   await page.locator('#blFallThrowShow').click();
   await expect(of).toHaveText('Away from the stone’s path');
+  await play.click();
+  await page.setViewportSize({ width: 360, height: 780 });
+  await page.addStyleTag({ content: '#ballLab *{font-family:monospace!important}' });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+  expect(errors).toEqual([]);
+});
+
+test('two bodies in random light are pushed together only while they keep it', async ({ page, context }) => {
+  test.setTimeout(300_000);
+  const { runs, live, earth } = JSON.parse(await readFile(new URL('shadow.json', lab), 'utf8'));
+  const errors: string[] = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await context.setOffline(true);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const say = page.locator('#blShadeSay'), meter = page.locator('#blShadeMeter'), of = page.locator('#blShadeMeterOf'), sum = page.locator('#blShadeSum'), play = page.locator('#blShadePlay'), pace = page.locator('#blShadePace'), stage = page.locator('#blShadeStage'), slow = { timeout: 120_000 };
+  const read = async () => (await meter.innerText()).replaceAll('−', '-').split(' and ').map(parseFloat);
+  const look = () => page.evaluate(() => (document.getElementById('blShadeStage') as HTMLCanvasElement).toDataURL());
+  await page.goto(new URL('trapped_light.html', lab).href + '#ball/shade');
+  await expect(page.locator('#blTitle')).toHaveText('Could a push from all sides be gravity?');
+  await expect(play).toHaveText(/Play/);
+  await expect(page.locator('#blShadeRows tr')).toHaveCount(Object.keys(runs).length);
+  await expect(page.locator('#blShadeTests tr')).toHaveCount(5);
+  await expect(page.locator('#blShadeTests tr').first()).toContainText(runs['keep/4'].pull[0].toFixed(2));
+  await expect(page.locator('#blShadeEarthSay')).toContainText(`${(earth.suns / 1e9).toFixed(0)} thousand million Suns`);
+  // Light from the left: the second one stands in the shadow of the first.
+  await page.locator('#blShadeSideShow').click();
+  await pace.selectOption('1000');
+  await expect(of).toHaveText('Push on the first and on the second');
+  await expect.poll(async () => { const [a, b] = await read(); return a! > 1.2 && b! < .6 * a!; }, slow).toBe(true);
+  // From all sides, bodies that keep it are pushed together.
+  await page.locator('#blShadeKeepShow').click();
+  await expect(of).toHaveText('They are pushed together by');
+  await expect(sum).toContainText('Our sum says ' + live.kinds.keep.at(-1)[live.apart.indexOf(4)][0].toFixed(2));
+  await expect.poll(async () => (await read())[0]!, slow).toBeGreaterThan(.03);
+  await expect(say).toContainText('each stands in the other’s shadow');
+  await play.click();
+  // Dragging and the arrow keys turn the view, and do not start it.
+  let before = await look();
+  await stage.scrollIntoViewIfNeeded();
+  const box = (await stage.boundingBox())!;
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width / 2 + 60, box.y + box.height / 2 + 20, { steps: 4 });
+  await page.mouse.up();
+  expect(await look()).not.toBe(before);
+  before = await look();
+  await stage.focus();
+  await page.keyboard.press('ArrowLeft');
+  expect(await look()).not.toBe(before);
+  await expect(play).toHaveText(/Play/);
+  // More gets through: the sum says a weaker push.
+  await page.locator('#blShadeTakes').fill('4');
+  await expect(page.locator('#blShadeTakesOut')).toHaveText('73%');
+  await expect(sum).toContainText('Our sum says 0.00');
+  // What gives the light back is not pushed. Mirrors have nothing to let through.
+  await page.locator('#blShadeEvenShow').click();
+  await expect(sum).toContainText('Our sum says 0.00');
+  await expect(say).toContainText('gives back just as much', slow);
+  await page.locator('#blShadeDo').selectOption('mirror');
+  await expect(page.locator('#blShadeTakesBar')).toBeHidden();
+  await expect(say).toContainText('Mirrors send light on', slow);
+  await page.locator('#blShadeOneShow').click();
+  await expect(of).toHaveText('Push on the left one, and on the right one');
+  await expect(sum).toContainText('Our sum says 0.11 and 0.00');
+  // Let them go: they take in heat, and move.
+  await page.locator('#blShadeGoShow').click();
+  await pace.selectOption('1000');
+  await expect(of).toHaveText('Gap between them');
+  await expect(meter).toHaveText('2.4 λ₀');
+  await expect(meter).not.toHaveText('2.4 λ₀', slow);
+  await expect(sum).toContainText('as much energy as each is worth itself');
   await play.click();
   await page.setViewportSize({ width: 360, height: 780 });
   await page.addStyleTag({ content: '#ballLab *{font-family:monospace!important}' });

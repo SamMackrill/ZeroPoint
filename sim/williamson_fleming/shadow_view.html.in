@@ -1,0 +1,42 @@
+<div id="blView_shade" hidden>
+ <div class="blBar"><button id="blShadeSideShow">▶ Light from one side</button><button id="blShadeKeepShow">▶ Light from all sides</button><button id="blShadeGoShow">▶ Let them go</button><button id="blShadeEvenShow">▶ They give back what they take</button><button id="blShadeOneShow">▶ Only one gives back</button></div>
+ <div class="blPair blStage">
+  <div><div class="blBox" id="blShadeBox"><canvas id="blShadeSea" aria-hidden="true"></canvas><canvas id="blShadeStage" tabindex="0" role="img" aria-label="A flat sheet of random light seen at a slant, with two round bodies in it. Arrows show how hard the light pushes each one. Drag, or use the arrow keys, to turn the view."></canvas></div>
+   <div class="blBar"><button id="blShadePlay">▶ Play</button><button id="blShadeAgain">Again</button><output id="blShadeClock" class="blClock"></output><select id="blShadePace" class="speed" aria-label="How fast time runs"><option value="1">1 T₀ a second</option><option value="4" selected>4 T₀ a second</option><option value="12">12 T₀ a second</option><option value="1000">As fast as it can</option></select></div>
+   <div class="blKey"><span><i style="background:#50e5d3"></i><i style="background:#ffb36f"></i>Random light</span><span><i style="background:#ffe08a"></i>The push so far, on average</span></div>
+   <p class="note" id="blShadeNote"></p>
+  </div>
+  <div>
+   <div class="eyebrow" id="blShadeMeterOf"></div><div class="big" id="blShadeMeter"></div><p class="t" id="blShadeSum"></p>
+   <p class="t" id="blShadeSay" aria-live="polite"></p>
+   <canvas id="blShadeMap" class="blPlot" role="img" aria-label="How much light there has been in each place on average. Shadows lie round the bodies that keep light, and are deepest between them."></canvas>
+   <canvas id="blShadeLine" class="blPlot" role="img" aria-label="The push so far against time, with how sure we can be of it"></canvas>
+   <div class="blBar"><label for="blShadeDo">With the light they take in, the bodies</label><select id="blShadeDo"><option value="keep" selected>keep it</option><option value="even">give back just as much</option><option value="one">one gives it back, one keeps it</option><option value="mirror">take none in: they are mirrors</option></select></div>
+   <div class="blBar"><label for="blShadeFrom">Light comes from</label><select id="blShadeFrom"><option value="round" selected>all sides</option><option value="left">the left only</option></select></div>
+   <div class="blBar"><label for="blShadeApart">How far apart they are</label><input id="blShadeApart" type="range" min="2" max="8" step="0.5" value="4"><output id="blShadeApartOut" class="blClock" for="blShadeApart"></output></div>
+   <div class="blBar" id="blShadeTakesBar"><label for="blShadeTakes">Light that gets through, roughly</label><input id="blShadeTakes" type="range" min="0" max="4" step="1" value="0"><output id="blShadeTakesOut" class="blClock" for="blShadeTakes"></output></div>
+   <div class="blBar"><label><input type="checkbox" id="blShadeFree"> Let them move</label></div>
+  </div>
+ </div>
+ <p class="t" id="blShadeHonest"></p>
+ <h2>Does the push go down with distance as gravity does?</h2>
+ <div class="blPair">
+  <div><p class="t">Yes, if the bodies keep the light. Nicolas Fatio thought of it in about 1690. Something streams through space from all sides, and each body stops some of it. So each stands in the other’s shadow, is hit a little less from that side, and is pushed that way. Twice as far off, the other body looks half as wide, so in our flat world the push is half as hard. In ordinary space it also looks half as tall, and the push is four times weaker, as Newton found.</p><p class="t" id="blShadeLawSay"></p></div>
+  <div><canvas id="blShadeLaw" class="blPlot tall" role="img" aria-label="The push together against distance, for bodies that keep the light, give it back, or reflect it"></canvas></div>
+ </div>
+ <h2>Where does the light go?</h2>
+ <div class="blPair">
+  <div><p class="t">Fleming takes this push over. For him the stream is the random jitter of the pairs that fill space. He says it “does not work if the interactions are entirely elastic”, and he is right: two mirrors aren’t pushed together, except when they are close.</p><p class="t">So the bodies have to take light in. If they keep it they heat up, and Kelvin, Maxwell and Poincaré all said that would turn everything to vapour. Fleming answers that random light plainly doesn’t heat things. That is so. But then a body must give back as much as it takes, or its energy would grow. Light it gives back shines out all round, and fills in its shadow. Then nothing is left of the push, except close up.</p></div>
+  <div><div class="scroll"><table id="blShadeTable"><thead><tr><th>The bodies</th><th>Push</th><th>Our sum</th><th>Heat</th></tr></thead><tbody id="blShadeTests"></tbody></table></div><p class="note">4 λ₀ apart. Push: how hard each is pushed towards the other. Heat: the energy it takes in every T₀, less what it gives back.</p></div>
+ </div>
+ <p class="t">If only one gives its light back, it is pushed towards the other, and the other is hardly pushed at all. Then the two together would set off by themselves. Real gravity pulls both ways. (The one that gives back shines here as strongly as it would alone. In the other’s shadow that is a little more than it takes in, so it would slowly cool.)</p>
+ <h2>What would it take to push the Earth?</h2>
+ <p class="t" id="blShadeEarthSay"></p>
+ <p class="t" id="blShadeDragSay"></p>
+ <h2>Is there a way out?</h2>
+ <p class="t">There may be one. A body could give back what it takes as something that goes through matter much more easily. Then it doesn’t heat up, its shadow is hardly filled in, and the push stays. J. J. Thomson suggested that in 1904. Nothing is known that does it well enough to make gravity, and space would have to be supplied with fresh light for ever. Fleming’s pairs do come and go all the time, so he might have a use for it. But he would have to say what the new form is.</p>
+ <h2>What is Fleming’s here, and what is ours?</h2>
+ <p class="t">The push from all sides is Fleming’s account of gravity (<cite>The Zero-Point Universe</cite>, ch. 17). He sees it as a close relative of the Casimir effect, in which two plates are pushed together. We have the same kind of thing here when bodies give back what they take: a small push close up, together or apart, that is gone a few λ₀ away. Fleming knows that forces like that fall off too fast to be gravity. He thinks that pairs of two kinds, like electrons and like protons, push on each other in a way that reaches further, and that matter disturbs this push. That is another way to press on things than ours, and we haven’t tested it here. What we can say is about light: it leaves a lasting shadow only if something takes energy out of it.</p>
+ <p class="t">The bodies and the random light are ours. The light has waves of about 1 λ₀, not every length as in empty space. How far shadows reach doesn’t depend on that. How the push close up behaves does.</p>
+ <details><summary>Every careful run</summary><div class="scroll"><table id="blShadeRuns"><thead><tr><th>Careful runs</th><th>Push on the left one</th><th>Push on the right one</th><th>By our sum</th></tr></thead><tbody id="blShadeRows"></tbody></table></div></details>
+</div>

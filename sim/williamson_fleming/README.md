@@ -48,6 +48,9 @@ It bends by Snell's law. With the springs cut, the block is a mirror. No light i
 If the gap between the mirrors stays the same, it falls twice as fast as a stone. If the gap shrinks half as much as light slows, it falls as fast as a stone does, starlight bends as far as is seen, and Mercury's path turns as it should. Fleming would like to do without any shrinking.
 We put in that something heavy slows light, and haven't got it out of the pairs. The mirrors are ours.
 
+**Fatio's push** tries the account of gravity in Fleming's book: random light presses on everything from all sides, and bodies shade each other from it. Two bodies in random light are pushed together, and the push goes down with distance as gravity would in a flat world (`shadow.py`, and `shadow_world.js` in the browser, [study](shadow.md)).
+But they must keep the light they stop, and so heat up. If they give it back, that fills in the shadows, and only a little push close up is left. Fleming has another way for the push to reach far, with pairs of two kinds, that we haven't tried. The bodies are ours.
+
 **Pairs only** is the current direction. The pairs carry the whole field (s = 0),
 as in Fleming's aether, with no pivot. A limit on alignment and a reach for the van der Waals torque let a
 charge hold weak light for 400 T₀. Strong light breaks it, and one quantum at the electron's rate of turning has a third of its energy and twice its spin.
