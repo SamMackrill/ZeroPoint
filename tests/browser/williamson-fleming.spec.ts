@@ -2732,21 +2732,22 @@ test('light pushes two plates together, and would hold protons only if they were
   await expect(play).toHaveText(/Play/);
   await expect(clock).toHaveText('0 T₀');
   await expect(page.locator('#blCasBallsPart')).toBeHidden();
-  await expect(page.locator('#blCasRows tr')).toHaveCount(6);
+  await expect(page.locator('#blCasRows tr')).toHaveCount(8);
   // Close together, the light outside wins by as much as the sum says.
   const counted = async () => {
     await expect(play).toHaveText(/Pause/);
     await expect(clock).toHaveText('2000 T₀', slow);
-    const [, push, off, sum] = (await left.innerText()).match(/leaves ([\d.−]+), give or take ([\d.]+), .* says ([\d.]+)/)!.map(x => parseFloat(x.replace('−', '-')));
-    expect(Math.abs(push! - sum!)).toBeLessThan(2.5 * off!);
-    expect(push!).toBeGreaterThan(0);
+    const words = await left.innerText(), [, push, off] = words.match(/([\d.−]+), give or take ([\d.]+)/)!.map(x => parseFloat(x.replace('−', '-'))), sum = parseFloat(words.match(/our sum says ([\d.]+), together/i)![1]!);
+    expect(Math.abs(push! - sum)).toBeLessThan(2.5 * off!);
+    // It only says which way the plates are pushed if chance can't have done it.
+    expect(words).toContain(push! > off! ? 'pushes the plates together' : 'too little to tell');
     return parseFloat(await page.locator('#blCasOne').innerText());
   };
   await page.locator('#blCasCloseShow').click();
   await expect(page.locator('#blCasGapOut')).toHaveText('0.50 λ₀ apart');
   const usual = await counted();
-  await expect(page.locator('#blCasTold')).toContainText('where our sum says 0.327');
-  // Quicker light pushes far harder, but what is left over stays the same.
+  await expect(page.locator('#blCasTold')).toContainText('Our sum says 0.327.');
+  // Shorter waves push far harder, but what is left over hardly changes.
   await page.locator('#blCasQuickShow').click();
   await expect(say).toContainText('on both sides alike');
   expect(await counted() / usual).toBeGreaterThan(3.5);
@@ -2761,7 +2762,7 @@ test('light pushes two plates together, and would hold protons only if they were
   await expect(page.locator('#blCasPlatesPart')).toBeHidden();
   const net = page.locator('#blCasNet'), words = page.locator('#blCasBallSay'), told = page.locator('#blCasBallTold');
   await expect(page.locator('#blCasPull')).toHaveText('277 N');
-  await expect(net).toContainText('light’s pull is 8.6 times as strong');
+  await expect(net).toContainText('pull is 8.6 times as strong');
   await page.locator('#blCasApart').fill('1');
   await expect(net).toContainText('push between their charges is');
   await page.locator('#blCasThrough').fill('3');
@@ -2773,13 +2774,34 @@ test('light pushes two plates together, and would hold protons only if they were
   await expect(page.locator('#blCasBallPlay')).toHaveText(/Pause/);
   await page.locator('#blCasRealShow').click();
   await expect(told).toHaveText('');
-  await expect(words).toContainText('the light never wins');
+  await expect(words).toContainText('Real protons hardly notice light');
   await expect(told).toContainText('threw them back', slow);
   await page.locator('#blCasBallPlay').click();
   await page.locator('#blCasThrough').fill('0');
   await page.locator('#blCasThrow').fill('0.3');
   await page.locator('#blCasThrowNow').click();
   await expect(told).toContainText('threw them back', slow);
+  // Another throw needs another start, so moving the slider ends this one.
+  await page.locator('#blCasThrow').fill('0.6');
+  await expect(told).toHaveText('');
+  await expect(page.locator('#blCasBallClock')).toHaveText('held still');
+  // Shells that stop the pairs: about as strong as the nuclear force near by, too strong far out.
+  await page.locator('#blCasPairsShow').click();
+  await expect(page.locator('#blCasPull')).toHaveText('324 N');
+  await expect(page.locator('#blCasStrong')).toHaveText('386 N');
+  await expect(words).toContainText('0.8 to 1.3 times the nuclear force');
+  await expect(page.locator('#blCasThroughOut')).toHaveText('waves under 0.7 fm go through');
+  await page.locator('#blCasReachShow').click();
+  await expect(words).toContainText('take away 15% of the push');
+  await page.locator('#blCasSlow').fill('6');
+  await expect(page.locator('#blCasSlowOut')).toContainText('half a pion');
+  await expect(words).toContainText('0.1 to 1.2 times');
+  await page.locator('#blCasWhat').selectOption('light');
+  await expect(page.locator('#blCasSlowBar')).toBeHidden();
+  await page.locator('#blCasThrough').fill('12');
+  await expect(page.locator('#blCasThroughOut')).toHaveText('real protons');
+  await page.locator('#blCasWhat').selectOption('pairs');
+  await expect(page.locator('#blCasThroughOut')).toHaveText('waves under 0.7 fm go through');
   await page.setViewportSize({ width: 360, height: 780 });
   await page.addStyleTag({ content: '#ballLab *{font-family:monospace!important}' });
   for (const kind of ['plates', 'balls']) {

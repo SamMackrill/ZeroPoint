@@ -45,6 +45,46 @@ class CasimirTests(unittest.TestCase):
         self.assertAlmostEqual(pulls[1]/pulls[0], 1, delta=1e-4)
         self.assertEqual(pulls, sorted(pulls, reverse=True))
 
+    def test_shells_turn_and_stretch_as_thin_shells_of_free_charges_do(self):
+        # Far apart only two things count. An electric field pulls the charges of any such shell apart as in a mirror, and a magnetic one is kept out by 1/(1 + 3/w) as well.
+        d = 200.
+        for w in (30., 3., .5):
+            turn = -.5/(1+3/w)
+            self.assertAlmostEqual(c.pull(d-2, w)[0]*-4*math.pi*d**7/(23*(1+turn**2)-14*turn), 1, delta=5e-3, msg=w)
+
+    def test_nearly_touching_shells_pull_as_flat_sheets_do(self):
+        # Each piece of one ball sees the piece across from it. A flat sheet turns back w/(w + 2κ) of a magnetic wave, and w κ/(w κ + 2 p²) of an electric one, where p is the pitch.
+        x, wx = np.polynomial.legendre.leggauss(60)
+        def flat(gap, w):
+            k, cos = (1+x)/(1-x)/gap, (1+x)/2                # κ and p/κ
+            k, wk, t, wt = k[:, None], (2*wx/(1-x)**2/gap)[:, None], cos[None], wx[None]/2
+            part = lambda r: np.sum(wk*wt*k*k*np.log1p(-r*r*np.exp(-2*k*gap)))/4/math.pi**2
+            return part(w/(w+2*k))+part(w/(w+2*k*t*t))
+        self.assertAlmostEqual(flat(.05, 1e12)*math.pi/-c.shortcut(.05)[1], 1, delta=1e-3)
+        for w in (math.inf, 30., 8.):
+            off = [1-c.pull(gap, w)[1]/-(flat(gap, min(w, 1e12))*math.pi) for gap in (.2, .1)]
+            self.assertTrue(0 < off[1] < .65*off[0] < .17, (w, off))   # half the gap, about half as far off
+
+    def test_pairs_far_apart_pull_as_the_known_sum_says(self):
+        # Waves of pairs that can't get into the balls: E = −1/(4π d³) far apart, and less by a known factor if the pairs swing by themselves
+        self.assertAlmostEqual(c.pull(298., simple=True)[0]*-4*math.pi*300.**3, 1, delta=5e-3)
+        for slow in (.005, .02):
+            d = 200.
+            k, wk = np.polynomial.legendre.leggauss(200)
+            k, wk = .15*(1+k)/2, wk*.075
+            pitch = np.hypot(k, slow)                        # each ball sends back −sinh κ e^κ/κ of a round wave
+            known = np.sum(wk*np.log1p(-(np.sinh(pitch)*np.exp(pitch)*np.exp(-pitch*d)/pitch/d)**2))/2/math.pi
+            self.assertAlmostEqual(c.pull(d-2, simple=True, slow=slow)[0]/known, 1, delta=5e-3)
+
+    def test_light_is_given_time_to_build_up(self):
+        # What still builds up when we start to count, between the best mirrors that we tried, is well below what chance leaves
+        for name, (gap, g, quick, step) in c.PLATES.items():
+            f = (np.arange(30000)+.5)*4*quick/30000
+            r = -g/(g-2j/step*np.tan(f*step/2))
+            z, k = r*r*np.exp(2j*f*gap), 2*c.spectrum(f, quick)*c.inside(f, gap, g, step)*(f[1]-f[0])
+            late = max(abs(np.sum(k*(np.abs(1-z**n)**2-1))) for n in range(c.wait(g)//2, c.wait(g)//2+4))
+            self.assertLess(late*c.wait(g)*gap/8192, .1*self.data["plates"][name]["sure"], name)
+
     def test_flemings_formula_gives_his_numbers(self):
         # In newtons, from his paper, at gaps in fm
         for gap, force in ((.2, 66800), (.5, 3707), (1., 379), (2., 34.8), (2.7, 11.9), (3., 8.1)):
@@ -98,6 +138,15 @@ class CasimirTests(unittest.TestCase):
         damage(lambda q: q["more"]["check/afar"].__setitem__(0, -1.))
         damage(lambda q: q["more"]["check/near"].__setitem__(0, -1.))
         damage(lambda q: q["more"]["simple/1"].__setitem__(0, -1.))
+        damage(lambda q: q.pop("pairs"))
+        damage(lambda q: q["pairs"].pop("15"))
+        damage(lambda q: q["pairs"]["15"].pop())
+        damage(lambda q: q["pairs"]["15"][2].pop())
+        damage(lambda q: q["pairs"]["15"][2][8].__setitem__(1, None))
+        damage(lambda q: q["pairs"]["15"][2][8].__setitem__(1, 9e9))
+        damage(lambda q: q["pairs"]["15"].reverse())
+        damage(lambda q: q["pairs"].__setitem__("3", copy.deepcopy(q["pairs"]["15"])))
+        damage(lambda q: q["slow"].__setitem__(3, .2))
         damage(lambda q: q["plates"].pop("usual"))
         damage(lambda q: q["plates"]["usual"].__setitem__("push", 0.))
         damage(lambda q: q["plates"]["usual"].__setitem__("sum", .2))

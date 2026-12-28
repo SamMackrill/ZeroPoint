@@ -6,9 +6,9 @@ interface Films{gap?:number;hold?:number;quick?:number;many?:number;seed?:number
 interface Push{outside:number;between:number;push:number;sure:number}
 interface Plates{time:number;count:number;between:number;lit:Float32Array[][];light(m:number):Float32Array[];advance(steps?:number):void;push():Push;at(x:number):[number,number]}
 interface Share{energy:number;pull:number}
-interface Data{gaps:number[];clear:(number|null)[];balls:Record<string,[number,number][]>;protons:Record<string,number>}
-interface Balls{pull(gap:number,radius:number,through?:number):Share;electric(gap:number,radius:number):{energy:number;push:number};his(gap:number,radius:number):number;real(gap:number,radius:number):Share;nuclear(d:number):Share}
-interface Thrown{gap:number;v:number;time:number;nearest:number;over:string;advance(dt:number):void}
+interface Data{gaps:number[];clear:(number|null)[];balls:Record<string,[number,number][]>;holds:(number|null)[];slow:number[];reach:number[];pairs:Record<string,[number,number][][]>;protons:Record<string,number>}
+interface Balls{pull(gap:number,radius:number,through?:number):Share;electric(gap:number,radius:number):{energy:number;push:number};his(gap:number,radius:number):number;real(gap:number,radius:number):Share;pairs(gap:number,radius:number,through?:number,slow?:number):Share;nuclear(d:number):Share}
+interface Thrown{gap:number;v:number;moving:number;time:number;nearest:number;over:string;advance(dt:number):void}
 interface World{
  Plates:{new(p?:Films):Plates};inside(f:number,p?:Films,step?:number):number;meant(p?:Films):number;spectrum(f:number,quick:number):number;balls(d:Data):Balls;
  Throw:{new(force:(gap:number)=>Share,p?:{gap?:number;energy?:number;close?:number}):Thrown};balance(force:(gap:number)=>{pull:number}):number|null;STEP:number;LENGTH:number
@@ -55,7 +55,24 @@ test("mirrors win close up, by about as much as Fleming hoped, and real protons 
  expect(balance(gap=>({pull:two.real(gap,R).pull-two.electric(gap,R).push}))).toBeNull();expect(two.pull(1,R).pull/two.real(1,R).pull).toBeGreaterThan(1e6);
  expect(two.nuclear(1.4).energy).toBeLessThan(-20);expect(two.nuclear(.5).pull).toBeLessThan(0)
 });
-test("a throw goes over the hill if it is hard enough, and keeps its energy",()=>{
- const f=net(),top=f(balance(f)!).energy;
- for(const [energy,ends] of [[top-.02,"gone"],[top+.02,"held"]] as const){const s=new Throw(f,{energy});for(let i=0;i<20000&&!s.over;i++){s.advance(1);if(s.gap>.6)expect(Math.abs(f(s.gap).energy+469.136/2*s.v**2-energy)).toBeLessThan(.01)}expect(s.over).toBe(ends)}
+test("a throw goes over the hill if it is hard enough, keeps its energy, and stays slower than light",()=>{
+ const f=net(),top=f(balance(f)!).energy;let fastest=0;
+ for(const [energy,ends] of [[top-.02,"gone"],[top+.02,"held"]] as const){const s=new Throw(f,{energy});for(let i=0;i<20000&&!s.over;i++){s.advance(1);fastest=Math.max(fastest,Math.abs(s.v));if(s.over!=="held")expect(Math.abs(f(s.gap).energy+s.moving-energy)).toBeLessThan(s.gap>.6?.01:.003*s.moving)}expect(s.over).toBe(ends)}
+ // The pull is huge close up. Each of them goes at half this speed, and never faster than light.
+ expect(fastest).toBeGreaterThan(1);expect(fastest).toBeLessThan(2);
+ expect(()=>new Throw(f,{energy:.2})).toThrow(RangeError);for(const r of [.6,1.2])expect(two.electric(5,r).energy).toBeLessThan(.25)
+});
+test("the light that builds up between the films is where the page says, and not where it would be between perfect mirrors",()=>{
+ // It fits if it goes to and fro and comes back in step, and each film turns it a little: f gap + atan(f/G) is a whole number of half turns
+ let peak=0,most=0;for(let f=2;f<3.4;f+=.0005){const v=inside(f,{});if(v>most){most=v;peak=f}}
+ const slow=2/STEP*Math.tan(peak*STEP/2);expect(peak+Math.atan(slow/6)).toBeCloseTo(Math.PI,1);expect(peak/2/Math.PI).toBeCloseTo(.432,2);expect(inside(Math.PI,{})).toBeLessThan(1)
+});
+test("balls that stop the pairs pull as the runs say, and as gently far out as they should",()=>{
+ const H=data.protons.hbarc!;
+ data.holds.forEach(w=>data.slow.forEach((s,k)=>data.reach.forEach((g,i)=>{const q=two.pairs(g*R,R,w===null?0:2*Math.PI*R/w,s*H/R),[e,f]=data.pairs[w===null?"mirror":String(w)]![k]![i]!;expect(q.energy/(e*H/R),`${w}/${s}/${g}`).toBeCloseTo(1,3);expect(q.pull/(f*H/R/R),`${w}/${s}/${g}`).toBeCloseTo(1,3)})));
+ // The pull is how fast the energy changes, more so the closer they are
+ for(const through of [0,.7,1.1,20])for(const slow of [0,1,15,120]){let last=0;for(let gap=20;gap>.05;gap*=.95){const q=two.pairs(gap,R,through,slow),h=1e-4*gap,slope=(two.pairs(gap+h,R,through,slow).energy-two.pairs(gap-h,R,through,slow).energy)/2/h;expect(slope/q.pull,`${through}/${slow}/${gap}`).toBeCloseTo(1,3);expect(q.pull).toBeGreaterThan(last);last=q.pull}}
+ const beside=(gap:number)=>two.pairs(gap,R,.7,1).pull/two.nuclear(2*R+gap).pull;
+ for(const gap of [.5,1,2,3,4,5]){expect(beside(gap)).toBeGreaterThan(.75);expect(beside(gap)).toBeLessThan(1.3)}
+ expect(beside(.2)).toBeGreaterThan(3.5);expect(beside(10)).toBeGreaterThan(5);expect(two.pairs(10,R,.7,1).pull/two.electric(10,R).push).toBeCloseTo(.15,2)
 });

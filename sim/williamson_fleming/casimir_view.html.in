@@ -1,5 +1,5 @@
 <div id="blView_casimir" hidden>
- <div class="blBar"><button id="blCasPlatesShow">▶ Two plates</button><button id="blCasCloseShow">▶ Closer together</button><button id="blCasQuickShow">▶ Let quicker light in</button><button id="blCasBallsShow">▶ Two mirror balls</button><button id="blCasShellsShow">▶ Fleming’s shells</button><button id="blCasThrowShow">▶ Throw them together</button><button id="blCasRealShow">▶ Throw real protons</button></div>
+ <div class="blBar"><button id="blCasPlatesShow">▶ Two plates</button><button id="blCasCloseShow">▶ Closer together</button><button id="blCasQuickShow">▶ Let shorter waves in</button><button id="blCasBallsShow">▶ Two mirror balls</button><button id="blCasShellsShow">▶ Fleming’s shells</button><button id="blCasThrowShow">▶ Throw them together</button><button id="blCasRealShow">▶ Throw real protons</button><button id="blCasPairsShow">▶ What if they stop the pairs?</button><button id="blCasReachShow">▶ How far would that reach?</button></div>
  <div class="seg" id="blCasKind" role="group" aria-label="What to look at"><button data-k="plates" aria-pressed="true">Two plates</button><button data-k="balls" aria-pressed="false">Two balls</button></div>
  <div class="blPair blStage" id="blCasPlatesPart">
   <div><div class="blBox"><canvas id="blCasStage" role="img" aria-label="Random light goes to and fro past two thin films that stand side by side. The films hold charges that move up and down as light goes through."></canvas></div>
@@ -13,8 +13,8 @@
    <canvas id="blCasPitch" class="blPlot" role="img" aria-label="How hard light of each pitch pushes the plates, from outside and from between them"></canvas>
    <p class="blKey" id="blCasKey"><span><i style="background:var(--sea)"></i>weaker between the plates, pushes them together</span><span><i style="background:var(--amber)"></i>builds up between them, pushes them apart</span><span>dashed: from outside</span></p>
    <div class="blBar"><label for="blCasGap">The plates are</label><input id="blCasGap" type="range" min="0.5" max="2" step="0.125" value="1"><output id="blCasGapOut" class="blClock" for="blCasGap"></output></div>
-   <div class="blBar"><label for="blCasHold">They are</label><input id="blCasHold" type="range" min="2" max="14" step="1" value="6"><output id="blCasHoldOut" class="blClock" for="blCasHold"></output></div>
-   <div class="blBar"><label for="blCasQuick">Let in light up to about</label><select id="blCasQuick"><option value="1.25" selected>1¼ turns in a T₀</option><option value="1.75">1¾ turns in a T₀</option><option value="2.5">2½ turns in a T₀</option></select></div>
+   <div class="blBar"><label for="blCasHold">They are</label><input id="blCasHold" type="range" min="2" max="10" step="1" value="6"><output id="blCasHoldOut" class="blClock" for="blCasHold"></output></div>
+   <div class="blBar"><label for="blCasQuick">Let in waves down to about</label><select id="blCasQuick"><option value="1.25" selected>0.8 λ₀</option><option value="1.75">0.6 λ₀</option><option value="2.5">0.4 λ₀</option></select></div>
   </div>
  </div>
  <div class="blPair blStage" id="blCasBallsPart" hidden>
@@ -23,23 +23,25 @@
    <p class="note" id="blCasBallNote"></p>
   </div>
   <div>
-   <div class="eyebrow">Between two protons</div><div class="blBoth"><div><div class="big" id="blCasPull"></div><span>light pulls</span></div><div class="amber"><div class="big" id="blCasPush"></div><span>charges push</span></div></div><p class="t" id="blCasNet"></p>
+   <div class="eyebrow">Between two protons</div><div class="blBoth"><div><div class="big" id="blCasPull"></div><span id="blCasPullOf">light pulls together</span></div><div class="amber"><div class="big" id="blCasPush"></div><span>charges push apart</span></div><div class="lilac"><div class="big" id="blCasStrong"></div><span>nuclear force, by Reid</span></div></div><p class="t" id="blCasNet"></p>
    <p class="t" id="blCasBallSay" aria-live="polite"></p><p class="t" id="blCasBallTold" aria-live="polite"></p>
    <canvas id="blCasForce" class="blPlot" role="img" aria-label="How hard two balls are pulled together and pushed apart, against the gap between them"></canvas>
-   <p class="blKey"><span><i style="background:var(--sea)"></i>light’s pull</span><span><i style="background:var(--amber)"></i>push of their charges</span><span><i style="background:var(--lilac)"></i>dots: nuclear force as measured</span><span>dashed: Fleming’s formula</span></p>
+   <p class="blKey"><span><i style="background:var(--sea)"></i><b id="blCasPullKey">light’s pull</b></span><span><i style="background:var(--amber)"></i>push of their charges</span><span><i style="background:var(--lilac)"></i>dots: nuclear force, by Reid’s fit</span><span id="blCasHisKey">dashed: Fleming’s formula</span></p>
    <canvas id="blCasHill" class="blPlot" role="img" aria-label="The energy it takes to push the balls together"></canvas>
-   <div class="blBar"><label for="blCasApart">Gap between them</label><input id="blCasApart" type="range" min="0" max="1" step="0.002" value="0.624"><output id="blCasApartOut" class="blClock" for="blCasApart"></output></div>
+   <div class="blBar"><label for="blCasApart">Gap between them</label><input id="blCasApart" type="range" min="0" max="1" step="0.002" value="0.434"><output id="blCasApartOut" class="blClock" for="blCasApart"></output></div>
+   <div class="blBar"><label for="blCasWhat">They stop</label><select id="blCasWhat"><option value="light" selected>light, as Fleming has it</option><option value="pairs">waves of pairs</option></select></div>
+   <div class="blBar" id="blCasSlowBar" hidden><label for="blCasSlow">The smallest pulse of such a wave has</label><input id="blCasSlow" type="range" min="0" max="8" step="1" value="0"><output id="blCasSlowOut" class="blClock" for="blCasSlow"></output></div>
    <div class="blBar"><label for="blCasThrough">They are</label><input id="blCasThrough" type="range" min="0" max="12" step="1" value="0"><output id="blCasThroughOut" class="blClock" for="blCasThrough"></output></div>
    <div class="blBar"><label for="blCasSize">Radius of each</label><input id="blCasSize" type="range" min="0.6" max="1.2" step="0.01" value="0.84"><output id="blCasSizeOut" class="blClock" for="blCasSize"></output></div>
-   <div class="blBar"><label for="blCasThrow">Throw them with</label><input id="blCasThrow" type="range" min="0.1" max="1.2" step="0.05" value="0.45"><output id="blCasThrowOut" class="blClock" for="blCasThrow"></output></div>
+   <div class="blBar"><label for="blCasThrow">Throw them with</label><input id="blCasThrow" type="range" min="0.25" max="1.2" step="0.05" value="0.45"><output id="blCasThrowOut" class="blClock" for="blCasThrow"></output></div>
   </div>
  </div>
  <p class="t" id="blCasHonest"></p>
  <h2>How can light that is everywhere push anything?</h2>
  <div class="blPair">
   <div><p class="t">Hendrik Casimir worked out in 1948 that two mirrors in empty space should be pushed together, and since 1997 people have measured it well. Fleming calls it the model for every force. The aether presses on a plate from both sides, and hugely, but nearly alike. Only what is left over moves the plate (<cite>The Zero-Point Universe</cite>, ch. 3).</p>
-   <p class="t">He says that waves longer than the gap don’t fit between the plates. So “the pressure pushing the plates together stays the same, while the pressure pushing the plates apart becomes slightly smaller” (p. 30). In our runs it is so. But there is a bit more to it: light that just fits is stronger between the plates than outside, and pushes them apart.</p></div>
-  <div><p class="t">He also says that the quickest light, which has nearly all the energy, doesn’t matter, because it pushes on both sides alike. Try “Let quicker light in”. Both pushes grow a lot, and what is left over stays the same.</p>
+   <p class="t">He says that waves longer than the gap don’t fit between the plates. So “the pressure pushing the plates together stays the same, while the pressure pushing the plates apart becomes slightly smaller” (p. 30). In our runs it is so. But there is a bit more to it. The waves that do fit build up between the plates until they are stronger than outside, and they push the plates apart.</p></div>
+  <div><p class="t">He also says that the shortest waves, which have nearly all the energy, don’t matter, because they push on both sides alike. Try “Let shorter waves in”. Both pushes grow a lot, and what is left over hardly changes.</p>
    <p class="t" id="blCasSumSay"></p></div>
  </div>
  <h2>Could it hold a nucleus together?</h2>
@@ -50,8 +52,12 @@
  <p class="t" id="blCasShellSay"></p>
  <h2>But are protons mirrors?</h2>
  <p class="t" id="blCasRealSay"></p>
- <p class="t">Fleming writes that a proton “can scatter other particles”, so it “will participate in the Casimir effect”. It does. But how much it scatters matters, and for light it is far too little. For his idea to work, the aether would have to have something else in it that protons do turn back, and that we don’t see when we shine light on them. His pairs of zeptons might be that, but he worked the force out with the formula for light, and so did we.</p>
+ <p class="t">Fleming writes that a proton “can scatter other particles”, so it “will participate in the Casimir effect”. It does. But how much it scatters matters, and for light it is far too little. For his idea to work, the aether would have to have something else in it that protons do turn back, and that we don’t see when we shine light on them.</p>
+ <h2>What if protons stop the pairs, and not light?</h2>
+ <p class="t">His pairs of zeptons might be that something. This step is ours, and it is a guess. If each pair hands its swing on to the next, as we needed for “Falling alike”, then waves of swinging pairs go through the aether as well as light, and they jiggle at random as light does. Say a proton’s shell holds the pairs in it still. Then those waves push protons together too.</p>
+ <div class="blPair"><div><p class="t" id="blCasPairsSay"></p></div><div><p class="t" id="blCasReachSay"></p></div></div>
+ <p class="t">So it isn’t the nuclear force either, at least not in this simple form. That it comes so close in between may well be chance. Any push of this kind between two things as big as protons comes out at some hundreds of newtons at 1 fm, if they stop the waves well. We also let the pairs swing one way only. If they can swing all three ways, and a proton stops them all, the pull is three times as strong. And nobody knows why a proton should hold pairs still.</p>
  <h2>What is Fleming’s here, and what is ours?</h2>
- <p class="t">The question is his, and so are the shells and the formula that is drawn as a dashed line. (He took a proton to be 0.88 fm in radius. Today’s figure is 0.84.) The sum is known: <a href="https://arxiv.org/abs/0707.1862">Thorsten Emig, Noah Graham, Robert Jaffe and Mehran Kardar</a> showed in 2007 how to do it for any two bodies. We worked it out again for balls, and for thin shells full of charges that are free to move. The plates are a flat version, where light only goes to and fro. Our balls stay round and still while light goes past, and when we throw them they go by ordinary mechanics, like stones. Real protons can also tunnel through a hill that is too high for them.</p>
- <details><summary>The numbers, and does it depend on our choices?</summary><div class="scroll"><table id="blCasTable"><thead><tr><th>Gap, fm</th><th>Mirrors</th><th>Fleming’s shells</th><th>Real protons, at most</th><th>Fleming’s formula</th><th>Their charges push</th><th>Nuclear force, by Reid</th></tr></thead><tbody id="blCasRows"></tbody></table></div><p class="note" id="blCasFineSay"></p></details>
+ <p class="t">The question is his, and so are the shells and the formula that is drawn as a dashed line. (He took a proton to be 0.88 fm in radius. Today’s figure is 0.84.) The sum is known: <a href="https://arxiv.org/abs/0707.1862">Thorsten Emig, Noah Graham, Robert Jaffe and Mehran Kardar</a> showed in 2007 how to do it for any two bodies. We worked it out again for balls, and for thin shells full of charges that are free to move. The plates are a flat version, where light only goes to and fro. Our balls stay round and still while light goes past, and when we throw them they go as stones would, only never faster than light. Real protons can also tunnel through a hill that is too high for them.</p>
+ <details><summary>The numbers, and does it depend on our choices?</summary><div class="scroll"><table id="blCasTable"><thead><tr><th>Gap, fm</th><th>Mirrors</th><th>Fleming’s shells</th><th>The same shells, if they stop pairs</th><th>Real protons, by our estimate</th><th>Fleming’s formula</th><th>Their charges push</th><th>Nuclear force, by Reid</th></tr></thead><tbody id="blCasRows"></tbody></table></div><p class="note" id="blCasFineSay"></p></details>
 </div>
