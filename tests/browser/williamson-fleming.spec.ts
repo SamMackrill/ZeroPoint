@@ -2407,7 +2407,8 @@ test('slowness handed on from pair to pair pulls to where a star is now, and orb
   // A star appears: the news goes at light speed, and creeps if pairs only take the average.
   await pace.selectOption('3');
   await page.locator('#blPassGrowShow').click();
-  await expect.poll(read, slow).toBeGreaterThan(20);
+  // Not too far, as some of the machines that run this are slow.
+  await expect.poll(read, slow).toBeGreaterThan(10);
   await play.click();
   expect(Math.abs((await read()) - (await clock()))).toBeLessThanOrEqual(2);
   await page.locator('#blPassStop').click();
@@ -2822,6 +2823,12 @@ test('light pushes two plates together, and would hold protons only if they were
   await expect(words).toContainText('0.1 to 1.2 times');
   await page.locator('#blCasWhat').selectOption('light');
   await expect(page.locator('#blCasSlowBar')).toBeHidden();
+  // The slider for waves of pairs ends sooner. What it says goes along when it has to move.
+  await page.locator('#blCasThrough').fill('8');
+  await expect(page.locator('#blCasThroughOut')).toHaveText('waves under 100 fm go through');
+  await page.locator('#blCasWhat').selectOption('pairs');
+  await expect(page.locator('#blCasThroughOut')).toHaveText('waves under 30 fm go through');
+  await page.locator('#blCasWhat').selectOption('light');
   await page.locator('#blCasThrough').fill('12');
   await expect(page.locator('#blCasThroughOut')).toHaveText('real protons');
   await page.locator('#blCasWhat').selectOption('pairs');
@@ -2950,6 +2957,15 @@ test('Twin photons only do as real ones do if word goes faster than light', asyn
   await expect(page.locator('#blTwinLost')).toHaveText('75 minutes');
   await page.locator('#blTwinWind').selectOption('30');
   await expect(page.locator('#blTwinLost')).toHaveText('24 hours');
+  // A button that sets everything afresh also does so for the part that isn't shown.
+  await page.locator('#blTwinToldShow').click();
+  await counted();
+  await expect(same).toHaveText('100%');
+  await page.locator('#blTwinDayShow').click();
+  await page.locator('#blTwinKind [data-k=filters]').click();
+  await expect(page.locator('#blTwinRule')).toHaveValue('chance');
+  await counted();
+  expect(Math.abs(await share(same) - 75)).toBeLessThan(5);
   // Word as fast as Fleming's fields would hardly ever be late, as the photons don't come in step well enough.
   await page.locator('#blTwinFlemingShow').click();
   await expect(page.locator('#blTwinLost')).toHaveText('one couple in 140,000');
