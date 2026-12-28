@@ -1,7 +1,7 @@
 # Does gravity have to be faster than light?
 
 Fleming says that it does, and by a lot: at least 2 × 10¹⁰ times as fast (*The Zero-Point Universe*, chapter 19). If the pull of a star took as long as its light to get to us, he says, it would point to where things were some time ago, and orbits wouldn't last.
-But he also says that gravity goes from pair to pair. We tried just that, with nothing that goes faster than light. **The pull points to where the star is now, it goes down as 1/distance², and orbits last.**
+But he also says that gravity goes from pair to pair. We tried just that, with nothing that goes faster than light. **The pull points to where a star is now, or very nearly, it goes down as 1/distance², and orbits last.**
 
 Run it with `python -m sim.williamson_fleming.passing`. The lab's "Speed of gravity" tab works it out live, with its own solver (`passing_world.js`).
 
@@ -22,7 +22,7 @@ How slow the pairs are at a place is u, the part of their pace that they have lo
 
     new = old + the last change + 1.5 · (average of the neighbours − old)
 
-That is all. In words: it goes on changing as the one before did, and is drawn to its neighbours. A star takes the same bit off the pace of the pairs in it, each time. Nothing in the rule says how pulls go down with distance, how fast the news goes, or where any star is.
+That is all. In words: it goes on changing as the one before did, and is drawn to its neighbours. A star takes the same bit off the pace of the pairs in it, each time. Nothing in the rule says how pulls go down with distance, how fast the news goes, or where any star is. (The edge of our box is another matter. See [below](#does-it-depend-on-our-choices).)
 
 A star is a soft ball, 1.4 cells wide (one standard deviation). Light goes half a cell in each generation of pairs. Lengths are in cells, and light goes one cell in a unit of time.
 
@@ -36,7 +36,7 @@ We put a star where there was none. This is when the slowness was half as big as
 | 20 | 19.9 | 19.9 |
 | 30 | 29.9 | 29.9 |
 
-So the news goes at light speed. (Real matter can't just appear. This is only to see how the news goes.) What it leaves behind goes down as 1/distance, to within 4% up to 40 cells away. The pull is how fast that changes, and goes down as 1/distance², as gravity does.
+So the news goes at light speed. On a grid, a trace of it can go a whole cell in each generation, which is twice as fast. But it is only a trace: 30 cells away, 0.002% of the slowness was there 10 units of time before light from the middle of the star, and 2% was there 5 before. (Real matter can't just appear. This is only to see how the news goes.) What it leaves behind goes down as 1/distance, to within 0.3% from 8 to 40 cells away. The pull is how fast that changes, and goes down as 1/distance², as gravity does.
 
 **If each new pair were only the average of its neighbours**, the dent would end up the same. But the news would creep, like ink in water:
 
@@ -46,9 +46,9 @@ So the news goes at light speed. (Real matter can't just appear. This is only to
 | 12 | 466 | 3.24 |
 | 18 | 1059 | 3.27 |
 
-To get as far as the Earth is from the Sun, with pairs that last as long as an electron and a positron may, it would take 1.6 × 10²⁰ years. So pairs have to hand on how things change, not only how they are.
+To get as far as the Earth is from the Sun, with pairs that last as long as an electron and a positron may, and light going half a cell in that time, it would take 4.0 × 10¹⁹ years. So pairs have to hand on how things change, not only how they are.
 
-**If pairs forget a little**, the reach is finite. Fleming thinks gravity reaches about 10²⁰ metres (p. 141), and says that the jitter of space disturbs it on the way. When each new pair forgets a little of the slowness that it takes over, the dent goes down as e^(−distance/reach)/distance instead. With a reach of 10 and of 20 cells, it stayed that way to within 4% up to 30 cells away.
+**If pairs forget a little**, the reach is finite. Fleming thinks gravity reaches about 10²⁰ metres (p. 141), and says that the jitter of space disturbs it on the way. When each new pair forgets a little of the slowness that it takes over, the dent goes down as e^(−distance/reach)/distance instead. With a reach of 10 and of 20 cells, it stayed that way to within 5% up to 30 cells away.
 
 ## A star on the move
 
@@ -103,16 +103,27 @@ Until light could get there from the star, the pull went on to where the star wo
 
 This is Eddington's case. Each star turns all the time, so the news of it is always late. Each is drawn to where the pairs around it are slower, its own dent and all. They begin 20 cells apart, and go round 10 times. For comparison, we also drew each star to where the other one was.
 
-| Speed | Apart after 10 turns | Nearer in each turn | By the waves they send out | Drawn to where it was: 60 cells apart after |
+| Speed | Apart after 10 turns | Nearer in each turn | What the waves should do | Drawn to where it was: 60 cells apart after |
 |---:|---:|---:|---:|---:|
-| 9.8% | 19.8 | 0.10% | 0.09% | 0.75 |
-| 12.1% | 19.5 | 0.27% | 0.27% | 0.63 |
+| 9.8% | 19.8 | 0.10% | 0.09% | 0.77 |
+| 12.1% | 19.5 | 0.27% | 0.27% | 0.64 |
 | 14.3% | 18.7 | 0.63% | 0.64% | 0.58 |
 | 18.7% | 14.9 | 2.38% | 2.45% | 0.52 |
 
 The last column is in turns. So Eddington's picture throws them apart within one turn, and with pairs they keep going round. (At the end of each half turn the gap goes up and down a little, as they don't start on quite a round orbit.)
 
-They do come a little nearer in each turn. They send out waves of slowness, and those carry off energy. We worked out how much from the waves far away, and that is the fourth column. It agrees to within about 3%. For that a star has to feel its own dent too. If it doesn't, two stars at 15% drift out to 30 cells in 10 turns, because then nothing pays for the waves.
+They do come a little nearer in each turn. They send out waves of slowness, and those carry off energy. The third column is what we saw in turns 1 to 4 (later on, the fastest come nearer more quickly). The fourth is theory: how much energy should go out far away, from two points that go round steadily at the speed they had in those turns, and how much nearer that should bring them by Newton's laws. The two agree to within 3%.
+
+We also measured the energy. We led two stars round a steady circle, and added up what went out through a box around them, 72 cells wide, and how much work it took to keep them going. Each is given as how much nearer it would bring them in a turn:
+
+| Speed | What went out | The work it took | Theory |
+|---:|---:|---:|---:|
+| 10.0% | 0.11% | 0.11% | 0.11% |
+| 12.5% | 0.33% | 0.32% | 0.32% |
+| 15.0% | 0.80% | 0.80% | 0.81% |
+| 20.0% | 3.36% | 3.35% | 3.38% |
+
+Some of that work is against the star's own dent, which is always a little off centre. If stars don't feel their own dents, two at 15% drift out to 30 cells in 10 turns, because then nothing pays for the waves.
 
 **They can rush through space too.** We let the two stars at 10% also go along together at 20% of light speed. After 10 turns they were 19.8 cells apart, next to 19.8 without that. And a light planet that goes round a star kept 14.0 to 14.1 cells from it when the star stayed put, and 14.0 to 14.6 when both rushed along at 20%.
 
@@ -128,11 +139,11 @@ Our waves aren't quite like those. Einstein's stretch things one way and squeeze
 ## What this doesn't show
 
 - **How a star slows the pairs in it**, and how a pair could take over a change from the one before. We have only said what they do.
-- **That nothing at all shows when everything rushes along.** The dent of a star on the move is a little flatter, by about its speed squared, and that makes orbits a little less round. The Sun and its planets go at 370 km/s next to the oldest light there is, and nothing of the kind shows. In relativity that is because things also get shorter and heavier with speed. We left that out.
+- **That nothing at all shows when everything rushes along.** The dent of a star on the move is a little flatter, by about its speed squared, and that makes orbits a little less round. The Sun and its planets go at 370 km/s next to the oldest light there is, and nothing of the kind shows. In relativity nothing shows, because everything else changes with speed as well, and in step: lengths, clocks, how heavy things are, and every other force. We only have the flatter dent, and Newton's laws for the rest.
 - **What gravity is.** Newton's law of motion is put in. So is how strong each star is.
 - **Fleming's other reason for fast fields.** He says that they must get through both of two slits in time (p. 146 and 147). That isn't looked at here.
 
 ## Does it depend on our choices?
 
 - **Smaller cells.** With cells two thirds as big, the pull of a star at 30% of light speed points to within 0.002 cells of the star, seen from the side. Two stars at 15% are 19.43 cells apart after four and a half turns, and 19.50 with the usual cells.
-- **The edge of the box.** Each cell at the edge takes over what was half a cell nearer to where the star was when that wave set out. So waves leave as if there were no edge.
+- **The edge of the box.** Each cell at the edge takes over what was half a cell nearer to where the star was when that wave set out. So waves leave as if there were no edge. But that means that the edge does know where the star was, and that waves go down as 1/distance. So we checked that it isn't the edge that makes our results. A star that appeared in a box 240 cells wide gave the 1/distance above before anything could get back from the edge. And in a box half as big again each way, two stars at 15% were 19.40 cells apart after 5 turns, and 19.39 in the usual one.

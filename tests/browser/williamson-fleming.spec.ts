@@ -2387,6 +2387,10 @@ test('slowness handed on from pair to pair pulls to where a star is now, and orb
   await page.locator('#blPassStop').click();
   await expect(page.locator('#blPassMeterOf')).toHaveText('The news that it is gone has got');
   await play.click();
+  // Pairs that forget: what it says changes too.
+  await page.locator('#blPassForget').fill('2');
+  await expect(say).toContainText('forgets a little');
+  await expect(sum).toContainText('About 10 light-seconds away');
   await page.locator('#blPassInkShow').click();
   await expect.poll(clock, slow).toBeGreaterThan(60);
   expect(await read()).toBeLessThan(10);

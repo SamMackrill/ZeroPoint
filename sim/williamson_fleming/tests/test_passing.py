@@ -50,6 +50,12 @@ class PassingTests(unittest.TestCase):
         self.assertGreater(w.feel(9., 0.)[0]*9, .9)
         self.assertLess(abs(w.feel(22., 0.)[0])*22, .01)
 
+    def test_a_thrown_pull_comes_from_where_light_left(self):
+        # Something that goes along x at .4 is now at 0, and we are at (0, 9). Light left it when it was .4·t back, with t² = 81 + (.4t)²
+        back = [np.array([.4*(n-400)*.5, 0.]) for n in range(401)]
+        t = 9/math.sqrt(1-.16)
+        self.assertAlmostEqual(p.came(np.array([0., 9.]), back, .5)[0], -.4*t, 6)
+
     def test_a_moving_star_keeps_its_dent_round_it(self):
         w = p.Well((60, 60, 30))
         for _ in range(240):
@@ -83,6 +89,9 @@ class PassingTests(unittest.TestCase):
         self.assertAlmostEqual(e["late"]/60, 8.32, 1)
         self.assertAlmostEqual(e["speed"]*2.99792458e5, 29.8, 0)
         self.assertAlmostEqual(e["double"], 1200, delta=5)
+        # Averages get news to 1 cell in 6/(4·.4769²) generations, to twice as far in four times as many. Light goes half a cell in each.
+        far = 499.005/2/p.LASTS                              # in cells
+        self.assertAlmostEqual(e["average"]/(far**2*6/4/.476936**2*p.LASTS/p.YEAR), 1, 3)
 
     def test_every_run_is_packed_and_the_results_hold(self):
         p.check(self.data)
@@ -92,6 +101,14 @@ class PassingTests(unittest.TestCase):
         # Smaller cells give nearly the same
         a, b = (np.interp(4.5, [q[0] for q in r[k]], [q[1] for q in r[k]]) for k in ("circle/0.15", "circle/fine"))
         self.assertLess(abs(a/b-1), .02)
+        # So does a box half as big again, and there the edge can't have helped the news of a star that appears
+        wide = r["circle/wide"][-1]
+        self.assertLess(abs(wide[1]/np.interp(wide[0], [q[0] for q in r["circle/0.15"]], [q[1] for q in r["circle/0.15"]])-1), .005)
+        # What it takes to keep two stars going at a steady speed goes out through a box around them
+        for v in p.ORBITS:
+            out, work, says = r[f"flow/{v}"]
+            self.assertLess(abs(out/work-1), .06)
+            self.assertLess(abs(work/says-1), .015)
         # A planet keeps its distance from a star, and does so too when both rush through space
         still, rush = (np.array(r[k])[:, 1] for k in ("planet/0", "planet/0.2"))
         self.assertLess(np.ptp(still), .5)
@@ -118,6 +135,9 @@ class PassingTests(unittest.TestCase):
         damage(lambda d: d["runs"]["old/0.1"][-1].__setitem__(1, 20.))
         damage(lambda d: d["runs"]["moving/0.3"][0].__setitem__(2, -3.))
         damage(lambda d: d["runs"]["rush"][-1].__setitem__(1, 30.))
+        damage(lambda d: d["runs"]["flow/0.15"].__setitem__(0, .02))
+        damage(lambda d: d["runs"]["front"][0].__setitem__(1, .5))
+        damage(lambda d: d["runs"]["circle/wide"][-1].__setitem__(1, 21.))
         damage(lambda d: d["shrink"][0].__setitem__(0, float("nan")))
         damage(lambda d: d["earth"].__setitem__("double", 12.))
         damage(lambda d: d.__setitem__("sides", [1, 2, 3]))

@@ -55,7 +55,7 @@ But they must keep the light they stop, and so heat up. If they give it back, th
 Worked out between every two ends, the pull is always just as strong, so the two kinds don't feel each other. In a whole jittering sea of both, two bodies are pushed together, but the energy goes down as 1/distance⁶, as it does with one kind (`kinds.py`, and `kinds_world.js` in the browser, [study](kinds.md)). The springs and the even grid are ours.
 
 **Speed of gravity** takes up Fleming's claim that gravity must go at least 2 × 10¹⁰ times as fast as light, or stars and planets would be pulled to where things were and fly off. He also says that gravity goes from pair to pair, so we let each new pair take over how slow it is, and how that is changing, from the pair before it and its neighbours.
-At light speed, that is enough: the dent round a star goes down as 1/distance, a star on the move takes it along, and two stars keep going round each other, coming nearer only by as much as their waves carry off (`passing.py`, and `passing_world.js` in the browser, [study](passing.md)). The rule for how pairs hand it on is ours.
+At light speed, that is enough: the dent round a star goes down as 1/distance, a star on the move takes it along, and two stars keep going round each other. They come a little nearer in each turn, by as much as they should lose to the waves they send out (`passing.py`, and `passing_world.js` in the browser, [study](passing.md)). The rule for how pairs hand it on is ours.
 
 **Pairs only** is the current direction. The pairs carry the whole field (s = 0),
 as in Fleming's aether, with no pivot. A limit on alignment and a reach for the van der Waals torque let a

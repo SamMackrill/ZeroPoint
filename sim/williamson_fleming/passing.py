@@ -162,21 +162,31 @@ class Well:
 
 
 # --- What we ask -------------------------------------------------------------------------------------
-def grow(waves=True, fine=1.):
-    """A star is there all at once. When does the slowness get half as big as it will be, and what does it settle to?"""
-    w = Well((116, 116, 58), waves=waves, settled=False, fine=fine)
+def grow(waves=True, fine=1., half=58, time=200):
+    """A star is there all at once. When does the slowness get half as big as it will be, and what does it settle to? In a box that reaches `half` cells out from the star"""
+    w = Well((2*half, 2*half, half), waves=waves, settled=False, fine=fine)
     far = SIDES if waves else (6, 12, 18)
-    half, before, seen = {}, dict.fromkeys(far, 0.), []
-    for n in range(round((200 if waves else 2400)*2*fine)):
+    news, before = {}, dict.fromkeys(far, 0.)
+    for n in range(round((time if waves else 2400)*2*fine)):
         w.advance()
         if n % 2 == 0 and waves or n % 20 == 0:
             for r in far:
                 u = w.feel(r, 0.)[0]*r
-                if r not in half and u > .5:
+                if r not in news and u > .5:
                     gap = w.step*(2 if waves else 20)
-                    half[r] = w.time-gap*(u-.5)/(u-before[r])
+                    news[r] = w.time-gap*(u-.5)/(u-before[r])
                 before[r] = u
-    return dict(half=[[r, t] for r, t in half.items()], settled=dent(w))
+    return dict(half=[[r, t] for r, t in news.items()], settled=dent(w))
+
+
+def front(r=30):
+    """How much of the slowness is there before light is? On a grid, a trace of it goes a whole cell in each generation, which is twice as fast as light. For each time before light gets there: the slowness, as a part of what it will be."""
+    w, rows = Well((90, 90, 45), settled=False), []
+    while w.time < r:
+        if w.time >= r-10:
+            rows.append([r-w.time, w.feel(r, 0.)[0]*r])
+        w.advance()
+    return rows
 
 
 def dent(w):
@@ -222,13 +232,61 @@ def stopped(speed, fine=1.):
     return rows
 
 
-def circle(speed, turns=10, old=False, own=True, apart=20., fine=1., rush=0.):
-    """Two stars alike go round each other. Each feels the pairs where it is, its own dent and all. Or, with `old`, each is pulled to where the other was when light would have left it, as if gravity were something thrown. With `rush`, both also go through space together at that speed.
-    After every half turn: how many turns so far, how far apart they are, and the time."""
+def came(point, back, h):
+    """Where something was when light that is now at `point` left it. `back` says where it was at each step of `h` until now."""
+    ago = 0.
+    for _ in range(100):
+        i = max(0., len(back)-1-ago/h)
+        k = int(i)
+        at = back[k]*(1-(i-k))+back[min(k+1, len(back)-1)]*(i-k)
+        new = float(np.linalg.norm(at-point))
+        if abs(new-ago) < 1e-9:
+            break
+        ago = new
+    return at
+
+
+def flow(speed, apart=20., box=(96, 96, 34), side=36):
+    """Two stars are led round the same circle at a steady speed. How much energy goes out through a box around them in each turn, and how much does it take to keep them going? Both as a part of the gap: how much nearer such stars would get in a turn if that energy came from their going round."""
+    a = apart/2
+    turn = round(2*math.pi*a/speed*2)                   # steps in a turn
+    heavy, pace = 4*a*speed**2, 2*math.pi/turn
+    where = lambda n: [np.array([math.cos(pace*n), math.sin(pace*n)])*s*a for s in (1, -1)]
+    wells = [Well(box, heavy, p) for p in where(-turn)]
+    middle = [m//2 for m in box[:2]]
+    (x0, x1), (y0, y1), z1 = *((m-side, m+side) for m in middle), side-10
+    out = work = 0.
+    before = None
+    for n in range(-turn+1, turn+1):
+        at = where(n)
+        for w, p in zip(wells, at):
+            w.advance(p)
+        if n < 0:
+            continue
+        now = sum(w.now for w in wells)[x0-1:x1+1, y0-1:y1+1, :z1+1].clone()
+        if before is not None and len(before) == 2:
+            # Out of each side goes −(how fast u changes)·(how fast u goes down outwards)/4π. The half below adds as much again.
+            v, u = (now-before[0])/2/.5, before[1]
+            half = lambda f, g, p, q: float(((g+q)/2*(p-f)).sum())
+            much = half(u[0, 1:-1, :-1], v[0, 1:-1, :-1], u[1, 1:-1, :-1], v[1, 1:-1, :-1])-half(u[-2, 1:-1, :-1], v[-2, 1:-1, :-1], u[-1, 1:-1, :-1], v[-1, 1:-1, :-1])
+            much += half(u[1:-1, 0, :-1], v[1:-1, 0, :-1], u[1:-1, 1, :-1], v[1:-1, 1, :-1])-half(u[1:-1, -2, :-1], v[1:-1, -2, :-1], u[1:-1, -1, :-1], v[1:-1, -1, :-1])
+            much -= half(u[1:-1, 1:-1, -2], v[1:-1, 1:-1, -2], u[1:-1, 1:-1, -1], v[1:-1, 1:-1, -1])
+            out += 2*much/4/math.pi*.5
+        before = [*(before or [])[-1:], now]
+        if n:
+            for k, p in enumerate(at):
+                go = np.array([-p[1], p[0]])*pace/.5
+                work -= heavy*float(go@sum(w.feel(*p)[1] for w in wells))*.5
+    return [q*2*apart/heavy**2 for q in (out*turn/(turn-1), work)]+[waves(speed, apart)]
+
+
+def circle(speed, turns=10, thrown=False, own=True, apart=20., fine=1., rush=0., box=(96, 96, 34)):
+    """Two stars alike go round each other. Each feels the pairs where it is, its own dent and all. Or, when it is `thrown`, each is pulled to where the other was when light that gets here now left it. With `rush`, both also go through space together at that speed.
+    After every half turn, or every 1/16 of one when it is thrown: how many turns so far, how far apart they are, and the time."""
     a = apart/2
     heavy = 4*a*speed**2
     at = [np.array([a, 0.]), np.array([-a, 0.])]
-    wells = [] if old else [Well((96, 96, 34), heavy, p, fine=fine) for p in at]
+    wells = [] if thrown else [Well(box, heavy, p, fine=fine) for p in at]
     h, back = .5/fine, []
     where = lambda t: [np.array([math.cos(speed/a*t), math.sin(speed/a*t)])*s*a+[rush*t, 0.] for s in (1, -1)]
     start = round(200/h)
@@ -247,15 +305,12 @@ def circle(speed, turns=10, old=False, own=True, apart=20., fine=1., rush=0.):
         advance()
 
     def pulls():
-        if not old:
+        if not thrown:
             here = lambda w, p: w.feel(p[0]-w.moved, p[1])[1]
             return [here(wells[1-k], p)+(here(wells[k], p) if own else 0) for k, p in enumerate(at)]
-        m = np.linalg.norm(at[0]-at[1])/h
-        i = max(0., len(back)-1-m)
-        k0, f = int(i), i-int(i)
         out = []
         for k, p in enumerate(at):
-            d = back[k0][1-k]*(1-f)+back[min(k0+1, len(back)-1)][1-k]*f-p
+            d = came(p, [q[1-k] for q in back[-1000:]], h)-p
             out.append(heavy*d/np.linalg.norm(d)**3)
         return out
     f = pulls()
@@ -263,7 +318,7 @@ def circle(speed, turns=10, old=False, own=True, apart=20., fine=1., rush=0.):
     for p, q in zip(at, f):
         r = np.linalg.norm(p)
         v.append(np.array([-p[1], p[0]])/r*math.sqrt(-float(q@p))+[rush, 0.])
-    angle, last, time, rows = 0., 0., 0., [[0., float(np.linalg.norm(at[0]-at[1])), 0.]]
+    angle, last, time, rows, part = 0., 0., 0., [[0., float(np.linalg.norm(at[0]-at[1])), 0.]], math.pi/(8 if thrown else 1)
     while angle < turns*2*math.pi:
         v = [a_+b*h/2 for a_, b in zip(v, f)]
         at = [p+q*h for p, q in zip(at, v)]
@@ -275,7 +330,7 @@ def circle(speed, turns=10, old=False, own=True, apart=20., fine=1., rush=0.):
         d = at[0]-at[1]
         new = math.atan2(d[1], d[0])
         q = (new-last+math.pi) % (2*math.pi)-math.pi
-        if math.floor((angle+q)/math.pi) > math.floor(angle/math.pi):
+        if math.floor((angle+q)/part) > math.floor(angle/part):
             rows.append([(angle+q)/2/math.pi, float(np.linalg.norm(d)), time])
         angle, last = angle+q, new
         if np.linalg.norm(d) > 3*apart:
@@ -362,8 +417,8 @@ def earth():
     """What it would mean for Earth. `double` is how long until it would be twice as far from the Sun, if it were pulled as it would have been where it was 8 minutes ago. `average` is how long the news of the Sun would take if pairs only averaged."""
     speed = math.sqrt(SUN/ROUND)
     late = ROUND/C
-    # The slowness is half as big as it will be when distance/√(4Dt) is .4769, with D = (c·lasts)²/6/lasts
-    return dict(speed=speed, late=late, double=.75*ROUND**2/SUN/C/YEAR, average=late**2*6/4/.476936**2/LASTS/YEAR, slow=SUN/ROUND, edge=SUN/6.957e8)
+    # The slowness is half as big as it will be when distance/√(4Dt) is .4769. Light goes half a cell while a pair lasts, so D = (2c·lasts)²/6/lasts.
+    return dict(speed=speed, late=late, double=.75*ROUND**2/SUN/C/YEAR, average=late**2*6/4/4/.476936**2/LASTS/YEAR, slow=SUN/ROUND, edge=SUN/6.957e8)
 
 
 # --- The runs ----------------------------------------------------------------------------------------
@@ -371,13 +426,14 @@ SPEEDS, ORBITS, REACHES = (.1, .3, .5), (.1, .125, .15, .2), (10, 20)
 
 
 def cases():
-    out = {"grow": (grow, {}), "grow/average": (grow, dict(waves=False)), "grow/fine": (grow, dict(fine=1.5))}
+    out = {"grow": (grow, {}), "grow/average": (grow, dict(waves=False)), "grow/fine": (grow, dict(fine=1.5)), "grow/wide": (grow, dict(half=120, time=190)), "front": (front, {})}
     out |= {f"forget/{r}": (forget, dict(reach=float(r))) for r in REACHES}
     out |= {f"moving/{v}": (moving, dict(speed=v)) for v in SPEEDS}
     out |= {"moving/fine": (moving, dict(speed=.3, fine=1.5)), "moving/average": (moving, dict(speed=.03, waves=False)), "stopped": (stopped, dict(speed=.3)), "stopped/fine": (stopped, dict(speed=.3, fine=1.5))}
     out |= {f"circle/{v}": (circle, dict(speed=v)) for v in ORBITS}
-    out |= {f"old/{v}": (circle, dict(speed=v, old=True)) for v in ORBITS}
-    return out | {"circle/fine": (circle, dict(speed=.15, turns=5, fine=1.5)), "circle/other": (circle, dict(speed=.15, own=False)), "rush": (circle, dict(speed=.1, rush=.2)), "planet/0": (planet, dict(drift=0.)), "planet/0.2": (planet, dict(drift=.2))}
+    out |= {f"old/{v}": (circle, dict(speed=v, thrown=True)) for v in ORBITS}
+    out |= {f"flow/{v}": (flow, dict(speed=v)) for v in ORBITS}
+    return out | {"circle/fine": (circle, dict(speed=.15, turns=5, fine=1.5)), "circle/wide": (circle, dict(speed=.15, turns=5, box=(144, 144, 51))), "circle/other": (circle, dict(speed=.15, own=False)), "rush": (circle, dict(speed=.1, rush=.2)), "planet/0": (planet, dict(drift=0.)), "planet/0.2": (planet, dict(drift=.2))}
 
 
 def cached(name):
@@ -420,11 +476,15 @@ def check(data):
         kind = name.split("/")[0]
         if kind == "grow":
             need(isinstance(q, dict) and set(q) == {"half", "settled"} and len(q["half"]) == 3 and table(q["half"], 2) and table(q["settled"], 2), name)
+        elif kind == "flow":
+            need(isinstance(q, list) and len(q) == 3 and all(map(number, q)), name)
         else:
-            need(table(q, dict(moving=5, stopped=4, circle=3, old=3, rush=3, planet=2, forget=2)[kind]), name)
-    for name in ("grow", "grow/fine"):
+            need(table(q, dict(moving=5, stopped=4, circle=3, old=3, rush=3, planet=2, forget=2, front=2)[kind]), name)
+    for name in ("grow", "grow/fine", "grow/wide"):
         need(all(abs(t/r-1) < .04 for r, t in runs[name]["half"]), "the news should go at light speed")
         need(all(abs(u*r-1) < .05 for r, u in runs[name]["settled"] if r <= 40), "the slowness should go down as 1/distance")
+    need(all(abs(u*r-1) < .005 for r, u in runs["grow/wide"]["settled"] if 8 <= r <= 40), "the slowness should go down as 1/distance before the edge can have a say")
+    need(all(abs(u) < .03 for ahead, u in runs["front"] if ahead >= 5), "next to nothing should get there before light")
     near, mid, far = (t for _, t in runs["grow/average"]["half"])
     need(3.5 < mid/near < 4.6 and 8 < far/near < 10.5, "averages alone should spread as ink does")
     for reach in REACHES:
@@ -436,7 +496,10 @@ def check(data):
         need(np.abs(late).max() < .3 and early[-1] > .25*(r-10), "the news that the star has stopped should come at light speed")
     for v in ORBITS:
         need(runs[f"circle/{v}"][-1][0] > 9.9 and 14 < runs[f"circle/{v}"][-1][1] < 20, "stars drawn to slow pairs should keep going round")
-        need(runs[f"old/{v}"][-1][0] < 1.5 and runs[f"old/{v}"][-1][1] > 55, "stars drawn to where the other was should fly apart")
+        need(runs[f"old/{v}"][-1][0] < 1 and runs[f"old/{v}"][-1][1] > 55, "stars drawn to where the other was should fly apart")
+        out, work, says = runs[f"flow/{v}"]
+        need(says > 0 and abs(out/says-1) < .07 and abs(work/says-1) < .02, "the energy that goes out should be what the waves should carry")
+    need(all(abs(a[1]/b[1]-1) < .01 for a, b in zip(runs["circle/wide"], runs["circle/0.15"])), "a wider box should give the same")
     need(all(abs(r[1]/20-1) < .04 for r in runs["rush"]) and all(abs(r[1]/14-1) < .12 for r in runs["planet/0"]+runs["planet/0.2"]), "they should keep their orbits as they rush through space")
     need(len(data["shrink"]) == len(ORBITS) and all(len(q) == 3 and all(map(number, q)) and .9 < q[0]/q[2] < 1.1 for q in data["shrink"]), "they should come nearer by as much as their waves carry off")
     need(len(data["planet"]) == len(ORBITS) and all(.05 < q*v < .09 for q, v in zip(data["planet"], ORBITS)), "Fleming's planet should fly off")
