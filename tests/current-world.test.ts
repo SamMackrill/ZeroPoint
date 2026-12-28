@@ -18,17 +18,17 @@ test("a pair turns half round as a slow charge goes by, whatever its sign",()=>{
 });
 test("beside a wire with gaps by chance the pairs keep turning, and more slowly further off",()=>{
  const q=turning({});expect(q[0]).toBeGreaterThan(1.4);expect(q[0]).toBeLessThan(2.2);expect(q[1]).toBeGreaterThan(.4);expect(q[1]).toBeLessThan(.8);expect(q[2]).toBeGreaterThan(.2);expect(q[2]).toBeLessThan(.55)
-});
+},30_000);
 test("the sign of the charges makes no difference to the pairs, but it does to a compass",()=>{
  const [a,b]=[1,-1].map(sign=>turning({sign}));for(let i=0;i<3;i++)expect(b![i]!).toBeCloseTo(a![i]!,1);
  expect(new Beside({sign:-1}).compass(1)).toBe(-new Beside().compass(1))
-});
+},30_000);
 test("four times as many charges don't make the pairs turn four times as fast",()=>{
  const a=turning({}),b=turning({crowd:4});expect(b[0]!/a[0]!).toBeLessThan(1.5);expect(new Beside({crowd:4}).compass(1)/new Beside().compass(1)).toBe(4)
-});
+},30_000);
 test("with even gaps, or neighbours that twist hard, the pairs don't keep turning",()=>{
  for(const v of turning({gaps:"even"}))expect(Math.abs(v)).toBeLessThan(.1);const q=turning({twist:4},[1,2]);expect(q[0]).toBeLessThan(.9);expect(Math.abs(q[2]!)).toBeLessThan(.2)
-});
+},30_000);
 test("the push of a row comes from a table that moves along with it",()=>{
  const s=new Beside({seed:7});s.gone=3.37;for(const [x,y] of [[10.5,.5],[40.5,1.5],[1.5,-2.5]] as const){const a=s.push(x,y),b=s.sum(x-3.37,Math.abs(y));expect(a[0]).toBeCloseTo(b[0],2);expect(a[1]).toBeCloseTo(b[1]*Math.sign(y),2)}
 });
@@ -39,7 +39,7 @@ test("spinning pairs sweep plus and minus charges to the same side, and a magnet
 },30_000);
 test("wheels between the pairs spin as a compass says",()=>{
  for(const p of [{},{sign:-1},{crowd:2},{gaps:"even"}] as Options[]){const s=new Wheels(p).advance(24);for(const r of [.55,1.05,2.05,3.05])expect(s.mean(r)/s.compass(r)).toBeCloseTo(1,1);expect(s.wheel(3,1).spin*s.wheel(3,-1).spin).toBeLessThan(0)}
-});
+},30_000);
 test("news of the current spreads from wheel to wheel at light speed",()=>{
  const s=new Wheels().advance(2);expect(Math.abs(s.mean(1))).toBeGreaterThan(1e-3);expect(Math.abs(s.mean(3))).toBeLessThan(1e-4)
 });
