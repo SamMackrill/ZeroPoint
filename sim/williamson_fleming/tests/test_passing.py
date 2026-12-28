@@ -140,6 +140,7 @@ class PassingTests(unittest.TestCase):
         damage(lambda d: d["runs"]["circle/wide"][-1].__setitem__(1, 21.))
         damage(lambda d: d["shrink"][0].__setitem__(0, float("nan")))
         damage(lambda d: d["earth"].__setitem__("double", 12.))
+        damage(lambda d: d["earth"].__setitem__("speed", 1.1e-4))
         damage(lambda d: d.__setitem__("sides", [1, 2, 3]))
 
 
