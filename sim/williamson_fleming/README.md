@@ -82,6 +82,9 @@ It goes through one slit, never faster than light, and the dots lie where the li
 If the first sends word to the other through the aether, and word gets there in time, they do as real ones do. Two tests that went on for half a day or more say that word would have to be at least about 10,000 times as fast as light, if we go through the aether at less than a thousandth of light speed. They can't rule out word as fast as Fleming's fields, as the photons don't come in step well enough. But the word is our idea, put in by hand
 (`twins.py`, and `twins_world.js` in the browser, [study](twins.md)).
 
+**Magnetism** asks whether a magnetic field is spinning pairs, as Fleming says. Beside a wire his pairs do keep turning, the way he says and about half as fast at twice the distance, if the charges come at random gaps. But they turn the same way for plus and minus charges, and they sweep both to the same side, and a real magnet does neither.
+Neighbours don't pass the turning on either, they hold each other still. James Clerk Maxwell's picture of 1861 had wheels that spin between the parts that shift. If we put wheels between Fleming's pairs, they spin just as a compass says (`current.py`, and `current_world.js` in the browser, [study](current.md)).
+
 **Pairs only** is the current direction. The pairs carry the whole field (s = 0),
 as in Fleming's aether, with no pivot. A limit on alignment and a reach for the van der Waals torque let a
 charge hold weak light for 400 T₀. Strong light breaks it, and one quantum at the electron's rate of turning has a third of its energy and twice its spin.
