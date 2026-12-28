@@ -2342,7 +2342,9 @@ test('one electron-like and one proton-like pair do not feel each other, and a s
   expect(await look()).not.toBe(before);
   await expect(play).toHaveText(/Play/);
   // The sea of both, with two bodies in it
+  await expect(page.locator('#blKindsLine')).toHaveAttribute('aria-label', /^How the force/);
   await page.locator('#blKindsSeaShow').click();
+  await expect(page.locator('#blKindsLine')).toHaveAttribute('aria-label', /^How the energy/);
   await expect(page.locator('#blKindsPairBar')).toBeHidden();
   const weaker = (apart: number, strong: string) => (balls[strong][ours.apart.indexOf(apart)] / balls[strong][ours.apart.indexOf(2 * apart)]).toFixed(0) + ' × less';
   await expect(meter).toHaveText(weaker(6, '1.0'));

@@ -98,7 +98,7 @@ class ArchiveTest(unittest.TestCase):
 
     def test_damage_is_found(self):
         for change in (lambda d: d["balls"].pop("0.5"), lambda d: d["balls"]["1.0"].pop(), lambda d: d["balls"]["1.0"].__setitem__(5, .1), lambda d: d["balls"].update({"0.0": [-.1/a for a in kinds.APART]}), lambda d: d["ease"]["0.02"].__setitem__(0, math.nan),
-                       lambda d: d["ours"].update(ease=.1), lambda d: d["spots"]["1.0"].__setitem__(2, -.001), lambda d: d["mixed"]["1"][0].__setitem__(1, -.02), lambda d: d["box"]["48"].__setitem__(1, -.1), lambda d: d.pop("box")):
+                       lambda d: d["ours"].update(ease=.1), lambda d: d["spots"]["1.0"].__setitem__(2, -.001), lambda d: d["mixed"]["1"][0].__setitem__(1, -.02), lambda d: d["mixed"].clear(), lambda d: d["mixed"].pop("2"), lambda d: d["mixed"]["1"].__setitem__(0, -.1), lambda d: d["box"]["48"].__setitem__(1, -.1), lambda d: d.pop("box")):
             data = copy.deepcopy(self.data)
             change(data)
             with self.assertRaises(ValueError):

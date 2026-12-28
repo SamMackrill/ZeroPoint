@@ -185,10 +185,10 @@ def check(data):
     number = lambda x: isinstance(x, (int, float)) and not isinstance(x, bool) and math.isfinite(x)
     need(isinstance(data, dict) and set(data) == {"ours", "balls", "spots", "ease", "box", "mixed"}, "a part is missing")
     need(data["ours"] == dict(ease=EASE, matter=list(MATTER), apart=list(APART), many=MANY, takes=len(ball())), "they were made with other settings")
-    for part, keys, many in (("balls", MATTER, len(APART)), ("spots", MATTER, 12), ("ease", (.02, .15), len(APART)), ("box", (32, 48), 7)):
+    for part, keys, many in (("balls", MATTER, len(APART)), ("spots", MATTER, 12), ("ease", (.02, .15), len(APART)), ("box", (32, 48), 7), ("mixed", (1, 2), 4)):
         need(set(data[part]) == {str(k) for k in keys}, f"a curve is missing from {part}")
         for k, e in data[part].items():
-            need(len(e) == many and all(map(number, e)), f"{part}/{k} is broken")
+            need(isinstance(e, list) and len(e) == many and (part == "mixed" or all(map(number, e))), f"{part}/{k} is broken")
     for part in ("balls", "ease"):
         for k, e in data[part].items():
             need(all(a < b < 0 for a, b in zip(e, e[1:])), f"bodies should be drawn together, less and less with distance, in {part}/{k}")
@@ -198,7 +198,7 @@ def check(data):
     e = data["spots"]
     need(all(abs(v) < 1e-9 for v in e["1.0"][::2]) and all(v < 0 for v in e["1.0"][1::2]), "one of each kind should not feel each other when both forces are as strong")
     for v in data["mixed"].values():
-        need(len(v) == 4 and all(len(r) == 2 and all(map(number, r)) and abs(r[1]) < .1*abs(r[0]) for r in v), "nor should they with the kinds put down at random")
+        need(all(isinstance(r, list) and len(r) == 2 and all(map(number, r)) and abs(r[1]) < .1*abs(r[0]) for r in v), "nor should they with the kinds put down at random")
 
 
 def main():
