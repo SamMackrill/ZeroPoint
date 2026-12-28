@@ -1,0 +1,44 @@
+<div id="blView_fall" hidden>
+ <div class="blBar"><button id="blFallDropShow">▶ Drop trapped light</button><button id="blFallSameShow">▶ The same, if nothing shrinks</button><button id="blFallPastShow">▶ Shine light past</button><button id="blFallThrowShow">▶ Throw it round the ball</button><button id="blFallRoundsShow">▶ Many times round</button></div>
+ <div class="blPair blStage">
+  <div><div class="blBox" id="blFallBox"><canvas id="blFallSea" aria-hidden="true"></canvas><canvas id="blFallStage" tabindex="0" role="img" aria-label="A flat sheet seen at a slant, with a heavy ball in the middle and dipole pairs all over it, smaller near the ball. A patch of light moves about on it. Drag, or use the arrow keys, to turn the view."></canvas></div>
+   <div class="blBar"><button id="blFallPlay">▶ Play</button><button id="blFallAgain">Again</button><output id="blFallClock" class="blClock"></output><select id="blFallPace" class="speed" aria-label="How fast time runs"><option value="0.5">½ T₀ a second</option><option value="2">2 T₀ a second</option><option value="4" selected>4 T₀ a second</option><option value="1000">As fast as it can</option></select><label><input type="checkbox" id="blFallPairs" checked> Pairs</label></div>
+   <div class="blKey" id="blFallKey"><span><i style="background:#50e5d3"></i><i style="background:#ffb36f"></i>Light</span><span><i style="background:#8d7bd6"></i>Light goes slower here</span><span id="blFallStoneKey"><i style="background:#c9d3dc"></i>A stone, as Einstein says</span></div>
+   <p class="note" id="blFallNote"></p>
+  </div>
+  <div>
+   <div class="eyebrow" id="blFallMeterOf"></div><div class="big" id="blFallMeter"></div><p class="t" id="blFallSum"></p>
+   <p class="t" id="blFallSay" aria-live="polite"></p>
+   <canvas id="blFallLine" class="blPlot" role="img" aria-label="How the light and the stone get on, against time"></canvas>
+   <canvas id="blFallClocks" class="blPlot" role="img" aria-label="Three clocks made of light between two mirrors: far away, where the light is now, and at the edge of the ball. The nearer the ball, the slower they go."></canvas>
+   <div class="blBar"><label for="blFallTry">Try</label><select id="blFallTry"><option value="drop" selected>dropping trapped light</option><option value="throw">throwing it past the ball</option><option value="past">free light going past</option><option value="rounds">a tiny patch, many times round</option></select></div>
+   <div class="blBar" id="blFallShrinkBar"><label for="blFallShrink">Near the ball, the mirrors’ gap</label><select id="blFallShrink"><option value="0">stays the same</option><option value="1" selected>shrinks half as much as light slows</option><option value="2">shrinks as much as light slows</option></select></div>
+   <div class="blBar"><label for="blFallHeavy">How heavy the ball is</label><input id="blFallHeavy" type="range" min="0.05" max="0.3" step="0.05" value="0.2"><output id="blFallHeavyOut" class="blClock" for="blFallHeavy"></output></div>
+   <div class="blBar"><label for="blFallFar">How far out it starts</label><input id="blFallFar" type="range" min="2.5" max="6" step="0.5" value="5"><output id="blFallFarOut" class="blClock" for="blFallFar"></output></div>
+   <div class="blBar" id="blFallSpeedBar"><label for="blFallSpeed">How fast it is thrown</label><input id="blFallSpeed" type="range" min="0.1" max="0.4" step="0.02" value="0.18"><output id="blFallSpeedOut" class="blClock" for="blFallSpeed"></output></div>
+  </div>
+ </div>
+ <p class="t" id="blFallHonest"></p>
+ <h2>Why does it fall?</h2>
+ <div class="blPair">
+  <div><p class="t">Free light always goes at light speed. Put it between two mirrors that face each other, and it no longer has to go anywhere. It can stay where it is, you can push it, and then it coasts. So light that can’t get out behaves like a thing with mass. That is what Williamson thought an electron is.</p><p class="t">Now let it go near something heavy, where light is slower. At first it all swings in step. But the side nearer the ball swings more slowly and falls behind, so the crests begin to slope. Light goes square to its crests, and that is towards the ball. No pull has been added.</p><p class="t" id="blFallWhySay"></p></div>
+  <div><canvas id="blFallShrinks" class="blPlot tall" role="img" aria-label="How fast trapped light falls, against how much the gap between its mirrors shrinks"></canvas></div>
+ </div>
+ <h2>Could everything keep its size?</h2>
+ <div class="blPair">
+  <div><p class="t">Fleming would like it to. Space is flat, he says, light is slower near matter, clocks are slower too, and length is “the weakest of the three choices”. He says others have worked gravity out this way too, but that many of them “slip back into using length contraction equations”.</p><p class="t" id="blFallSizeSay"></p><p class="t">We think that isn’t a slip. If things are made of trapped light, they have to get smaller where light is slower, half as much as light slows. Then everything in the table comes out as it is seen. H. E. Puthoff, whose version Fleming cites, <a href="https://arxiv.org/abs/gr-qc/9909037">has things shrink by that much</a>. Rulers shrink as well, so anyone who measures space with one finds it curved. Einstein said space is curved. You can also say it is flat and the rulers shrink. The numbers are the same.</p></div>
+  <div class="scroll"><table id="blFallTable"><thead><tr><th></th><th>Light as slow as Fleming says, sizes stay the same</th><th>Light slowed half as much, sizes stay the same</th><th>Light as slow as Fleming says, sizes shrink</th><th>What is seen</th></tr></thead><tbody id="blFallTests"></tbody></table></div>
+ </div>
+ <h2>Do we know that clocks made of light slow down like others?</h2>
+ <p class="t">Yes, closely. A metal box with radio waves bouncing about in it makes a very good clock. If boxes kept their size, such a clock would slow down twice as much near something heavy as an atomic clock does. Our distance from the Sun changes through the year, so the two should drift apart and back. In 1983 John Turneaure and others <a href="https://doi.org/10.1103/PhysRevD.27.1705">looked for that</a> and found the two alike to within 2%. In 2010 Michael Tobar and others, with light in a sapphire crystal, <a href="https://arxiv.org/abs/0912.2803">got that down to a few parts in ten thousand</a>. So a box of light does shrink near the Sun, or something else happens to it that looks just the same.</p>
+ <h2>How far does light bend?</h2>
+ <div class="blPair">
+  <div><p class="t" id="blFallBendSay"></p></div>
+  <div><canvas id="blFallBend" class="blPlot tall" role="img" aria-label="How far light is turned by the ball, against how far from its middle the light would have passed"></canvas></div>
+ </div>
+ <details><summary>Every careful run</summary><div class="scroll"><table id="blFallRuns"><thead><tr><th>Careful runs</th><th>By rays</th><th>By waves</th><th>To compare</th></tr></thead><tbody id="blFallRows"></tbody></table></div></details>
+ <h2>What is Fleming’s here, and what is ours?</h2>
+ <p class="t">Fleming says a heavy body makes the pairs round it resist more, that this makes light and clocks slow down, and that “the path of light and objects deflect due to the changes in local quantum van der Waals torque” (<cite>General relativity as a quantum van der Waals torque effect</cite>). We took his rule for how much slower light goes, and put it in. We didn’t work out from the pairs why a heavy body should do that, nor why it should fall off with distance as it does. In our own runs with atoms, only the glass itself slows light, not the space round it.</p>
+ <p class="t">The mirrors are ours. They stand in for whatever keeps light trapped in a piece of matter, which we don’t know. Fleming also has a second cause for falling: pairs push harder from outside than from between two bodies. We left that out. If matter is trapped light, slow light alone already makes it fall as fast as it does, and a push would come on top.</p>
+ <p class="t">None of the sums are new. Robert Dicke worked out gravity with slow light in 1957. What the lab adds is that you can watch it happen to light itself, with no pull added.</p>
+</div>

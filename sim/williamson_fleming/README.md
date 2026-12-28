@@ -44,6 +44,10 @@ Fleming builds his account of forces on this pull. The springs, the random light
 **Light in glass** sends light past a grid of atoms in the flat world, each with a massless electron on a spring. The light slows down by itself, 1.50 times here, and to within 0.2% of what a sum over the grid gives (`glass.py`, and `glass_world.js` in the browser, [study](glass.md)).
 It bends by Snell's law. With the springs cut, the block is a mirror. No light is caught on the way, as Fleming insists. But he puts the slowing down to more torque from the pairs, and here the pairs pull back less, because the electrons have taken over part of the tilt.
 
+**Slow light and gravity** puts Fleming's rule for light near something heavy into the flat world, and lets go of light trapped between two mirrors. It falls, with no force put in (`fall.py`, and `fall_world.js` in the browser, [study](fall.md)).
+If the gap between the mirrors stays the same, it falls twice as fast as a stone. If the gap shrinks half as much as light slows, it falls as fast as a stone does, starlight bends as far as is seen, and Mercury's path turns as it should. Fleming would like to do without any shrinking.
+We put in that something heavy slows light, and haven't got it out of the pairs. The mirrors are ours.
+
 **Pairs only** is the current direction. The pairs carry the whole field (s = 0),
 as in Fleming's aether, with no pivot. A limit on alignment and a reach for the van der Waals torque let a
 charge hold weak light for 400 T₀. Strong light breaks it, and one quantum at the electron's rate of turning has a third of its energy and twice its spin.

@@ -1157,7 +1157,7 @@ test('the overview answers each question and opens the lab behind it', async ({ 
     await page.goto(edition.href);
     await expect(page.locator('#blTitle')).toHaveText('What have we found so far?');
     const cards = page.locator('.blCard');
-    await expect(cards).toHaveCount(23);
+    await expect(cards).toHaveCount(24);
     await expect(page.locator('#blWilliamson tr')).toHaveCount(5);
     await expect(page.locator('#blStoryPlay')).toHaveText(/Play/);
     await expect(cards.nth(1)).toContainText(`${(100 * films['tiny/2'].light.at(-1)[1]).toFixed(0)}% is still there after 100 T₀`);
@@ -1192,6 +1192,9 @@ test('the overview answers each question and opens the lab behind it', async ({ 
       } else if (view === 'glass') {
         await expect(page.locator('#blGlassShape')).toHaveValue('block');
         await expect(page.locator('#blGlassPlay')).toHaveText(/Play/);
+      } else if (view === 'fall') {
+        await expect(page.locator('#blFallTry')).toHaveValue('drop');
+        await expect(page.locator('#blFallPlay')).toHaveText(/Play/);
       } else if (view === 'live') await expect(page.locator(`#blLiveKind [data-k=${part}]`)).toHaveAttribute('aria-pressed', 'true');
       else if (target === 'slow/lasts') await expect(page.locator('#blLastSay')).toContainText('It stays.');
       else if (view === 'slow') await expect(page.locator('#blSlowHeld')).toHaveText('Yes');
@@ -2124,6 +2127,79 @@ test('light goes slower in glass, bends, and comes back from a mirror', async ({
   await expect(meter).toHaveText('1');
   await page.locator('#blGlassFlash').check();
   await expect(of).toHaveText('One flash at a time');
+  await play.click();
+  await page.setViewportSize({ width: 360, height: 780 });
+  await page.addStyleTag({ content: '#ballLab *{font-family:monospace!important}' });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+  expect(errors).toEqual([]);
+});
+
+test('slow light makes trapped light fall, bends free light, and turns a path on', async ({ page, context }) => {
+  test.setTimeout(300_000);
+  const { runs, mercury } = JSON.parse(await readFile(new URL('fall.json', lab), 'utf8'));
+  const errors: string[] = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await context.setOffline(true);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const say = page.locator('#blFallSay'), meter = page.locator('#blFallMeter'), of = page.locator('#blFallMeterOf'), sum = page.locator('#blFallSum'), play = page.locator('#blFallPlay'), pace = page.locator('#blFallPace'), stage = page.locator('#blFallStage'), slow = { timeout: 120_000 };
+  const read = async () => parseFloat(await meter.innerText());
+  const look = () => page.evaluate(() => (document.getElementById('blFallStage') as HTMLCanvasElement).toDataURL());
+  await page.goto(new URL('trapped_light.html', lab).href + '#ball/fall');
+  await expect(page.locator('#blTitle')).toHaveText('Does slow light make things fall?');
+  await expect(play).toHaveText(/Play/);
+  await expect(page.locator('#blFallRows tr')).toHaveCount(Object.keys(runs).length);
+  await expect(page.locator('#blFallTests tr')).toHaveCount(4);
+  await expect(page.locator('#blFallTests')).toContainText(`${mercury[1].toFixed(0)}″`);
+  // Sizes that shrink half as much as light slows: it falls as a stone does.
+  await page.locator('#blFallDropShow').click();
+  await pace.selectOption('1000');
+  await expect(of).toHaveText('Next to the stone, it has fallen');
+  await expect(meter).toContainText('× as far', slow);
+  await expect.poll(async () => Math.abs(await read() - 1), slow).toBeLessThanOrEqual(.1);
+  await expect(say).toContainText('They fall side by side', slow);
+  await expect(sum).toContainText('That was when the stone got to the ball', slow);
+  expect(Math.abs(await read() - 1)).toBeLessThanOrEqual(.1);
+  await play.click();
+  // Dragging and the arrow keys turn the view, and do not start it.
+  let before = await look();
+  await stage.scrollIntoViewIfNeeded();
+  const box = (await stage.boundingBox())!;
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width / 2 + 60, box.y + box.height / 2 + 20, { steps: 4 });
+  await page.mouse.up();
+  expect(await look()).not.toBe(before);
+  before = await look();
+  await stage.focus();
+  await page.keyboard.press('ArrowLeft');
+  expect(await look()).not.toBe(before);
+  before = await look();
+  await page.locator('#blFallPairs').uncheck();
+  expect(await look()).not.toBe(before);
+  await expect(play).toHaveText(/Play/);
+  // Sizes that stay the same: it falls twice as fast. Sizes that shrink as much as light slows: it stays.
+  await page.locator('#blFallSameShow').click();
+  await pace.selectOption('1000');
+  await expect(meter).toContainText('× as far', slow);
+  expect(await read()).toBeGreaterThan(1.7);
+  await page.locator('#blFallShrink').selectOption('2');
+  await expect(meter).toHaveText('0.0 × as far', slow);
+  await expect(say).toContainText('It stays where it is');
+  // Free light goes past and bends.
+  await page.locator('#blFallPastShow').click();
+  await pace.selectOption('1000');
+  await expect(of).toHaveText('The light has been turned by');
+  await expect(page.locator('#blFallShrinkBar')).toBeHidden();
+  await expect.poll(read, slow).toBeGreaterThan(15);
+  expect(parseFloat((await sum.innerText()).match(/turn by (\d+)°/)![1]!)).toBe(Math.round(runs['past/0.2/3'].far));
+  // Round and round: the path turns on, by more than it would for a weak pull.
+  await page.locator('#blFallRoundsShow').click();
+  await pace.selectOption('1000');
+  await expect(of).toHaveText('At each round, the path turns on by');
+  await expect(meter).toContainText('°', slow);
+  expect(await read()).toBeGreaterThan(parseFloat((await sum.innerText()).match(/(\d+)°/)![1]!));
+  await page.locator('#blFallThrowShow').click();
+  await expect(of).toHaveText('Away from the stone’s path');
   await play.click();
   await page.setViewportSize({ width: 360, height: 780 });
   await page.addStyleTag({ content: '#ballLab *{font-family:monospace!important}' });
