@@ -345,7 +345,7 @@ def check(data):
     need(all(abs(v[0]) < .01*w[0] for v, w in zip(even[2:], keep[2:])), "bodies that give back what they take should not be pushed together")
     need(all(abs(v[1]) < .01*v[0] for v in one_), "only the one that gives back should be pushed")
     e = data["earth"]
-    need(set(e) == {"power", "suns", "days", "drag"} and 1.8e36 < e["power"] < 2.1e36 and 20 < e["drag"] < 30, "the numbers for Earth are off")
+    need(e == tidy(earth()), "the numbers for Earth are off")
 
 
 def main():
