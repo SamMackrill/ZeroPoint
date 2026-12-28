@@ -1159,7 +1159,7 @@ test('the overview answers each question and opens the lab behind it', async ({ 
     await page.goto(edition.href);
     await expect(page.locator('#blTitle')).toHaveText('What have we found so far?');
     const cards = page.locator('.blCard');
-    await expect(cards).toHaveCount(34);
+    await expect(cards).toHaveCount(35);
     await expect(page.locator('#blWilliamson tr')).toHaveCount(5);
     await expect(page.locator('#blStoryPlay')).toHaveText(/Play/);
     await expect(cards.nth(1)).toContainText(`${(100 * films['tiny/2'].light.at(-1)[1]).toFixed(0)}% is still there after 100 T₀`);
@@ -1209,6 +1209,9 @@ test('the overview answers each question and opens the lab behind it', async ({ 
       } else if (view === 'drop') {
         await expect(page.locator('#blDropKind')).toHaveValue('alone');
         await expect(page.locator('#blDropPlay')).toHaveText(/Play/);
+      } else if (view === 'current') {
+        await expect(page.locator('#blCurSign')).toHaveValue('1');
+        await expect(page.locator('#blCurPlay')).toHaveText(/Play/);
       } else if (view === 'twins') {
         await expect(page.locator('#blTwinRule')).toHaveValue('told');
         await expect(page.locator('#blTwinPlay')).toHaveText(/Play/);
@@ -2959,6 +2962,73 @@ test('Twin photons only do as real ones do if word goes faster than light', asyn
   await page.addStyleTag({ content: '#ballLab *{font-family:monospace!important}' });
   for (const kind of ['day', 'filters']) {
     await page.locator(`#blTwinKind [data-k=${kind}]`).click();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+  }
+  expect(errors).toEqual([]);
+});
+
+test('Spinning pairs beside a wire cannot tell plus from minus, and Maxwell’s wheels can', async ({ page, context }) => {
+  test.setTimeout(240_000);
+  const errors: string[] = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await context.setOffline(true);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const at = (id: string) => page.locator(`#blCur${id}`), stop = async () => {
+    await expect(at('Play')).toHaveText(/Pause/);
+    await at('Play').click();
+    await expect(at('Play')).toHaveText(/Play/);
+  };
+  await page.goto(new URL('trapped_light.html', lab).href + '#ball/current');
+  await expect(page.locator('#blTitle')).toHaveText('Is magnetism spinning pairs?');
+  await expect(at('Play')).toHaveText(/Play/);
+  await expect(page.locator('#blCurCheck tbody tr')).toHaveCount(6);
+  await expect(page.locator('#blCurRateRows tr')).toHaveCount(6);
+  await expect(page.locator('#blCurTwistRows tr')).toHaveCount(5);
+  await expect(page.locator('#blCurOneRows tr')).toHaveCount(6);
+  // One slow charge turns a pair half round.
+  await at('OneShow').click();
+  await stop();
+  expect(Math.abs(parseFloat(await at('Left').innerText()) - 180)).toBeLessThan(25);
+  await expect(at('Gaps')).toBeHidden();
+  // Beside a wire Fleming's rule and a compass agree for plus charges.
+  await at('WireShow').click();
+  await stop();
+  await expect(at('Left')).toHaveText('out ⊙');
+  await expect(at('Right')).toHaveText('out ⊙');
+  await expect(at('Say')).toContainText('a compass agrees');
+  // For minus charges they don't.
+  await at('MinusShow').click();
+  await stop();
+  await expect(at('Left')).toHaveText('out ⊙');
+  await expect(at('Right')).toHaveText('in ⊗');
+  await at('MoreShow').click();
+  await stop();
+  await expect(at('CrowdOut')).toHaveText('4 for each step');
+  await expect(at('Say')).toContainText('four times as many');
+  await at('EvenShow').click();
+  await stop();
+  await expect(at('Left')).toHaveText('none');
+  await expect(at('Say')).toContainText('With even gaps');
+  // Into spinning pairs: both kinds of charge go to the same side.
+  await at('IntoShow').click();
+  await stop();
+  await expect(at('Left')).toContainText('left');
+  await expect(at('Right')).toContainText('left');
+  await expect(at('Crowd')).toBeHidden();
+  await at('Spin').fill('-1');
+  await expect(at('Left')).toContainText('right');
+  await expect(at('Right')).toContainText('right');
+  // Maxwell's wheels turn round with the sign.
+  await at('WheelsShow').click();
+  await stop();
+  await expect(at('Left')).toHaveText('out ⊙');
+  await at('Sign').selectOption('-1');
+  await expect(at('Left')).toHaveText('in ⊗');
+  await expect(at('Right')).toHaveText('in ⊗');
+  await page.setViewportSize({ width: 360, height: 780 });
+  await page.addStyleTag({ content: '#ballLab *{font-family:monospace!important}' });
+  for (const kind of ['wheels', 'into', 'beside']) {
+    await page.locator(`#blCurKind [data-k=${kind}]`).click();
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
   }
   expect(errors).toEqual([]);
