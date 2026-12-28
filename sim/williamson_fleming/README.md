@@ -82,8 +82,11 @@ It goes through one slit, never faster than light, and the dots lie where the li
 If the first sends word to the other through the aether, and word gets there in time, they do as real ones do. Two tests that went on for half a day or more say that word would have to be at least about 10,000 times as fast as light, if we go through the aether at less than a thousandth of light speed. They can't rule out word as fast as Fleming's fields, as the photons don't come in step well enough. But the word is our idea, put in by hand
 (`twins.py`, and `twins_world.js` in the browser, [study](twins.md)).
 
+**Two whole turns** asks whether a ball that holds on to the pairs around it can keep turning without tearing the aether. It can, if the pairs can turn any way and each holds on to its neighbours: they come free again after every two turns, and not after one. An electron needs two turns as well. But each time the pairs tip over, the ball gives off waves.
+[The study](belt.md) has the numbers. Run it with `python -m sim.williamson_fleming.belt`.
+
 **Magnetism** asks whether a magnetic field is spinning pairs, as Fleming says. Beside a wire his pairs do keep turning, the way he says and about half as fast at twice the distance, if the charges come at random gaps. But they turn the same way for plus and minus charges, and they sweep both to the same side, and a real magnet does neither.
-Neighbours don't pass the turning on either, they hold each other still. James Clerk Maxwell's picture of 1861 had wheels that spin between the parts that shift. If we put wheels between Fleming's pairs, they spin just as a compass says (`current.py`, and `current_world.js` in the browser, [study](current.md)).
+Neighbours don't pass the turning on either. They shake each other, but as often one way as the other. James Clerk Maxwell's picture of 1861 had wheels that spin between the parts that shift. If we put wheels between Fleming's pairs, they spin just as a compass says (`current.py`, and `current_world.js` in the browser, [study](current.md)).
 
 **Pairs only** is the current direction. The pairs carry the whole field (s = 0),
 as in Fleming's aether, with no pivot. A limit on alignment and a reach for the van der Waals torque let a
