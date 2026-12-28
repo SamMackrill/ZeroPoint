@@ -114,7 +114,7 @@ class ArchiveTest(unittest.TestCase):
             d["live"]["kinds"]["even"], d["live"]["kinds"]["keep"] = d["live"]["kinds"]["keep"], d["live"]["kinds"]["even"]
         for change in (lambda d: d["runs"].pop("wide"), lambda d: d["runs"]["keep/4"].update(pull=[.2, .001]), lambda d: d["runs"]["even/4"].update(took=[1., .001]), lambda d: d["runs"]["one/4"].update(left=[.1, -1.]),
                        lambda d: d["runs"]["keep/6"].update(left=[math.nan, .01]), lambda d: d["ours"].update(takes=1.), swap, lambda d: d["live"]["kinds"]["keep"][0].pop(), lambda d: d["live"]["apart"].pop(),
-                       lambda d: d["earth"].update(power=1.), lambda d: d["earth"].pop("drag"), lambda d: d.pop("live")):
+                       lambda d: d["earth"].update(power=1.), lambda d: d["earth"].pop("drag"), lambda d: d["earth"].update(days=0), lambda d: d["earth"].update(suns=-1.), lambda d: d.pop("live")):
             data = copy.deepcopy(self.data)
             change(data)
             with self.assertRaises(ValueError):
