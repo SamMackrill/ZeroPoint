@@ -9,10 +9,11 @@ no direction to its push, just as strong or weak (a scalar field φ). By the ato
 The light is random: waves from every side with random phases. The energy of a wave grows as the `power` of its pitch:
 
     0    every wave has as much. That is warm light, as long as its waves are long enough
-    1    a wave half as long has twice as much, as in Planck's zero-point light. This is the light that Fleming's aether is made of
+    1    a wave half as long has twice as much, as in Planck's zero-point light. This is the light that Fleming's aether is full of
     2    a wave half as long has four times as much
 
-All of them are as strong at the pitch at which the atom swings. Albert Einstein and Ludwig Hopf worked out in 1910 that such light brakes an atom on the move. `rate` is the same sum in our flat world.
+All of them are as strong at the pitch at which the atom swings. Each of our waves stands for all the waves of about its pitch and its way. Pitch, clocks and pushes change with speed
+as relativity says: we put that in. The atom loses energy through its swing alone, and not when it is sped up. Albert Einstein and Ludwig Hopf worked out in 1910 that such light brakes an atom on the move. `rate` is the same sum in our flat world.
 Lengths are in λ₀, times in T₀, and light speed is 1. An atom at rest swings once every T₀.
 
     python -m sim.williamson_fleming.drag       what is missing is run, then packed for the lab
@@ -32,7 +33,7 @@ from sim.williamson_fleming import full_aether_runs as fr
 from sim.williamson_fleming.atom import tidy
 
 OUT = Path(__file__).with_name("output")/"drag.json"
-SOLVER = 1
+SOLVER = 2
 OWN, LOSS = 2*math.pi, 1.5                                   # how fast the atom swings, and how fast the swing loses energy
 BRAKE = .0125                                                # how strong the light is: warm light takes about this share of a slow atom's speed every T₀
 LOW, HIGH = .12, 5.                                          # the lowest and the highest pitch of the light, next to the atom's own
@@ -106,12 +107,15 @@ def meets(power, v, way, high=math.inf):
 
 def rate(power, v, low=LOW, high=HIGH):
     """How fast the light pushes the atom on, dη/dτ. Less than nothing is a brake."""
-    w = (np.arange(24000)+.5)*OWN/2000                       # the pitch at which the atom meets the light
-    take = LOSS*w/((OWN**2-w**2)**2+(LOSS*w)**2)*w           # how much of it goes into the swing, times how hard that light pushes
+    if high == math.inf and low == 0 and power == 1:
+        return 0.                                            # as strong from every side
+    end = high*math.sqrt((1+abs(v))/(1-abs(v))) if high < math.inf else 0
+    w = np.exp(np.linspace(math.log(.01), math.log(max(end, 100)), 6000))*OWN  # the pitch at which the atom meets the light
+    take = LOSS*w/((OWN**2-w**2)**2+(LOSS*w)**2)*w*w         # how much of it goes into the swing, times how hard that light pushes, for each bit of an octave
     c = np.cos((np.arange(180)+.5)*math.pi/180)              # which way the light goes, for the atom
     pitch = np.outer((1+v*c)/math.sqrt(1-v*v), w)/OWN
     some = (pitch > low)&(pitch < high)
-    return float(.5*strength()*(c[:, None]*pitch**(power-1)*some*take).sum()*(w[1]-w[0])*2*math.pi/180)
+    return float(.5*strength()*(c[:, None]*pitch**(power-1)*some*take).sum()*math.log(w[1]/w[0])*2*math.pi/180)
 
 
 def course(power, v, times, high=HIGH):
@@ -130,19 +134,19 @@ def course(power, v, times, high=HIGH):
 
 
 def race(power, v, until=LONG, high=HIGH):
-    """Many swarms, each with light of its own. Every 2.5 T₀: the speed of the middle atom, the speeds that a quarter are below and above, how far the middle one is behind where it would be at its
-    first speed, and how much the η of the atoms differ."""
+    """Many swarms, each with light of its own. Every 2.5 T₀: the speed of the middle atom, the speeds that a quarter are below and above, how far the middle of the swarm is behind where it
+    would be at its first speed, how much the η of the atoms differ, and how fast half of them go at most, whichever way."""
     swarms = [Swarm(power, v, high=high, seed=k) for k in range(SETS)]
     out = []
     for t in np.arange(0, until+.1, 2.5):
         eta, x = (np.concatenate([getattr(s.advance(t), k) for s in swarms]) for k in ("eta", "x"))
         low, middle, top = np.tanh(np.percentile(eta, (25, 50, 75)))
-        out.append([float(q) for q in (t, middle, low, top, v*t-np.median(x), eta.std())])
+        out.append([float(q) for q in (t, middle, low, top, v*t-np.median(x), eta.std(), np.median(np.abs(np.tanh(eta))))])
     return out
 
 
 def brake(power, v, high=HIGH, step=STEP, waves=WAVES):
-    """How fast the push changes η, by the atoms' own clocks, in a short run. The speed that it holds for, what it is, how sure we are, and what the sum says."""
+    """How fast the push changes η, by the atoms' own clocks, in a short run. That is how much faster an atom gets for someone who goes along with it for that moment. The speed that it holds for, what it is, how sure we are, and what the sum says."""
     each, speeds = [], []
     for k in range(MORE):
         s = Swarm(power, v, waves=waves, high=high, step=step, seed=100+k).advance(WARM_UP)
@@ -165,6 +169,7 @@ def cases():
 
 def cached(name):
     f, how = cases()[name]
+    # A run that measures the brake only takes its sum from `rate`, and that is worked out again in `one`
     return fr.CACHE/f"drag_{hashlib.sha1(json.dumps([SOLVER, f.__name__, how, MANY, WAVES, SETS if f is race else MORE, BRAKE], sort_keys=True).encode()).hexdigest()[:12]}.json"
 
 
@@ -174,7 +179,10 @@ def one(name):
     if not path.exists():
         f, how = cases()[name]
         fr.save(path, f(**how))
-    return name, json.loads(path.read_text(encoding="utf-8"))
+    q = json.loads(path.read_text(encoding="utf-8"))
+    if cases()[name][0] is brake:
+        q[3] = rate(cases()[name][1]["power"], q[0], high=cases()[name][1].get("high", HIGH))
+    return name, q
 
 
 def pack(runs):
@@ -197,14 +205,23 @@ def check(data):
     for name, (f, how) in cases().items():
         q = runs[name]
         if f is race:
-            need(isinstance(q, list) and all(row(r, 6) for r in q) and [r[0] for r in q] == times, f"{name} isn't whole")
-            need(all(near(x, how["v"], 1e-3) for x in q[0][1:4]) and all(-1 < r[2] <= r[1] <= r[3] < 1 and r[5] >= 0 for r in q), f"{name} has speeds that can't be")
+            need(isinstance(q, list) and all(row(r, 7) for r in q) and [r[0] for r in q] == times, f"{name} isn't whole")
+            need(all(near(x, how["v"], 1e-3) for x in q[0][1:4]+q[0][6:]) and q[0][4] == 0 and q[0][5] < 1e-6, f"{name} should start with all atoms alike")
+            need(all(-1 < r[2] < r[1] < r[3] < 1 and 0 < r[6] < 1 for r in q[1:]), f"{name} has speeds that can't be")
+            # Half of the atoms are within .674 standard deviations if η is spread like a bell, and that is nearly so
+            need(all(.54 < (math.atanh(r[3])-math.atanh(r[2]))/2/r[5] < .72 for r in q[1:]), f"in {name} the middle half and the spread don't fit")
+            # The middle of the swarm is about where an atom with the middle speed would be
+            went = [2.5*sum(how["v"]-(a[1]+b[1])/2 for a, b in zip(q[:k], q[1:k+1])) for k in range(len(q))]
+            need(all(near(r[4], w, .15+.06*abs(w)+.003*r[0]) for r, w in zip(q, went)), f"in {name} the swarm isn't where its speed would take it")
+            need(all(near(r[6], (r[3]-r[2])/2, .01) for r in q) if not how["v"] else all(r[6] >= abs(r[1])-1e-3 for r in q), f"in {name} the speeds don't fit")
         else:
             need(row(q, 4) and near(q[0], how["v"], .04) and 0 < q[2] < 2e-4, f"{name} isn't whole")
             need(near(q[3], rate(how["power"], q[0], high=how.get("high", HIGH)), 2e-5), f"the sum for {name} isn't right")
             need(near(q[1], q[3], 4*q[2]+.02*abs(q[3])), f"{name} should come out as the sum says")
     for k, q in sums.items():
-        need(row(q, len(times)) and all(near(a, b[1], .02) for a, b in zip(q, runs[f"race/{k}"])), "the middle atom should go as fast as the sum says")
+        how = cases()[f"race/{k}"][1]
+        need(row(q, len(times)) and all(near(a, b, 2e-3) for a, b in zip(q[::16], course(how["power"], how["v"], times[::16], how.get("high", HIGH)))), "the sum for a race isn't right")
+        need(all(near(a, b[1], .02) for a, b in zip(q, runs[f"race/{k}"])), "the middle atom should go as fast as the sum says")
     warm, own, short, cut = ({v: runs[f"brake/{k}/{v}"][1] for v in SPEEDS} for k in ("0", "1", "2", "cut"))
     need(all(warm[v] < 0 < short[v] and abs(own[v]) < .08*abs(warm[v]) for v in SPEEDS), "warm light should brake, the aether's own light shouldn't, and light with even more in its short waves should push on")
     need(abs(runs["wide/20"][1]) < 2.5e-4 < abs(runs["wide/3"][1]), "the more short waves we let in, the less the aether's light should brake")

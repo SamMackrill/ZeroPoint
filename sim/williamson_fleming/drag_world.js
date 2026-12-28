@@ -1,7 +1,7 @@
 /** Atoms that rush through random light. The same rules as drag.py, with fewer atoms and fewer waves.
  * Lengths are in λ₀, times in T₀, and light speed is 1. An atom at rest swings once every T₀. */
 export const DragWorld=(()=>{
- const TAU=2*Math.PI,OWN=TAU,LOSS=1.5,BRAKE=.0125,LOW=.12,HIGH=5,STEP=.04,STRONG=4*BRAKE/Math.PI**2,{sin,cos,exp,tanh,cosh,sqrt,atanh,log}=Math;
+ const TAU=2*Math.PI,OWN=TAU,LOSS=1.5,BRAKE=.0125,LOW=.12,HIGH=5,STEP=.04,STRONG=4*BRAKE/Math.PI**2,{sin,cos,exp,tanh,cosh,sqrt,atanh,log,abs,max}=Math;
  /** Random numbers that come out the same for the same seed (mulberry32) */
  const dice=seed=>()=>{seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return ((t^t>>>14)>>>0)/4294967296};
  class Swarm{
@@ -35,15 +35,21 @@ export const DragWorld=(()=>{
   speed(m){return tanh(this.eta[m])}
   /** The speeds that a quarter, half and three quarters of the atoms are below */
   quarters(){const all=[...this.eta].sort((a,b)=>a-b),at=f=>{const i=f*(all.length-1),k=Math.floor(i);return all[k]+(i-k)*((all[k+1]??all[k])-all[k])};return [.25,.5,.75].map(f=>tanh(at(f)))}
+  /** Half of the atoms go slower than this, whichever way they go */
+  half(){const all=[...this.eta].map(e=>abs(tanh(e))).sort((a,b)=>a-b),n=all.length;return (all[n-1>>1]+all[n>>1])/2}
+  /** How far the middle of the swarm has gone */
+  middle(){const all=[...this.x].sort((a,b)=>a-b),n=all.length;return (all[n-1>>1]+all[n>>1])/2}
   /** The light round atom m, as the atom would measure it with its own rulers: waves [along, across, strength, where in their swing] */
   round(m){const {waves,phase,kx,ky,w,a,eta}=this,c=cosh(eta[m]),v=tanh(eta[m]),o=m*waves;return Array.from({length:waves},(_,i)=>[c*(kx[i]-v*w[i]),ky[i],a[i],phase[o+i]])}
  }
  /** How strong the light at the atom's own pitch is from each side, next to at rest. `way` is where it comes from, in radians from straight ahead, as the atom sees it. */
  const meets=(power,v,way,high=HIGH)=>{const pitch=(1-v*cos(way))/sqrt(1-v*v);return pitch<high&&pitch>LOW?pitch**(power-1):0};
- /** How fast the light pushes the atom on, by its own clock. Less than nothing is a brake. */
+ /** How fast the light pushes the atom on: how much faster it gets by its own clock, for someone who goes along with it for that moment. Less than nothing is a brake. */
  const rate=(power,v,high=HIGH)=>{
-  const g=1/sqrt(1-v*v),d=OWN/200;let sum=0;
-  for(let k=0;k<72;k++){const c=cos((k+.5)*Math.PI/72);for(let i=0;i<2400;i++){const W=(i+.5)*d,pitch=g*(1+v*c)*W/OWN;if(pitch>LOW&&pitch<high)sum+=c*pitch**(power-1)*LOSS*W*W/((OWN**2-W*W)**2+(LOSS*W)**2)}}
+  // The atom meets the highest waves from behind at a far lower pitch, and those from ahead at a far higher one. So we go up to the highest pitch that it can meet.
+  const g=1/sqrt(1-v*v),from=log(.01),d=(log(max(100,high*sqrt((1+abs(v))/(1-abs(v)))))-from)/1500,take=[];let sum=0;
+  for(let i=0;i<=1500;i++){const p=exp(from+i*d),W=p*OWN;take.push([p,p**(power-1)*LOSS*W**3/((OWN**2-W*W)**2+(LOSS*W)**2)])}
+  for(let k=0;k<72;k++){const c=cos((k+.5)*Math.PI/72),f=g*(1+v*c);let part=0;for(const [p,t] of take)if(p*f>LOW&&p*f<high)part+=t;sum+=c*f**(power-1)*part}
   return .5*STRONG*sum*d*TAU/72
  };
  return {Swarm,rate,meets,OWN,LOSS,BRAKE,LOW,HIGH,STEP}

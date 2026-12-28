@@ -46,6 +46,10 @@ class DragTests(unittest.TestCase):
         self.assertAlmostEqual(d.rate(0., .05, low=0, high=math.inf)/-.05/d.BRAKE, 1, delta=.08)
         self.assertGreater(d.rate(2., .5), 0)
         self.assertLess(d.rate(1., .75, high=2.), 5*d.rate(1., .75))
+        # The more short waves, the less brake is left. Next to the front, what is left out is high in the atom's own pitch, so the sum has to go far enough up.
+        left = [-1000*d.rate(1., .6, high=h) for h in (5., 10., 20.)]
+        for a, b in zip(left, (.325, .144, .069)):
+            self.assertAlmostEqual(a, b, delta=.002)
 
     def test_an_atom_in_the_dark_goes_straight_on(self):
         s = d.Swarm(0., .6, many=3, waves=40)
@@ -100,6 +104,12 @@ class DragTests(unittest.TestCase):
         damage(lambda q: runs(q).__setitem__("brake/cut/0.75", None))
         damage(lambda q: runs(q)["wide/20"].__setitem__(1, -.0007))
         damage(lambda q: q["sums"]["0"].__setitem__(40, .5))
+        damage(lambda q: [r.__setitem__(4, 999.) for r in runs(q)["race/0"]])
+        damage(lambda q: runs(q)["race/0"][30].__setitem__(4, 0.))
+        damage(lambda q: [(r.__setitem__(2, r[1]), r.__setitem__(3, r[1])) for r in runs(q)["rest/1"]])
+        damage(lambda q: runs(q)["race/1"][20].__setitem__(5, 50.))
+        damage(lambda q: runs(q)["rest/1"][20].__setitem__(6, .5))
+        damage(lambda q: (runs(q)["race/1"][32].__setitem__(1, .63), q["sums"]["1"].__setitem__(32, .63)))
         damage(lambda q: q["sums"].__setitem__("cut", []))
         for whole in (None, [], 3, "drag"):
             with self.assertRaises(ValueError):

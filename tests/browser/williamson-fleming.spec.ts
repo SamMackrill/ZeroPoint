@@ -2593,7 +2593,7 @@ test('atoms race through random light, and only the aether’s own light leaves 
   await page.locator('#blDragPace').selectOption('3');
   // Warm light slows its swarm, and the aether's own light doesn't.
   await page.locator('#blDragRaceShow').click();
-  await expect(say).toContainText('it doesn’t brake them');
+  await expect(say).toContainText('hardly brakes them. Every wave of warm light');
   await expect(play).toHaveText(/Pause/);
   await expect(play).toHaveText(/Play/, slow);
   await expect(clock).toHaveText('160 T₀');
@@ -2602,25 +2602,33 @@ test('atoms race through random light, and only the aether’s own light leaves 
   expect(warm!).toBeLessThan(28);
   await expect(sum).toContainText('After 160 T₀ the middle atom above is');
   await expect(told).toContainText('in warm light');
+  await expect(told).toContainText(`goes at ${kept}% of light speed in the aether’s light, and at ${warm}%`);
+  await expect(page.locator('#blDragStage')).toHaveAttribute('aria-label', /round the upper one is as strong from every side, and round the lower one .*times as strong from/);
   // Play starts a new race once one is over.
   await play.click();
   await expect(told).toHaveText('');
   await expect.poll(async () => parseFloat(await clock.innerText())).toBeLessThan(100);
   // Without its shortest waves the aether's light brakes too.
   await page.locator('#blDragShortShow').click();
-  await expect(say).toContainText('Now the aether’s light brakes too');
+  await expect(say).toContainText('So the aether’s light brakes too');
   await expect(page.locator('#blDragOneOf')).toHaveText('aether’s light, cut short');
   await expect(page.locator('#blDragSpeedOut')).toHaveText('80% of light speed');
   await play.click();
   await expect(play).toHaveText(/Play/);
   // A new setting starts over.
-  for (const [power, text] of [['2', 'We left out'], ['1', 'We left out']]) {
+  for (const [power, text] of [['2', 'faster and faster'], ['1', 'still has its short waves']]) {
     await page.locator('#blDragPower').fill(power!);
     await expect(say).toContainText(text!);
     await expect(clock).toHaveText('0 T₀');
   }
+  await expect(say).toContainText('We left out');
+  // At rest, what is above and below still isn't the same.
+  await page.locator('#blDragSpeed').fill('0');
+  await expect(say).toContainText('Without its shortest waves it also brakes');
+  await expect(say).not.toContainText('by chance');
+  await page.locator('#blDragSpeed').fill('80');
   await page.locator('#blDragShort').selectOption('5');
-  await expect(say).toContainText('they only differ by chance');
+  await expect(say).toContainText('the two only differ by chance');
   await page.locator('#blDragPower').fill('2');
   await expect(say).toContainText('faster and faster');
   await page.locator('#blDragSpeed').fill('0');

@@ -63,8 +63,8 @@ But if each pair keeps its swing to itself, as in most of this lab, a patch is t
 **Aether wind** asks whether anyone in a room that rushes through Fleming's aether would notice. A lamp flashes among mirrors. If the room keeps its shape and only its clocks slow, light from the ends comes back late, and the flash comes back blurred.
 We also make the room shorter and its clocks slower, by the rule that our patches came close to by themselves when pairs hand their swing on. Then light comes back just as it does at rest (`wind.py`, and `wind_world.js` in the browser, [study](wind.md)). The shape and the clock of the room are put in, so this is a check of the rule, and not a room built out of patches.
 
-**Aether drag** asks why an aether full of light doesn't slow down whatever rushes through it. Two swarms of atoms race through random light. Warm light brakes them, as Einstein and Hopf found in 1910.
-If a wave half as long has twice the energy, as in Planck's zero-point light, the light is as strong from every side at any speed, and there is no brake. Fleming is right about that. But that light jostles the atoms more and more, and without its shortest waves it would brake whatever goes fast (`drag.py`, and `drag_world.js` in the browser, [study](drag.md)).
+**Aether drag** asks why an aether full of light doesn't slow down whatever rushes through it. Two swarms of atoms race through random light. In our model warm light brakes them, as Einstein and Hopf found in 1910.
+If a wave half as long has twice the energy, as in Planck's zero-point light, they keep nearly all their speed. If that light goes on to every pitch, there is no brake at all on average, as Fleming says. But it jostles the atoms more and more, and without its shortest waves it would brake whatever goes fast (`drag.py`, and `drag_world.js` in the browser, [study](drag.md)).
 
 **Pairs only** is the current direction. The pairs carry the whole field (s = 0),
 as in Fleming's aether, with no pivot. A limit on alignment and a reach for the van der Waals torque let a
