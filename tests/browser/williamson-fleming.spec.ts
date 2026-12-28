@@ -2447,6 +2447,17 @@ test('slowness handed on from pair to pair pulls to where a star is now, and orb
   await page.locator('#blPassPlanetShow').click();
   await expect(say).toContainText('figure 19-1');
   await expect(sum).toContainText('It has flown off', slow);
+  await expect(play).toHaveText(/Play/);
+  // Play starts again once it is all over.
+  await play.click();
+  await expect(sum).not.toContainText('It has flown off');
+  await play.click();
+  await page.locator('details', { has: page.locator('#blCSV') }).evaluate((details: HTMLDetailsElement) => { details.open = true; });
+  const download = page.waitForEvent('download');
+  await page.locator('#blCSV').click();
+  const rows = (await readFile(await (await download).path(), 'utf8')).split('\n');
+  for (const [name, count] of [['circle/0.15', runs['circle/0.15'].length], ['rush', runs.rush.length], ['moving/0.3', 9], ['stopped', runs.stopped.length], ['flow/0.15', 1], ['front', runs.front.length], ['forget/10', runs['forget/10'].length], ['grow', runs.grow.settled.length + runs.grow.half.length]])
+    expect(rows.filter(row => row.startsWith(name + ',') || row.startsWith('orbits,' + name + ',')), name).toHaveLength(count);
   await page.setViewportSize({ width: 360, height: 780 });
   await page.addStyleTag({ content: '#ballLab *{font-family:monospace!important}' });
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
@@ -2480,6 +2491,10 @@ test('patches of light fall alike only if pairs hand on their swing, and then ge
   expect(weak).toBeGreaterThan(1.12);
   expect(strong).toBeGreaterThan(weak + .08);
   await expect(play).toHaveText(/Play/);
+  // Play drops them again once they are all down.
+  const down = await clock();
+  await play.click();
+  await expect.poll(clock).toBeLessThan(down);
   // Pairs that keep their pace: nothing falls.
   await page.locator('#blDropSameShow').click();
   await expect.poll(clock, slow).toBeGreaterThan(6);

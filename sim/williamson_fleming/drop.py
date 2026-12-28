@@ -440,6 +440,7 @@ def check(data):
             raise ValueError(f"The results for falling patches are damaged: {why}")
     number = lambda x: isinstance(x, (int, float)) and not isinstance(x, bool) and math.isfinite(x)
     table = lambda q, wide: isinstance(q, list) and len(q) > 1 and all(isinstance(r, list) and len(r) == wide and all(map(number, r)) for r in q)
+    on_time = lambda times, want: len(times) == len(want) and all(abs(a-b) < .05 for a, b in zip(times, want))
     need(isinstance(data, dict) and set(data) == {"paces", "deep", "runs", "sums", "own", "shapes"} and all(isinstance(data[k], dict) for k in ("runs", "sums", "own", "shapes")), "a part is missing")
     need((data["paces"], data["deep"]) == (list(PACES), DEEP), "they were made with other settings")
     runs, names = data["runs"], [f"{k}/{x}" for k, s in STRONG.items() for x in s]
@@ -452,8 +453,14 @@ def check(data):
         kind = name.split("/")[0]
         if kind in ("fall", "pace", "own", "check"):
             need(isinstance(q, dict) and set(q) == {"rows", "ratio", "drift"} and table(q["rows"], 3) and number(q["ratio"]) and number(q["drift"]) and abs(q["drift"]) < .002, name)
+            how = cases()[name][1]
+            need(on_time([r[0] for r in q["rows"]], range(1, how.get("time", 14)+1)), f"{name} should be looked at after each T₀, to the end")
+            need(all(abs(r[2]/stone(how.get("slope", .005), r[0])-1) < 2e-3 for r in q["rows"]), f"the stone next to {name} should fall as a stone does")
+            need(abs(sum(r[1]*r[2] for r in q["rows"])/sum(r[2]**2 for r in q["rows"])-q["ratio"]) < 1e-3, f"how fast {name} fell should be that of its rows")
         else:
             need(table(q, dict(lower=3, jolt=2, rush=8 if "alone" in name else 6)[kind]), name)
+            need(kind != "jolt" or on_time([r[0] for r in q], range(0, 101, 10)), f"{name} should go on for 100 T₀")
+            need(kind != "lower" or len(q) == 8 and q[0][0] == 1 and all(a[0] <= b[0] for a, b in zip(q, q[1:])), f"{name} should have all its stops on the way down")
     for n in names:
         need(abs(runs[f"fall/{n}"]["ratio"]/data["sums"][n][4]-1) < .025, "patches should fall as the sums say")
         need(abs(data["sums"][n][1]-1) < .001 or n.startswith("alone"), "a patch that is handed on should be as hard to get going as its energy says")

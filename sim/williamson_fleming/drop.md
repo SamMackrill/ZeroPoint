@@ -78,7 +78,7 @@ We lowered the middling patch slowly to where light is half as fast, without let
 | as much | 100% | 100% | 101% | 50% | 50% | 50% |
 
 By the rule, a patch's size goes by how far light gets while it turns once. In [Slow light and gravity](fall.md) we had to say how much the gap between the mirrors shrinks, and only one amount made light fall as a stone does. Here the patch finds that amount by itself.
-Fleming would like to do without things that shrink, but he allows that they may, a little, and alike in all directions (p. 172). If things are made like this, his own rule shrinks them alike in all directions, by the right amount.
+Fleming would like to do without things that shrink, but he allows that they may, a little, and in all three dimensions (p. 172). If things are made like this, his own rule shrinks them alike in all directions, by the right amount.
 
 ## Push it along, and it gets shorter
 
@@ -124,7 +124,7 @@ There is a reason for that. In this medium, light like this only gets through if
 By the last row the patch was above the limit, and light could get out.
 When pairs hand their swing on, the patch's clock and the limit slow down alike, and they never meet.
 
-**Michelson and Morley.** In 1887 Albert Michelson and Edward Morley looked for a sign that we rush through an aether, by sending light along two arms and back. They found none. [Newer tests](https://arxiv.org/abs/1002.1284) with turning boxes of light find that light takes as long one way as another, to one part in 10¹⁷.
+**Michelson and Morley.** In 1887 Albert Michelson and Edward Morley looked for a sign that we rush through an aether, by sending light along two arms and back. They found none. [Newer tests](https://arxiv.org/abs/1002.1284) with turning boxes of light find that light there and back takes as long along one way as along another, to one part in 10¹⁷.
 Fleming says that this doesn't rule out an aether, and that nothing has to get shorter to explain it (chapters 21 and 22). We agree about the aether. But George FitzGerald and Hendrik Lorentz thought that things do get shorter along the way they go, and that this hides it. Patches do that by themselves, if their pairs hand on their swing. If the pairs keep it, they do the opposite. In [Could we feel the aether rush by?](wind.md) we try their test.
 
 This is part of an answer to a question that was left over in [Speed of gravity](passing.md). The dent of a star that rushes along is flatter, and nothing else in that lab changed to make up for it. Here is something that does. We haven't put the two together yet.
