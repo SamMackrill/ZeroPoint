@@ -91,6 +91,9 @@ Neighbours don't pass the turning on either. They shake each other, but as often
 **Charge as a twist** tries another idea of what a charge is. Pairs don't point at it. They only want to stand as their neighbours do, and a charge is a place round which they make a whole turn, one way for plus and the other way for minus. In a flat world that one rule gives light, charges in whole numbers that push and pull each other, and magnetism with the right sign. Where two strong beams of light cross, new charges can come up, as many plus as minus.
 But in real space such a twist runs along a line and not round a point (`twist.py`, and `twist_world.js` in the browser, [study](twist.md)).
 
+**Charge in real space** goes back to pairs that point, but puts in no charge. A charge is a place that all pairs round it point away from or towards. On their own such pairs pull a plus and a minus together just as hard at any distance. With a wheel between each two neighbours, as in Maxwell's picture of 1861, the field goes down as 1 over the square of the distance, plus and minus pull and two alike push, a moving charge turns the wheels as its magnetic field says, and light that hits light can make new charges.
+But an electron made like this would be wider than a proton (`hedgehog.py`, and `hedgehog_world.js` in the browser, [study](hedgehog.md)).
+
 **Pairs only** is the current direction. The pairs carry the whole field (s = 0),
 as in Fleming's aether, with no pivot. A limit on alignment and a reach for the van der Waals torque let a
 charge hold weak light for 400 T₀. Strong light breaks it, and one quantum at the electron's rate of turning has a third of its energy and twice its spin.
