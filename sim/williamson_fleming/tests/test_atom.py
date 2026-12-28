@@ -75,6 +75,10 @@ class SolverTest(unittest.TestCase):
         self.assertEqual(len(path), 81)
         np.testing.assert_allclose(path, data["track"][:81], atol=1e-3)
 
+    def test_a_run_with_an_unsolved_jump_is_refused(self):
+        with self.assertRaisesRegex(ValueError, "never solved"):
+            atom.pack({"light/0.00005": dict(rough=1)})
+
     def test_its_own_trail_only_matters_once_it_has_moved(self):
         c = atom.Case(own=True)
         trail, rng = atom.Trail(c), np.random.default_rng(1)

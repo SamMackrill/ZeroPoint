@@ -17,7 +17,7 @@
   /** Something has been changed while it runs. The clouds take a while to follow the random light, so wait before counting then. */
   function change(){
    controls();if(world&&gone()){go();return}if(!world||!world.time){begin();if(!playing)draw();return}
-   const w=world,slow=w.quantum!==light()||w.any!==any();w.any=any();w.every(wait());if(w.quantum!==light())w.light(light());quantum=expect();recount(w.time+(slow?WAIT:0));if(!playing)draw()
+   const w=world,slow=w.quantum!==light()||w.any!==any();w.any=any();w.every(wait());if(w.quantum!==light())w.light(light());quantum=expect();recount(Math.max(from,w.time+(slow?WAIT:0)));if(!playing)draw()
   }
   function note(){
    const w=world,every=gap=>Math.floor(w.time/gap+1e-6)>Math.floor((w.time-w.step)/gap+1e-6);if(!w.gone[0]&&every(.04)){path.push([w.x[0],w.y[0],w.z[0]]);if(path.length>700)path.splice(0,200)}
@@ -120,6 +120,7 @@
    const c=$("AtomStage");c.onpointerdown=e=>{if(e.button)return;drag=[e.clientX,e.clientY,yaw,pitch,false];c.setPointerCapture(e.pointerId)};
    c.onpointermove=e=>{if(!drag)return;const x=e.clientX-drag[0],y=e.clientY-drag[1];if(!drag[4]&&Math.hypot(x,y)<6)return;drag[4]=grabbed=true;yaw=drag[2]-x*.008;pitch=clamp(drag[3]+y*.008,-1.5,1.5);if(!playing)stage()};
    c.onpointercancel=()=>{drag=null};c.onpointerup=e=>{const moved=drag?.[4];if(!drag)return;drag=null;if(moved)return;const r=c.getBoundingClientRect(),u=clamp(Math.hypot(e.clientX-r.left-box[0]/2,e.clientY-r.top-box[1]/2)/S,0,1);go({at:u})};
+   c.onkeydown=e=>{if(e.ctrlKey||e.metaKey||e.altKey)return;if(/^[0-9]$/.test(e.key)){e.preventDefault();go({at:+e.key/10});return}const d={ArrowLeft:[.12,0],ArrowRight:[-.12,0],ArrowUp:[0,-.1],ArrowDown:[0,.1]}[e.key];if(!d)return;e.preventDefault();grabbed=true;yaw+=d[0];pitch=clamp(pitch+d[1],-1.5,1.5);if(!playing)stage()};
    for(const [k,f] of [["Fall",()=>stand(0,{thrown:true,pace:"2"})],["Some",()=>stand(O.quantum)],["Much",()=>stand(.002,{pace:"2"})],["Even",()=>{stand(.002,{kind:"even"});look()}],["Any",()=>{stand(O.quantum,{rule:"any",wait:.0025,kind:"even",pace:"2"});look()}]])$("Atom"+k+"Show").onclick=f;
    controls();words()
   }

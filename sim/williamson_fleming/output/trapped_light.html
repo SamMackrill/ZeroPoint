@@ -591,11 +591,11 @@ body:has(#ballLab:not([hidden])){background:var(--background,light-dark(#fff,#12
 <div id="blView_atom" hidden>
  <div class="blBar"><button id="blAtomFallShow">▶ No random light: they fall in</button><button id="blAtomSomeShow">▶ Weak light: they hover</button><button id="blAtomMuchShow">▶ Strong light: they get away</button></div>
  <div class="blPair blStage">
-  <div><div class="blBox"><canvas id="blAtomStage" role="img" aria-label="Many atoms laid over each other in 3D: a nucleus, with electrons hovering round it and the places they have been building up into a cloud. Drag to turn it round. Click to start them all from that far off."></canvas></div>
+  <div><div class="blBox"><canvas id="blAtomStage" tabindex="0" role="img" aria-label="Many atoms laid over each other in 3D: a nucleus, with electrons hovering round it and the places they have been building up into a cloud. Drag, or use the arrow keys, to turn it round. Click to start them all from that far off, or press 0 to 9 for that many tenths of a λ₀."></canvas></div>
    <div class="blBar"><button id="blAtomPlay">▶ Play</button><output id="blAtomClock" class="blClock"></output><select id="blAtomPace" class="speed" aria-label="How fast time runs"><option value="2">2 T₀ a second</option><option value="10" selected>10 T₀ a second</option><option value="1000">As fast as it can</option></select><label><input type="checkbox" id="blAtomAll" checked> All the electrons</label><label><input type="checkbox" id="blAtomPairs" checked> Pairs</label><label><input type="checkbox" id="blAtomCloud" checked> Cloud</label><label><input type="checkbox" id="blAtomRings" checked> Average distance</label></div>
    <div class="blBar"><label for="blAtomLight">Strength of the random light</label><input id="blAtomLight" type="range" min="0" max="8" step="1" value="2"><output id="blAtomLightOut" class="blClock" for="blAtomLight"></output></div>
    <div class="blKey"><span><i style="background:#ff8f7d"></i>Pairs’ positive ends</span><span><i style="background:#7fc4ff"></i>Negative ends</span><span><i style="background:#ffe9b0"></i>One electron’s path just now</span><span><i style="background:#4ddac8"></i>Where they have all been, and how far off on average</span><span><i style="background:#c3a6ff"></i>How far off quantum mechanics says (dashed)</span></div>
-   <p class="note">Drag to turn it round. Click to start them all from that far off.</p>
+   <p class="note">Drag, or use the arrow keys, to turn it round. Click to start them all from that far off. With the keyboard, 0 to 9 starts them that many tenths of a λ₀ off.</p>
   </div>
   <div>
    <div class="eyebrow" id="blAtomMeanOf"></div><div class="big" id="blAtomMean"></div><p class="t" id="blAtomQuantum"></p>
@@ -2728,14 +2728,15 @@ const AtomWorld=(()=>{
     if(push){const v=this.push[a];fx+=push*v[0];fy+=push*v[1];fz+=push*v[2]}
     // What pulls it is taken half way along the jump, so the jump has to be solved for. This is Newton's way, and each round squares the error.
     let way=null,dx=0,dy=0,dz=0,done=false;if(any){way=[this.gauss(),this.gauss(),this.gauss()];const s=Math.hypot(...way);way=way.map(v=>v/s)}
-    for(let round=0;round<30;round++){
+    for(let round=0;round<300;round++){
      const X=this.x[a]+dx/2,Y=this.y[a]+dy/2,Z=this.z[a]+dz/2,r=Math.max(1e-9,Math.hypot(X,Y,Z)),h=on*this.hold(r),m=on*(this.hold(r+1e-4)-this.hold(Math.abs(r-1e-4)))/2e-4/r;
      const F=2*(fx+(xx*dx+xy*dy+xz*dz)/2-h*X)-stiff*dx,G=2*(fy+(yx*dx+yy*dy+yz*dz)/2-h*Y)-stiff*dy,H=2*(fz+(zx*dx+zy*dy+zz*dz)/2-h*Z)-stiff*dz;
      const A=xx-h-m*X*X-stiff,B=xy-m*X*Y,C=xz-m*X*Z,D=yx-m*Y*X,E=yy-h-m*Y*Y-stiff,I=yz-m*Y*Z,J=zx-m*Z*X,K=zy-m*Z*Y,L=zz-h-m*Z*Z-stiff;let p,q,s;
      if(way){const [u,v,w]=way,t=-(u*F+v*G+w*H)/(u*(A*u+B*v+C*w)+v*(D*u+E*v+I*w)+w*(J*u+K*v+L*w));p=t*u;q=t*v;s=t*w}
      else{const t=-1/(A*(E*L-I*K)-B*(D*L-I*J)+C*(D*K-E*J));p=t*(F*(E*L-I*K)-B*(G*L-I*H)+C*(G*K-E*H));q=t*(A*(G*L-I*H)-F*(D*L-I*J)+C*(D*H-G*J));s=t*(A*(E*H-G*K)-B*(D*H-G*J)+F*(D*K-E*J))}
      const size=Math.hypot(p,q,s),less=Math.min(1,.1/Math.max(size,1e-30));dx+=p*less;dy+=q*less;dz+=s*less;if(size<1e-6){done=true;break}}
-    this.solved&&=done;for(let p=0,o=3*P*a;p<P;p++){const c=echo[p][2],s=echo[p][3];re[o]+=c*dx;im[o++]+=s*dx;re[o]+=c*dy;im[o++]+=s*dy;re[o]+=c*dz;im[o++]+=s*dz}
+    // A few take many rounds, far out in strong light. If there is still no answer, stay put this time, as that keeps the energy the same too.
+    if(!done)dx=dy=dz=0;this.solved&&=done;for(let p=0,o=3*P*a;p<P;p++){const c=echo[p][2],s=echo[p][3];re[o]+=c*dx;im[o++]+=s*dx;re[o]+=c*dy;im[o++]+=s*dy;re[o]+=c*dz;im[o++]+=s*dz}
     this.x[a]+=dx;this.y[a]+=dy;this.z[a]+=dz;this.dx[a]=dx;this.dy[a]=dy;this.dz[a]=dz;if((this.far[a]=Math.hypot(this.x[a],this.y[a],this.z[a]))>this.out)this.gone[a]=this.time}
   }
   /** How the pairs line up at a place, in the fields of one electron and the nucleus. The random light isn’t in it. */
@@ -2775,7 +2776,7 @@ const AtomWorld=(()=>{
   /** Something has been changed while it runs. The clouds take a while to follow the random light, so wait before counting then. */
   function change(){
    controls();if(world&&gone()){go();return}if(!world||!world.time){begin();if(!playing)draw();return}
-   const w=world,slow=w.quantum!==light()||w.any!==any();w.any=any();w.every(wait());if(w.quantum!==light())w.light(light());quantum=expect();recount(w.time+(slow?WAIT:0));if(!playing)draw()
+   const w=world,slow=w.quantum!==light()||w.any!==any();w.any=any();w.every(wait());if(w.quantum!==light())w.light(light());quantum=expect();recount(Math.max(from,w.time+(slow?WAIT:0)));if(!playing)draw()
   }
   function note(){
    const w=world,every=gap=>Math.floor(w.time/gap+1e-6)>Math.floor((w.time-w.step)/gap+1e-6);if(!w.gone[0]&&every(.04)){path.push([w.x[0],w.y[0],w.z[0]]);if(path.length>700)path.splice(0,200)}
@@ -2878,6 +2879,7 @@ const AtomWorld=(()=>{
    const c=$("AtomStage");c.onpointerdown=e=>{if(e.button)return;drag=[e.clientX,e.clientY,yaw,pitch,false];c.setPointerCapture(e.pointerId)};
    c.onpointermove=e=>{if(!drag)return;const x=e.clientX-drag[0],y=e.clientY-drag[1];if(!drag[4]&&Math.hypot(x,y)<6)return;drag[4]=grabbed=true;yaw=drag[2]-x*.008;pitch=clamp(drag[3]+y*.008,-1.5,1.5);if(!playing)stage()};
    c.onpointercancel=()=>{drag=null};c.onpointerup=e=>{const moved=drag?.[4];if(!drag)return;drag=null;if(moved)return;const r=c.getBoundingClientRect(),u=clamp(Math.hypot(e.clientX-r.left-box[0]/2,e.clientY-r.top-box[1]/2)/S,0,1);go({at:u})};
+   c.onkeydown=e=>{if(e.ctrlKey||e.metaKey||e.altKey)return;if(/^[0-9]$/.test(e.key)){e.preventDefault();go({at:+e.key/10});return}const d={ArrowLeft:[.12,0],ArrowRight:[-.12,0],ArrowUp:[0,-.1],ArrowDown:[0,.1]}[e.key];if(!d)return;e.preventDefault();grabbed=true;yaw+=d[0];pitch=clamp(pitch+d[1],-1.5,1.5);if(!playing)stage()};
    for(const [k,f] of [["Fall",()=>stand(0,{thrown:true,pace:"2"})],["Some",()=>stand(O.quantum)],["Much",()=>stand(.002,{pace:"2"})],["Even",()=>{stand(.002,{kind:"even"});look()}],["Any",()=>{stand(O.quantum,{rule:"any",wait:.0025,kind:"even",pace:"2"});look()}]])$("Atom"+k+"Show").onclick=f;
    controls();words()
   }

@@ -45,6 +45,9 @@ test("if chance picks the way, the cloud is wider, and less so the more often th
 test("strong light knocks them out, unless it is the same all over the atom",()=>{
  expect(cloud({quantum:.004,atoms:20,many:300},40).here).toBeLessThan(20);expect(cloud({quantum:.002,even:true,atoms:20,many:300},40).here).toBe(20)
 },60_000);
+test("every jump is solved, even far out in strong light",()=>{
+ const w=new AtomWorld({echo,quantum:.004,atoms:60,many:500,random:dice(1)});while(w.time<6){w.advance();expect(w.solved).toBe(true)}
+},60_000);
 test("turning the random light down lets them sink",()=>{
  const w=new AtomWorld({echo,quantum:usual,atoms:10,many:300,random:dice(5)});while(w.time<30)w.advance();w.light(0);while(w.time<80)w.advance();expect(Math.max(...w.far)).toBeLessThan(.002)
 });
