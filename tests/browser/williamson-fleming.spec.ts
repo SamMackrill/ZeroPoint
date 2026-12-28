@@ -2128,7 +2128,10 @@ test('light goes slower in glass, bends, and comes back from a mirror', async ({
   // One atom, and flashes.
   await page.locator('#blGlassOneShow').click();
   await expect(meter).toHaveText('1');
+  await page.locator('#blGlassSee').selectOption('strong');
   await page.locator('#blGlassFlash').check();
+  await expect(page.locator('#blGlassSee')).toHaveValue('now');
+  await expect(page.locator('#blGlassSee option[value=strong]')).toBeDisabled();
   await expect(of).toHaveText('One flash at a time');
   await play.click();
   await page.setViewportSize({ width: 360, height: 780 });

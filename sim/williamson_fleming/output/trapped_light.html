@@ -3586,7 +3586,9 @@ const GlassWorld=(()=>{
     dots(g,a,runs("slant/",(_,q)=>[q.angle,inside(q.angle,q.slower)]),css("--sea"));tag(g,"angle inside the glass",a.L+6,a.T+12,css("--sub"),"left");tag(g,"if it went straight on",a.x(56),a.y(66),css("--sub"));tag(g,"Snell’s law",a.x(60),a.y(22),css("--lilac"),"left");tag(g,"careful runs",a.x(60),a.y(22)+16,css("--sea"),"left")}
    {const [g,W,H]=fit($("GlassColours")),a=axes(g,W,H,{x0:.6,x1:2.1,y0:1.4,y1:1.65,yt:[1.4,1.45,1.5,1.55,1.6,1.65],yf:v=>num(v,2),xt:[.75,1,1.25,1.5,1.75,2],xf:v=>num(v,2),xl:"Length of the waves in empty space · λ₀"});line(g,D.curves.colour.map(q=>[a.x(q[0]),a.y(q[1])]),css("--lilac"),2.6);dots(g,a,runs("colour/",(v,q)=>[v,q.slower]),css("--sea"));if(!cut()&&n>1.4&&n<1.65)diamond(g,a.x(colour()),a.y(n));tag(g,"times slower",a.L+6,a.T+12,css("--sub"),"left");tag(g,"our sum",a.right-4,a.y(1.45),css("--lilac"));tag(g,"careful runs",a.right-4,a.y(1.45)+16,css("--sea"))}
   }
-  function controls(){const c=num(colour(),1)+" λ₀",n=says();$("GlassColourOut").textContent=c;$("GlassColour").setAttribute("aria-valuetext",c);$("GlassHold").disabled=cut();$("GlassHoldOut").textContent=cut()?"cut":String(held());$("GlassHold").setAttribute("aria-valuetext",cut()?"cut":held()+(like(n)?", "+like(n):""))}
+  function controls(){
+   // How strong the light is makes sense only for a steady wave
+   const steady=$("GlassSee").querySelector('[value="strong"]');steady.disabled=flash();if(flash()&&view()==="strong")$("GlassSee").value="now";const c=num(colour(),1)+" λ₀",n=says();$("GlassColourOut").textContent=c;$("GlassColour").setAttribute("aria-valuetext",c);$("GlassHold").disabled=cut();$("GlassHoldOut").textContent=cut()?"cut":String(held());$("GlassHold").setAttribute("aria-valuetext",cut()?"cut":held()+(like(n)?", "+like(n):""))}
   function draw(){if(!world)begin();stage();readings();charts()}
   function tick(dt){
    if(stale())begin();owed+=dt*+$("GlassPace").value;const start=performance.now(),long=+$("GlassPace").value>100?30:11;while(owed>=world.step){world.advance();owed-=world.step;if(performance.now()-start>long)break}owed=Math.min(owed,long>11?1:3*world.step);stage();readings();return true
