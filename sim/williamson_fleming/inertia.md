@@ -119,7 +119,7 @@ The rule is the same as before: no mass, no memory, and each jump leaves the ene
 - 4/3, to make the magnetic field, and
 - 0.06 more, for the pairs' own turning,
 
-which comes to 1.40. In a box it is a little less, by 4% with the wall 2 λ₀ out and 2% with it 4 λ₀ out. If E = mc² held for the field alone, it would be 1. The 4/3 is an old puzzle about the electron. The usual answer is that something must hold the charge together, and that this brings it back to 1.
+which comes to 1.40. The walls of a box cut off the outer part of the field, so there the inertia is a little less, by 4% with the wall 2 λ₀ out and 2% with it 4 λ₀ out. The energy at rest loses more, so for each unit of energy it comes to 1.45 and 1.42. If E = mc² held for the field alone, it would be 1. The 4/3 is an old puzzle about the electron. The usual answer is that something must hold the charge together, and that this brings it back to 1.
 Nothing does that here. We just keep the charge the same shape, however fast it goes. So this page doesn't solve the puzzle.
 
 **Two charges pull on each other by the inverse-square law.** We put in how one charge lines up the pairs round it, but nothing about how two charges pull on each other. This is the pull between two still charges, over what the inverse-square law gives:

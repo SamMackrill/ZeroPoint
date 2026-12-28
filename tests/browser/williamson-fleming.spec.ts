@@ -1522,6 +1522,12 @@ test('a charge with no mass can be pushed, and carries on by itself', async ({ p
       expect(Math.abs(speeds.reduce((sum, v) => sum + v, 0) / speeds.length / data.runs[same].speed - 1)).toBeLessThan(.06);
     }
   }
+  // A link to the flat world starts that world afresh, even when the round one is running.
+  await page.locator('#blPushWorld [data-k=round]').click();
+  await expect.poll(time, { timeout: 60_000 }).toBeGreaterThan(2);
+  await page.evaluate(() => { location.hash = '#ball/push/flat'; });
+  await expect(page.locator('#blPushWorld [data-k=flat]')).toHaveAttribute('aria-pressed', 'true');
+  await expect.poll(time).toBeLessThan(1);
   // Pressing beside the charge pulls it that way until you let go.
   await page.locator('#blPushAgain').click();
   await expect(say).toContainText('A charge at rest');

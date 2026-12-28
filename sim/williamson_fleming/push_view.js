@@ -167,8 +167,9 @@
   const look=()=>$("PushStage").scrollIntoView({block:"center",behavior:matchMedia("(prefers-reduced-motion:reduce)").matches?"auto":"smooth"});
   function stand(to,{how="keep",slow=0,chance=false,force=0,pace="1",gap=null,heavy=false}={}){pair=to;gap0=gap;$("PushSlow").checked=heavy;world();$("PushHow").value=how;$("PushWait").value=slow;$("PushRandom").checked=chance;$("PushPace").value=pace;again();if(force)worker.postMessage({pull:{which:0,f:[force*soft,0],lasts:4}})}
   function enter(to){round=to;press("PushWorld",b=>(b.dataset.k==="round")===round);world();words()}
+  function swap(){enter(!round);gap0=null;again();charts();longChart();if(round)weigh()}
   function setup(){
-   for(const k of $("PushWorld").children)k.onclick=()=>{if((k.dataset.k==="round")===round)return;enter(!round);gap0=null;again();charts();longChart();if(round)weigh()};
+   for(const k of $("PushWorld").children)k.onclick=()=>{if((k.dataset.k==="round")!==round)swap()};
    $("PushSlow").onchange=()=>{world();again();charts()};for(const k of ["PushFar","PushKind"])$(k).oninput=weigh;
    $("PushLawGo").onclick=()=>{stand($("PushKind").value,{pace:"0.5",gap:+$("PushFar").value});look()};$("PushSlowShow").onclick=()=>{stand("one",{force:.048,heavy:true});charts();look()};
    for(const k of $("PushPair").children)k.onclick=()=>{pair=k.dataset.k;gap0=null;$("PushPace").value=pair==="one"?"1":"0.5";again()};
@@ -204,7 +205,7 @@
    $("PushRowsSay").textContent="In a wider box the field reaches further, so there is more of it to set turning. It also takes longer for the far part to follow, which is why the push there comes out above what the field foretells."
   }
   function show(part){
-   if((part==="flat")===round)enter(part!=="flat");
+   if((part==="flat")===round)swap();
    if(part==="force"){again();pause();document.getElementById("blPushLawAt").scrollIntoView();return}
    if(part==="heavy")stand("one",{force:.048,heavy:true});else if(part==="fast")stand("one",{force:.048});else if(part==="pair")stand("unlike",{pace:"0.5"});else if(part==="alike")stand("alike",{pace:"0.5"});else if(part==="lose")stand("one",{how:"settle",force:.016});else if(part==="stuck")stand("one",{slow:6,force:.016});else if(part==="go")stand("one",{force:.008})
   }
