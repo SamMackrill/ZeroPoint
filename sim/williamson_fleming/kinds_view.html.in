@@ -1,0 +1,39 @@
+<div id="blView_kinds" hidden>
+ <div class="blBar"><button id="blKindsMixShow">▶ One of each kind</button><button id="blKindsLikeShow">▶ Two of a kind</button><button id="blKindsWeakShow">▶ Weaker matter force</button><button id="blKindsSeaShow">▶ A sea of both, with two bodies in it</button></div>
+ <div class="blPair blStage">
+  <div><div class="blBox"><canvas id="blKindsStage" tabindex="0" role="img" aria-label="Pairs of both kinds in space, turning about. Drag, or use the arrow keys, to turn the view."></canvas></div>
+   <div class="blBar"><button id="blKindsPlay">▶ Play</button><button id="blKindsAgain">Again</button><label id="blKindsStillBar"><input type="checkbox" id="blKindsStill"> Hold them side by side</label></div>
+   <div class="blKey"><span><i style="background:#50e5d3"></i>Electron-like</span><span><i style="background:#c9a7ff"></i>Proton-like</span><span class="blKindsTwo"><i style="background:#ff9d5c"></i>Push</span><span class="blKindsTwo"><i style="background:#7fc4ff"></i>Pull</span></div>
+   <p class="note" id="blKindsNote"></p>
+  </div>
+  <div>
+   <div class="eyebrow" id="blKindsMeterOf"></div><div class="big" id="blKindsMeter"></div><p class="t" id="blKindsSum"></p>
+   <p class="t" id="blKindsSay" aria-live="polite"></p>
+   <canvas id="blKindsLine" class="blPlot tall" role="img" aria-label="How the force goes down with distance, next to one that goes down as gravity does"></canvas>
+   <div class="blBar"><label for="blKindsLook">Look at</label><select id="blKindsLook"><option value="two" selected>two pairs</option><option value="sea">a sea of pairs with two bodies in it</option></select></div>
+   <div class="blBar" id="blKindsPairBar"><label for="blKindsPair">The two are</label><select id="blKindsPair"><option value="mix" selected>one of each kind</option><option value="electron">both electron-like</option><option value="proton">both proton-like</option></select></div>
+   <div class="blBar" id="blKindsFarBar"><label for="blKindsFar">How far apart</label><input id="blKindsFar" type="range" min="1.2" max="6" step="0.1" value="2"><output id="blKindsFarOut" class="blClock" for="blKindsFar"></output></div>
+   <div class="blBar" id="blKindsGapBar"><label for="blKindsGap">How far apart the bodies are</label><input id="blKindsGap" type="range" min="4" max="8" step="1" value="6"><output id="blKindsGapOut" class="blClock" for="blKindsGap"></output></div>
+   <div class="blBar"><label for="blKindsMatter">Matter force, next to the electric one</label><input id="blKindsMatter" type="range" min="0" max="4" step="1" value="4"><output id="blKindsMatterOut" class="blClock" for="blKindsMatter"></output></div>
+  </div>
+ </div>
+ <p class="t" id="blKindsHonest"></p>
+ <h2>Why Fleming needs two kinds</h2>
+ <p class="t">Fleming takes gravity to be a push from the jitter of the pairs that fill space. He knows the snag. Forces from jitter, like the van der Waals force between atoms, fade far too fast with distance. So he looks to pairs of two kinds. Each end of a pair is matter or antimatter, and has an electric charge as well. In an electron-like pair the matter end is negative, as in an electron. In a proton-like pair it is positive.</p>
+ <p class="t">Put one of each side by side. If their electric ends pull, their matter ends must push, and the other way round. He says that this push is left over, that it goes down only as 1/distance², “regardless of orientation”, and that it is what gravity is made of (<cite>The Zero-Point Universe</cite>, p. 134 and 135).</p>
+ <h2>What is left over?</h2>
+ <p class="t">The push is real, and by itself it would reach that far. But the pull next to it is there too, and just as strong. With both forces as strong as each other, every push between two ends comes with a pull between the same two ends. Then a pair of one kind doesn’t feel one of the other kind at all, whichever way they point. The two kinds could share space like two seas that pass through each other.</p>
+ <p class="t" id="blKindsLeftSay"></p>
+ <h2>And in a whole sea of them?</h2>
+ <div class="blPair">
+  <div><p class="t" id="blKindsSeaSay"></p><p class="t">There is a simple reason. The jitter has to go there and back. A pair near one body leans, and that makes a pair near the other body lean a little, by 1/distance³. Its answer has to come all the way back, and that is another 1/distance³. A second kind of charge gives the jitter a second way to go, but each way is as long as the other.</p></div>
+  <div><canvas id="blKindsSeaLine" class="blPlot tall" role="img" aria-label="The energy it takes to pull the two bodies apart against distance, for matter forces of different strengths"></canvas></div>
+ </div>
+ <h2>What does reach as far as gravity?</h2>
+ <p class="t">A charge that isn’t cancelled does. Its force is steady, needs no answer, and goes down as 1/distance². But each pair has as much of every charge as of its opposite.</p>
+ <p class="t">A shadow does too. A body twice as far away covers a quarter as much of the sky. If it cut off a steady push that comes from there, the push would drop as gravity does. Fleming describes something like that (p. 138 to 141): pressure handed on from pair to pair along straight lines, and bodies in the way. We have only tested where he says the pressure comes from, not how a shadow might cross space. In <a href="#ball/shade">Fatio’s push</a> we tried shadows in light. They last only if the bodies keep the light, and that heats them.</p>
+ <h2>What is Fleming’s here, and what is ours?</h2>
+ <p class="t">The two kinds of pairs, their charges, and the idea that jitter pushes bodies together are his. So is the matter force being as strong as the electric one. You can make it weaker, in case it is. The springs, the even grid and the round bodies are ours. We also let the forces act at once, over any distance.</p>
+ <p class="t">Fleming’s pairs come in every size, and ours don’t. Between one of each kind, the push and the pull cancel whatever their size. But we haven’t worked out the jitter of a sea with every size in it. For two atoms, Hendrik Casimir and Dirk Polder found in 1948 that when light takes its time to cross, the energy fades even faster, as 1/distance⁷.</p>
+ <details><summary>Does it depend on our choices?</summary><div class="scroll"><table id="blKindsTable"><thead><tr><th>Two bodies</th><th>Twice as far apart, the energy between them is</th></tr></thead><tbody id="blKindsRows"></tbody></table></div><p class="note" id="blKindsMixedSay"></p></details>
+</div>
