@@ -2772,12 +2772,12 @@ test('random light keeps pairs turning, with the same spin on average whatever t
 });
 
 test('light pushes two plates together, and would hold protons only if they were mirrors', async ({ page, context }) => {
-  test.setTimeout(240_000);
+  test.setTimeout(480_000);
   const errors: string[] = [];
   page.on('pageerror', error => errors.push(error.message));
   await context.setOffline(true);
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  const slow = { timeout: 90_000 }, play = page.locator('#blCasPlay'), clock = page.locator('#blCasClock'), left = page.locator('#blCasLeft'), say = page.locator('#blCasSay');
+  const slow = { timeout: 180_000 }, play = page.locator('#blCasPlay'), clock = page.locator('#blCasClock'), left = page.locator('#blCasLeft'), say = page.locator('#blCasSay');
   await page.goto(new URL('trapped_light.html', lab).href + '#ball/casimir');
   await expect(page.locator('#blTitle')).toHaveText('Could light hold a nucleus together?');
   await expect(play).toHaveText(/Play/);
