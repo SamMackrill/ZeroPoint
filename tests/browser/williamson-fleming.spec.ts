@@ -1159,7 +1159,7 @@ test('the overview answers each question and opens the lab behind it', async ({ 
     await page.goto(edition.href);
     await expect(page.locator('#blTitle')).toHaveText('What have we found so far?');
     const cards = page.locator('.blCard');
-    await expect(cards).toHaveCount(33);
+    await expect(cards).toHaveCount(34);
     await expect(page.locator('#blWilliamson tr')).toHaveCount(5);
     await expect(page.locator('#blStoryPlay')).toHaveText(/Play/);
     await expect(cards.nth(1)).toContainText(`${(100 * films['tiny/2'].light.at(-1)[1]).toFixed(0)}% is still there after 100 T₀`);
@@ -1209,6 +1209,9 @@ test('the overview answers each question and opens the lab behind it', async ({ 
       } else if (view === 'drop') {
         await expect(page.locator('#blDropKind')).toHaveValue('alone');
         await expect(page.locator('#blDropPlay')).toHaveText(/Play/);
+      } else if (view === 'twins') {
+        await expect(page.locator('#blTwinRule')).toHaveValue('told');
+        await expect(page.locator('#blTwinPlay')).toHaveText(/Play/);
       } else if (view === 'slits') {
         await expect(page.locator('#blSlitMany')).toHaveValue('2000');
         await expect(page.locator('#blSlitPlay')).toHaveText(/Play/);
@@ -2889,5 +2892,90 @@ test('Photons go through two slits one by one and make fringes, unless they take
   await page.setViewportSize({ width: 360, height: 780 });
   await page.addStyleTag({ content: '#ballLab *{font-family:monospace!important}' });
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+  expect(errors).toEqual([]);
+});
+
+test('Twin photons only do as real ones do if word goes faster than light', async ({ page, context }) => {
+  test.setTimeout(240_000);
+  const errors: string[] = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await context.setOffline(true);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const slow = { timeout: 90_000 }, play = page.locator('#blTwinPlay'), say = page.locator('#blTwinSay'), other = page.locator('#blTwinOther'), same = page.locator('#blTwinSame');
+  const share = async (part: typeof other) => parseFloat(await part.innerText());
+  const counted = async () => {
+    await page.locator('#blTwinPace').selectOption('many');
+    if (/Play/.test(await play.innerText())) await play.click();
+    await expect.poll(async () => +(await page.locator('#blTwinSum').innerText()).match(/counted ([\d,]+)/)![1]!.replace(',', ''), slow).toBeGreaterThan(4000);
+    await play.click();
+    await expect(play).toHaveText(/Play/);
+  };
+  await page.goto(new URL('trapped_light.html', lab).href + '#ball/twins');
+  await expect(page.locator('#blTitle')).toHaveText('Is this where fields must be faster than light?');
+  await expect(play).toHaveText(/Play/);
+  await expect(page.locator('#blTwinRows tr')).toHaveCount(5);
+  await expect(page.locator('#blTwinLateRows tr')).toHaveCount(7);
+  await expect(page.locator('#blTwinDayPart')).toBeHidden();
+  // Each by its own chance: they don't even agree when the filters stand alike.
+  await counted();
+  expect(Math.abs(await share(same) - 75)).toBeLessThan(5);
+  expect(Math.abs(await share(other) - 37.5)).toBeLessThan(5);
+  // Cards always agree then, but never get below a third.
+  await page.locator('#blTwinRule').selectOption('cards');
+  await expect(page.locator('#blTwinDeck')).toBeVisible();
+  await expect(say).toContainText('33.3% in the long run');
+  await counted();
+  await expect(same).toHaveText('100%');
+  expect(Math.abs(await share(other) - 33.3)).toBeLessThan(5);
+  await page.locator('#blTwinDeck [data-k="7"]').click();
+  await expect(say).toContainText('42.9% in the long run');
+  // Word at light speed is too late. Faster word does it.
+  await page.locator('#blTwinLightShow').click();
+  await expect(say).toContainText('never catches the right photon');
+  await page.locator('#blTwinToldShow').click();
+  await expect(say).toContainText('the two do as real ones do');
+  await counted();
+  await expect(same).toHaveText('100%');
+  expect(Math.abs(await share(other) - 25)).toBeLessThan(4);
+  await page.locator('#blTwinLate').fill('0');
+  await expect(say).toContainText('No word is fast enough for that');
+  await page.locator('#blTwinLate').fill('0.5');
+  await expect(say).toContainText('50 times light speed it gets');
+  await page.locator('#blTwinSpeed').fill('8');
+  await expect(say).toContainText('would have to be 41 times');
+  // A day of looking.
+  await page.locator('#blTwinDayShow').click();
+  await expect(page.locator('#blTwinFiltersPart')).toBeHidden();
+  await expect(page.locator('#blTwinLost')).toHaveText('all couples');
+  await expect(page.locator('#blTwinDaySay')).toContainText('75 minutes a day');
+  await expect(page.locator('#blTwinDayPlay')).toHaveText(/Pause/);
+  await page.locator('#blTwinDayPlay').click();
+  await page.locator('#blTwinSpread').selectOption('0');
+  await expect(page.locator('#blTwinLost')).toHaveText('75 minutes');
+  await page.locator('#blTwinWind').selectOption('30');
+  await expect(page.locator('#blTwinLost')).toHaveText('24 hours');
+  // A button that sets everything afresh also does so for the part that isn't shown.
+  await page.locator('#blTwinToldShow').click();
+  await counted();
+  await expect(same).toHaveText('100%');
+  await page.locator('#blTwinDayShow').click();
+  await page.locator('#blTwinKind [data-k=filters]').click();
+  await expect(page.locator('#blTwinRule')).toHaveValue('chance');
+  await counted();
+  expect(Math.abs(await share(same) - 75)).toBeLessThan(5);
+  // Word as fast as Fleming's fields would hardly ever be late, as the photons don't come in step well enough.
+  await page.locator('#blTwinFlemingShow').click();
+  await expect(page.locator('#blTwinLost')).toHaveText('one couple in 140,000');
+  await expect(page.locator('#blTwinDaySay')).toContainText('20 billion times light speed');
+  await page.locator('#blTwinTilt').selectOption('90');
+  await expect(page.locator('#blTwinLost')).toHaveText('one couple in 140,000');
+  await page.locator('#blTwinSpread').selectOption('0');
+  await expect(page.locator('#blTwinLost')).toHaveText('24 hours');
+  await page.setViewportSize({ width: 360, height: 780 });
+  await page.addStyleTag({ content: '#ballLab *{font-family:monospace!important}' });
+  for (const kind of ['day', 'filters']) {
+    await page.locator(`#blTwinKind [data-k=${kind}]`).click();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+  }
   expect(errors).toEqual([]);
 });
