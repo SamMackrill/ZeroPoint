@@ -64,8 +64,11 @@ const rowland=(()=>{
   for(const x of sim.charges)charge(g,X(x),Y(0),.2*k,sim.sign);
   write(g,sim.sign>0?"above: anticlockwise, out of the picture":"above: clockwise, into the picture",10,18,sim.sign>0?SEA:"#c896ff",12,"left")
  }
+ const SHOWS={one:"One charge that goes past pairs of the aether, above and below its track",beside:"Pairs of the aether above and below a row of charges that move to the right",into:"The tracks of forty plus and forty minus charges that go to the right through pairs that turn, their mean tracks, and where a magnet would send them",wheels:"Pairs that lean and wheels that spin between them, above and below a wire with charges that move to the right"};
+ /** The first time, and if things shouldn’t move by themselves, go on to where there is something to see */
+ function first(){begin();if(calm())settle()}
  function draw(){
-  if(!sim&&!twins.length)begin();({beside:besideStage,into:intoStage,wheels:wheelsStage})[kind]();words()
+  if(!sim&&!twins.length)first();const s=SHOWS[mark()];if($("CurStage").getAttribute("aria-label")!==s)$("CurStage").setAttribute("aria-label",s);({beside:besideStage,into:intoStage,wheels:wheelsStage})[kind]();words()
  }
 
  // --- What it says ------------------------------------------------------------------------------
@@ -138,5 +141,5 @@ const rowland=(()=>{
   D.set.twists.forEach(t=>fill("CurTwistRows",[num(t,1),...D.neighbours[t].map(v=>signed(abs(v)<.005?0:v,2))]));D.set.pulls.slice().reverse().forEach(p=>fill("CurOneRows",[p>=1?p===1?"just as fast":`1/${p}`:`${1/p} times as fast`,signed(D.passing[p].turned*TURN,0)+"°",signed(abs(D.passing[p].left)<.005?0:D.passing[p].left,2)]))
  }
  function show(part){(looks[part]??looks.wire)()}
- return {draw,tick,start(){if(!sim&&!twins.length)begin()},setup,show}
+ return {draw,tick,start(){if(!sim&&!twins.length)first()},setup,show}
 })();

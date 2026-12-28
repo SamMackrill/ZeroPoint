@@ -89,6 +89,7 @@ class SlitsTests(unittest.TestCase):
         broken(lambda d: d["astray"].__setitem__("flow", [.01, .02, .03]))
         broken(lambda d: d["set"].__setitem__("screen", 20.))
         broken(lambda d: d["leave"].pop())
+        broken(lambda d: d.__setitem__("leave", [100.]*101))
         broken(lambda d: d["runs"]["open"].__setitem__("back", 22.6))
 
 
