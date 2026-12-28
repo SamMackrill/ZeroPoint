@@ -1,11 +1,21 @@
 import { readFile } from 'node:fs/promises';
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 
 const lab = new URL('../../sim/williamson_fleming/output/vortex_lab.html', import.meta.url);
 const loop = new URL('double_loop.html', lab);
 
 // For tests that wait on a live run: on a busy machine its worker can take a while.
 const patient = expect.configure({ timeout: 60_000 });
+
+/** Opens one of the trapped-light labs by the name on its button, going through the chapters until it shows. */
+async function openLab(page: Page, name: string) {
+  const button = page.locator('#blLabs').getByText(name, { exact: true });
+  for (const chapter of await page.locator('#blChapters button').all()) {
+    if (await button.isVisible()) break;
+    await chapter.click();
+  }
+  await button.click();
+}
 
 test('the 720° reference closes after two axial turns and one tube turn offline', async ({ page, context }) => {
   const errors: string[] = [];
@@ -1025,7 +1035,7 @@ test('trapped light opens first and replays the recorded patches and pulses offl
     await page.goto(edition.href);
     await expect(page.locator('#ballLab')).toBeVisible();
     await expect(page.locator('#blTitle')).toHaveText('What have we found so far?');
-    await page.locator('#blMode').getByText('Pairs only').click();
+    await openLab(page, 'Pairs only');
     await expect(page.locator('#blTitle')).toHaveText('Light held by the pairs alone');
     await expect(page.locator('#blPairFreq')).toHaveText(pairs.shells[0].f.toFixed(2));
     await expect(page.locator('#blPairRows')).toContainText('broke');
@@ -1064,7 +1074,7 @@ test('trapped light opens first and replays the recorded patches and pulses offl
     await expect(birth(2, 4)).toHaveText('20%');
     await expect(birth(5, 4)).toHaveText('under 0.1%');
     await expect(page.locator('#blLateRows tr').nth(4).locator('td')).toHaveText(['1/2 turn', '99%', '4.8×', '2.3×']);
-    await page.locator('#blMode').getByText('No charge').click();
+    await openLab(page, 'No charge');
     await expect(page.locator('#blFreeRows tr')).toHaveCount(11);
     await expect(page.locator('#blTorqueRows tr')).toHaveCount(17);
     await expect(page.locator('#blOneRows tr')).toHaveCount(20);
@@ -1076,17 +1086,17 @@ test('trapped light opens first and replays the recorded patches and pulses offl
     await expect(page.locator('#blHeldRows tr')).toHaveCount(18);
     await page.locator('#blFreeSeek').press('End');
     await expect(page.locator('#blFreeClock')).toHaveText('200 T₀');
-    await page.locator('#blMode').getByText('Softened pocket').click();
+    await openLab(page, 'Softened pocket');
     await expect(page.locator('#blTitle')).toHaveText('Light held round a charge');
     await expect(page.locator('#blShellFreq')).toHaveText('6.26');
     await page.locator('#blPattern').getByText('No twist').click();
     await expect(page.locator('#blShellSpin')).toHaveText('0');
-    await page.locator('#blMode').getByText('Free rings').click();
+    await openLab(page, 'Free rings');
     await expect(page.locator('#blRingRows tr')).toHaveCount(
       Object.keys(rings.runs).filter(key => key.startsWith('free/')).length);
     await page.locator('#blRingSeek').press('End');
     await expect(page.locator('#blRingClock')).toHaveText('60 T₀');
-    await page.locator('#blMode').getByText('Inside the patch').click();
+    await openLab(page, 'Inside the patch');
     await expect(page.locator('#blTitle')).toHaveText('Light that holds itself in');
     await expect(page.locator('#blFreq')).toHaveText('6.89');
     await expect(page.locator('#blFate')).toContainText('at 400 T₀');
@@ -1094,22 +1104,26 @@ test('trapped light opens first and replays the recorded patches and pulses offl
     await expect(page.locator('#blFreq')).toHaveText('5.59');
     await page.locator('#blTerm').getByText('Light E × B').click();
     await expect(page.locator('#blTermNote')).toContainText('sloshes');
-    await page.locator('#blMode').getByText('Does it last?').click();
+    await openLab(page, 'Does it last?');
     await expect(page.locator('#blRows tr')).toHaveCount(4);
     await page.locator('#blHolds').getByText('Pivot off').click();
     await page.locator('#blSeek').press('End');
     await expect(page.locator('#blKept')).toHaveText("0.0%");
     await page.locator('#blMeasure').getByText('Energy left').click();
     await expect(page.locator('#blKept')).toHaveText((100 * left('hold/nopivot')).toFixed(1) + '%');
-    await page.locator('#blMode').getByText('From pulses').click();
+    await openLab(page, 'From pulses');
     await page.locator('#blLaunch').getByText('One weak pulse').click();
     await page.locator('#blPulseSeek').press('End');
     await expect(page.locator('#blPulseKept')).toHaveText(archive.runs['meet/weak160'].rows.at(-1)[total].toFixed(3));
     for (const width of [1100, 900, 360]) {
       await page.setViewportSize({ width, height: 800 });
-      for (const button of await page.locator('#blMode button').all()) {
-        await button.click();
-        expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+      for (const chapter of await page.locator('#blChapters button').all()) {
+        await chapter.click();
+        for (const button of await page.locator('#blLabs button:visible').all()) {
+          await button.click();
+          await expect(button).toHaveAttribute('aria-pressed', 'true');
+          expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+        }
       }
     }
     await page.setViewportSize({ width: 1280, height: 720 });
@@ -1160,6 +1174,7 @@ test('the overview answers each question and opens the lab behind it', async ({ 
     await expect(page.locator('#blTitle')).toHaveText('What have we found so far?');
     const cards = page.locator('.blCard');
     await expect(cards).toHaveCount(35);
+    await expect(page.locator('#blCards h2')).toHaveCount(6);
     await expect(page.locator('#blWilliamson tr')).toHaveCount(5);
     await expect(page.locator('#blStoryPlay')).toHaveText(/Play/);
     await expect(cards.nth(1)).toContainText(`${(100 * films['tiny/2'].light.at(-1)[1]).toFixed(0)}% is still there after 100 T₀`);

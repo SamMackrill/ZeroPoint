@@ -248,10 +248,12 @@
     ["What keeps it in","They take it as given. In 2015 Williamson added an extra field, the pivot","Pairs near the charge are lined up, so they swing faster than any wave outside"],
     ["Its charge","Comes from the twist, which keeps the electric field pointing in","Put in by hand"],
     ["Its spin","½ ħ","ħ, for one quantum of light"]]){const tr=document.createElement("tr");row.forEach((x,i)=>{const c=document.createElement(i?"td":"th");c.textContent=x;tr.append(c)});$("Williamson").append(tr)}
+   for(const chapter of CHAPTERS){const h=document.createElement("h2"),p=document.createElement("p"),grid=document.createElement("div");
+    h.textContent=chapter.name;p.className="t";p.textContent=chapter.ask;grid.className="blGrid";$("Cards").append(h,p,grid);chapter.grid=grid}
    for(const card of CARDS){
-    const a=document.createElement("a"),canvas=document.createElement("canvas"),h=document.createElement("h2"),chip=document.createElement("strong"),p=document.createElement("p");
+    const a=document.createElement("a"),canvas=document.createElement("canvas"),h=document.createElement("h3"),chip=document.createElement("strong"),p=document.createElement("p");
     a.href="#ball/"+card.to;a.className="blCard";canvas.setAttribute("aria-hidden","true");h.textContent=card.q;chip.textContent=card.chip;chip.className="blChip "+card.tone;p.className="t";p.textContent=card.text();
-    a.append(canvas,h,chip,p);$("Cards").append(a);canvases.push([canvas,card])
+    a.append(canvas,h,chip,p);chapterOf(card.to.split("/")[0]).grid.append(a);canvases.push([canvas,card])
    }
   }
   window.addEventListener("scroll",()=>{if(!playing&&mode===10&&!root.hidden)paint()},{passive:true});
