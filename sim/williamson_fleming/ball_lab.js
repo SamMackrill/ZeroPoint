@@ -5,6 +5,15 @@ const ballLab=(()=>{
  const {medium:M,family:F,runs}=data,col=Object.fromEntries(data.columns.map((c,i)=>[c,i]));
  const cpt=M.w0/(2*Math.PI),f0=cpt*M.edges[0],f1=cpt*M.edges[1];
  const names=["inside","hold","band","pulses","charge","rings","pairs","free","turn","move","story","live","williamson","slow","make","push","atom","two","glass","fall","shade","kinds","pass","drop","wind","drag","spin","casimir","slits","twins","current"];
+ // The labs in chapters, in the order of their buttons. The overview puts its questions in the same ones.
+ const CHAPTERS=[
+  {name:"Light and charge",ask:"Can a charge hold light, and can light make a charge?",labs:["live","pairs","move","slow","make"]},
+  {name:"Light by itself",ask:"Can light hold itself together, as it would have to in Williamson’s electron?",labs:["williamson","free","charge","rings","inside","hold","band","pulses"]},
+  {name:"Matter",ask:"What do pairs and random light do to charges, atoms, glass and nuclei?",labs:["push","atom","two","glass","casimir"]},
+  {name:"Gravity",ask:"What makes things fall, and how fast does the news of it travel?",labs:["fall","shade","kinds","pass","drop"]},
+  {name:"The aether",ask:"What do the pairs do, and would we notice if we rushed through them?",labs:["spin","current","turn","wind","drag"]},
+  {name:"Quantum puzzles",ask:"Can waves of pairs do what photons do?",labs:["slits","twins"]}];
+ const chapterOf=view=>CHAPTERS.find(c=>c.labs.includes(view));
  const pct=(v,d=1)=>(100*v).toFixed(d).replace(/^-(?=0\.?0*$)/,"").replace("-","−")+"%",num=(v,d=2)=>v.toFixed(d).replace("-","−");
  // Canvas can't parse light-dark(), so let the browser resolve each token.
  const probe=document.createElement("i");probe.hidden=true;root.append(probe);
@@ -229,7 +238,7 @@ const ballLab=(()=>{
   shade:["Fatio’s push","Could a push from all sides be gravity?","Fleming doesn’t think that bodies pull on each other. Something streams through space from all sides, he says, and each body keeps some of it off the other, so they are pushed together. Here are two bodies in random light. <strong>If they keep the light that falls on them, they are pushed together just as gravity would do it, and they heat up. If they give back what they take, they stay cool, and the push is gone.</strong>"],
   kinds:["Two kinds of pairs","Do two kinds of pairs push further than one?","Pushes that come from jitter fade far too fast with distance to be gravity. Fleming knows that, and hopes that space filled with two kinds of pairs, like electrons and like protons, can do better. When their electric charges pull, their matter charges push, and he takes that push for gravity. <strong>Here are both forces, between every two ends. Each push comes with a pull that is just as strong, so nothing is left to reach far.</strong>"],
   pass:["Speed of gravity","Does gravity have to be faster than light?","Fleming says that gravity must be at least 20 thousand million times as fast as light. Otherwise, he says, planets would be pulled to where things were some time ago, and fly off. <strong>Here each new pair only takes over from its neighbours, at light speed. That is enough: the pull points to where a star is now, or very nearly, it goes down with distance as gravity does, and orbits last.</strong>"],
-  story:["Light, charges and pairs","What have we found so far?","We are trying to build an electron out of light, in an aether close to Fleming’s: space full of dipole pairs that carry the whole field. <strong>Light can be held. But we don’t have an electron yet.</strong> Pick a question to see the runs behind the answer."],
+  story:["Light, charges and pairs","What have we found so far?","We are trying to build an electron out of light, in an aether close to Fleming’s: space full of dipole pairs that carry the whole field. <strong>Light can be held. But we don’t have an electron yet.</strong> We also ask what the same pairs would mean for atoms, gravity, magnetism and photons. Pick a question to see the runs behind the answer."],
   turn:["Fleming’s electron · how would it start to spin?","Do the pairs all turn one way?","Fleming says an electron’s spin isn’t in the electron. Pairs form round its charge pointing at random, swing into line and vanish, over and over. Neighbours find it easier to turn the same way, so in his picture they “preferentially rotate in one direction” (<cite>Particle Spin</cite>, p. 3). <strong>We let them try, and they don’t.</strong> At any moment about as many turn one way as the other."],
   drop:["Falling alike","Do all things fall alike?","Mirrors held the light in “Slow light and gravity”. These patches of light hold themselves together. Let go where light and pairs are slower further down, they fall, though we add no pull. <strong>But they only fall alike, and like a stone, if each pair hands its swing on to its neighbours at light speed. If pairs keep their swing to themselves, a strong patch beats a weak one, and both beat the stone.</strong>"],
   wind:["Aether wind","Could we feel the aether rush by?","Fleming’s aether stays put, and light goes at light speed next to it. So a room that rushes along has an aether wind blowing through it. We put mirrors round a lamp, and let it flash. <strong>If the room keeps its shape, light comes back late and blurred, and the wind shows. If we make it shorter, by the rule that our patches of light came close to by themselves, nothing shows.</strong>"],
@@ -553,12 +562,17 @@ const ballLab=(()=>{
  for(const b of ["Play","FilmPlay","PulsePlay","GlobePlay","RingPlay","PairPlay","FreePlay","TurnPlay","MovePlay","StoryPlay","OnePlay","LivePlay","LoopPlay","SlowPlay","LastPlay","MakePlay","PushPlay","AtomPlay","TwoPlay","GlassPlay","FallPlay","ShadePlay","KindsPlay","PassPlay","DropPlay","WindPlay","DragPlay","WhirlPlay","CasPlay","CasBallPlay","SlitPlay","TwinPlay","TwinDayPlay","CurPlay"])$(b).onclick=toggle;
  const press=(box,on)=>[...$(box).children].forEach(b=>b.setAttribute("aria-pressed",String(on(b))));
  function setMode(i){
-  pause();mode=i;press("Mode",b=>b.dataset.k===names[i]);
+  pause();mode=i;const here=chapterOf(names[i]);if(here)here.last=names[i];
+  press("Chapters",b=>b.dataset.k===(here?here.name:"story"));press("Labs",b=>b.dataset.k===names[i]);
+  $("Labs").hidden=!here;for(const b of $("Labs").children)b.hidden=!here?.labs.includes(b.dataset.k);
   const h=HEADS[names[i]]||HEADS.patch;$("Brow").textContent=h[0];$("Title").textContent=h[1];$("Lead").innerHTML=h[2];
   names.forEach((n,k)=>$("View_"+n).hidden=k!==i);render()
  }
  // Keep the address in step, or a link back to the view it names would do nothing.
- [...$("Mode").children].forEach(b=>b.onclick=()=>{setMode(names.indexOf(b.dataset.k));history.replaceState(null,"","#ball/"+b.dataset.k)});
+ const visit=k=>{setMode(names.indexOf(k));history.replaceState(null,"","#ball/"+k)};
+ for(const c of CHAPTERS){const b=document.createElement("button");b.dataset.k=b.textContent=c.name;b.onclick=()=>visit(c.last||c.labs[0]);$("Chapters").append(b)}
+ $("Chapters").firstElementChild.onclick=()=>visit("story");
+ for(const b of $("Labs").children)b.onclick=()=>visit(b.dataset.k);
  [...$("Term").children].forEach(b=>b.onclick=()=>{term=b.dataset.k;press("Term",q=>q===b);reseed();
   $("TermNote").textContent={both:"Added together, the two flows make a steady circle. The white dots follow it round.",
    eb:"On its own, ordinary light’s flow only sloshes from side to side. The dots go nowhere.",
