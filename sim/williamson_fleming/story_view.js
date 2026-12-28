@@ -184,7 +184,7 @@
       for(const [t,c] of [[a,"#ffaa6e"],[a+Math.PI,"#aae8ff"]]){const p=e(t);g.strokeStyle=g.fillStyle=c;g.lineWidth=2.4;g.beginPath();g.moveTo(x0,y0);g.lineTo(...p);g.stroke();g.beginPath();g.arc(...p,j?3:4.4,0,TAU);g.fill()}}
      label(g,"hard to turn, or easy: the same spin",W/2,H*.96)}},
    {q:"Can a ball keep turning without tearing the aether?",chip:"Yes, two turns at a time",tone:"yes",to:"belt/two",
-    text:()=>"A ball holds on to the pairs that touch it, and we turn it. After one turn the aether around it is wound up most tightly. Then the pairs tip over sideways, and after two turns they are as they were before. Electrons need two turns as well. But the ball gives off waves, so it isn’t free.",
+    text:()=>"A ball holds on to the pairs that touch it, and we turn it. After one turn the aether around it is wound up tight. A little later the pairs tip over sideways, and after two turns they are as they were before. The wave of an electron needs two turns as well. But the ball gives off waves, so somebody has to keep turning it.",
     draw(g,W,H,s){if(!this.ball||s<this.then||s-this.then>8){this.ball=new BeltWorld.Aether("hold",{seed:7});this.ball.advance(30,.1);this.then=s}
      this.ball.advance(Math.min(.12,s-this.then)*11,.1);this.then=s;belted.scene(g,W/2,H*.45,H*.135,this.ball,"threads",.5,.42,10);const t=this.ball.turns%2;label(g,t<.12||t>1.88?"after two turns: free again":`${num(t,1)} turns`,W/2,H*.95)}},
    {q:"Is magnetism spinning pairs?",chip:"Half of it",tone:"part",to:"current/wire",

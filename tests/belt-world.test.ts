@@ -2,7 +2,7 @@ import {expect,test} from "vitest";
 import {BeltWorld as Solver} from "../sim/williamson_fleming/belt_world.js";
 
 type Kind="flat"|"line"|"hold";
-interface Aether{at:number;turns:number;time:number;d:number;n:number;r:Float64Array;u:Float64Array;pull():number;energy():number;turning(r:number):number[];advance(dt:number,pace?:number):Aether}
+interface Aether{at:number;turns:number;time:number;d:number;n:number;r:Float64Array;u:Float64Array;pull():number;energy():number;strain():number;aside():number;turning(r:number):number[];advance(dt:number,pace?:number):Aether}
 interface World{Aether:{new(kind?:Kind,p?:{shake?:number;seed?:number}):Aether};turn(q:number[],p:number[]):[number,number,number];lowest(kind:Kind,turns:number):number;TAU:number}
 // The solver is plain JavaScript, so say here what the tests use of it.
 const {Aether,turn,lowest,TAU}=Solver as unknown as World,KINDS:Kind[]=["flat","line","hold"];
@@ -23,7 +23,11 @@ test("let go, a ball goes to where its pairs are free",()=>{
  const end=(k:Kind,t:number)=>wind(k,t,{seed:5}).advance(60,0).advance(100).turns;
  for(const [k,t,want] of [["flat",1.25,0],["line",.75,1],["hold",.75,0],["hold",1.25,2]] as const)expect(Math.abs(end(k,t)-want)).toBeLessThan(.06)
 });
-test("without any shaking pairs never tip over",()=>{expect(wind("hold",1.8,{shake:0}).energy()).toBeGreaterThan(3)});
+test("without any shaking pairs never tip over",()=>{const s=wind("hold",1.8,{shake:0});expect(s.energy()).toBeGreaterThan(3);expect(s.aside()).toBe(0)});
+test("with a little shaking they swing out sideways, and neighbours stay close to each other",()=>{
+ const s=new Aether("hold",{seed:3});let most=0,wide=0;while(s.turns<2){s.advance(1,.1);most=Math.max(most,s.aside());wide=Math.max(wide,s.strain())}expect(most).toBeGreaterThan(.9);expect(wide).toBeLessThan(.5)
+});
+test("it says when neighbours are turned too differently for the grid",()=>{expect(new Aether("line",{shake:0}).advance(TAU*3/.4,.4).strain()).toBeGreaterThan(1)});
 test("next to the ball pairs are turned as the ball is, and far away not at all",()=>{
  for(const k of KINDS){const s=wind(k,.3),p=turn(s.turning(1),[1,0,0]),far=turn(s.turning(1e4),[1,0,0]);expect(p[0]).toBeCloseTo(Math.cos(s.at),5);expect(p[1]).toBeCloseTo(Math.sin(s.at),5);expect(far[0]).toBeGreaterThan(.99)}
 });

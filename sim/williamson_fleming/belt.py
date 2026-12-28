@@ -14,9 +14,9 @@ What turnings there are makes three sorts of pairs:
     hold     A pair can turn any way, and wants to stay as it is compared with its neighbours, whichever way it points. u is a rotation in space, written as four numbers whose squares add up to 1 (a quaternion).
 
 Lengths are in units of the ball's radius, and light speed is 1. Energies are next to what one whole turn costs flat pairs that have come to rest. Far away the pairs stay as they are, and waves go out freely.
-A little random shaking stands for the aether's random light. Without it, pairs that can turn any way would never find out that they can.
+A little random shaking stands for the aether's random light. Without it, pairs that can turn any way would never find out that they can. It has no pattern of its own, so a finer grid holds more of it. `build` checks that this makes little difference.
 
-    python -m sim.williamson_fleming.belt       all of it, in under two minutes, then packed for the lab
+    python -m sim.williamson_fleming.belt       all of it, in about three minutes, then packed for the lab
 """
 from __future__ import annotations
 
@@ -34,7 +34,8 @@ KINDS = {"flat": 1, "line": 3, "hold": 4}                    # how many numbers 
 FULL = 2*math.pi**2                                          # what one turn costs flat pairs, over 4π
 CELL, WIDE, FAR, SHAKE, HEFT = .06, .3, 30., 1e-3, 1.        # the grid's step next to the ball (it grows with r) and its widest step, where the grid ends, the shaking, and how hard the ball is to turn
 SPEEDS = (.02, .05, .1, .2, .4)                              # of the ball's rim, in light speeds
-SLOW, TURNS, MARKS = .05, 6, 121
+ROUNDS = (4, 4, 8, 16, 32)                                   # how many times round, at each of these speeds, to find what the turning costs
+SLOW, TURNS, MARKS = .05, 6, 121                             # the pace and length of the slow runs, and how many marks we keep
 STOPS = (.25, .5, .75, 1., 1.25, 1.5, 1.75, 2.)              # turns after which the ball is let go
 SEEDS = 4
 
@@ -55,7 +56,7 @@ class Aether:
         self.rest = np.zeros(KINDS[kind])
         self.rest[0] = 0. if kind == "flat" else 1.
         self.u, self.v = np.tile(self.rest, (n+1, 1)), np.zeros((n+1, KINDS[kind]))
-        self.dt, self.time, self.at, self.pace = .4*cell, 0., 0., 0.
+        self.dt, self.time, self.at, self.pace, self.gone = .4*cell, 0., 0., 0., 0.    # `gone` is what the waves have carried off
 
     def ball(self):
         """How the pairs that touch the ball are turned, and how that changes as the ball turns"""
@@ -73,6 +74,11 @@ class Aether:
         """What the twist holds, in turns' worth"""
         d = self.u[1:]-self.u[:-1]
         return (float(np.sum(self.link[:, None]*d*d))+self.r[-1]*float(np.sum((self.u[-1]-self.rest)**2)))/2/self.scale**2/FULL
+
+    def strain(self):
+        """The largest angle between neighbours, among the turnings there are. The grid can't follow if it nears π."""
+        d = np.sum((self.u[1:]-self.u[:-1])**2, 1)
+        return float(np.max(np.sqrt(d) if self.kind == "flat" else 2*np.arcsin(np.minimum(1, np.sqrt(d)/2))))
 
     def step(self, pace=None):
         """Go on by dt. The ball turns at `pace`, or by itself if there is none."""
@@ -97,21 +103,25 @@ class Aether:
             new += (np.sqrt(np.maximum(along*along-over, 0))-along)[:, None]*u
         new[0] = self.ball()[0]
         self.v, self.u, self.time = (new-u)/dt, new, self.time+dt
+        self.gone += dt*r*r*float(self.v[-1]@self.v[-1])/self.scale**2/FULL
         return self
 
 
 def wind(kind, speed, turns, marks=0, **kw):
-    """Turn the ball at a steady pace. Gives the energy of the twist at `marks` places along the way, and the work done in each turn (two turns for pairs that hold on), in turns' worth."""
+    """Turn the ball at a steady pace. Gives the energy of the twist at `marks` places along the way (or its peak), and three rows with a number for each time round (one turn, or two for pairs that hold on):
+    the work done, what the waves carried off, and what the twist still held at the end of it. All in turns' worth."""
     s, period = Aether(kind, **kw), 2 if kind == "hold" else 1
-    n, at, held, work = round(turns*2*math.pi/speed/s.dt), [0.], [0.], [0.]
+    n, at, held, work, gone = round(turns*2*math.pi/speed/s.dt), [0.], [0.], [0.], [0.]
     for _ in range(n):
         before = s.pull()
         s.step(speed)
         at.append(s.at/2/math.pi)
         held.append(s.energy())
         work.append(work[-1]-(before+s.pull())/2*speed*s.dt/FULL)
-    ends = np.interp(np.arange(0, turns+1e-9, period), at, work)
-    return s, np.interp(np.linspace(0, turns, marks), at, held).tolist() if marks else max(held), np.diff(ends).tolist()
+        gone.append(s.gone)
+    ends = np.arange(0, turns+1e-9, period)
+    rows = [np.diff(np.interp(ends, at, q)).tolist() for q in (work, gone)]+[np.interp(ends, at, held)[1:].tolist()]
+    return s, np.interp(np.linspace(0, turns, marks), at, held).tolist() if marks else max(held), rows
 
 
 def let_go(kind, turns, speed=.1, wait=60., after=120., **kw):
@@ -137,20 +147,18 @@ def lowest(kind, turns):
 
 def build():
     traces = {k: wind(k, SLOW, TURNS, MARKS, seed=1)[1] for k in KINDS}
-    lost = {}
-    for k in ("line", "hold"):
-        lost[k] = []
-        for speed in SPEEDS:
-            each = [wind(k, speed, 6 if k == "hold" else 4, seed=s)[2][1:] for s in range(SEEDS)]    # the first time round it starts from rest, which isn't like the others
-            lost[k].append(float(np.mean(each)))
+    def cost(kind, speed, **kw):
+        """Work done, carried off by waves, and still held at the end, on average for each time round. We leave out the first quarter, as the ball starts from rest and the waves take time to get away."""
+        n = ROUNDS[SPEEDS.index(speed)]
+        turns = n*(2 if kind == "hold" else 1)
+        return np.mean([[q[n//4:] for q in wind(kind, speed, turns, seed=s, **kw)[2]] for s in range(SEEDS)], (0, 2)).tolist()
+    costs = {k: [cost(k, speed) for speed in SPEEDS] for k in ("line", "hold")}
     free = {k: [[float(v) for v in let_go(k, n, seed=s)] for n in STOPS for s in ([0] if k == "flat" else range(SEEDS))] for k in KINDS}
-    calm = [[v for s in range(SEEDS) for v in wind("hold", SLOW, 6, shake=q, seed=s)[2][1:]] for q in (1e-4, 1e-2)]
-    fine = [v for s in range(SEEDS) for v in wind("hold", SLOW, 6, cell=.03, wide=.1, seed=s)[2][1:]]
-    return dict(traces=traces, lost=lost, free=free, calm=[float(np.mean(q)) for q in calm], fine=float(np.mean(fine)))
+    return dict(traces=traces, costs=costs, free=free, calm=[cost("hold", SLOW, shake=q)[0] for q in (1e-4, 1e-2)], fine=cost("hold", SLOW, cell=.03, wide=.1)[0])
 
 
 def world():
-    return dict(speeds=list(SPEEDS), slow=SLOW, turns=TURNS, marks=MARKS, stops=list(STOPS), seeds=SEEDS, shake=SHAKE, heft=HEFT)
+    return dict(speeds=list(SPEEDS), slow=SLOW, turns=TURNS, marks=MARKS, stops=list(STOPS), seeds=SEEDS, rounds=list(ROUNDS), shake=SHAKE, heft=HEFT)
 
 
 def check(data):
@@ -162,14 +170,17 @@ def check(data):
         if not shape:
             return isinstance(x, (int, float)) and not isinstance(x, bool) and math.isfinite(x)
         return isinstance(x, list) and len(x) == shape[0] and all(numbers(v, *shape[1:]) for v in x)
-    need(isinstance(data, dict) and set(data) == {"traces", "lost", "free", "calm", "fine", "set"}, "something is missing")
+    need(isinstance(data, dict) and set(data) == {"traces", "costs", "free", "calm", "fine", "set"}, "something is missing")
     need(data["set"] == world(), "they were made in another world")
     t, per = data["traces"], (MARKS-1)//TURNS
     need(set(t) == set(KINDS) and all(numbers(q, MARKS) for q in t.values()), "a trace is missing")
     need(all(abs(t["flat"][n*per]-n*n) < .1*n*n for n in range(1, TURNS+1)), "flat pairs should wind up for ever")
     need(max(t["line"]) < .6 and all(t["line"][n*per] < .1 for n in range(1, TURNS+1)), "pairs that line up should be free again after each turn")
     need(max(t["hold"]) < 2 and all(t["hold"][n*per] < .1 for n in (2, 4, 6)) and all(t["hold"][n*per] > .9 for n in (1, 3, 5)), "pairs that hold on should be free again after two turns, and not after one")
-    need(set(data["lost"]) == {"line", "hold"} and all(numbers(q, len(SPEEDS)) and all(v > 0 for v in q) and q[0] < q[-1] for q in data["lost"].values()), "what the turning costs is missing")
+    q = data["costs"]
+    need(set(q) == {"line", "hold"} and all(numbers(v, len(SPEEDS), 3) for v in q.values()), "what the turning costs is missing")
+    need(all(v[0][0] > 0 and all(a[0] < b[0] for a, b in zip(v, v[1:])) for v in q.values()), "turning it faster should cost more")
+    need(all(abs(w/v-1) < .05 for k in q.values() for v, w, _ in k), "the waves should carry off what we put in")
     f = data["free"]
     need(set(f) == set(KINDS) and numbers(f["flat"], len(STOPS), 2) and all(numbers(f[k], len(STOPS)*SEEDS, 2) for k in ("line", "hold")), "a ball that was let go is missing")
     need(all(abs(q[0]) < .01 for q in f["flat"]), "flat pairs should turn the ball all the way back")

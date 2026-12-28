@@ -2,23 +2,25 @@
 const beltData=/*BELT*/;
 const belted=(()=>{
  const D=beltData,{Aether,turn,lowest,TAU}=BeltWorld,{sin,cos,min,max,abs,PI,floor,round,hypot,exp,log}=Math,clamp=(v,a,b)=>max(a,min(b,v));
- const INK={flat:"--amber",line:"--lilac",hold:"--sea"},GLOW={flat:"255,176,92",line:"196,160,255",hold:"77,218,200"},NAMES={flat:"only the ball’s way",line:"any way, lining up",hold:"any way, holding on"},PACES=D.set.speeds,WAIT=24,FREE=90,QUICK=12;
+ const INK={flat:"--amber",line:"--lilac",hold:"--sea"},GLOW={flat:"255,176,92",line:"196,160,255",hold:"77,218,200"},NAMES={flat:"only the ball’s way",line:"any way, lining up",hold:"any way, holding on"},PACES=D.set.speeds,WAIT=60,FREE=120,QUICK=12;
  let list=[],phase="turn",freed=false,mark=0,seed=1,traces=[],yaw=.5,tilt=.42,grip=null;
  const put=(k,s)=>{const e=$("Belt"+k);if(e.textContent!==s)e.textContent=s},value=k=>$("Belt"+k).value,pace=()=>PACES[+value("Pace")],endless=()=>+value("Goal")>12,goal=()=>endless()?Infinity:+value("Goal")/4,kinds=()=>value("Kind")==="all"?["flat","line","hold"]:[value("Kind")];
  const signed=(v,d=2)=>(v<-.5*10**-d?"−":"")+num(abs(v),d),turns=v=>`${num(v,v%1?v*2%1?2:1:0)} ${v===1?"turn":"turns"}`;
 
  // --- What goes on ----------------------------------------------------------------------------------
- function begin(){++seed;phase="turn";freed=false;mark=0;list=kinds().map(k=>new Aether(k,{shake:+value("Shake"),seed}));traces=list.map(()=>[[0,0]]);$("BeltStage").classList.toggle("many",list.length>1)}
- function note(){list.forEach((s,i)=>{const t=traces[i],l=t.at(-1);if(abs(s.turns-l[0])>.012||abs(s.energy()-l[1])>.012)t.push([s.turns,s.energy()]);if(t.length>4000)t.splice(0,1000)})}
+ function begin(){++seed;phase="turn";freed=false;mark=0;list=kinds().map(k=>new Aether(k,{shake:+value("Shake"),seed}));traces=list.map(()=>[[0,0]]);list.forEach(s=>{s.over=s.lost=false});$("BeltStage").classList.toggle("many",list.length>1)}
+ function note(){list.forEach((s,i)=>{if(s.aside()>.5)s.over=true;if(s.kind!=="flat"&&s.strain()>1)s.lost=true;const t=traces[i],l=t.at(-1);if(abs(s.turns-l[0])>.012||abs(s.energy()-l[1])>.012)t.push([s.turns,s.energy()]);if(t.length>4000)t.splice(0,1000)})}
  function forward(dt){
   const lead=list[0];
-  if(phase==="turn"){const left=TAU*goal()-lead.at,w=pace(),t=min(dt,left/w);for(const s of list)s.advance(t,w);if(left-t*w<1e-3*TAU){phase=value("Then")==="go"?"wait":"stay";mark=lead.time}}
+  if(phase==="turn"){const end=TAU*goal(),w=pace(),t=min(dt,(end-lead.at)/w);for(const s of list)s.advance(t,w);
+   // The last step stops just where it should
+   if(end-lead.at<w*lead.dt*1.001){for(const s of list){s.step((end-s.at)/s.dt);s.owed=0}phase=value("Then")==="go"?"wait":"stay";mark=lead.time}}
   else if(phase==="wait"||phase==="stay"){for(const s of list)s.advance(dt,0);if(phase==="wait"&&lead.time>mark+WAIT)letGo();else if(phase==="stay"&&lead.time>mark+FREE)phase="done"}
   else if(phase==="free"){for(const s of list)s.advance(dt);if(lead.time>mark+FREE)phase="done"}
   note()
  }
  function letGo(){phase="free";freed=true;mark=list[0].time;for(const s of list){s.pace=0;s.from=s.turns}}
- function tick(dt){if(!list.length||phase==="done")begin();forward(clamp(dt,0,.05)*QUICK*+value("Speed"));draw();return phase!=="done"}
+ function tick(dt){if(!list.length||phase==="done")begin();forward(clamp(dt,0,.05)*QUICK*(phase==="turn"?1:2)*+value("Speed"));draw();return phase!=="done"}
 
  // --- The picture ------------------------------------------------------------------------------------
  const write=(g,s,x,y,c="#cfe0ea",size=12,side="center")=>{g.font=`600 ${size}px system-ui,sans-serif`;g.textAlign=side;g.lineWidth=3;g.strokeStyle="rgba(5,15,26,.85)";g.strokeText(s,x,y);g.fillStyle=c;g.fillText(s,x,y)};
@@ -55,30 +57,49 @@ const belted=(()=>{
 
  // --- What it says ------------------------------------------------------------------------------
  function words(){
-  const s=list.at(-1),e=s.energy(),t=s.turns,all=list.length>1,quiet=!s.shake&&s.kind!=="flat";
+  const s=list.at(-1),e=s.energy(),t=s.turns,all=list.length>1;
   put("Top",all?"Turning alike, and how much twist is held where pairs hold on":"How far the ball has turned, and how much twist the pairs hold");put("Left",signed(t));put("LeftSay",abs(t-1)<.005?"turn":"turns");put("Right",num(e,2));put("RightSay","where one turn would wind flat pairs up to 1");
-  put("Say",all?together():alone(s,t,e,quiet));graph()
+  put("Say",all?together():alone(s,t,e));graph()
  }
+ const LOST="Neighbours are now turned so differently that our sum can’t follow them any more. Don’t trust what comes next.";
+ /** Where the ball comes free nearest to here, and whether it has come to rest there */
+ const near=s=>s.kind==="flat"?0:s.kind==="line"?round(s.turns):2*round(s.turns/2),rests=s=>abs(s.turns-near(s))<.03&&s.energy()<.06;
  function together(){
-  const [f,l,h]=list,t=f.turns;
-  if(phase==="turn")return t<.45?"All three balls turn alike. At first the pairs are wound up just the same.":t<1.1?"Pairs that line up have already found a way round. They tip over sideways, and soon after half a turn their twist runs out.":t<1.9?"Now the pairs that hold on tip over as well. Pairs that can only turn the ball’s way can’t, and there the twist only grows.":`Where pairs can only turn the ball’s way, the twist never comes undone. Where they line up it does after each turn, and where they hold on, after every two. ${t%2<1.25&&t%2>.9?"Just now that one is near its tightest.":""}`;
-  if(phase==="done"&&freed)return `Let go, the first ball went all the way back${abs(l.turns)<.2?", and so did the second":`. The second is at ${signed(round(l.turns),0)} ${round(l.turns)===1?"turn":"turns"}`}, and the third is at ${signed(round(h.turns),0)}. Each stops where its pairs are free of twist.`;
-  return phase==="free"?"Let go. Each ball goes to where its pairs are free of twist.":"Held still, so that the pairs can settle down."
+  const [f,l,h]=list,where=s=>`${signed(near(s),0)}${abs(near(s))===1?" turn":" turns"}`;
+  if(l.lost||h.lost)return LOST;
+  if(phase==="turn"){
+   if(!l.over&&!h.over)return f.turns<.5?"All three balls turn alike. So far the pairs are wound up just the same.":h.shake?"Where pairs line up, there is an easier way by now: tip over sideways. They haven’t found it yet.":"With no shaking at all, no pairs find out that they could tip over sideways. So all three wind up alike.";
+   if(!h.over)return "The pairs that line up have tipped over sideways, and that undid most of their twist. The others still wind up.";
+   return `Where pairs can only turn the ball’s way, the twist never comes undone. The others tip over again and again, once for each turn where they line up, and once for every two turns where they hold on.${h.energy()>1?" Just now those are wound up tight.":""}`
+  }
+  if(!freed)return "Held still, so that the pairs can settle down.";
+  if(list.every(rests))return `Let go, the first ball went back to where it began. The second came to rest at ${where(l)}, and the third at ${where(h)}. There the pairs are free of twist.`;
+  return phase==="done"?"Let go, they haven’t all come to rest. The aether shakes the pairs too much.":"Let go. Now only the pairs turn the balls."
  }
- function alone(s,t,e,quiet){
-  const per=s.kind==="line"?1:2;
-  if(phase==="done"||phase==="free"&&list[0].time>mark+35){if(!freed)return `Held still after ${turns(goal())}. ${e<.06?"The pairs are as they were before, though the ball has gone round.":"The twist is still there."}`;const at=round(t),from=s.from;return abs(t)<.15?`It went all the way back. ${s.kind==="hold"?"After one turn or less, the pairs know the way they came.":s.kind==="line"?"After half a turn or less, that is the shortest way.":"Pairs that can only turn the ball’s way have to go back the way they came."}`:abs(at-from)<.06?`It stays where it is, after ${turns(at)}. The pairs around it are as they were before.`:at>from?`It went on by itself to ${turns(at)}. That is the nearest place where the pairs are free of twist.`:`It went back to ${turns(at)}, where the pairs are free of twist.`}
-  if(phase==="free")return "Let go. Now only the pairs turn the ball.";
-  if(phase!=="turn")return e<.06?"Held still. The pairs are free of twist.":"Held still. The pairs still pull on the ball, or are just tipping over.";
+ function alone(s,t,e){
+  const per=s.kind==="flat"?Infinity:s.kind==="line"?1:2,x=t%per,was=traces[0].at(-4)?.[1]??0;
+  if(s.lost)return LOST;
+  if(freed){
+   if(!rests(s))return phase==="done"?`It is near ${turns(abs(near(s)))}, but it doesn’t come to rest. The aether shakes the pairs too much.`:"Let go. Now only the pairs turn the ball.";
+   const at=near(s),from=s.from,lost=!s.shake&&from>per/2;
+   if(!at)return `It went all the way back. ${s.kind==="flat"?"Pairs that can only turn the ball’s way have to go back the way they came.":lost?"With no shaking at all, the pairs never found the shorter way on.":`After ${s.kind==="line"?"half a turn":"one turn"} or less, that is the easiest way.`}`;
+   return abs(at-from)<.06?`It stays where it is, after ${turns(at)}. The pairs around it are as they were before.`:`It went ${at>from?"on by itself":"back"} to ${turns(at)}. There the pairs are free of twist.`
+  }
+  if(phase==="done")return `Held still after ${turns(goal())}. ${e<.03?"The pairs are as they were before, though the ball has gone round.":e<.9*t*t?"Part of the twist has come undone.":"The twist is still there."}`;
+  if(phase!=="turn")return e<.03?"Held still. The pairs are free of twist.":"Held still. The pairs pull on the ball.";
   if(s.kind==="flat")return t<.5?"The pairs next to the ball turn with it, and drag their neighbours along. News of it goes out at light speed.":"These pairs can only turn as the ball does. So each turn winds them up tighter, and nothing undoes it.";
-  if(quiet&&t>per/2+.3)return "With no shaking at all, the pairs never find out that they could tip over sideways. So the twist grows as if they were flat.";
-  const x=t%per/per;return x<.3?t<per?"The pairs next to the ball turn with it, and drag their neighbours along. The further off, the less they turn.":"Free of twist, and the next round begins. Nothing has been torn.":x<.52?`Tighter and tighter. After ${s.kind==="line"?"half a turn":"one turn"} there is no shortest way back any more.`:e>.3?"The pairs tip over sideways. From here on, turning further undoes the twist.":"The rest of the way, the ball unwinds what it wound up before."
+  if(s.aside()>.25)return e<was?"The pairs tip over sideways, and their twist runs out.":"The pairs have swung out sideways.";
+  if(!s.shake&&t>per/2)return "With no shaking at all, the pairs never find out that they could tip over sideways. So the twist grows as if they were flat.";
+  if(t<per/2)return "The pairs next to the ball turn with it, and drag their neighbours along. The further off, the less they turn.";
+  if(e<.05)return "Free of twist, and the next round begins. Nothing has been torn.";
+  if(x>per/2)return e<(x*x+(per-x)**2)/2?"The pairs have come round to the other side. Now turning further undoes what is left of the twist.":"By now going on is shorter than going back, if the pairs tip over sideways. They haven’t found it yet, and the twist still grows.";
+  return e>x*x+.2?"The ball goes too fast for the pairs. They still hold twist from the round before.":"Here the pairs wind up again, as they did at the start."
  }
  function graph(){
   const [g,W,H]=fit($("BeltLine")),most=max(2,...traces.flat().map(p=>p[0])),x1=max(2,Math.ceil(most-1e-6)),y1=max(1.5,Math.ceil(2*min(9,max(...traces.flat().map(p=>p[1]))))/2),gap=x1>12?4:x1>6?2:1,step=y1>4?2:y1>2?1:.5,S=axes(g,W,H,{x0:0,x1,y0:0,y1,yt:Array.from({length:floor(y1/step)+1},(_,i)=>i*step),yf:v=>num(v,step<1?1:0),xt:Array.from({length:floor(x1/gap)+1},(_,i)=>i*gap),xf:v=>v,xl:"How far the ball has turned · turns"});
   g.save();g.beginPath();g.rect(S.L,S.T-2,S.right-S.L,S.bottom-S.T+4);g.clip();
   list.forEach((s,i)=>{const n=40*x1;line(g,Array.from({length:n+1},(_,j)=>{const x=j*x1/n;return [S.x(x),S.y(min(3*y1,lowest(s.kind,x)))]}),css("--sub"),1.2,[4,4]);const p=traces[i];line(g,p.map(([x,y])=>[S.x(x),S.y(min(3*y1,y))]),css(INK[s.kind]),2.4);const [x,y]=p.at(-1);g.fillStyle=css(INK[s.kind]);g.beginPath();g.arc(S.x(x),S.y(min(y1,y)),4.5,0,TAU);g.fill()});g.restore();
-  const key=[...list.map(s=>`<span><i style="background:var(${INK[s.kind]})"></i>${list.length>1?NAMES[s.kind]:"the twist that the pairs hold"}</span>`),'<span><i style="background:var(--sub)"></i>dashed: the least there could be</span>'].join("");if($("BeltKey").innerHTML!==key)$("BeltKey").innerHTML=key;
+  const key=[...list.map(s=>`<span><i style="background:var(${INK[s.kind]})"></i>${list.length>1?NAMES[s.kind]:"the twist that the pairs hold"}</span>`),'<span><i style="background:var(--sub)"></i>dashed: the least that a smooth aether could hold</span>'].join("");if($("BeltKey").innerHTML!==key)$("BeltKey").innerHTML=key;
   $("BeltLine").setAttribute("aria-label",`How much twist the pairs hold, by how far the ball has turned. ${list.map(s=>`${NAMES[s.kind]}: ${num(s.energy(),2)} at ${signed(s.turns)} turns`).join(". ")}.`)
  }
 
@@ -99,7 +120,8 @@ const belted=(()=>{
   const c=$("BeltStage");c.onpointerdown=e=>{grip=[e.clientX,e.clientY,yaw,tilt];c.setPointerCapture(e.pointerId)};c.onpointermove=e=>{if(!grip)return;yaw=grip[2]-(e.clientX-grip[0])*.008;tilt=clamp(grip[3]+(e.clientY-grip[1])*.006,-1.4,1.5);if(!playing)draw()};c.onpointerup=c.onpointercancel=()=>{grip=null};
   c.onkeydown=e=>{const d={ArrowLeft:[.12,0],ArrowRight:[-.12,0],ArrowUp:[0,.08],ArrowDown:[0,-.08]}[e.key];if(!d)return;e.preventDefault();yaw+=d[0];tilt=clamp(tilt+d[1],-1.4,1.5);if(!playing)draw()};controls();
   const n=D.set.seeds,ends=(k,i)=>{const q=k==="flat"?[D.free.flat[i]]:D.free[k].slice(i*n,i*n+n);return [...new Set(q.map(v=>round(v[0])))].sort().map(v=>v===0?"0":String(v)).join(" or ")};
-  D.set.stops.forEach((s,i)=>fill("BeltFreeRows",[num(s,2),...["flat","line","hold"].map(k=>ends(k,i))]));D.set.speeds.forEach((v,i)=>fill("BeltCostRows",[num(100*v,0)+"%",num(D.lost.line[i],2),num(D.lost.hold[i],2)]))
+  D.set.stops.forEach((s,i)=>fill("BeltFreeRows",[num(s,2),...["flat","line","hold"].map(k=>ends(k,i))]));const free=v=>v<.02?"free":`${num(v,2)}`;D.set.speeds.forEach((v,i)=>fill("BeltCostRows",[num(100*v,0)+"%",num(D.costs.line[i][0],2),free(D.costs.line[i][2]),num(D.costs.hold[i][0],2),free(D.costs.hold[i][2])]));
+  put("Waves",`${num(100*max(...Object.values(D.costs).flat().map(([w,q])=>abs(q/w-1))),0)}%`)
  }
  function show(part){(looks[part]??looks.two)()}
  return {draw,tick,start:first,setup,show,scene}

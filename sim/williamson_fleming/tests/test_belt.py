@@ -56,6 +56,14 @@ class BeltTests(unittest.TestCase):
         for kind, turns, end in (("flat", .75, 0), ("line", .75, 1), ("hold", .75, 0), ("hold", 1.25, 2)):
             self.assertAlmostEqual(w.let_go(kind, turns, speed=.2, wait=60, after=90, seed=8)[0], end, delta=.06, msg=f"{kind} after {turns}")
 
+    def test_the_waves_carry_off_the_work_put_in(self):
+        _, _, (work, gone, _) = w.wind("line", .4, 24, seed=6)
+        self.assertAlmostEqual(sum(gone[8:])/sum(work[8:]), 1, delta=.06)
+
+    def test_it_says_when_neighbours_are_turned_too_differently(self):
+        self.assertLess(w.wind("line", .2, 3, seed=1)[0].strain(), .6)
+        self.assertGreater(w.wind("line", .4, 3, shake=0)[0].strain(), 1)
+
     def test_without_shaking_pairs_never_tip_over(self):
         _, held, _ = w.wind("hold", .1, 1.8, shake=0)
         self.assertGreater(held, 3)
@@ -72,8 +80,9 @@ class BeltTests(unittest.TestCase):
         broken(lambda d: d["traces"]["hold"].__setitem__(40, 1.))
         broken(lambda d: d["traces"]["hold"].__setitem__(20, .2))
         broken(lambda d: d["traces"]["flat"].__setitem__(3, math.nan))
-        broken(lambda d: d["lost"]["hold"].__setitem__(0, 0.))
-        broken(lambda d: d["lost"]["line"].pop())
+        broken(lambda d: d["costs"]["hold"][0].__setitem__(0, 0.))
+        broken(lambda d: d["costs"]["hold"][3].__setitem__(1, 1.5))
+        broken(lambda d: d["costs"]["line"].pop())
         broken(lambda d: d["free"]["hold"][5].__setitem__(0, 1.))
         broken(lambda d: d["free"]["flat"][7].__setitem__(0, 2.))
         broken(lambda d: d["calm"].pop())

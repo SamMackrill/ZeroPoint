@@ -3082,7 +3082,7 @@ test('A ball that keeps turning winds up flat pairs, and others come free after 
   // Held still after one turn, pairs that hold on keep their twist.
   await at('OneShow').click();
   await at('Then').selectOption('stay');
-  await expect(at('Say')).toContainText('The twist is still there.');
+  await expect(at('Say')).toContainText('Held still after 1 turn. The twist is still there.');
   expect(Math.abs(await held() - 1)).toBeLessThan(.05);
   await at('Free').click();
   await expect(at('Say')).toContainText('It went all the way back.');
@@ -3094,7 +3094,7 @@ test('A ball that keeps turning winds up flat pairs, and others come free after 
   await expect(at('Play')).toHaveText(/Pause/);
   await at('Play').click();
   await at('Free').click();
-  await expect(at('Say')).toContainText('Let go, the first ball went all the way back');
+  await expect(at('Say')).toContainText('Let go, the first ball went back to where it began. The second came to rest at');
   await page.setViewportSize({ width: 360, height: 780 });
   await page.addStyleTag({ content: '#ballLab *{font-family:monospace!important}' });
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);

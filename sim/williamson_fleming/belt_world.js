@@ -24,6 +24,12 @@ export const BeltWorld=(()=>{
    const {u,d,n,link,r,rest}=this;let e=0;for(let i=0;i<n-1;i++){let q=0;for(let k=0;k<d;k++){const w=u[(i+1)*d+k]-u[i*d+k];q+=w*w}e+=link[i]*q}
    for(let k=0;k<d;k++){const w=u[(n-1)*d+k]-(k?0:rest);e+=r[n-1]*w*w}return e/2/this.scale**2/FULL
   }
+  /** The largest angle between neighbours, among the turnings there are. The grid can't follow if it nears π. */
+  strain(){
+   const {u,d,n}=this;let most=0;for(let i=0;i<n-1;i++){let q=0;for(let k=0;k<d;k++)q+=(u[(i+1)*d+k]-u[i*d+k])**2;most=max(most,q)}return d===1?sqrt(most):2*Math.asin(min(1,sqrt(most)/2))
+  }
+  /** How far the pairs have tipped over sideways, out of the way that the ball turns: 0 if they haven't, and up to 1 */
+  aside(){const {u,d,n}=this;let most=0;if(d>1)for(let i=0;i<n;i++)most=max(most,Math.hypot(u[i*d+2],d>3?u[i*d+3]:0));return most}
   /** One step. The ball turns at `pace`, or by itself if there is none. */
   step(pace){
    const {u,v,f,d,n,link,mass,dt,scale:s,rest}=this,R=this.r[n-1];if(pace===undefined)this.pace+=dt*this.pull()/this.heft;else this.pace=pace;
