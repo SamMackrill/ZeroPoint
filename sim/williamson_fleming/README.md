@@ -94,6 +94,9 @@ But in real space such a twist runs along a line and not round a point (`twist.p
 **Charge in real space** goes back to pairs that point, but puts in no charge. A charge is a place that all pairs round it point away from or towards. On their own such pairs pull a plus and a minus together almost as hard from far away as from near by. With a wheel between each two neighbours, as in Maxwell's picture of 1861, the field falls to a quarter when the distance doubles, plus and minus pull and two alike push, a moving charge turns the wheels as its magnetic field says, and light that hits light can make new charges.
 But an electron made like this would be wider than a proton (`hedgehog.py`, and `hedgehog_world.js` in the browser, [study](hedgehog.md)).
 
+**Knots of pairs** asks whether Williamson's double loop can hold itself together, if it is made of pairs and not of light. All pairs that point one way then lie on a closed loop, and any two such loops are linked like a chain. If it costs energy to make a field, such a ring keeps its size. The double loop does too, and comes back when it is shaken, as long as no pairs are torn. Two single rings, one above the other, join into one.
+But it has no charge, and a ring with two twists costs less (`knots.py`, and `knots_world.js` in the browser, [study](knots.md)).
+
 **Pairs only** is the current direction. The pairs carry the whole field (s = 0),
 as in Fleming's aether, with no pivot. A limit on alignment and a reach for the van der Waals torque let a
 charge hold weak light for 400 T₀. Strong light breaks it, and one quantum at the electron's rate of turning has a third of its energy and twice its spin.

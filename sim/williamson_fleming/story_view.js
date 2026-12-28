@@ -58,6 +58,12 @@
     draw(g,W,H,s){const t=s%6,u=Math.min(1,t/5),R=H*.24,at=a=>{const q=R*(1+.45*Math.cos(a/2));return [W/2+1.5*q*Math.cos(a),H*.5+q*Math.sin(a)]};
      g.globalCompositeOperation="lighter";for(let k=0;k<14;k++){const a=t*2.6-k*.45,[x,y]=at(a),far=1+2.6*u*(k%3+1)/3,X=W/2+(x-W/2)*far,Y=H/2+(y-H/2)*far,r=H*(.1+.22*u),G=g.createRadialGradient(X,Y,0,X,Y,r);G.addColorStop(0,`rgba(255,205,95,${.5*(1-u)**1.2})`);G.addColorStop(1,"rgba(255,205,95,0)");g.fillStyle=G;g.beginPath();g.arc(X,Y,r,0,7);g.fill()}
      g.globalCompositeOperation="source-over";line(g,Array.from({length:121},(_,i)=>at(TAU*i/60)),"#ffffffa0",1.5);const [x,y]=at(t*2.6);g.fillStyle="#fff";g.beginPath();g.arc(x,y,4,0,7);g.fill()}},
+   {q:"Could a knot of pairs hold itself together?",chip:"Yes, but it has no charge",tone:"part",to:"knots/double",
+    text:()=>"Williamson’s light leaks off its loop. But pairs can make a loop too: all those that point one way lie on it, and it is linked with every other such loop, like a chain. If it costs energy to make a field, such a ring keeps its size. The double loop does so as well, and it springs back when we shake it, unless that tears the pairs apart. But it has no charge, so it isn’t an electron.",
+    draw(g,W,H,s){if(!this.w){this.w=new KnotsWorld.Pairs({kind:"double",h:.4});this.n=0}
+     // It settles while you look, and then only the picture turns
+     if(this.n<100){this.w.step();if(this.n++%12===0||this.n===100)this.loops=[.7,3.84].map(t=>this.w.loops(KnotsWorld.toward(1.66,t)))}
+     knotted.scene(g,W,H*.94,this.w,{turn:.5+.2*s,tip:.9,loops:this.loops,ways:[.7,3.84].map(t=>KnotsWorld.toward(1.66,t)),size:3.6});g.fillStyle="rgba(5,15,26,.75)";g.fillRect(0,H*.875,W,H*.125);label(g,"each loop goes round twice, and the two are linked",W/2,H*.95)}},
    {q:"Can a charge slow light and still hold it?",chip:"Yes, but other light",tone:"part",to:"slow/through2",
     text:()=>`Fleming says light goes slower near matter. Under our rule long waves speed up near a charge. Raise the magnetic constant there until none beats light speed, and the light we had been holding gets away. Light that swings in and out from the charge, with two to five crests, still stays.`,
     draw(g,W,H,s){const p=s*1.6,R=H*.42;g.globalCompositeOperation="lighter";for(let i=0;i<2;i++){const a=p/2+Math.PI*i,X=W/2+R*.42*Math.cos(a),Y=H*.5+R*.42*Math.sin(a),G=g.createRadialGradient(X,Y,0,X,Y,R*.5);G.addColorStop(0,"rgba(255,205,95,.75)");G.addColorStop(1,"rgba(255,205,95,0)");g.fillStyle=G;g.beginPath();g.arc(X,Y,R*.5,0,7);g.fill()}
