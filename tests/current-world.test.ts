@@ -2,7 +2,7 @@ import {expect,test} from "vitest";
 import {CurrentWorld as Solver} from "../sim/williamson_fleming/current_world.js";
 
 interface Beside{high:number;length:number;gone:number;turned:Float64Array;push(x:number,y:number):[number,number];sum(x:number,y:number):[number,number];advance(dt:number):Beside;mark():Beside;rates():{y:number;rate:number}[];compass(y:number):number}
-interface Through{aside:number;over:boolean;at:{x:number;y:number}[];advance(dt:number):Through}
+interface Through{aside:number;over:boolean;tall:number;wide:number;at:{x:number;y:number}[];trails:[number,number][][];advance(dt:number):Through}
 interface Wheels{time:number;mean(r:number):number;compass(r:number):number;wheel(x:number,y:number):{spin:number};lean(x:number,y:number):[number,number];advance(dt:number):Wheels}
 type Options=Record<string,number|string|boolean>;
 interface World{Beside:{new(p?:Options):Beside};Through:{new(p?:Options):Through};Wheels:{new(p?:Options):Wheels};magnet(sign:number,field:number):[number,number][]}
@@ -43,3 +43,8 @@ test("wheels between the pairs spin as a compass says",()=>{
 test("news of the current spreads from wheel to wheel at light speed",()=>{
  const s=new Wheels().advance(2);expect(Math.abs(s.mean(1))).toBeGreaterThan(1e-3);expect(Math.abs(s.mean(3))).toBeLessThan(1e-4)
 });
+test("the tracks of charges stay short, and it ends even if one is stuck",()=>{
+ const s=new Through({seed:6});for(let t=0;t<61;t+=.5)s.advance(.5);const was=s.trails.map(q=>q.length);expect(Math.max(...was)).toBeLessThanOrEqual(500);expect(s.over).toBe(true);
+ s.trails.forEach((q,m)=>{expect(q[0]).toEqual([0,-4]);const l=q.at(-1)!,c=s.at[m]!,out=l[1]>s.tall+3||Math.abs(l[0])>s.wide;if(!out)expect(Math.hypot(l[0]-c.x,l[1]-c.y)).toBeLessThan(.2)});
+ s.advance(1);s.trails.forEach((q,m)=>{const l=q.at(-1)!;if(l[1]>s.tall+3||Math.abs(l[0])>s.wide)expect(q.length).toBe(was[m])})
+},30_000);

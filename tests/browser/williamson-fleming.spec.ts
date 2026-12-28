@@ -2997,6 +2997,9 @@ test('Spinning pairs beside a wire cannot tell plus from minus, and Maxwell’s 
   await page.goto(new URL('trapped_light.html', lab).href + '#ball/current');
   await expect(page.locator('#blTitle')).toHaveText('Is magnetism spinning pairs?');
   await expect(at('Play')).toHaveText(/Play/);
+  // Nothing moves by itself, but there is something to see.
+  await expect(at('Left')).toHaveText('out ⊙');
+  await expect(at('Stage')).toHaveAttribute('aria-label', /a row of charges/);
   await expect(page.locator('#blCurCheck tbody tr')).toHaveCount(6);
   await expect(page.locator('#blCurRateRows tr')).toHaveCount(6);
   await expect(page.locator('#blCurTwistRows tr')).toHaveCount(5);
@@ -3030,6 +3033,7 @@ test('Spinning pairs beside a wire cannot tell plus from minus, and Maxwell’s 
   await stop();
   await expect(at('Left')).toContainText('left');
   await expect(at('Right')).toContainText('left');
+  await expect(at('Stage')).toHaveAttribute('aria-label', /pairs that turn/);
   await expect(at('Crowd')).toBeHidden();
   await at('Spin').fill('-1');
   await expect(at('Left')).toContainText('right');

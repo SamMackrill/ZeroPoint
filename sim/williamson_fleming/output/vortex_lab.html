@@ -8424,12 +8424,15 @@ const CurrentWorld=(()=>{
    this.at=Array.from({length:many},()=>({x:0,y:-4,u:0,v:speed}));this.trails=this.at.map(q=>[[q.x,q.y]])
   }
   place(k){return [k%this.wide-this.wide/2+.5,floor(k/this.wide)+.5]}
-  get over(){return this.at.every(q=>q.y>this.tall+3||abs(q.x)>this.wide)}
+  /** Has a charge left the picture? */
+  left(q){return q.y>this.tall+3||abs(q.x)>this.wide}
+  /** All have left it, or one is stuck among the pairs and won't */
+  get over(){return this.time>60||this.at.every(q=>this.left(q))}
   advance(dt){
    const n=max(1,ceil(dt/this.step-1e-9)),h=dt/n,p2=this.pull**2,{pairs,angle,w,sign:s}=this;
    for(let k=0;k<n;k++){this.at.forEach((q,m)=>{
     let fx=0,fy=0;for(let i=0;i<pairs;i++){const o=m*pairs+i,[X,Y]=this.place(i),dx=X-q.x,dy=Y-q.y,r2=dx*dx+dy*dy+.03,r3=r2*sqrt(r2);angle[o]+=w[o]*h;const c=cos(angle[o]),d=sin(angle[o]),a=3*(c*dx+d*dy)/r2;w[o]+=p2*s*(dy*c-dx*d)/r3*h;fx+=s*(a*dx-c)/r3;fy+=s*(a*dy-d)/r3}
-    q.u+=this.give*fx*h;q.v+=this.give*fy*h;q.x+=q.u*h;q.y+=q.v*h;const t=this.trails[m],l=t.at(-1);if(hypot(q.x-l[0],q.y-l[1])>.12)t.push([q.x,q.y])});this.time+=h}
+    q.u+=this.give*fx*h;q.v+=this.give*fy*h;q.x+=q.u*h;q.y+=q.v*h;const t=this.trails[m],l=t.at(-1);if(!this.left({x:l[0],y:l[1]})&&hypot(q.x-l[0],q.y-l[1])>.12){t.push([q.x,q.y]);if(t.length>500)this.trails[m]=t.filter((_,i)=>i%2===0||i===t.length-1)}});this.time+=h}
    return this
   }
   /** How far to the side the charges are by now, on average */
@@ -8538,8 +8541,11 @@ const rowland=(()=>{
   for(const x of sim.charges)charge(g,X(x),Y(0),.2*k,sim.sign);
   write(g,sim.sign>0?"above: anticlockwise, out of the picture":"above: clockwise, into the picture",10,18,sim.sign>0?SEA:"#c896ff",12,"left")
  }
+ const SHOWS={one:"One charge that goes past pairs of the aether, above and below its track",beside:"Pairs of the aether above and below a row of charges that move to the right",into:"The tracks of forty plus and forty minus charges that go to the right through pairs that turn, their mean tracks, and where a magnet would send them",wheels:"Pairs that lean and wheels that spin between them, above and below a wire with charges that move to the right"};
+ /** The first time, and if things shouldn’t move by themselves, go on to where there is something to see */
+ function first(){begin();if(calm())settle()}
  function draw(){
-  if(!sim&&!twins.length)begin();({beside:besideStage,into:intoStage,wheels:wheelsStage})[kind]();words()
+  if(!sim&&!twins.length)first();const s=SHOWS[mark()];if($("CurStage").getAttribute("aria-label")!==s)$("CurStage").setAttribute("aria-label",s);({beside:besideStage,into:intoStage,wheels:wheelsStage})[kind]();words()
  }
 
  // --- What it says ------------------------------------------------------------------------------
@@ -8612,7 +8618,7 @@ const rowland=(()=>{
   D.set.twists.forEach(t=>fill("CurTwistRows",[num(t,1),...D.neighbours[t].map(v=>signed(abs(v)<.005?0:v,2))]));D.set.pulls.slice().reverse().forEach(p=>fill("CurOneRows",[p>=1?p===1?"just as fast":`1/${p}`:`${1/p} times as fast`,signed(D.passing[p].turned*TURN,0)+"°",signed(abs(D.passing[p].left)<.005?0:D.passing[p].left,2)]))
  }
  function show(part){(looks[part]??looks.wire)()}
- return {draw,tick,start(){if(!sim&&!twins.length)begin()},setup,show}
+ return {draw,tick,start(){if(!sim&&!twins.length)first()},setup,show}
 })();
  const FC=Object.fromEntries(free.columns.map((c,i)=>[c,i]));
  const FREE_ROWS=[["coarse/hold","Resting patch"],["coarse/push","Pushed at random"],["coarse/bright","10% stronger"],["coarse/bright1.3","30% stronger"],["coarse/faint","10% weaker"],["coarse/faint0.7","30% weaker"],["coarse/nolimit","No limit on alignment"],["coarse/share","Default alignment law"],["room/hold","Resting patch"],["room/push","Pushed at random"],["room/nolimit","No limit on alignment"]];
