@@ -105,10 +105,10 @@ two thirds of it flies off. What is left is weaker and nearly all has four crest
 | 5% | 64 | 17 T₀ | 24% after 60 T₀ |
 | 5% | 80 | 16.5 T₀ | 31% after 40 T₀ |
 | 5%, in a box a quarter wider | 64 | 16.5 T₀ | 33% after 40 T₀ |
-| 5%, tilted 45° to the grid | 64 | 16.5 T₀ | pairs pass full alignment at 31.5 T₀ |
+| 5%, tilted 45° to the grid | 64 | 16.5 T₀ | 17% after 60 T₀ |
 
 A grid that is too coarse breaks up light of any strength too soon. At 5% the finest two agree, and so do the wider box and the tilted light. So neither the box nor the grid sets when that light
-breaks up. The tilt does change what follows, so we can't say how much light would be left in open space. At 3% the time still creeps up from one grid to the next, so take 86 T₀ as rough.
+breaks up. The tilted light ends with 17% near the charge, against 24% on the same grid without the tilt, so how much would be left in open space is only rough. At 3% the time still creeps up from one grid to the next, so take 86 T₀ as rough.
 
 **Light goes along with a moving charge.** Here the charge is handed on from pair to pair in tiny steps, ten in each T₀, as in [our earlier runs](full_aether.md). It gets up to speed
 gently, over 20 T₀. The light has four crests and swings the pairs by 2%. We count the energy of the light alone, with its own magnetic field.
@@ -131,7 +131,7 @@ gently, over 20 T₀. The light has four crests and swings the pairs by 2%. We c
   so this formula can't be the whole story.
 - **The light doesn't keep its shape.** On the sheet we filmed, four crests soon become a mixture, mostly of two to seven, and sooner the faster the charge goes. By 30 T₀ some 40 to 50% of it goes round
   backwards at 4% and 6% of c with the slowing, and 35% at 10% without.
-- **A sudden start does more harm, and feeds the light.** Set off at full speed, a charge that slows light kept 55% of it at 4% of c, and broke at once at 6%, even with no light. Without the slowing, the light gained energy: 43% by
+- **A sudden start does more harm, and feeds the light.** Set off at full speed, a charge that slows light kept 55% of it at 4% of c, and its pairs broke at once at 6%. Without the slowing, the light gained energy: 43% by
   2 λ₀ at 2% of c. Sped up gently, it gained next to none.
 - In steps of 0.1 λ₀, one every 5 T₀, a charge that slows light has 45% of it left after 2 λ₀. Without the slowing it has 92%.
 
@@ -163,6 +163,8 @@ didn't slow light, and only 2% when it did. With m = 2 it was 3%.
 - Light close to the ceiling reaches far out. So whenever a rate comes within 2% of it, the light is worked out again in a box twice as wide.
   The m at which the charge lets go is good to about 0.01.
 - In 3D the solver keeps energy to within 0.03% on a grid with no soaking edge. Leave out the pull M'|H|² and it misses by more than ten times that. With m = 0 it gives the same answer as the solver used everywhere else.
+- Where pairs come close to full alignment, the graphics card's solver can fail to settle. The processor then takes over, with a slower way to find the field that always works. So where we say that pairs passed full
+  alignment, they did, or the charge's next step would have pushed them past it.
 - The graphics card and a plain Runge-Kutta solver agree to 2 parts in a million when both take short steps. At the longer step used here, light with a 2% swing drifts from that by 0.05% in 20 T₀.
 - The light sets off just as its pattern says, to a part in ten million. Our first runs started with a field that didn't quite fit. Made again, all but one came out the same to within 2 points. In the other, Williamson's loop at m = 2, the pairs had broken within half a turn, and now they don't.
 
