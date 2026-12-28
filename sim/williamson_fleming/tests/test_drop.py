@@ -105,6 +105,12 @@ class DropTests(unittest.TestCase):
         damage(lambda q: q["runs"]["rush/passed"][0].__setitem__(1, .6))
         damage(lambda q: q["runs"]["rush/alone/on"][-1].__setitem__(6, .9))
         damage(lambda q: q["runs"]["jolt/alone/1.85"][-1].__setitem__(1, .9))
+        # A run that was cut short is no good, whichever kind it is
+        for name in self.data["runs"]:
+            damage(lambda q: (q["runs"][name]["rows"] if isinstance(q["runs"][name], dict) else q["runs"][name]).pop())
+            damage(lambda q: (q["runs"][name]["rows"] if isinstance(q["runs"][name], dict) else q["runs"][name]).__delitem__(slice(2, None)))
+        damage(lambda q: q["runs"]["fall/passed/0.5"]["rows"][6].__setitem__(0, 9.))
+        damage(lambda q: q["runs"]["fall/passed/0.5"]["rows"][13].__setitem__(1, .1))
         damage(lambda q: q["shapes"]["alone/1.9"].__setitem__("far", [0.]*150))
         damage(lambda q: q["shapes"]["passed/0.5"].pop("heavy"))
         damage(lambda q: q["runs"]["jolt/passed/0.5"][-1].__setitem__(1, .1))
