@@ -67,7 +67,11 @@ Trapped light doesn't allow it. There is one knob for how much light slows and o
 | How far the Sun's edge bends starlight | 1.75″ | 0.88″ | 1.75″ | 1.75″ |
 | How far Mercury's path turns in a century, beyond what the other planets do | it would go round too fast | 14.3″ | 43.0″ | 43″ |
 
-So the shrinking isn't a slip. It is what light needs if matter is made of it. H. E. Puthoff, whose version Fleming cites, [has things shrink by just this much](https://arxiv.org/abs/gr-qc/9909037).
+So the shrinking isn't a slip. It is what light needs if matter is made of it.
+
+Fleming's own two rules point the same way. Near matter "the speed of rotation of the zeptons in space is slowed" (p. 177), and the clocks with it, by GM/rc². Light slows by twice as much. So while a pair turns once, light gets less far than it would elsewhere, by a share of GM/rc². If that distance is what sets how big things are, then they shrink by just the amount that is needed, with nothing more put in. We haven't shown that it does.
+
+H. E. Puthoff, whose version Fleming cites, [has things shrink by just this much](https://arxiv.org/abs/gr-qc/9909037).
 Rulers shrink as well, so anyone who measures space with one finds it curved. You can say, with Einstein, that space is curved. Or you can say it is flat and the rulers shrink. To this order the numbers are the same.
 
 **What clocks tell us.** A metal box with radio waves bouncing about in it makes a good clock, and it is trapped light. If boxes kept their size, it would slow twice as much near the Sun as an atomic clock does. Our distance from the Sun changes through the year, so the two would drift apart and back.
@@ -103,6 +107,12 @@ Fleming has another account of Mercury: a force between all matter, much like th
 
 Where the pull is strong, sizes that shrink half as much as light slows no longer follow Newton. From rest at 5 λ₀ from a ball with GM/c² = 0.2 λ₀, a Newton stone would be 1.93 λ₀ out after 24.5 T₀. Our light was 2.60 λ₀ out by waves and 2.57 by rays.
 A stone in Einstein's gravity lags Newton's too, timed by a clock far away. In the live lab the stone follows Einstein until it gets to the ball, and up to then the light keeps up with it.
+
+## What if matter were a bare charge?
+
+In [an earlier study](inertia.md) a charge with no mass of its own coasts, because its field does. Its inertia is 1.40 times its field's energy ÷ c². We haven't dropped one, but a sum says what it would do.
+Where both constants are K times bigger, the field of a charge of the same size has K times less energy. If the charge shrinks half as much as light slows, its field has √K times less, just as trapped light has. So it is pulled as hard as trapped light with the same energy, but is 1.40 times harder to get going. It would fall only 0.71 times as fast as a stone.
+This is an old puzzle about the electron: something has to hold a charge together, and that has to make up the difference. Trapped light has no such gap here. That is a point for Williamson, who took the electron to be light through and through.
 
 ## Does it depend on our choices?
 
