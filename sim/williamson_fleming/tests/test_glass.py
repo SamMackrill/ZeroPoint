@@ -108,7 +108,7 @@ class ArchiveTest(unittest.TestCase):
             change(data)
             with self.assertRaises(ValueError):
                 glass.check(data)
-        for change in (lambda d: d["runs"].pop("cut"), lambda d: d["runs"]["colour/1"].update(slower=1.6), lambda d: d["runs"]["slant/9"].update(through=.5), lambda d: d["runs"]["hold/60"].update(left=.5),
+        for change in (lambda d: d["runs"].pop("cut"), lambda d: d["runs"]["colour/1"].update(slower=1.6), lambda d: d["runs"]["slant/9"].update(through=.5), lambda d: d["runs"]["slant/9"].pop("angle"), lambda d: d["runs"]["hold/60"].update(left=.5),
                        lambda d: d["runs"]["cut"].update(through=.2), lambda d: d["runs"]["random/1/2"].update(back=.99), lambda d: d["ours"].update(hold=30.), lambda d: d["curves"]["hold"].pop(),
                        lambda d: d["live"]["slower"][3].pop(), lambda d: d["face"].update(fine=.02), lambda d: d["sudden"]["glass"].pop(), lambda d: d["sudden"].update(glass=d["sudden"]["clear"]), lambda d: d.pop("live")):
             spoil(change)
