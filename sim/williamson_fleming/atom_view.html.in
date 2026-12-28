@@ -1,0 +1,47 @@
+<div id="blView_atom" hidden>
+ <div class="blBar"><button id="blAtomFallShow">▶ No random light: they fall in</button><button id="blAtomSomeShow">▶ Weak light: they hover</button><button id="blAtomMuchShow">▶ Strong light: they get away</button></div>
+ <div class="blPair blStage">
+  <div><div class="blBox"><canvas id="blAtomStage" tabindex="0" role="img" aria-label="Many atoms laid over each other in 3D: a nucleus, with electrons hovering round it and the places they have been building up into a cloud. Drag, or use the arrow keys, to turn it round. Click to start them all from that far off, or press 0 to 9 for that many tenths of a λ₀."></canvas></div>
+   <div class="blBar"><button id="blAtomPlay">▶ Play</button><output id="blAtomClock" class="blClock"></output><select id="blAtomPace" class="speed" aria-label="How fast time runs"><option value="2">2 T₀ a second</option><option value="10" selected>10 T₀ a second</option><option value="1000">As fast as it can</option></select><label><input type="checkbox" id="blAtomAll" checked> All the electrons</label><label><input type="checkbox" id="blAtomPairs" checked> Pairs</label><label><input type="checkbox" id="blAtomCloud" checked> Cloud</label><label><input type="checkbox" id="blAtomRings" checked> Average distance</label></div>
+   <div class="blBar"><label for="blAtomLight">Strength of the random light</label><input id="blAtomLight" type="range" min="0" max="8" step="1" value="2"><output id="blAtomLightOut" class="blClock" for="blAtomLight"></output></div>
+   <div class="blKey"><span><i style="background:#ff8f7d"></i>Pairs’ positive ends</span><span><i style="background:#7fc4ff"></i>Negative ends</span><span><i style="background:#ffe9b0"></i>One electron’s path just now</span><span><i style="background:#4ddac8"></i>Where they have all been, and how far off on average</span><span><i style="background:#c3a6ff"></i>How far off quantum mechanics says (dashed)</span></div>
+   <p class="note">Drag, or use the arrow keys, to turn it round. Click to start them all from that far off. With the keyboard, 0 to 9 starts them that many tenths of a λ₀ off.</p>
+  </div>
+  <div>
+   <div class="eyebrow" id="blAtomMeanOf"></div><div class="big" id="blAtomMean"></div><p class="t" id="blAtomQuantum"></p>
+   <p class="t" id="blAtomSay" aria-live="polite"></p>
+   <canvas id="blAtomFar" class="blPlot" role="img" aria-label="How far the electrons are from the nucleus, against time"></canvas>
+   <canvas id="blAtomSpread" class="blPlot" role="img" aria-label="How often the electrons are at each distance, next to what quantum mechanics says"></canvas>
+   <div class="blBar"><label for="blAtomRule">It jumps</label><select id="blAtomRule"><option value="pull">the way the pairs pull</option><option value="any">any way, by chance</option></select></div>
+   <div class="blBar"><label for="blAtomWait">It jumps every</label><select id="blAtomWait"><option value="0.0025">0.0025 T₀</option><option value="0.005">0.005 T₀</option><option value="0.01">0.01 T₀</option><option value="0.02" selected>0.02 T₀</option><option value="0.1">0.1 T₀</option><option value="0.3">0.3 T₀</option><option value="0.5">0.5 T₀</option></select></div>
+   <div class="blBar"><label for="blAtomNucleus">Nucleus’s charge</label><select id="blAtomNucleus"><option value="0.06">0.06 of the electron’s</option><option value="0.125" selected>0.125 of the electron’s</option><option value="0.25">0.25 of the electron’s</option><option value="0.5">0.5 of the electron’s</option><option value="1">the same as the electron’s</option></select></div>
+   <div class="blBar"><label for="blAtomKind">Random light</label><select id="blAtomKind"><option value="all" selected>every wave, as it comes</option><option value="even">the same all over the atom</option><option value="long">only waves longer than about 1.25 λ₀</option></select></div>
+   <div class="blBar"><label for="blAtomMany">Atoms at once</label><select id="blAtomMany"><option value="1">1</option><option value="60" selected>60</option><option value="200">200</option></select></div>
+  </div>
+ </div>
+ <p class="t" id="blAtomHonest"></p>
+ <h2>What happens without random light?</h2>
+ <div class="blPair">
+  <div><p class="t" id="blAtomFallSay"></p></div>
+  <div><canvas id="blAtomFall" class="blPlot tall" role="img" aria-label="How far off an electron is against time when there is no random light"></canvas></div>
+ </div>
+ <h2>How big is the cloud?</h2>
+ <div class="blPair">
+  <div><p class="t" id="blAtomSizeSay"></p><p class="t" id="blAtomSpringSay"></p><div class="blBar"><button id="blAtomEvenShow">▶ Strong light, the same all over the atom</button></div><p class="t" id="blAtomLightSay"></p></div>
+  <div><canvas id="blAtomSize" class="blPlot tall" role="img" aria-label="How big the cloud is, over what quantum mechanics says, against how strong the random light is"></canvas></div>
+ </div>
+ <h2>Which way does it jump?</h2>
+ <div class="blPair">
+  <div><p class="t" id="blAtomRuleSay"></p><p class="t" id="blAtomFreeSay"></p><div class="blBar"><button id="blAtomAnyShow">▶ Let chance choose the way</button></div></div>
+  <div><canvas id="blAtomFree" class="blPlot tall" role="img" aria-label="How far an electron goes after a push with no nucleus near, under each rule"></canvas></div>
+ </div>
+ <h2>What does the size depend on?</h2>
+ <p class="t" id="blAtomChecksSay"></p>
+ <details><summary>Every careful run</summary><div class="scroll"><table id="blAtomTable"><thead><tr><th>Careful runs</th><th>Quantum mechanics, light left out</th><th>Quantum mechanics</th><th>Ours</th></tr></thead><tbody id="blAtomRows"></tbody></table></div></details>
+ <h2>What is Fleming’s here, and what is ours?</h2>
+ <p class="t">Fleming came to zero-point energy through Hal Puthoff, who argued in 1987 that it keeps the hydrogen atom from collapsing. That paper didn’t convince him, because it didn’t say what force opposes the pull of the nucleus (<cite>The Zero-Point Universe</cite>, ch. 1). Near the end of the book he has an idea of his own. A pair’s positron may annihilate the atom’s electron, and the pair’s electron is left in its place, a little way off. If that happens many times a second, “then we would have a probabilistic cloud of electron locations, matching our observations” (“A Few Afterthoughts”).</p>
+ <p class="t">That is the picture this page tries out. In our model no steady force opposes the pull. Random light jolts the electron about, and while it stays inside the blur it is thrown outwards as often as it falls back.</p>
+ <p class="t">The rest is ours. We put in random light with half a quantum in each wave, and we choose how big a quantum is. We choose how often the electron jumps, and that each jump keeps the energy the same. We hold the nucleus still. So the page doesn’t show where the random light comes from, or how big a real atom should be.</p>
+ <p class="t" id="blAtomMassSay"></p>
+ <p class="t">And it is not yet hydrogen. Our nucleus and electron are soft blurs wider than the cloud, while real ones look like points. Once stronger light takes the electron out past the blur, where the pull falls with the square of the distance, it gets away. Others have lost the electron too, with an ordinary one that has its own mass, in random light: a flat calculation in 2003 looked like hydrogen, but in longer ones in 3D, in 2015, the atom always lost its electron in the end (<a href="https://arxiv.org/abs/quant-ph/0307154">Cole and Zou</a>, <a href="https://arxiv.org/abs/1502.06856">Nieuwenhuizen and Liska</a>).</p>
+</div>

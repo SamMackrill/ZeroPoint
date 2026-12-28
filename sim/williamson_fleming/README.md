@@ -33,6 +33,10 @@ then leaves charge behind, always as much positive as negative (`letting_go.py`,
 **Push a charge** lets go of the charge itself. It has no mass and nobody moves it. At each jump it goes where the pairs round it pull it, just far enough that the energy stays the same. Pull it along and let go, and it carries on, kept going by the pairs it set turning.
 The harder you push the less it gains, so it hardly passes light speed, and two opposite charges fall together (`inertia.py`, [study](inertia.md)). It runs in 3D (`push3d.py`, and `ball_world.js` in the browser) or in the flat world. In 3D two charges pull on each other by the inverse-square law, which we never put in. Fleming says that inertia is magnetism and inductance at work. The rule for the jumps is ours.
 
+**Electron and nucleus** puts that charge near a nucleus that is held still, live and in 3D. Thrown round it, the electron sheds light and falls in. Add random light, half a quantum in every wave, and it is jolted about
+in a cloud instead (`atom.py`, and `atom_world.js` in the browser, [study](atom.md)). In weak light the cloud is as big as quantum mechanics says, with nothing left for us to choose. In stronger light short waves throw the electron about, the cloud is too big, and in the end the electron gets away.
+Fleming suggests that pairs which keep taking the electron's place would make such a cloud. The random light and the rule for the jumps are ours.
+
 **Pairs only** is the current direction. The pairs carry the whole field (s = 0),
 as in Fleming's aether, with no pivot. A limit on alignment and a reach for the van der Waals torque let a
 charge hold weak light for 400 T₀. Strong light breaks it, and one quantum at the electron's rate of turning has a third of its energy and twice its spin.

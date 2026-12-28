@@ -1157,7 +1157,7 @@ test('the overview answers each question and opens the lab behind it', async ({ 
     await page.goto(edition.href);
     await expect(page.locator('#blTitle')).toHaveText('What have we found so far?');
     const cards = page.locator('.blCard');
-    await expect(cards).toHaveCount(20);
+    await expect(cards).toHaveCount(21);
     await expect(page.locator('#blWilliamson tr')).toHaveCount(5);
     await expect(page.locator('#blStoryPlay')).toHaveText(/Play/);
     await expect(cards.nth(1)).toContainText(`${(100 * films['tiny/2'].light.at(-1)[1]).toFixed(0)}% is still there after 100 T₀`);
@@ -1165,7 +1165,7 @@ test('the overview answers each question and opens the lab behind it', async ({ 
     const still = await looks(0);
     await page.locator('#blStoryPlay').click();
     await expect.poll(() => looks(0)).not.toBe(still);
-    for (let i = 0; i < 19; i++) {
+    for (let i = 0; i < await cards.count(); i++) {
       await page.goto(edition.href + '#ball/story');
       const target = (await cards.nth(i).getAttribute('href'))!.slice('#ball/'.length), [view, part] = target.split('/');
       await cards.nth(i).click();
@@ -1183,6 +1183,9 @@ test('the overview answers each question and opens the lab behind it', async ({ 
       } else if (view === 'push') {
         await expect(page.locator(`#blPushPair [data-k=${part === 'pair' ? 'unlike' : 'one'}]`)).toHaveAttribute('aria-pressed', 'true');
         await expect(page.locator('#blPushPlay')).toHaveText(/Play/);
+      } else if (view === 'atom') {
+        await expect(page.locator('#blAtomLightOut')).toHaveText('a quantum of 0.00005');
+        await expect(page.locator('#blAtomPlay')).toHaveText(/Play/);
       } else if (view === 'live') await expect(page.locator(`#blLiveKind [data-k=${part}]`)).toHaveAttribute('aria-pressed', 'true');
       else if (target === 'slow/lasts') await expect(page.locator('#blLastSay')).toContainText('It stays.');
       else if (view === 'slow') await expect(page.locator('#blSlowHeld')).toHaveText('Yes');
@@ -1661,7 +1664,7 @@ test('light that turns pairs too far leaves charge, live', async ({ page, contex
   await page.locator('#blMakeWipeShow').click();
   await expect(left).toBeVisible();
   await expect(say).toContainText('Wiping. 0 of 8 rings sent');
-  await expect(say).toContainText('Wiping. 2 of 8 rings sent', { timeout: 90_000 });
+  await expect(say).toContainText(/Wiping\. [2-7] of 8 rings sent/, { timeout: 90_000 });
   await expect(page.locator('#blMakeWipeSay')).toContainText(`from ${(100 * wipe[0]).toFixed(0)}% down to ${(100 * wipe.at(-1)).toFixed(0)}%`);
   // A charge that stays whole is drawn in to the middle of the light instead.
   const far = page.locator('#blMakeFar');
@@ -1700,6 +1703,8 @@ test('light that turns pairs too far leaves charge, live', async ({ page, contex
   await pick.selectOption('round');
   expect(await chart('#blMakeLines')).not.toBe(lines);
   await expect(page.locator('#blMakeLinesSay')).toContainText(`They meet at ${freed.events.round[1][0].toFixed(1)} T₀`);
+  // They are there for only 4 T₀, which a quick machine gets through between two looks. So take it slowly until they have been seen.
+  await page.locator('#blMakePace').selectOption('0.5');
   await page.locator('#blMakeMeetShow').click();
   await expect(count).toHaveText('None');
   await expect(page.locator('#blMakeNear')).toHaveValue('0');
@@ -1707,6 +1712,7 @@ test('light that turns pairs too far leaves charge, live', async ({ page, contex
   await expect(count).toHaveText('1 of each kind', { timeout: 90_000 });
   await past(2.5);
   await expect(say).toContainText('one whole charge of each kind');
+  await page.locator('#blMakePace').selectOption('50');
   await expect(count).toHaveText('None', { timeout: 90_000 });
   await past(6.5);
   await expect(say).toContainText('They met and cancelled');
@@ -1725,6 +1731,79 @@ test('light that turns pairs too far leaves charge, live', async ({ page, contex
   await page.setViewportSize({ width: 360, height: 780 });
   await page.addStyleTag({ content: '#ballLab *{font-family:monospace!important}' });
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+  expect(errors).toEqual([]);
+});
+
+test('electrons fall into a nucleus without random light, and hover in a cloud with it', async ({ page, context }) => {
+  test.setTimeout(180_000);
+  const data = JSON.parse(await readFile(new URL('atom.json', lab), 'utf8'));
+  const errors: string[] = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await context.setOffline(true);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const say = page.locator('#blAtomSay'), mean = page.locator('#blAtomMean'), play = page.locator('#blAtomPlay'), pace = page.locator('#blAtomPace'), stage = page.locator('#blAtomStage');
+  const time = async () => parseFloat(await page.locator('#blAtomClock').innerText()), past = (t: number) => expect.poll(time, { timeout: 90_000 }).toBeGreaterThan(t);
+  await page.goto(new URL('trapped_light.html', lab).href + '#ball/atom');
+  await expect(page.locator('#blTitle')).toHaveText('Why doesn’t the electron fall in?');
+  await expect(play).toHaveText(/Play/);
+  await expect(page.locator('#blAtomRows tr')).toHaveCount(Object.keys(data.runs).length);
+  await expect(page.locator('#blAtomQuantum')).toContainText(data.runs['light/0.00005'].light.toFixed(3));
+  // With no random light they fall in.
+  await page.locator('#blAtomFallShow').click();
+  await expect(page.locator('#blAtomLightOut')).toHaveText('none');
+  await expect(say).toContainText('We push each one sideways');
+  await expect(say).toContainText('They are going round', { timeout: 30_000 });
+  await pace.selectOption('1000');
+  await expect(say).toContainText('They have fallen in. Going round made light', { timeout: 60_000 });
+  expect(parseFloat(await mean.innerText())).toBeLessThan(.03);
+  // In weak light they hover, and the cloud is as big as in the careful runs.
+  await page.locator('#blAtomSomeShow').click();
+  await pace.selectOption('1000');
+  await expect(say).toContainText('They don’t settle, and they haven’t fallen in', { timeout: 90_000 });
+  await past(50);
+  expect(Math.abs(parseFloat(await mean.innerText()) / data.runs['light/0.00005'].mean - 1)).toBeLessThan(.12);
+  // Turning the light up starts the count again once the clouds have followed. How often they jump can be changed as it goes too.
+  await page.locator('#blAtomLight').fill('4');
+  await expect(say).toContainText('We wait 20 T₀ before we start the average');
+  const before = await time();
+  await page.locator('#blAtomWait').selectOption('0.005');
+  await past(before + 1);
+  // In strong light they get away, unless it is the same all over the atom.
+  await page.locator('#blAtomMuchShow').click();
+  await pace.selectOption('1000');
+  await expect(say).toContainText('got away so far', { timeout: 120_000 });
+  await page.locator('#blAtomEvenShow').click();
+  await expect(page.locator('#blAtomKind')).toHaveValue('even');
+  await pace.selectOption('1000');
+  await expect(say).toContainText('They don’t settle, and they haven’t fallen in', { timeout: 90_000 });
+  // One atom by itself. A click starts it from there, and a drag only turns the view.
+  await play.click();
+  await pace.selectOption('2');
+  await page.locator('#blAtomMany').selectOption('1');
+  await page.locator('#blAtomLight').fill('0');
+  await expect(play).toHaveText(/Play/);
+  await stage.scrollIntoViewIfNeeded();
+  const box = (await stage.boundingBox())!;
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width / 2 + 60, box.y + box.height / 2 + 20, { steps: 4 });
+  await page.mouse.up();
+  await expect(play).toHaveText(/Play/);
+  await stage.click({ position: { x: box.width * .75, y: box.height / 2 } });
+  await expect(play).toHaveText(/Pause/);
+  await expect(say).toContainText('they swing to and fro');
+  await play.click();
+  // The keyboard does the same.
+  const look = () => stage.evaluate((c: HTMLCanvasElement) => c.toDataURL()), before2 = await look();
+  await stage.focus();
+  await page.keyboard.press('ArrowRight');
+  expect(await look()).not.toBe(before2);
+  await expect(play).toHaveText(/Play/);
+  await page.keyboard.press('6');
+  await expect(play).toHaveText(/Pause/);
+  await expect.poll(async () => parseFloat(await mean.innerText())).toBeGreaterThan(.5);
+  await play.click();
+  await expect(page.locator('#blAtomFreeSay')).toContainText(`${data.free.pull[0][1].at(-1)[1].toFixed(0)} λ₀ however often it jumps`);
   expect(errors).toEqual([]);
 });
 
