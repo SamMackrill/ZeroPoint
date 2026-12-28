@@ -504,7 +504,7 @@ def check(data):
     need(len(data["shrink"]) == len(ORBITS) and all(len(q) == 3 and all(map(number, q)) and .9 < q[0]/q[2] < 1.1 for q in data["shrink"]), "they should come nearer by as much as their waves carry off")
     need(len(data["planet"]) == len(ORBITS) and all(.05 < q*v < .09 for q, v in zip(data["planet"], ORBITS)), "Fleming's planet should fly off")
     e = data["earth"]
-    need(set(e) == {"speed", "late", "double", "average", "slow", "edge"} and all(map(number, e.values())) and 1150 < e["double"] < 1250 and 490 < e["late"] < 505, "the numbers for Earth are off")
+    need(set(e) == {"speed", "late", "double", "average", "slow", "edge"} and all(map(number, e.values())) and 1150 < e["double"] < 1250 and 490 < e["late"] < 505 and e == json.loads(json.dumps(tidy(earth()))), "the numbers for Earth are off")
 
 
 def main():
