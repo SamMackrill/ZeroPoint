@@ -25,6 +25,28 @@ jobs:
       - run: npm ci
       - run: npm run check
       - run: npm test
+      - run: npm run build
+      - run: node scripts/bundle-size.mjs >> "$GITHUB_STEP_SUMMARY"
+  # The browser tests can take longer than 20 minutes on one runner, so four share them.
+  browser:
+    name: browser (${{ matrix.part }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { part: 1, only: --project=functional --shard=1/3 }
+          - { part: 2, only: --project=functional --shard=2/3 }
+          - { part: 3, only: --project=functional --shard=3/3 }
+          - { part: visual, only: --project=visual }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
       # --with-deps needs the Ubuntu apt mirror. When that is unreachable, apt hangs until the job
       # times out, so cap it and fall back to the browser alone: ubuntu-latest already carries
       # Chromium's system libraries. If they were ever missing, test:e2e fails loudly.
@@ -35,10 +57,8 @@ jobs:
           echo "::warning::playwright install --with-deps failed (apt mirror unreachable?); installing the browser alone"
           npx playwright install chromium
       # Missing visual baselines are recorded by tests/visual/labs.spec.ts and uploaded below; changed ones fail.
-      - run: npm run test:e2e
-      - run: npm run build
-      - run: node scripts/bundle-size.mjs >> "$GITHUB_STEP_SUMMARY"
-      - if: always()
+      - run: npm run test:e2e -- ${{ matrix.only }}
+      - if: always() && matrix.part == 'visual'
         uses: actions/upload-artifact@v4
         with:
           name: visual-snapshots
@@ -48,6 +68,6 @@ jobs:
       - if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: playwright-results
+          name: playwright-results-${{ matrix.part }}
           path: test-results/
           retention-days: 7
