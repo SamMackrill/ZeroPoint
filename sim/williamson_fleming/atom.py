@@ -325,6 +325,8 @@ def pack(runs):
     """What the lab needs"""
     all_, out, usual = cases(), {}, Case(quantum=USUAL)
     for name, q in runs.items():
+        if q["rough"]:
+            raise ValueError(f"{name}: {q['rough']} jumps were never solved")
         c = all_[name]
         if c.quantum and not c.spring:
             best = ground_state(c)
