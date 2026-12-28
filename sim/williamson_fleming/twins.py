@@ -1,0 +1,186 @@
+"""Two photons made together: is this where a field faster than light is needed?
+
+Some lamps send out photons two by two, in opposite ways, with their pairs turning in the same plane. At each end a filter splits them: a photon goes through, or it is turned aside. The filters stand at 0°, 60° or 120°,
+each chosen at random while the photons fly. In real experiments the two photons always do the same if the filters stand alike, and in one case out of four if they don't.
+
+Fleming doesn't write about such photons, as far as we have found. So the question is asked for him: can his central pairs do that, and what would his fast fields have to do?
+
+The rules for what a photon does at a filter at the angle a, if its pair turns in the plane p:
+
+  chance    The wave splits, and a part cos²(p − a) of its energy goes through. The centre goes with the energy, as at the two slits. Each photon does so for itself.
+  nearest   It goes through if its plane is less than 45° from the filter, and not otherwise.
+  cards     Each photon carries an answer for each of the three angles, and both carry the same. (`nearest` is one way to fill in the cards.)
+  told      As in `chance`, but the first photon to be split sends word to the other one through the aether: "turn to the plane of my filter", or to the one across it if it was turned aside. If word comes in time, the other one
+            is split as if its pair had turned there all along. If not, it does as in `chance`.
+
+The day. Word goes at the speed V in the aether, and the Earth moves through the aether. Two places L apart that measure at the same time by their own clocks don't do so by the aether's: one is first by γβL∥/c, where L∥ is how far
+apart they are along the way we go. As the Earth turns, an east-west line stands square to that way twice a day, and then no word can come in time, whatever its speed is.
+
+    python -m sim.williamson_fleming.twins
+"""
+from __future__ import annotations
+
+import json
+import math
+from pathlib import Path
+
+import numpy as np
+
+from sim.williamson_fleming import full_aether_runs as fr
+from sim.williamson_fleming.atom import tidy
+
+OUT = Path(__file__).with_name("output")/"twins.json"
+ANGLES = (0., 60., 120.)
+CARDS = tuple(f"{k:03b}" for k in range(8))                  # 1 is through and 0 is aside, for 0°, 60° and 120°
+LIGHT = 299792.458                                           # km/s
+WIND, TILT = 370., -7.                                       # how fast we go through the light left over from the Big Bang, in km/s, and how far that way points from the plane of the equator, in degrees
+SPEEDS = (1e1, 1e2, 1e3, 1e4, 1e5, 1e6, 2e10)                # of word, in light speeds. The last is the least that Fleming gives for his fields.
+WINDS = (30., 370., 3000.)
+PAIRS = 400000
+
+
+def split(plane, angle, r):
+    """Whether photons go through a filter, each by the odds that the energy of its own wave gives"""
+    return r.uniform(size=len(plane)) < np.cos(np.radians(plane-angle))**2
+
+
+def pairs(rule, a, b, seed=0, first=None, in_time=True, deck=CARDS):
+    """What many twins do at filters at the angles a and b, given in degrees for each of them. True is through."""
+    r, n = np.random.default_rng([11, seed]), len(a)
+    plane = r.uniform(0, 180, n)
+    if rule == "chance":
+        return split(plane, a, r), split(plane, b, r)
+    if rule == "nearest":
+        return tuple(np.cos(2*np.radians(plane-q)) > 0 for q in (a, b))
+    if rule == "cards":
+        hand = np.array([[int(c) for c in card] for card in deck])[r.integers(0, len(deck), n)]
+        return tuple(hand[np.arange(n), np.round(np.asarray(q)/60).astype(int)] == 1 for q in (a, b))
+    if rule == "told":
+        left = r.uniform(size=n) < .5 if first is None else np.broadcast_to(first, n)
+        lead = split(plane, np.where(left, a, b), r)
+        now = np.where(in_time, np.where(left, a, b)+np.where(lead, 0, 90), plane)
+        then = split(now, np.where(left, b, a), r)
+        return np.where(left, lead, then), np.where(left, then, lead)
+    raise ValueError(rule)
+
+
+def tally(rule, n=PAIRS, seed=0, **more):
+    """How often twins do the same with filters that stand alike, and with filters that don't; how often each goes through, whatever the other filter does; and Bell's sum S"""
+    r = np.random.default_rng([12, seed])
+    i, j = r.integers(0, 3, n), r.integers(0, 3, n)
+    x, y = pairs(rule, 60.*i, 60.*j, seed, **more)
+    alike = i == j
+    out = dict(same=float(np.mean((x == y)[alike])), other=float(np.mean((x == y)[~alike])), sure=[float(math.sqrt(v*(1-v)/np.sum(k))) for v, k in ((np.mean((x == y)[k]), k) for k in (alike, ~alike))],
+               through=[float(np.mean(x[(i == 0) & (j == q)])) for q in range(3)])
+    if rule != "cards":
+        a, b = 45.*r.integers(0, 2, n), 22.5+45.*r.integers(0, 2, n)
+        x, y = pairs(rule, a, b, seed+1, **more)
+        e = {(p, q): float(np.mean(np.where((x == y)[(a == p) & (b == q)], 1, -1))) for p in (0., 45.) for q in (22.5, 67.5)}
+        out["bell"] = e[0., 22.5]-e[0., 67.5]+e[45., 22.5]+e[45., 67.5]
+    return out
+
+
+def search(tries=200000, seed=5):
+    """Rules made up at random. Both photons know the same secret, one of 12, and for each secret and filter a chance to go through, which may differ from one end to the other. How near does any come to what real photons do?"""
+    r = np.random.default_rng(seed)
+    best, bell, done = 1., 0., 0
+    while done < tries:
+        n = min(5000, tries-done)
+        share = r.dirichlet(np.full(12, .3), n)
+        # Half of the rules are certain, as those come nearest, and half go by chance
+        sharp = r.uniform(size=(n, 1, 1)) < .5
+        ends = [np.where(sharp, r.uniform(size=(n, 12, 4)) < .5, r.uniform(size=(n, 12, 4))) for _ in range(2)]
+        e = lambda p, q: np.sum(share*(2*ends[0][:, :, p]-1)*(2*ends[1][:, :, q]-1), 1)
+        for s in ((1, 1, 1, -1), (1, 1, -1, 1), (1, -1, 1, 1), (-1, 1, 1, 1)):
+            bell = max(bell, float(np.max(abs(s[0]*e(0, 0)+s[1]*e(0, 1)+s[2]*e(1, 0)+s[3]*e(1, 1)))))
+        # Twins that always do the same when the filters stand alike must carry the same cards
+        card = ends[0][:, :, :3][sharp[:, 0, 0]] > .5
+        w = share[sharp[:, 0, 0]]
+        other = np.mean([np.sum(w*(card[:, :, p] == card[:, :, q]), 1) for p, q in ((0, 1), (0, 2), (1, 2))], 0)
+        best, done = min(best, float(other.min())), done+n
+    return dict(tries=tries, other=best, bell=bell)
+
+
+# --- A day of looking for word that comes too late ---------------------------------------------------
+def needed(minute, wind=WIND, tilt=TILT):
+    """How fast word must go in the aether to come in time, in light speeds, between two places on an east-west line that measure at the same time by their own clocks"""
+    beta = wind/LIGHT
+    along = math.cos(math.radians(tilt))*np.cos(2*math.pi*np.asarray(minute, float)/1440)
+    g2 = 1/(1-beta*beta)
+    return np.sqrt(g2*along**2+1-along**2)/np.maximum(math.sqrt(g2)*beta*abs(along), 1e-300)
+
+
+def late(speed, wind=WIND, tilt=TILT):
+    """For how many minutes a day word at this speed comes too late. `needed` is least when the line points along our way, and from there it only grows."""
+    if speed <= float(needed(0., wind, tilt)):
+        return 1440.
+    a, b = 0., 360.
+    for _ in range(200):
+        m = (a+b)/2
+        a, b = (m, b) if needed(m, wind, tilt) < speed else (a, m)
+    return 4*(360-a)
+
+
+def day(speed, wind=WIND, bins=96, n=6000, seed=3):
+    """What a test that goes on all day would find: how often twins do the same with filters that don't stand alike, in each quarter of an hour"""
+    out = []
+    for k in range(bins):
+        r = np.random.default_rng([seed, k])
+        when = 1440*(k+r.uniform(size=n))/bins
+        i = r.integers(0, 3, n)
+        x, y = pairs("told", 60.*i, 60.*((i+r.integers(1, 3, n)) % 3), 1000+k, in_time=needed(when, wind) <= speed)
+        out.append(float(np.mean(x == y)))
+    return out
+
+
+def build():
+    rules = {k: tally(k) for k in ("chance", "nearest")}
+    rules |= {"told": tally("told"), "late": tally("told", in_time=False), "cards": tally("cards"), "best": tally("cards", deck=CARDS[1:7])}
+    return dict(rules=rules, deck={c: tally("cards", 60000, 7, deck=(c,)) for c in CARDS}, search=search(),
+                late={f"{w:g}": [late(v, w) for v in SPEEDS] for w in WINDS}, days={f"{v:g}": day(v) for v in (1e3, 1e4, 1e5)})
+
+
+def pack(runs):
+    return tidy(runs) | dict(set=dict(speeds=list(SPEEDS), winds=list(WINDS), wind=WIND, tilt=TILT, light=LIGHT, pairs=PAIRS))
+
+
+def check(data):
+    """Raise ValueError unless every number the lab draws on is here, and they bear out what it says."""
+    def need(ok, why):
+        if not ok:
+            raise ValueError(f"The results for the twins are damaged: {why}")
+    number = lambda x: isinstance(x, (int, float)) and not isinstance(x, bool) and math.isfinite(x)
+    need(isinstance(data, dict) and set(data) == {"rules", "deck", "search", "late", "days", "set"}, "something is missing")
+    need(data["set"] == dict(speeds=list(SPEEDS), winds=list(WINDS), wind=WIND, tilt=TILT, light=LIGHT, pairs=PAIRS), "they were made in another world")
+    need(set(data["rules"]) == {"chance", "nearest", "told", "late", "cards", "best"} and set(data["deck"]) == set(CARDS), "a rule is missing")
+    for k, q in (data["rules"] | data["deck"]).items():
+        need(all(number(q.get(v)) and 0 <= q[v] <= 1 for v in ("same", "other")) and len(q["sure"]) == 2 and len(q["through"]) == 3 and all(map(number, q["sure"]+q["through"])), f"{k} isn't whole")
+    r = data["rules"]
+    near = lambda k, v, want: abs(r[k][v]-want) < 5e-3
+    need(near("chance", "same", .75) and near("chance", "other", .375) and near("late", "same", .75) and near("late", "other", .375), "photons that go by chance should agree as the sum says")
+    need(near("nearest", "same", 1) and near("nearest", "other", 1/3) and near("best", "other", 1/3) and near("cards", "same", 1), "cards should get down to a third")
+    need(near("told", "same", 1) and near("told", "other", .25), "twins that get word should do as real ones do")
+    need(all(abs(r[k]["bell"]-v) < .02 for k, v in (("chance", math.sqrt(2)), ("nearest", 2), ("told", 2*math.sqrt(2)), ("late", math.sqrt(2)))), "Bell's sum is off")
+    need(all(abs(v-.5) < 6e-3 for q in r.values() for v in q["through"]), "one end shouldn't be able to tell what the other does")
+    need(all(q["same"] == 1 and q["other"] > 1/3-.01 for q in data["deck"].values()), "a card went below a third")
+    s = data["search"]
+    need(.3333 <= s["other"] < .3334 and 1.9 < s["bell"] <= 2+1e-9, "no rule without word should do better than Bell allows")
+    need(set(data["late"]) == {f"{w:g}" for w in WINDS} and all(len(q) == len(SPEEDS) and all(map(number, q)) and all(a >= b for a, b in zip(q, q[1:])) and 0 <= q[-1] and q[0] == 1440 for q in data["late"].values()), "faster word should be late less often")
+    need(set(data["days"]) == {"1000", "10000", "100000"} and all(len(q) == 96 and all(number(v) and 0 <= v <= 1 for v in q) for q in data["days"].values()), "a day is missing")
+    d = data["days"]
+    need(max(d["1000"]) > .33 and min(d["1000"]) < .27 and np.mean(np.array(d["100000"]) > .3) < .05, "the dips should be where word comes too late")
+
+
+def main():
+    data = json.loads(json.dumps(pack(build())))
+    check(data)
+    for k, q in data["rules"].items():
+        print(k, q)
+    print(data["search"])
+    for w, q in data["late"].items():
+        print("wind", w, dict(zip(map("{:g}".format, SPEEDS), q)))
+    fr.save(OUT, data)
+
+
+if __name__ == "__main__":
+    main()
