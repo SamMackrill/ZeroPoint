@@ -1159,7 +1159,7 @@ test('the overview answers each question and opens the lab behind it', async ({ 
     await page.goto(edition.href);
     await expect(page.locator('#blTitle')).toHaveText('What have we found so far?');
     const cards = page.locator('.blCard');
-    await expect(cards).toHaveCount(31);
+    await expect(cards).toHaveCount(32);
     await expect(page.locator('#blWilliamson tr')).toHaveCount(5);
     await expect(page.locator('#blStoryPlay')).toHaveText(/Play/);
     await expect(cards.nth(1)).toContainText(`${(100 * films['tiny/2'].light.at(-1)[1]).toFixed(0)}% is still there after 100 T₀`);
@@ -1209,6 +1209,9 @@ test('the overview answers each question and opens the lab behind it', async ({ 
       } else if (view === 'drop') {
         await expect(page.locator('#blDropKind')).toHaveValue('alone');
         await expect(page.locator('#blDropPlay')).toHaveText(/Play/);
+      } else if (view === 'casimir') {
+        await expect(page.locator('#blCasThroughOut')).toHaveText('perfect mirrors');
+        await expect(page.locator('#blCasBallPlay')).toHaveText(/Play/);
       } else if (view === 'spin') {
         await expect(page.locator('#blWhirlWeight')).toHaveValue('0.5');
         await expect(page.locator('#blWhirlPlay')).toHaveText(/Play/);
@@ -2714,5 +2717,74 @@ test('random light keeps pairs turning, with the same spin on average whatever t
   await page.setViewportSize({ width: 360, height: 780 });
   await page.addStyleTag({ content: '#ballLab *{font-family:monospace!important}' });
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+  expect(errors).toEqual([]);
+});
+
+test('light pushes two plates together, and would hold protons only if they were mirrors', async ({ page, context }) => {
+  test.setTimeout(240_000);
+  const errors: string[] = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await context.setOffline(true);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const slow = { timeout: 90_000 }, play = page.locator('#blCasPlay'), clock = page.locator('#blCasClock'), left = page.locator('#blCasLeft'), say = page.locator('#blCasSay');
+  await page.goto(new URL('trapped_light.html', lab).href + '#ball/casimir');
+  await expect(page.locator('#blTitle')).toHaveText('Could light hold a nucleus together?');
+  await expect(play).toHaveText(/Play/);
+  await expect(clock).toHaveText('0 T₀');
+  await expect(page.locator('#blCasBallsPart')).toBeHidden();
+  await expect(page.locator('#blCasRows tr')).toHaveCount(6);
+  // Close together, the light outside wins by as much as the sum says.
+  const counted = async () => {
+    await expect(play).toHaveText(/Pause/);
+    await expect(clock).toHaveText('2000 T₀', slow);
+    const [, push, off, sum] = (await left.innerText()).match(/leaves ([\d.−]+), give or take ([\d.]+), .* says ([\d.]+)/)!.map(x => parseFloat(x.replace('−', '-')));
+    expect(Math.abs(push! - sum!)).toBeLessThan(2.5 * off!);
+    expect(push!).toBeGreaterThan(0);
+    return parseFloat(await page.locator('#blCasOne').innerText());
+  };
+  await page.locator('#blCasCloseShow').click();
+  await expect(page.locator('#blCasGapOut')).toHaveText('0.50 λ₀ apart');
+  const usual = await counted();
+  await expect(page.locator('#blCasTold')).toContainText('where our sum says 0.327');
+  // Quicker light pushes far harder, but what is left over stays the same.
+  await page.locator('#blCasQuickShow').click();
+  await expect(say).toContainText('on both sides alike');
+  expect(await counted() / usual).toBeGreaterThan(3.5);
+  await play.click();
+  await expect(play).toHaveText(/Play/);
+  await page.locator('#blCasGap').fill('2');
+  await expect(clock).toHaveText('0 T₀');
+  await page.locator('#blCasQuick').selectOption('1.25');
+  await expect(say).toContainText('hardly a push');
+  // Two mirror balls: close up the light wins.
+  await page.locator('#blCasKind [data-k=balls]').click();
+  await expect(page.locator('#blCasPlatesPart')).toBeHidden();
+  const net = page.locator('#blCasNet'), words = page.locator('#blCasBallSay'), told = page.locator('#blCasBallTold');
+  await expect(page.locator('#blCasPull')).toHaveText('277 N');
+  await expect(net).toContainText('light’s pull is 8.6 times as strong');
+  await page.locator('#blCasApart').fill('1');
+  await expect(net).toContainText('push between their charges is');
+  await page.locator('#blCasThrough').fill('3');
+  await expect(words).toContainText('open shell');
+  await expect(words).toContainText('still grows as the balls get closer');
+  // Thrown hard enough, mirrors get over the hill. Real protons bounce off.
+  await page.locator('#blCasThrowShow').click();
+  await expect(told).toContainText('got over the hill', slow);
+  await expect(page.locator('#blCasBallPlay')).toHaveText(/Pause/);
+  await page.locator('#blCasRealShow').click();
+  await expect(told).toHaveText('');
+  await expect(words).toContainText('the light never wins');
+  await expect(told).toContainText('threw them back', slow);
+  await page.locator('#blCasBallPlay').click();
+  await page.locator('#blCasThrough').fill('0');
+  await page.locator('#blCasThrow').fill('0.3');
+  await page.locator('#blCasThrowNow').click();
+  await expect(told).toContainText('threw them back', slow);
+  await page.setViewportSize({ width: 360, height: 780 });
+  await page.addStyleTag({ content: '#ballLab *{font-family:monospace!important}' });
+  for (const kind of ['plates', 'balls']) {
+    await page.locator(`#blCasKind [data-k=${kind}]`).click();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+  }
   expect(errors).toEqual([]);
 });
