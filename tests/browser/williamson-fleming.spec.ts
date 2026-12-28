@@ -1137,6 +1137,8 @@ test('trapped light opens first and replays the recorded patches and pulses offl
     ['slowed_light last/1/0.02/128', ...slowRuns['last/1/0.02/128'].rows.at(-1)], ['slowed_light glide/1/0.004', ...slowRuns['glide/1/0.004'].rows.at(-1)]]) expect(csv).toContain(`\n${row.join(',')}\n`);
   const made = JSON.parse(await readFile(new URL('letting_go.json', lab), 'utf8'));
   for (const run of ['base', 'turn/180', 'long/0.8/90.0']) expect(csv).toContain(`\n${[run, ...made.runs[run]].join(',')}\n`);
+  const fallen = JSON.parse(await readFile(new URL('fall.json', lab), 'utf8')).runs, [path, { seen, says }] = Object.entries<any>(fallen).find(([, run]) => run.seen)!;
+  expect(csv).toContain(`\nfalling_light_path,time,x_by_rays,y_by_rays,x_by_waves,y_by_waves\n${[path, seen[0][0], ...says[0].slice(1), ...seen[0].slice(1)].join(',')}\n`);
   await page.goto(lab.href + '#ball/pulses');
   await expect(page.locator('#blBeam')).toBeVisible();
   await page.locator('#pages').getByText('720° loop').click();
@@ -2191,6 +2193,11 @@ test('slow light makes trapped light fall, bends free light, and turns a path on
   await page.locator('#blFallShrink').selectOption('2');
   await expect(meter).toHaveText('0.0 × as far', slow);
   await expect(say).toContainText('It stays where it is');
+  // Free light has to start nearer by, and the readout says so in both ways.
+  await page.locator('#blFallFar').fill('5');
+  await page.locator('#blFallTry').selectOption('past');
+  await expect(page.locator('#blFallFarOut')).toHaveText('3.5 λ₀');
+  await expect(page.locator('#blFallFar')).toHaveAttribute('aria-valuetext', '3.5 λ₀');
   // Free light goes past and bends.
   await page.locator('#blFallPastShow').click();
   await pace.selectOption('1000');
