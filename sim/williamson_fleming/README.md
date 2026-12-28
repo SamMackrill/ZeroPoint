@@ -31,7 +31,7 @@ then leaves charge behind, always as much positive as negative (`letting_go.py`,
 (`whole_pairs.py`, [study](whole_pairs.md)). The rules are ours, built on Fleming's account of pair production.
 
 **Push a charge** lets go of the charge itself. It has no mass and nobody moves it. At each jump it goes where the pairs round it pull it, just far enough that the energy stays the same. Pull it along and let go, and it carries on, kept going by the pairs it set turning.
-The harder you push the less it gains, so it hardly passes light speed, and two opposite charges fall together (`inertia.py`, [study](inertia.md)). Fleming says that inertia is magnetism and inductance at work. The rule for the jumps is ours.
+The harder you push the less it gains, so it hardly passes light speed, and two opposite charges fall together (`inertia.py`, [study](inertia.md)). It runs in 3D (`push3d.py`, and `ball_world.js` in the browser) or in the flat world. In 3D two charges pull on each other by the inverse-square law, which we never put in. Fleming says that inertia is magnetism and inductance at work. The rule for the jumps is ours.
 
 **Pairs only** is the current direction. The pairs carry the whole field (s = 0),
 as in Fleming's aether, with no pivot. A limit on alignment and a reach for the van der Waals torque let a

@@ -1,10 +1,10 @@
 <div id="blView_push" hidden>
- <div class="blBar"><div class="seg" id="blPushPair" role="group" aria-label="Which charges"><button data-k="one">One charge</button><button data-k="unlike">Two opposite charges</button><button data-k="alike">Two alike</button></div>
+ <div class="blBar"><div class="seg" id="blPushWorld" role="group" aria-label="Which world"><button data-k="round">In 3D</button><button data-k="flat">Flat world</button></div><div class="seg" id="blPushPair" role="group" aria-label="Which charges"><button data-k="one">One charge</button><button data-k="unlike">Two opposite charges</button><button data-k="alike">Two alike</button></div>
   <button id="blPushAgain">↺ Start again</button></div>
  <div class="blPair blStage">
-  <div><div class="blBox"><canvas id="blPushStage" tabindex="0" role="img" aria-label="A charge among dipole pairs in a flat world, seen from above. Press and hold to pull the charge that way, or hold down an arrow key."></canvas></div>
+  <div><div class="blBox"><canvas id="blPushStage" tabindex="0" role="img" aria-label="A charge among dipole pairs"></canvas></div>
    <div class="blBar"><button id="blPushPlay">▶ Play</button><output id="blPushClock" class="blClock"></output><select id="blPushPace" class="speed" aria-label="How fast time runs"><option value="0.5">½ T₀ a second</option><option value="1" selected>1 T₀ a second</option><option value="2">2 T₀ a second</option><option value="50">As fast as it can</option></select><label><input type="checkbox" id="blPushPairs" checked> Pairs</label><label><input type="checkbox" id="blPushGlow" checked> Magnetic field</label></div>
-   <div class="blKey"><span><i style="background:#ff8f7d"></i>Pairs’ positive ends</span><span><i style="background:#7fc4ff"></i>Negative ends</span><span><i style="background:#ffd36b"></i>Magnetic field of the turning pairs, up</span><span><i style="background:#a68cff"></i>Down</span><span><i style="background:#ffe9b0"></i>Where the charge has been</span></div>
+   <div class="blKey"><span><i style="background:#ff8f7d"></i>Pairs’ positive ends</span><span><i style="background:#7fc4ff"></i>Negative ends</span><span data-w="round"><i style="background:#ffd36b"></i>Magnetic field of the turning pairs, which goes round the line</span><span data-w="round"><i style="background:#a68cff"></i>The other way round</span><span data-w="flat"><i style="background:#ffd36b"></i>Magnetic field of the turning pairs, up</span><span data-w="flat"><i style="background:#a68cff"></i>Down</span><span><i style="background:#ffe9b0"></i>Where the charge has been</span></div>
   </div>
   <div>
    <div class="eyebrow" id="blPushSpeedOf">Speed</div><div class="big" id="blPushSpeed"></div>
@@ -13,6 +13,7 @@
    <canvas id="blPushChart" class="blPlot" role="img" aria-label="Speed against time"></canvas>
    <div class="blBar"><label for="blPushHow">At each jump the energy</label><select id="blPushHow"><option value="keep">stays the same</option><option value="settle">goes as low as it can</option></select></div>
    <div class="blBar"><label for="blPushWait">A jump comes every</label><input id="blPushWait" type="range" min="0" max="7" step="1" value="0"><output id="blPushWaitOut" class="blClock" for="blPushWait"></output><label><input type="checkbox" id="blPushRandom"> at random</label></div>
+   <div class="blBar" data-w="round"><label><input type="checkbox" id="blPushSlow"> It slows light near it</label></div>
   </div>
  </div>
  <p class="t" id="blPushHonest"></p>
@@ -20,13 +21,25 @@
  <div class="blPair">
   <div><p class="t">Nothing in the charge does. In this model it has no mass, and it doesn’t know how fast it was going. It sits still, and then it is handed on to a place a little way off. Where to is up to the pairs round it: it goes the way they pull, just far enough that the energy is the same as before.</p>
    <p class="t">When a charge is handed on, the pairs beside its path have to turn to face its new place. Those turning pairs are its magnetic field. Once turning they carry on, past where the charge is now, and that pulls it on to the next place. So the pairs keep it going, and to speed it up you have to set them turning faster.</p>
-   <p class="t" id="blPushMassSay"></p></div>
+   <p class="t" id="blPushMassSay"></p><p class="t" id="blPushPuzzle" data-w="round"></p></div>
   <div><canvas id="blPushMass" class="blPlot" role="img" aria-label="How hard each size of charge is to get moving, against what its field at rest foretells"></canvas></div>
  </div>
  <h2>Can it be pushed past light speed?</h2>
  <div class="blPair">
   <div><p class="t" id="blPushFastSay"></p><div class="blBar"><button id="blPushFastShow">▶ Push hard and watch the dot</button></div></div>
   <div><canvas id="blPushFast" class="blPlot tall" role="img" aria-label="Speed against how much push the charge has had"></canvas></div>
+ </div>
+ <div data-w="round">
+ <h2>Does it keep going for ever?</h2>
+ <div class="blPair">
+  <div><p class="t" id="blPushLongSay"></p></div>
+  <div><canvas id="blPushLong" class="blPlot tall" role="img" aria-label="Speed against time for 40 T₀, after gentle and hard pushes"></canvas></div>
+ </div>
+ <h2>What if it slows light?</h2>
+ <div class="blPair">
+  <div><p class="t" id="blPushSlowSay"></p><div class="blBar"><button id="blPushSlowShow">▶ Push one that slows light</button></div></div>
+  <div class="scroll"><table><thead><tr><th>Pairs it lines up</th><th>Heavier by</th><th>Fastest</th><th>What stops it</th></tr></thead><tbody id="blPushSlowRows"></tbody></table></div>
+ </div>
  </div>
  <h2>Does it matter how it jumps?</h2>
  <div class="blPair">
@@ -38,9 +51,20 @@
   <div><p class="t" id="blPushTwoSay"></p><div class="blBar"><button id="blPushMeetShow">▶ Let two opposite charges go</button></div></div>
   <div><canvas id="blPushTwo" class="blPlot tall" role="img" aria-label="Where two charges are, against time"></canvas></div>
  </div>
+ <div data-w="round" id="blPushLawAt">
+ <h2>Does the pull fall with the square of the distance?</h2>
+ <div class="blPair">
+  <div><p class="t" id="blPushLawSay"></p>
+   <div class="blBar"><label for="blPushKind">Two</label><select id="blPushKind"><option value="unlike">opposite charges</option><option value="alike">charges alike</option></select><input id="blPushFar" type="range" min="0.2" max="1.5" step="0.05" value="0.8" aria-label="How far apart they are"><output id="blPushFarOut" class="blClock" for="blPushFar"></output></div>
+   <p class="t" id="blPushLawNow" aria-live="polite"></p>
+   <div class="blBar"><button id="blPushLawGo">▶ Let them go from there</button></div></div>
+  <div><canvas id="blPushLaw" class="blPlot tall" role="img" aria-label="The pull between two charges, over the product of their strengths, against the distance between them"></canvas></div>
+ </div>
+ </div>
  <details><summary>Does it hold up on other grids?</summary>
   <div class="scroll"><table><thead><tr><th>Careful run</th><th>Speed after the push</th><th>Speed 14 T₀ later</th><th>Push it took, over what the field foretells</th></tr></thead><tbody id="blPushRows"></tbody></table></div><p class="t" id="blPushRowsSay"></p></details>
  <h2>What is Fleming’s here, and what is ours?</h2>
  <p class="t">Fleming says that inertia is “nothing more than the principle of magnetism and inductance applied to the movement of matter”. A moving body makes dipole pairs turn, “rotating zeptons also induce matter to move”, and it is the pairs that limit its speed (<cite>The Zero-Point Universe</cite>, ch. 10). He also says that particles “do not have to move continuously but can move through a series of jumps”, in which “the vacuum does not contribute any energy” (<cite>Quantum jumps</cite>, section 4). Those ideas are what this page tries out. That the charge goes the way it is pulled is ours, and so are the evenly timed jumps. He also has in mind a field of the pairs that belongs to matter, and here it is the electric one.</p>
- <p class="t">This is a flat world, so a charge here is a rod seen end on. A rod’s field reaches out for ever, so how hard it is to get moving depends on how big we make the box. What the page shows is that a charge with no mass can still behave as if it had some. It doesn’t say how much a real electron should have.</p>
+ <p class="t" data-w="round">What the page shows is that a charge with no mass can still behave as if it had some. It doesn’t say how much a real electron should have, because the size and strength of the charge are ours. And we keep the charge a ball of one size, whatever its speed.</p>
+ <p class="t" data-w="flat">This is a flat world, so a charge here is a rod seen end on. A rod’s field reaches out for ever, so how hard it is to get moving depends on how big we make the box. What the page shows is that a charge with no mass can still behave as if it had some. It doesn’t say how much a real electron should have.</p>
 </div>
