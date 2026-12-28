@@ -148,7 +148,7 @@ These are Maxwell's equations, so they have to give the right field. We put them
 
 The wheels turn round if the charges change sign, and spin twice as fast with twice as many charges. That a moving charge is pushed by its speed times the spin of the wheels, and that plus and minus go opposite ways, is a rule that has to be added.
 
-So the turning of pairs like ours can't by itself be the magnetic field. One way round that is to let something else turn between them that knows plus from minus. There may be others. What it could be in Fleming's aether, we don't know.
+So the turning of pairs like ours can't by itself be the magnetic field. One way round that is to let something else turn between them that knows plus from minus. Another is to let a charge be something else: [a place round which the pairs make a whole turn](twist.md). Then their turning does give the right field, at least in a flat world. What it could be in Fleming's aether, we don't know.
 
 ## What this doesn't show
 
