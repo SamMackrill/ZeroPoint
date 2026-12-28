@@ -3115,6 +3115,13 @@ test('A ball that keeps turning winds up flat pairs, and others come free after 
   await at('Play').click();
   await at('Free').click();
   await expect(at('Say')).toContainText('Let go, the first ball went back to where it began. The second came to rest at');
+  // Three kinds go on playing. A run picked then goes to its end too, and stays there.
+  await at('CompareShow').click();
+  await expect(at('Play')).toHaveText(/Pause/);
+  await at('TwoShow').click();
+  await expect(at('Play')).toHaveText(/Play/);
+  await page.waitForTimeout(300);
+  await expect(at('Say')).toContainText('It stays where it is, after 2 turns.');
   await page.setViewportSize({ width: 360, height: 780 });
   await page.addStyleTag({ content: '#ballLab *{font-family:monospace!important}' });
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);

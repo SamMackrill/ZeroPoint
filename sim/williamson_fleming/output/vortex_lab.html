@@ -8852,7 +8852,7 @@ const belted=(()=>{
  }
  const restart=()=>{controls();begin();if(calm())settle();if(!playing)draw()};
  /** For those who don't want things to move: go on to where there is something to see */
- const settle=()=>{const end=endless()&&!freed?TAU*1.05/pace():Infinity;while(phase!=="done"&&list[0].time<end)forward(.25)};
+ const settle=()=>{const end=endless()&&!freed?TAU*1.05/pace():Infinity;while(phase!=="done"&&list[0].time<end)forward(.25);if(phase==="done"&&playing)pause()};
  const run=()=>{if(calm())settle();draw();if(!playing&&phase!=="done")toggle()};
  function look({kind="hold",show="threads",many=2,then="go",quick=2,shake=.001,over=.42}={}){tilt=over;for(const [k,v] of Object.entries({Kind:kind,Show:show,Goal:many===Infinity?13:4*many,Then:then,Pace:quick,Shake:shake}))$("Belt"+k).value=String(v);controls();begin();run()}
  const looks={compare:()=>look({kind:"all",show:"both",many:Infinity,over:.85}),two:()=>look(),one:()=>look({many:1}),more:()=>look({many:1.25}),flat:()=>look({kind:"flat",many:2}),line:()=>look({kind:"line",many:1}),keep:()=>look({many:Infinity,quick:3})};
