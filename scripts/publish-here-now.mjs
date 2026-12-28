@@ -17,10 +17,10 @@ const cachePath = join(root, '.herenow', 'state.json');
 const cache = JSON.parse(await readFile(cachePath, 'utf8').catch(() => '{"publishes":{}}'));
 
 /** Send an authenticated request to the configured here.now API origin. */
-async function request(url, method = 'GET', body) {
+async function request(url, method = 'GET', body, patience = 60000) {
   // Credentials only go to the known API host; upload targets receive file bytes alone.
   if (new URL(url).origin !== 'https://here.now') throw new Error('Unexpected API destination.');
-  const response = await fetch(url, { method, headers, body: body ? JSON.stringify(body) : undefined, redirect: 'error', signal: AbortSignal.timeout(60000) });
+  const response = await fetch(url, { method, headers, body: body ? JSON.stringify(body) : undefined, redirect: 'error', signal: AbortSignal.timeout(patience) });
   const result = await response.json();
   if (!response.ok) throw new Error(`here.now ${response.status}: ${result.code ?? ''} ${result.message ?? result.error ?? 'Request failed'}`);
   return result;
@@ -67,7 +67,8 @@ await Promise.all(Array.from({ length: Math.min(4, targets.length) }, async () =
     if (!uploaded) throw new Error(`File upload failed: ${target.path}. Live content has not been finalized.`);
   }
 }));
-const finalized = await request(staged.upload.finalizeUrl, 'POST', { versionId: staged.upload.versionId });
+// Putting hundreds of files live can take over a minute. If we gave up too soon, the site would change without our knowing.
+const finalized = await request(staged.upload.finalizeUrl, 'POST', { versionId: staged.upload.versionId }, 600000);
 if (!finalized.success || finalized.slug !== config.slug) throw new Error('here.now did not confirm publication.');
 cache.publishes ??= {};
 cache.publishes[config.slug] = { siteUrl: finalized.siteUrl, versionId: finalized.currentVersionId, publishedAt: new Date().toISOString() };
