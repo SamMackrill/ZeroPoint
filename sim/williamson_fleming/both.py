@@ -402,12 +402,13 @@ class Space:
         """What `seen` gives at (x, y), turned round to there"""
         first = look["p"].shape[2]//2-self.x.shape[3]//2
         f = look[name][:, :, first:first+rows]
+        # Each (x, y) selects a whole column along z with the same cubic weights.
+        x, y = x[..., 0], y[..., 0]
         r = torch.sqrt(x*x+y*y).clamp(1e-9)
-        c, s = x/r, y/r
+        c, s = (x/r)[..., None], (y/r)[..., None]
         low = r.long().clamp(max=f.shape[1]-4)
-        k = r-low
-        z = torch.arange(rows).expand_as(low)
-        g = sum(f[:, low+i, z]*w for i, w in enumerate((-k*(k-1)*(k-2)/6, (k*k-1)*(k-2)/2, -k*(k+1)*(k-2)/2, k*(k*k-1)/6)))
+        k = (r-low)[..., None]
+        g = sum(f[:, low+i, :]*w for i, w in enumerate((-k*(k-1)*(k-2)/6, (k*k-1)*(k-2)/2, -k*(k+1)*(k-2)/2, k*(k*k-1)/6)))
         if len(g) == 4:
             return torch.stack([g[0], c*g[1]-s*g[2], s*g[1]+c*g[2], g[3]]), c, s
         return torch.stack([c*g[0]-s*g[1], s*g[0]+c*g[1], g[2]]), c, s
