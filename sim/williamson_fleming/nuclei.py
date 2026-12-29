@@ -525,6 +525,7 @@ def inspect(data):
     for h, r in SPUN["runs"]:
         v = data["spun"]["%s/%s" % (h, r)]
         need(rows(v, SPUN["time"]+1, "spin", "all", "energy", "count") and max(v["energy"])/min(v["energy"]) < 1.002, "energy should be kept while a knot turns")
+        need(v["spin"][0] > 0, "a knot that we set turning should have some spin")
         left[h, r] = v["spin"][-1]/v["spin"][0]
     need(left[.7, .3] > .95 and left[.7, 1.2] < .95 and left[0., .3] < .9, "only a knot that turns slowly should keep its spin")
     need(set(data["hit"]) == {"%s/%s/%s" % tuple(v) for v in HIT["runs"]}, "two knots that run at each other are missing")

@@ -1186,7 +1186,7 @@ test('the overview answers each question and opens the lab behind it', async ({ 
     await page.locator('#blStoryPlay').click();
     await expect.poll(() => looks(0)).not.toBe(still);
     // While the overview is paused, scrolling paints the cards again, but nothing in them goes on
-    for (const live of ['knots/double', 'keep/held']) {
+    for (const live of ['knots/double', 'keep/held', 'nuclei/hit']) {
       const card = page.locator(`.blCard[href="#ball/${live}"]`), look = () => card.locator('canvas').evaluate((c: HTMLCanvasElement) => c.toDataURL());
       await card.scrollIntoViewIfNeeded();
       const first = await look();
