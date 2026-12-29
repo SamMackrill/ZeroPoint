@@ -1,16 +1,18 @@
 """Push an electron along. Does it do what a real one does?"""
 from __future__ import annotations
 
+import base64
 import json
 import math
 import os
 import time
 from pathlib import Path
 
+import numpy as np
 import torch
 
 from . import gpu_both
-from .both import F, HBAR, HOLD, Space, Thing, cross, cut, seen, square, turn, undo
+from .both import COMPTON, F, HBAR, HOLD, Space, Thing, cross, cut, seen, square, tidy, turn, undo
 
 OUT = Path(__file__).with_name("output")/"along.json"
 
@@ -172,15 +174,16 @@ class Moving(Space):
 
 # --- The runs ------------------------------------------------------------------------------------
 ELECTRON, UP, ACROSS = HBAR/2, (0., 0., 1.), (1., 0., 0.)
+# The strong charges hold small waves. Beyond half of light speed or so they lose them to ripples as short as the grid can hold, so we don't push those further.
 RUNS = {
     # Spin, n, m, h/m and k/m, how wide to begin, the plates' field over m², which way, the speeds that we aim at, and how long it goes on by itself at each, times m
     "electron": (ELECTRON, 100, .4, 1, HOLD, 6, .05, UP, (.2, .4, .6), 200),
     "electron/coarse": (ELECTRON, 80, .5, 1, HOLD, 6, .05, UP, (.2, .4, .6), 200),
     "electron/right": (ELECTRON, 100, .28, 6, 8., 2.5, .05, UP, (.2, .4), 100),
-    "middle/across": (40, 72, .4, 1, HOLD, 4, .03, ACROSS, (.2, .4, .6), 200),
-    "middle/up": (40, 72, .4, 1, HOLD, 4, .03, UP, (.2, .4, .6), 200),
-    "small/across": (2, 64, .3, 1, HOLD, 2.5, .02, ACROSS, (.2, .4, .6), 200),
-    "small/up": (2, 64, .3, 1, HOLD, 2.5, .02, UP, (.2, .4, .6), 200),
+    "middle/across": (40, 72, .4, 1, HOLD, 4, .03, ACROSS, (.2, .4), 200),
+    "middle/up": (40, 72, .4, 1, HOLD, 4, .03, UP, (.2, .4), 200),
+    "small/across": (2, 64, .3, 1, HOLD, 2.5, .02, ACROSS, (.2, .4), 200),
+    "small/up": (2, 64, .3, 1, HOLD, 2.5, .02, UP, (.2, .4), 200),
 }
 TURNED = (ELECTRON, 80, .5, 1, HOLD, 6, .02, ACROSS, 900)     # and one that is pushed gently across its spin for so long
 WHAT = "time speed_x given x y z turned lag_x lag_y lag_z sure wide_x wide_y wide_z energy px py pz spin up_x up_y up_z jx jy jz push".split()
@@ -274,5 +277,64 @@ def run(raw):
     return done
 
 
+# --- For the browser -------------------------------------------------------------------------------
+AT = {k: i for i, k in enumerate(WHAT)}
+REACH = 15.                                                    # how much of each picture we keep, on each side of the middle, in 1/m
+
+
+def slope(t, x):
+    """How fast x grows, from the straight line that fits best"""
+    t, x = np.asarray(t), np.asarray(x)
+    return float(((t-t.mean())*x).sum()/((t-t.mean())**2).sum())
+
+
+def coasts(r, way, m):
+    """What it did while nobody pushed it, at each speed, next to how it was at rest. `given` is what the plates gave it to get there, and `flow` how much energy goes along: the same thing, if the walls take nothing."""
+    rows, (rest, *marks), out = np.array(r["rows"]), r["marks"], []
+    col = lambda part, k: part[:, AT[k]]
+    a, still = "xyz"[way], rows[1:rest]
+    pace, energy = slope(col(still, "time"), col(still, "turned")), col(still, "energy").mean()
+    for i in range(0, len(marks), 2):
+        q = rows[marks[i]:marks[i+1]]                           # the plates are off from the second row on that they are
+        t, x = col(q, "time"), col(q, a)
+        half = len(q)//2
+        v = slope(t, x)
+        others = [b for b in "xyz" if b != a]
+        out.append(dict(v=v, first=slope(t[:half], x[:half]), last=slope(t[half:], x[half:]), far=float(x[-1]-x[0]), time=float(t[-1]-t[0]), given=float(4*math.pi*col(q, "given")[-1]/m),
+                        aside=float(max(np.ptp(col(q, b)) for b in others)), pace=slope(t, col(q, "turned"))/pace, lag=float(col(q, "lag_"+a).mean()), sure=float(col(q, "sure").min()),
+                        long=float((col(q, "wide_"+a)/col(still, "wide_"+a).mean()).mean()), wide=[float((col(q, "wide_"+b)/col(still, "wide_"+b).mean()).mean()) for b in others],
+                        energy=float(col(q, "energy").mean()/energy), flow=float(col(q, "p"+a).mean()), spin=float(col(q, "spin").mean()/col(still, "spin").mean())))
+    return dict(rate=pace, energy=float(energy), lots=out)
+
+
+def picture(q, m):
+    """One of the pictures, cut to size, in whole numbers of 8 bits: how much of the wave there is (its root), how far its pairs have turned, and how well the pairs agree"""
+    much, turned, agree = (np.array(f) for f in q)
+    n, w = len(much), np.clip(1-agree**2, 0, 1)**2
+    c = np.arange(n)
+    mid = [float((w.sum(1-k)*c).sum()/w.sum()) for k in (0, 1)]
+    k = [max(0, round(v-REACH/m)) for v in mid]
+    far = min(round(2*REACH/m)+1, n-max(k))
+    cut_ = lambda f: f[k[0]:k[0]+far, k[1]:k[1]+far]
+    text = lambda f: base64.b64encode(np.rint(f).astype("u1").tobytes()).decode()
+    return dict(n=far, step=m, middle=[mid[0]-k[0], mid[1]-k[1]], much=text(255*np.sqrt(cut_(much)/much.max())), turned=text(np.floor(256*(-cut_(turned)/math.tau % 1))), agree=text(255*np.clip(cut_(agree), 0, 1)))
+
+
+def pack(raw):
+    """What the lab and the page need"""
+    out = dict(set=dict(compton=COMPTON, rows=WHAT), runs={}, cuts=[], tipped=[])
+    for name, job in RUNS.items():
+        r, way = raw[name], 0 if job[7] == ACROSS else 2
+        out["runs"][name] = dict(spin=job[0], m=job[2], h=job[3], hold=job[4], way=way, **{"start_"+k: r["start"][k] for k in ("energy", "rate", "wide", "off", "size")}, **coasts(r, way, job[2]))
+    e = raw["electron"]
+    out["cuts"] = [dict(v=v, **picture(q, RUNS["electron"][2])) for v, q in zip([0, *(l["v"] for l in out["runs"]["electron"]["lots"])], e["slices"])]
+    out["tipped"] = [[q[AT["time"]], q[AT["x"]], math.degrees(math.acos(max(-1, min(1, q[AT["up_z"]])))), q[AT["up_x"]], q[AT["spin"]]] for q in raw["tipped"]["rows"][::6]]
+    return tidy(out)
+
+
 if __name__ == "__main__":
-    kept = run(Path(os.environ.get("ALONG_RAW", OUT.with_name("along_raw.json"))))
+    kept = pack(run(Path(os.environ.get("ALONG_RAW", OUT.with_name("along_raw.json")))))
+    for k, r in kept["runs"].items():
+        print(k, {q: v for q, v in r.items() if q != "lots"}, *r["lots"], sep="\n  ")
+    print(*kept["tipped"][::4], sep="\n")
+    OUT.write_text(json.dumps(kept, separators=(",", ":"))+"\n", encoding="utf-8", newline="\n")

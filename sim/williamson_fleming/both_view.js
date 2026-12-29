@@ -151,5 +151,5 @@ const halves=(()=>{
   for(const q of [["Charge","the same, chosen","1.602 × 10⁻¹⁹ C"],["Weight","the same, chosen","0.511 MeV"],["Spin","½ħ","½ħ"],["Rounds until it fits","2","2"],["Does it last?","as long as we looked","yes"],["Its size, from the middle out",`about ${num(size,1)} pm`,"1.2 to 1.6 pm (Fleming), under 10⁻⁶ pm (experiments)"],["How strong a magnet, g",`about ${num(r.g,0)} with our usual rules, ${num(min(...g),0)} to ${num(max(...g),0)} with others`,"2.002"]])fill("BothRows",q)
  }
  function show(part){(looks[part]??looks.turn)()}
- return {draw,tick,start(){if(!s)first();if(kind==="walk"&&round_>=2*TAU){round_=0}},setup,show,scene,World}
+ return {draw,tick,state,start(){if(!s)first();if(kind==="walk"&&round_>=2*TAU){round_=0}},setup,show,scene,World}
 })();
