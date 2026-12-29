@@ -1,0 +1,46 @@
+<div id="blView_along" hidden>
+ <div class="blBar"><button id="blAlongPushShow">▶ Push it along</button><button id="blAlongStopShow">▶ Push it, then stop it</button><button id="blAlongWaveShow">▶ See an electron’s wave</button></div>
+ <div class="blPair blStage">
+  <div><div class="blBox"><canvas id="blAlongStage" role="img" aria-label="A cut through the middle of a charge with a wave in it, which goes along to the right. Colours show how far the pairs in the wave have turned at each place. Round it stand pairs that stay where they are and only turn as it goes by."></canvas></div>
+   <div class="blBar"><button id="blAlongPlay">▶ Play</button><button id="blAlongAgain">Start again</button><label for="blAlongPace">Show it</label><select id="blAlongPace"><option value="0.4">slowly</option><option value="1" selected>as usual</option><option value="2.5">fast</option></select></div>
+   <p class="note" id="blAlongNote"></p>
+  </div>
+  <div>
+   <div class="eyebrow" id="blAlongTop">What it does</div><div class="blBoth"><div><span id="blAlongLeftHead"></span><div class="big" id="blAlongLeft"></div><span id="blAlongLeftSay"></span></div><div class="amber"><span id="blAlongRightHead"></span><div class="big" id="blAlongRight"></div><span id="blAlongRightSay"></span></div></div>
+   <p class="t" id="blAlongSay" aria-live="polite"></p>
+   <canvas id="blAlongLine" class="blPlot" role="img" aria-label="How fast it goes and how fast its clock runs, over time"></canvas>
+   <p class="blKey" id="blAlongKey"></p>
+   <div id="blAlongPushBar"><div class="blBar"><label for="blAlongAim">Push it up to</label><input id="blAlongAim" type="range" min="10" max="40" step="5" value="30"><output id="blAlongAimOut" class="blClock" for="blAlongAim"></output></div>
+   <div class="blBar"><label for="blAlongWay">Push it</label><select id="blAlongWay"><option value="0" selected>across its spin</option><option value="2">along its spin</option></select><label for="blAlongCharge">Its charge is</label><select id="blAlongCharge"><option value="small" selected>21 times an electron’s</option><option value="middle">4.6 times an electron’s</option></select></div></div>
+   <div class="blBar" id="blAlongWaveBar" hidden><label for="blAlongFast">It goes at</label><select id="blAlongFast"></select></div>
+  </div>
+ </div>
+ <h2>Does it go on by itself?</h2>
+ <div class="blPair">
+  <div><p class="t"><strong>Yes.</strong> Two plates far away push it, as they would push an electron. When we switch them off, it keeps its speed. In our long runs it went on like that for <span id="blAlongFar"></span> times its own radius, and lost <span id="blAlongLost"></span> of its speed at most.</p><p class="t"><strong>No pair goes along with it.</strong> The pairs stay where they are. Watch the one with the ring round it: it only turns as the charge goes by. What goes along is the pattern. Each place hands it on to the next, as Fleming thinks that zeptons hand on their state when they vanish.</p></div>
+  <div><p class="t"><strong>Then it does what Einstein says of an electron.</strong> The faster it goes, the more energy it has, the slower its own clock runs, and the shorter it gets. Its clock is the wave: how fast the pairs in it turn. The dots on the right are our runs, and the lines are Einstein’s. We never put those lines in. But we did put in rules that treat everything alike at any even speed, and then it has to come out so, apart from what the grid spoils.</p></div>
+ </div>
+ <div class="blThree">
+  <div><div class="eyebrow">Its energy</div><canvas id="blAlongHeavy" class="blPlot" role="img" aria-label="How its energy grows with its speed. The dots of our runs lie along Einstein's curve."></canvas></div>
+  <div><div class="eyebrow">How fast its clock runs</div><canvas id="blAlongClock" class="blPlot" role="img" aria-label="How its clock slows down with its speed. The dots of our runs lie along Einstein's curve."></canvas></div>
+  <div><div class="eyebrow">How long it is</div><canvas id="blAlongShort" class="blPlot" role="img" aria-label="How it gets shorter with its speed. The dots of our runs lie near Einstein's curve."></canvas></div>
+ </div>
+ <p class="blKey" id="blAlongRunsKey"></p>
+ <h2>Where does an electron’s wave come from?</h2>
+ <div class="blPair">
+  <div><p class="t"><strong>From its clock, if Williamson and van der Mark are right.</strong> At rest all the pairs in the wave turn in step. Those in front have to be behind those at the back if the whole goes along, by more the faster it goes. So at any moment you see stripes. In 1924 Louis de Broglie said that a moving electron has a wave with stripes of one certain width, and three years later it was found. In 1997 Williamson and van der Mark wrote that light which goes round in an electron would make just those stripes.</p></div>
+  <div><p class="t"><strong>Ours does it too, but the stripes are <span id="blAlongMore"></span> too wide.</strong> For de Broglie’s width all the weight would have to come from what turns. In ours a part of it is in the pairs that make room for the wave. With other rules it is between <span id="blAlongLess"></span> and <span id="blAlongMost"></span>.</p>
+   <div class="scroll"><table class="blWords"><thead><tr><th>Speed</th><th>Our stripes</th><th>De Broglie’s</th></tr></thead><tbody id="blAlongRows"></tbody></table></div></div>
+ </div>
+ <h2>What is wrong with it?</h2>
+ <div class="blPair">
+  <div><p class="t"><strong>With so weak a charge it is lopsided.</strong> The wave needs a lot of room then, and the charge doesn’t sit in the middle of it. Its electric field seems to come from a place about <span id="blAlongOff"></span> pm off, at one end of the line about which it spins. Push it across that line, and it slowly turns over until that end goes last or first.</p></div>
+  <div><p class="t"><strong>A real electron doesn’t do that.</strong> People have looked very hard. If its charge is off to one side, then by less than <a href="https://arxiv.org/abs/2212.11841">about 4 × 10⁻²⁰ pm</a>. So this can’t be right as it stands. Ours only does it for weak charges. From about three times an electron’s charge on it sits in the middle.</p></div>
+ </div>
+ <h2>What did we put in?</h2>
+ <div class="blPair">
+  <div><p class="t"><strong>The same rules as in <a href="#ball/both">Charge and spin in one</a>, and the plates.</strong> Those rules have one speed in them, that of light, and no other way to tell rest from motion. That is why Einstein’s curves come out.</p></div>
+  <div><p class="t"><strong>What we didn’t know beforehand</strong> is that it holds together while it is pushed, that it goes on with hardly any loss although the pairs stay where they are, and how near its stripes come to de Broglie’s.</p></div>
+ </div>
+ <p class="note" id="blAlongFine">The live picture runs the same rules as the long runs, on a coarser grid, and only for strong charges, since the electron-sized one is far heavier and takes hours to push. For that one we show cuts from the long runs. A grid holds things back a little, more so at high speed. That is why the live one stops at 40% of light speed.</p>
+</div>

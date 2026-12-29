@@ -5,7 +5,6 @@ import json
 import math
 import os
 import time
-from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
 import torch
@@ -18,9 +17,10 @@ OUT = Path(__file__).with_name("output")/"along.json"
 
 class Moving(Space):
     """The same, between far-off plates that push the charge along with an even field `plates`. The grid steps along with it, but the pairs stay where they are."""
-    def __init__(self, look, n, m, h, hold, magnet=(0., 0., 0.)):
-        self.speed, self.plates, self.magnet, self.gap = torch.zeros(3, dtype=F), torch.zeros(3, dtype=F), torch.tensor(magnet, dtype=F), 0.
-        super().__init__(look, n, m, h, hold)
+    def __init__(self, look, n, m, h, hold, magnet=0., off=0.):
+        self.speed, self.plates, self.gap, self.up = torch.zeros(3, dtype=F), torch.zeros(3, dtype=F), 0., torch.tensor([0., 0., 1.], dtype=F)
+        self.magnet = magnet
+        super().__init__(look, n, m, h, hold, off=off)
         self.place, self.lag = self.where(), torch.zeros(3, dtype=F)
         c = torch.arange(n, dtype=F)-(n-1)/2
         self.edge = torch.nonzero(self.rim.flatten() > 0)[:, 0]
@@ -39,6 +39,11 @@ class Moving(Space):
         v = self.speed.reshape(3, *[1]*(p.dim()-1))
         return p+(1/math.sqrt(1-v2)-1)/v2*(p*v).sum(0)*v
 
+    def source(self):
+        """Where the field seems to come from: off along the spin, and that is shorter too along the way it goes"""
+        d, v, v2 = self.off*self.up, self.speed, float(square(self.speed))
+        return self.middle()+(d if v2 < 1e-12 else d-(1-math.sqrt(1-v2))*(d@v)*v/v2)
+
     def far_off(self, a, b, side):
         return (1 if (a+1) % 3 == b else -1)*float(self.plates[3-a-b])
 
@@ -54,16 +59,17 @@ class Moving(Space):
         if not hasattr(self, "edge"):
             return
         # What the wheels near the walls should do, for a charge that goes along steadily and holds a magnet
-        x, mid, v = self.x.reshape(3, -1)[:, self.edge], self.middle(), self.speed
+        x, mid, far_mid, v = self.x.reshape(3, -1)[:, self.edge], self.middle(), self.source(), self.speed
+        magnet = self.magnet*self.up
         fast = 1/math.sqrt(1-float(square(v)))
         self.wind = []
         for a in range(3):
-            d = x-mid[:, None]
+            d, q = x-far_mid[:, None], x-mid[:, None]
             d[a] += .5
-            r = self.from_there(d)
-            far = torch.sqrt(square(r)+.25)
-            at = self.magnet@r
-            self.wind.append(-fast*cross(v[:, None].expand_as(d), d)[a]/far**3-(3*at*r[a]/far**2-self.magnet[a])/far**3/4/math.pi)
+            q[a] += .5
+            far, r = torch.sqrt(square(self.from_there(d))+.25), self.from_there(q)
+            near = torch.sqrt(square(r)+.25)
+            self.wind.append(-fast*cross(v[:, None].expand_as(d), d)[a]/far**3-(3*(magnet@r)*r[a]/near**2-magnet[a])/near**3/4/math.pi)
 
     def calm(self, dt):
         """Near the walls the wheels are led to turn as they would in open space, so that waves get out"""
@@ -79,7 +85,9 @@ class Moving(Space):
     def go(self, time, dt=.25, open=True):
         self.gap = 8*dt
         if not (self.card and open):
-            return super().go(time, dt, open)
+            super().go(time, dt, open)
+            self.turn_up()
+            return self
         left = round(time/dt)
         self.card.load(self)
         while left:
@@ -96,33 +104,58 @@ class Moving(Space):
             left -= min(left, 8)
         self.card.save(self)
         self.time += round(time/dt)*dt
+        self.turn_up()
         return self
+
+    def turn_up(self):
+        """Which way the spin points now"""
+        way = torch.tensor(self.spin(), dtype=F)
+        self.up = way/torch.sqrt(square(way)).clamp(1e-9)
 
     # --- What it is like -----------------------------------------------------------------------
     def clock(self):
         """How the pairs in the wave stand now: one turn for all of them (a 3 by 3 table), and how much further they have turned for each step along x, y and z. We look at the pairs as the wave has turned them, so the wheels don't matter. At rest they then point away from the middle, all turned by the same."""
-        much = torch.sqrt(square(self.s))
-        q = turn(undo(self.s)/much.clamp(1e-12), self.p)
-        q = q/torch.sqrt(square(q)).clamp(1e-12)
         x = self.x-self.middle()[:, None, None, None]
+        weight = square(self.s)*(torch.sqrt(square(x)) < self.n/2-6)*torch.sqrt(square(self.p))
+        some = torch.nonzero(weight.flatten() > 1e-4*weight.max())[:, 0]                      # the rest hardly counts
+        s, p, x, weight = (f.reshape(-1, self.n**3)[:, some] for f in (self.s, self.p, x, weight[None]))
+        weight = weight[0]
+        q = turn(undo(s)/torch.sqrt(square(s)), p)
+        q = q/torch.sqrt(square(q)).clamp(1e-12)
         there = self.from_there(x)
         there = there/torch.sqrt(square(there)).clamp(1e-9)
-        weight = much**2*(torch.sqrt(square(x)) < self.n/2-6)*torch.sqrt(square(self.p))
         lag = self.lag                                       # begin where we left off
         for _ in range(60):                                  # the slope that brings them most nearly in step
-            a = (lag[:, None, None, None]*x).sum(0)
+            a = lag@x
             c, s = torch.cos(a), torch.sin(a)
             back = torch.stack([c*q[0]+s*q[1], c*q[1]-s*q[0], q[2]])
-            u, size, v = torch.linalg.svd(torch.einsum("axyz,bxyz,xyz->ab", back, there, weight))
+            u, size, v = torch.linalg.svd((back*weight)@there.T)
             way = u@torch.diag(torch.tensor([1., 1., float(torch.sign(torch.linalg.det(u@v)))], dtype=F))@v
-            want = torch.einsum("ab,bxyz->axyz", way, there)
+            want = way@there
             left, flat = want[0]*back[1]-want[1]*back[0], weight*(want[0]**2+want[1]**2)
-            more = (weight*left*x).sum((1, 2, 3))/(flat*x*x).sum((1, 2, 3))
+            more = (weight*left*x).sum(1)/(flat*x*x).sum(1)
             lag = lag+more
             if float(more.abs().max()) < 1e-7:
                 break
         self.lag = lag
         return way, lag.tolist(), float((want*back*weight).sum()/weight.sum())
+
+    def slice(self, a):
+        """What the plane through the middle is like, with the way that it goes along x or z (a) and the other of the two: how much of the wave there is, how far its pairs have turned, and how well the pairs agree"""
+        much = torch.sqrt(square(self.s))
+        q = turn(undo(self.s)/much.clamp(1e-12), self.p)
+        there = self.from_there(self.x-self.middle()[:, None, None, None])
+        flat = torch.sqrt(there[0]**2+there[1]**2)
+        c, s = there[0]*q[0]+there[1]*q[1], there[0]*q[1]-there[1]*q[0]
+        weight = much**2/torch.sqrt(square(there)).clamp(1e-9)*(flat > .1)
+        c, s = c*weight, s*weight                            # near the axis we can't tell, so ask the places round it
+        for _ in range(4):
+            for b in range(3):
+                for f in (c, s):
+                    f.copy_(.5*f+.25*(torch.roll(f, 1, b)+torch.roll(f, -1, b)))
+        k = self.n//2
+        cut_ = lambda f: f[:, k, :] if a == 0 else f[:, k, :].T
+        return cut_(much**2), cut_(torch.atan2(s, c)), cut_(torch.sqrt(square(self.p)))
 
     def widths(self):
         """How far the wave is from its own middle, along x, y and z: the root of the average square"""
@@ -137,48 +170,109 @@ class Moving(Space):
         return flow.sum((1, 2, 3)).tolist(), cross(x, flow).sum((1, 2, 3)).tolist()
 
 
+# --- The runs ------------------------------------------------------------------------------------
+ELECTRON, UP, ACROSS = HBAR/2, (0., 0., 1.), (1., 0., 0.)
+RUNS = {
+    # Spin, n, m, h/m and k/m, how wide to begin, the plates' field over m², which way, the speeds that we aim at, and how long it goes on by itself at each, times m
+    "electron": (ELECTRON, 100, .4, 1, HOLD, 6, .05, UP, (.2, .4, .6), 200),
+    "electron/coarse": (ELECTRON, 80, .5, 1, HOLD, 6, .05, UP, (.2, .4, .6), 200),
+    "electron/right": (ELECTRON, 100, .28, 6, 8., 2.5, .05, UP, (.2, .4), 100),
+    "middle/across": (40, 72, .4, 1, HOLD, 4, .03, ACROSS, (.2, .4, .6), 200),
+    "middle/up": (40, 72, .4, 1, HOLD, 4, .03, UP, (.2, .4, .6), 200),
+    "small/across": (2, 64, .3, 1, HOLD, 2.5, .02, ACROSS, (.2, .4, .6), 200),
+    "small/up": (2, 64, .3, 1, HOLD, 2.5, .02, UP, (.2, .4, .6), 200),
+}
+TURNED = (ELECTRON, 80, .5, 1, HOLD, 6, .02, ACROSS, 900)     # and one that is pushed gently across its spin for so long
+WHAT = "time speed_x given x y z turned lag_x lag_y lag_z sure wide_x wide_y wide_z energy px py pz spin up_x up_y up_z jx jy jz push".split()
+
+
 def ready(spin, n, m, h=1, hold=HOLD, width=6., tol=2e-5):
     """One at rest, settled, and put in full space"""
     t = Thing(math.ceil(.71*n)+5, m, h*m, hold*m).mix(1, width).settle(spin, tol=tol).centred(tol=tol)
     r = t.report()
-    return r, Moving(seen(t), n, m, h*m, hold*m, magnet=(0., 0., r["magnet"]/m))
+    return r, Moving(seen(t), n, m, h*m, hold*m, magnet=r["magnet"]/m, off=r["off"]/m)
 
 
-def ride(job):
-    """Push it for a while, let go of it and watch, and so on. Speeds are what we aim at."""
-    torch.set_num_threads(int(os.environ.get("ALONG_THREADS", 1)))
-    name, spin, n, m, h, hold, width, push, way, speeds, coast, dt = job
-    r, s = ready(spin, n, m, h, hold, width)
-    mass = r["energy"]*m
-    way = torch.tensor(way, dtype=F)
-    rows, had, turned, last, pace = [], 0., 0., (0., s.clock()[0]), r["rate"]*m      # `last` is when we last looked, and how the pairs in the wave stood then
-    begun = time.time()
+class Ride:
+    """Push it, let go of it, and keep an account. Everything that we write down is in units of 1/m."""
+    def __init__(self, job, begun):
+        spin, n, self.m, h, hold, width, push, way, *_ = job
+        self.r, self.s = ready(spin, n, self.m, h, hold, width)
+        m, self.begun = self.m, begun
+        self.weight, self.push, self.way, self.dt = self.r["energy"]*m, push*m*m, torch.tensor(way, dtype=F), min(.25, .75/hold/m)
+        self.rows, self.had, self.turned, self.pace, self.last = [], 0., 0., self.r["rate"]*m, (0., self.s.clock()[0])
+        self.tick = round(5/m/self.dt/8)*8*self.dt           # we look that often
+        self.look(0.)
 
-    def look(pushed):
-        nonlocal turned, last, pace
+    def look(self, pushed):
+        s, m = self.s, self.m
         along, round_ = s.runs()
-        now, lag, sharp = s.clock()
-        k, gone = now@last[1].T, s.time-last[0]
+        now, lag, sure = s.clock()
+        k, gone = now@self.last[1].T, s.time-self.last[0]
         more = math.atan2(float(k[0, 1]-k[1, 0]), float(k[0, 0]+k[1, 1]))
-        more += math.tau*round((pace*gone-more)/math.tau)    # whole turns that we didn't see
-        turned += more
+        more += math.tau*round((self.pace*gone-more)/math.tau)   # whole turns that we didn't see
+        self.turned += more
         if gone:
-            pace, last = more/gone, (s.time, now)
-        rows.append([s.time*m, had, *(s.where()*m).tolist(), turned, *(q/m for q in lag), sharp, *(w*m for w in s.widths()), s.energy()/m, *(p/m for p in along), s.spin()[2], *now[2].tolist(), *round_, pushed])
-    look(0)
-    tick = round(5/m/dt/8)*8*dt
-    for v in speeds:
-        want = v/math.sqrt(1-v*v)*mass/4/math.pi              # field times time
-        ramp = 20/m
-        while had < want-1e-9:
-            now = min(push*m*m, max((want-had)/ramp, .02*push*m*m), float(torch.linalg.norm(s.plates))+push*m*m*tick/ramp, (want-had)/tick)
-            s.plates = way*now
-            s.go(tick, dt)
-            had += now*tick
-            look(now/m/m)
-        s.plates = 0*way
-        for _ in range(round(coast/m/tick)):
-            s.go(tick, dt)
-            look(0)
-        print(f"{time.time()-begun:6.0f} s", name, v, [round(q, 4) for q in rows[-1]], flush=True)
-    return job, r, rows
+            self.pace, self.last = more/gone, (s.time, now)
+        self.rows.append([s.time*m, self.had, *(s.where()*m).tolist(), self.turned, *(q/m for q in lag), sure, *(w*m for w in s.widths()), s.energy()/m, *(p/m for p in along), s.spin()[2], *s.up.tolist(), *round_, pushed/m/m])
+
+    def on(self, field):
+        self.s.plates = field*self.way
+        self.s.go(self.tick, self.dt)
+        self.had += field*self.tick                          # the field times the time
+        self.look(field)
+
+    def up_to(self, speed):
+        """Push until that should give it this speed, harder and then less hard"""
+        want, ramp, field = speed/math.sqrt(1-speed*speed)*self.weight/4/math.pi, 20/self.m, 0.
+        while self.had < want-1e-9:
+            field = min(self.push, max((want-self.had)/ramp, .02*self.push), field+self.push*self.tick/ramp, (want-self.had)/self.tick)
+            self.on(field)
+
+    def alone(self, time):
+        for _ in range(round(time/self.m/self.tick)):
+            self.on(0.)
+
+    def tell(self, *more):
+        print(f"{time.time()-self.begun:6.0f} s", *more, [round(q, 3) for q in self.rows[-1]], flush=True)
+
+
+def ride(name):
+    """One of the runs. It gives back how it was at rest, all that we looked at, and pictures of it at rest and at each speed."""
+    torch.set_num_threads(int(os.environ.get("ALONG_THREADS", 1)))
+    begun, job = time.time(), RUNS[name]
+    t, a = Ride(job, begun), 0 if job[7] == ACROSS else 2
+    t.alone(20)
+    marks, seen_ = [len(t.rows)], [t.s.slice(a)]
+    for v in job[8]:
+        t.up_to(v)
+        marks.append(len(t.rows))
+        t.alone(job[9])
+        marks.append(len(t.rows))
+        seen_.append(t.s.slice(a))
+        t.tell(name, v)
+    return dict(start=t.r, rows=t.rows, marks=marks, slices=[[f.tolist() for f in q] for q in seen_])
+
+
+def tipped(job=TURNED):
+    """The electron-sized one, pushed gently across its spin"""
+    torch.set_num_threads(int(os.environ.get("ALONG_THREADS", 1)))
+    t = Ride(job, time.time())
+    while t.s.time*t.m < job[8]:
+        t.on(min(t.push, t.push*(t.s.time*t.m+5)/40))
+    t.tell("tipped")
+    return dict(start=t.r, rows=t.rows)
+
+
+def run(raw):
+    """All of the runs, one after another. Each is written to the file `raw` once it has ended, so that one can stop and go on."""
+    done = json.loads(raw.read_text()) if raw.exists() else {}
+    for name in [*RUNS, "tipped"]:
+        if name not in done:
+            done[name] = tipped() if name == "tipped" else ride(name)
+            raw.write_text(json.dumps(done))
+    return done
+
+
+if __name__ == "__main__":
+    kept = run(Path(os.environ.get("ALONG_RAW", OUT.with_name("along_raw.json"))))
