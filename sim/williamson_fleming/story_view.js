@@ -41,6 +41,9 @@
      items.push([0,()=>{const p=at([0,0,0]),r=S*.13;g.fillStyle="#d9482f";g.beginPath();g.arc(p[0],p[1],r,0,TAU);g.fill();g.fillStyle="#fff";g.fillRect(p[0]-r*.55,p[1]-r*.13,r*1.1,r*.26);g.fillRect(p[0]-r*.13,p[1]-r*.55,r*.26,r*1.1)}]);
      const b=at(edge(1.8*s));items.push([b[2]-.05,()=>{const G=g.createRadialGradient(b[0],b[1],0,b[0],b[1],S*.2);G.addColorStop(0,"#fff6cf");G.addColorStop(.35,"rgba(255,215,106,.8)");G.addColorStop(1,"rgba(255,215,106,0)");g.fillStyle=G;g.beginPath();g.arc(b[0],b[1],S*.2,0,TAU);g.fill()}]);
      items.sort((a,b)=>b[0]-a[0]).forEach(i=>i[1]());label(g,"two rounds, one charge",W/2,H*.95)}},
+   {q:"Does our electron do what a real one does when you push it?",chip:"Nearly all of it",tone:"part",to:"along/push",
+    text:()=>`Push a charge that holds a wave, and let go. It goes on by itself, although no pair goes along with it. The faster it goes, the more energy it has, the slower its clock runs and the shorter it gets, just as Einstein says. And then its wave has stripes, as Louis de Broglie said in 1924 that an electron’s must. But they are about ${pct(sledge.more,0)} too wide.`,
+    draw(g,W,H,s){const q=sledge.saved(2),t=(s*5)%400;sledge.scene(g,W,H,{x:q.v*t,v:q.v,own:0,rest:0,q,more:q.pace*t},{dials:false,kept:true,bars:false,ring:false,reach:Math.max(9,11*W/H/1.6)});label(g,"it goes on to the right, the pairs stay",W/2,H*.95)}},
    {q:"Can a charge hold light?",chip:"Yes, if it is weak",tone:"yes",to:"pairs",
     text:()=>`Pairs near a charge are lined up, so they are stiffer and swing faster. Light at their rate can’t travel in the open space beyond. Pushed at random, ${pct(pairs.runs["push/96"].rows.at(-1)[PC.wave]/pairs.runs["push/96"].rows[0][PC.wave],0)} of the trapped wave was left after 400 T₀.`,
     draw(g,W,H,s){held(g,W/2,H/2,H*.4,s*2)}},
@@ -288,11 +291,12 @@
    {q:"Have a charge",chip:"Yes, but we choose how strong",tone:"part",to:"hedgehog/meet",text:()=>"A place that all pairs point away from acts as a charge, if there is something like Maxwell’s wheels between the pairs. But nothing here tells us why an electron’s charge is as strong as it is."},
    {q:"Have its spin",chip:"Yes",tone:"yes",to:"both/runs",text:()=>"One quantum of a wave that needs two rounds has a spin of ½, as an electron does. It comes from the wave and the charge together: without the charge, the same wave has none. That waves come in quanta is something we put in."},
    {q:"Be a small magnet",chip:"Yes, but we choose how strong",tone:"part",to:"both/electron",text:()=>`Our charge with a wave in it is a magnet by itself. With our usual rules it is about ${num(bothData.spins.at(-1).g/2,0)} times too strong. The harder we hold the wave, the weaker it gets, and for one choice it is about right. But nothing tells us to make that choice.`},
-   {q:"Go on when nobody pushes",chip:"Yes",tone:"yes",to:"push/go",text:()=>"A charge is handed on from place to place, and the pairs that it sets turning carry it along. Near light speed it gets harder and harder to push."},
+   {q:"Go on when nobody pushes",chip:"Yes",tone:"yes",to:"along/push",text:()=>"We pushed our charge with its wave and let go, and it goes on by itself. No pair goes along: each place hands it on to the next. The faster it goes, the more energy it has and the slower its clock runs, as Einstein says of an electron."},
+   {q:"Have a wave with stripes when it moves",chip:"Nearly",tone:"part",to:"along/wave",text:()=>`Louis de Broglie said in 1924 that a moving electron has a wave, with stripes that get narrower the faster it goes. Ours has one too, as Williamson and van der Mark expected. But its stripes are about ${pct(sledge.more,0)} too wide.`},
    {q:"Have its charge in the middle",chip:"No",tone:"no",to:"both/electron",text:()=>"With a charge as weak as an electron’s, ours sits at one end of its wave, about 3 pm off. People have looked very hard for anything like that in real electrons, and there is nothing. From about three times that charge on, ours sits in the middle too."},
    {q:"Have the right size",chip:"Near to what Fleming expects",tone:"part",to:"both/electron",text:()=>`With an electron’s charge and weight ours is about ${num(bothData.spins.at(-1).wide*bothData.set.compton,1)} pm in radius. Fleming expects 1.2 to 1.6. But experiments that shoot electrons at each other see nothing that big.`},
    {q:"Have the right weight",chip:"No",tone:"no",to:"hedgehog/lead",text:()=>"We can’t work it out. We say how much the whole thing weighs, and the size follows from that."},
-   {q:"Do all of that at once",chip:"Most of it",tone:"part",to:"both/jolt",text:()=>"Charge, spin, two rounds and a magnet now sit in one thing that lasts. We haven’t pushed it along yet, and we haven’t let it meet another."}];
+   {q:"Do all of that at once",chip:"Most of it",tone:"part",to:"both/jolt",text:()=>"Charge, spin, two rounds and a magnet sit in one thing that lasts, and it goes on when we push it. But we haven’t let it meet another yet."}];
   // Williamson and van der Mark's electron: a path that goes twice round before it closes, light that runs along it, and pairs that point at it
   function goal(g,W,H,s){
    const S=Math.min(W*.26,H*.5),yaw=.25*Math.sin(s*.12),tip=.62+.12*Math.sin(s*.17),c=Math.cos(yaw),q=Math.sin(yaw),C=Math.cos(tip),Q=Math.sin(tip),eye=([x,y,z])=>{const u=c*x-q*y,v=q*x+c*y;return [W/2+S*u,H*.5-S*(z*C+v*Q),v*C-z*Q]};
@@ -321,7 +325,7 @@
     const head=document.createElement("div");head.append(h,chip);a.append(mark,head,p);li.append(a);$("Needs").append(li)}
    const tally=tone=>NEEDS.filter(need=>need.tone===tone).length;
    $("Count").textContent=`${tally("yes")} done, ${tally("part")} partly, ${tally("no")} still to do.`;
-   $("Next").innerHTML="<strong>What we try next.</strong> Push it along, and let a plus and a minus one meet. And look for a reason behind the numbers that we now choose: how hard the wave is held, how strong the charge is, and how much it all weighs.";
+   $("Next").innerHTML="<strong>What we try next.</strong> Let a plus and a minus one meet. They should pull on each other, and if they touch they should be able to turn into light. Then find out what would keep a weak charge in the middle. And look for a reason behind the numbers that we now choose: how hard the wave is held, how strong the charge is, and how much it all weighs.";
    // The rest is there for those who want it, but folded away
    let back=false;
    for(const chapter of CHAPTERS){const h=document.createElement("h2"),p=document.createElement("p"),grid=document.createElement("div");

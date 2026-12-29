@@ -678,7 +678,7 @@ def pack(raw):
     found, e = raw["found"], raw["set"]["electron"]
     pick = lambda s, h=1, k=HOLD, n=None, m=.5: [r for r in found if r["spin"] == s and list(r["job"][3:5]) == [h, k] and r["job"][2] == m and (n is None or r["job"][1] == n)]
     out = dict(set=raw["set"], bare=pick(0, m=FINE[1])[0]["energy"], spins=[lowest(pick(s, n=FINE[0], m=FINE[1])) for s in SPINS]+[lowest(pick(s, n=40)) for s in (100, 250)]+pick(e, n=76, m=.26),
-               electron=[{k: r[k] for k in ("energy", "size", "g")} for r in pick(e, n=40)], rules=[dict(h=h, hold=k, **{q: lowest(pick(e, h, k, n, m))[q] for q in ("energy", "size", "g", "wide", "off")}) for h, k, n, m, _ in RULES],
+               electron=[{k: r[k] for k in ("energy", "size", "g")} for r in pick(e, n=40)], rules=[dict(h=h, hold=k, **{q: lowest(pick(e, h, k, n, m))[q] for q in ("energy", "rate", "size", "g", "wide", "off")}) for h, k, n, m, _ in RULES],
                loose=[dict(h=h, hold=k, **{q: r[q] for q in ("energy", "size", "g", "wide")}) for h, k, n, m, _ in LOOSE for r in pick(e, h, k, n, m)],
                even=[dict(h=h, hold=k, **{q: r[q] for q in ("energy", "size", "off")}) for h, k, n, m in EVEN for r in pick(e, h, k, n, m)],
                grid=[dict(spin=s, n=n, m=m, h=h, hold=k, **{q: pick(s, h, k, n, m)[0][q] for q in ("energy", "size", "g", "off")}) for s, _, n, m, h, k in GRIDS(e)],
@@ -728,6 +728,7 @@ def inspect(data):
         need(number(r["off"]) and (abs(r["off"]) < .15 if r["spin"] <= 100 else abs(r["off"]) > .6*r["size"]), "it should be lopsided if its charge is weak, and only then")
     need(all(2.8 < abs(r["off"])*r["energy"]/2/e*COMPTON < 4 for r in rules.values()), "with an electron's charge the field should come from about 3.4 pm off the middle, whatever the rules")
     need([(r["h"], r["hold"]) for r in data["even"]] == [q[:2] for q in EVEN] and all(abs(r["off"]) < .15 and 1.01 < r["energy"]/rules[r["h"], r["hold"]]["energy"] < 1.04 for r in data["even"]), "an even one should weigh a little more")
+    need(all(number(r["rate"]) and .8 < r["rate"]*e/r["energy"] < .95 for r in rules.values()), "most of the weight should come from what turns, whatever the rules")
     need(len(data["loose"]) == 2*len(LOOSE) and all(1.8 < r["wide"]*COMPTON < 2.5 for r in [*rules.values(), *data["loose"]]), "the size should hardly depend on the rules")
     need(all(rules[h, HOLD]["g"] > rules[h, 8.]["g"] > rules[h, 20.]["g"] for h in FIRM) and 1.7 < rules[6, 8.]["g"] < 2.4, "the harder the wave is held, the weaker the magnet should be, and once about right")
     need(len(data["electron"]) == 5 and all(abs(r["energy"]/spins[-1]["energy"]-1) < .02 for r in data["electron"]), "it should settle down to the same thing, however it begins")

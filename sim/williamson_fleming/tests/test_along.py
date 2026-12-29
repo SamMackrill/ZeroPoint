@@ -58,6 +58,8 @@ class AlongTests(unittest.TestCase):
         turned = .7+.15*s.x[0]-.08*s.x[2]                         # the pairs at x have turned by so much more, and the wave counts that by halves
         zero = torch.zeros_like(turned)
         s.s = b.times(s.s, torch.stack([torch.cos(turned/2), zero, zero, torch.sin(turned/2)]))
+        for x, want in zip(s.behind(), (-.075, 0, .04)):
+            self.assertAlmostEqual(x, want, delta=.002)
         now, lag, sure = s.clock()
         way = math.copysign(1, lag[0])
         for x, y, want in zip(lag, still, (.15, 0, -.08)):
@@ -74,17 +76,23 @@ class AlongTests(unittest.TestCase):
         s.off, s.up = 5., torch.tensor([1., 0., 0.], dtype=b.F)
         self.assertAlmostEqual(float((s.source()-s.middle())[0]), 4, places=6)
 
-    def test_a_picture_keeps_what_it_shows(self):
-        c = np.arange(60)-29.5
+    def test_a_picture_shows_where_the_wave_is_in_its_swing(self):
+        c = np.arange(80)-39.5
         x, y = np.meshgrid(c, c, indexing="ij")
-        r = np.hypot(x-2, y+1)
-        q = a.picture([np.exp(-r**2/40), .3*x, np.tanh(r/3)], .5)
+        much, lag, m = np.exp(-((x-3)**2+(y+2)**2)/60), .12, .5
+        where = .4*np.sin(y/4)-lag*(x-3)
+        at = a.swing(np.diff(where, axis=0), np.sqrt(much[1:]*much[:-1]), np.diff(where, axis=1), np.sqrt(much[:, 1:]*much[:, :-1]))
+        self.assertLess(abs((at-at[43, 37]-where+where[43, 37])[much > .01]).max(), 1e-3)
+        cut_ = much, at, np.tanh(np.hypot(x-3, y+2)/3)
+        self.assertGreater(a.sure(cut_, lag/m, m), .93)
+        self.assertLess(a.sure(cut_, 0, m), .85)
+        q = a.picture(cut_, m)
         read = lambda k: np.frombuffer(base64.b64decode(q[k]), dtype="u1").reshape(q["n"], q["n"]).astype(float)
-        i, j = (round(v) for v in q["middle"])
+        i, j = (round(k) for k in q["middle"])
         self.assertGreater(read("much")[i, j], 240)
         self.assertLess(read("agree")[i, j], 70)
-        step = np.diff(read("turned")[i-3:i+3, j])/256*math.tau
-        self.assertAlmostEqual(float(np.mean((step+math.pi) % math.tau-math.pi)), -.3, delta=.03)
+        step = np.diff(read("swing")[i-6:i+7, j])/256*math.tau
+        self.assertAlmostEqual(float(np.mean((step+math.pi) % math.tau-math.pi)), -lag, delta=.005)
 
     def test_what_we_say_about_it(self):
         for name, r in self.data["runs"].items():
@@ -95,9 +103,9 @@ class AlongTests(unittest.TestCase):
                 self.assertGreater(lot["last"]/lot["first"], .97, name)
         e = self.data["runs"]["electron"]
         says = 2*e["spin"]                                        # Planck's constant over 2 pi
-        for lot in e["lots"]:                                     # our stripes, next to de Broglie's
-            wide = says*lot["lag"]/(lot["v"]/math.sqrt(1-lot["v"]**2)*e["start_energy"])
-            self.assertTrue(.85 < wide < 1.02, wide)
+        for lot in e["lots"]:                                     # how many stripes our wave has, next to de Broglie's
+            many = says*lot["lag"]/(lot["v"]/math.sqrt(1-lot["v"]**2)*e["start_energy"])
+            self.assertTrue(.85 < many < .95, many)
 
     def test_a_damaged_file_stops_the_build(self):
         a.check(self.data)

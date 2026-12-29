@@ -1177,13 +1177,13 @@ test('the overview answers each question and opens the lab behind it', async ({ 
     await page.goto(edition.href);
     await expect(page.locator('#blTitle')).toHaveText('How close are we to an electron?');
     const cards = page.locator('.blCard');
-    await expect(cards).toHaveCount(42);
+    await expect(cards).toHaveCount(43);
     await expect(page.locator('#blCards h2')).toHaveCount(8);
     // What an electron has to do comes first, and each line opens its lab
     const needs = page.locator('#blNeeds a');
-    await expect(needs).toHaveCount(10);
-    await expect(page.locator('#blCount')).toHaveText('4 done, 4 partly, 2 still to do.');
-    for (let i = 0; i < 10; i++) {
+    await expect(needs).toHaveCount(11);
+    await expect(page.locator('#blCount')).toHaveText('4 done, 5 partly, 2 still to do.');
+    for (let i = 0; i < 11; i++) {
       await page.goto(edition.href + '#ball/story');
       const [view, part] = (await needs.nth(i).getAttribute('href'))!.slice('#ball/'.length).split('/');
       await needs.nth(i).click();
@@ -3393,6 +3393,55 @@ test('a charge that holds a wave has a spin, takes two rounds to fit, and loses 
   await at('Play').click();
   await expect.poll(looks, slow).not.toBe(still);
   await at('Play').click();
+  await page.setViewportSize({ width: 390, height: 844 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  expect(errors).toEqual([]);
+});
+
+test('a charge with a wave in it goes on when nobody pushes, its clock runs slow, and its wave has stripes, offline', async ({ page, context }) => {
+  test.setTimeout(300_000);
+  const slow = { timeout: 120_000 };
+  const errors: string[] = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await context.setOffline(true);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const at = (id: string) => page.locator(`#blAlong${id}`);
+  const read = async (id: string) => parseFloat(await at(id).innerText());
+  const looks = () => at('Stage').evaluate((c: HTMLCanvasElement) => c.toDataURL());
+  await page.goto(new URL('trapped_light.html', lab).href + '#ball/along');
+  await expect(page.locator('#blTitle')).toHaveText('Does our electron do what a real one does when you push it?');
+  await expect(at('Rows').locator('tr')).toHaveCount(3);
+  // With reduced motion it is worked out until it has gone on by itself for a while. We aim at 30% of light speed, where Einstein's clock runs at 95%.
+  await expect(at('Say')).toContainText('The plates are off, and it goes on by itself.', slow);
+  expect(await read('Left')).toBeGreaterThan(25);
+  expect(await read('Left')).toBeLessThan(33);
+  expect(await read('Right')).toBeGreaterThan(92);
+  expect(await read('Right')).toBeLessThan(98);
+  await expect(at('Play')).toHaveText(/Play/);
+  // Pushed back just as hard, it stops, and its clock keeps up again.
+  await at('StopShow').click();
+  await expect(at('Say')).toContainText('It has stopped, and its clock keeps up again.', slow);
+  await expect.poll(() => read('Left'), slow).toBeLessThan(4);
+  expect(await read('Right')).toBeGreaterThan(97);
+  // The electron's wave has stripes once it moves, and they get narrower the faster it goes.
+  await at('WaveShow').click();
+  await expect(at('PushBar')).toBeHidden();
+  await expect(at('Fast')).toHaveValue('2');
+  const wide = await read('Left');
+  expect(wide / await read('Right')).toBeGreaterThan(1.05);
+  expect(wide / await read('Right')).toBeLessThan(1.2);
+  await at('Fast').selectOption('3');
+  expect(await read('Left')).toBeLessThan(.8 * wide);
+  await at('Fast').selectOption('0');
+  await expect(at('Left')).toHaveText('none');
+  await at('Fast').selectOption('1');
+  const still = await looks();
+  await at('Play').click();
+  await expect.poll(looks, slow).not.toBe(still);
+  await at('Play').click();
+  // Each part has a link of its own
+  await page.goto(new URL('trapped_light.html', lab).href + '#ball/along/stop');
+  await expect(at('StopShow')).toHaveAttribute('aria-pressed', 'true');
   await page.setViewportSize({ width: 390, height: 844 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
   expect(errors).toEqual([]);
