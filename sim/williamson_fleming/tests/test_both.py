@@ -103,6 +103,19 @@ class BothTests(unittest.TestCase):
         self.assertGreater(electron["shares"][0], .6)             # an electron's has it in the wave
         self.assertAlmostEqual(electron["shares"][2], .25, delta=.05)
 
+    def test_a_weak_charge_sits_at_one_end_of_its_wave(self):
+        for r in self.data["spins"]:
+            self.assertEqual(abs(r["off"]) > .5*r["size"], r["spin"] > 100, r["spin"])
+        for r in self.data["rules"]:                              # in pm
+            self.assertAlmostEqual(abs(r["off"])*r["energy"]/b.HBAR*b.COMPTON, 3.3, delta=.4)
+        t = b.Thing(30, 1.)
+        t.settle(0)
+        self.assertAlmostEqual(t.off(), 0, delta=.02)            # with no wave it is in the middle, and we find it again if we move it
+        moved = b.Thing(30, 1.)
+        moved.p, moved.s, moved.H, *moved.u = [torch.cat([f[..., :1].expand(*f.shape[:-1], 3), f[..., :-3]], -1) for f in t.fields()]
+        moved.height = lambda: 0.                                 # the wave would still be where it was
+        self.assertAlmostEqual(moved.off(), 3, delta=.4)
+
     def test_the_magnet_depends_on_the_rules_and_the_size_does_not(self):
         rules = self.data["rules"]
         size = [r["wide"]*b.COMPTON for r in rules]
@@ -120,7 +133,7 @@ class BothTests(unittest.TestCase):
 
     def test_a_damaged_file_stops_the_build(self):
         b.check(self.data)
-        for spoil in (lambda d: d.pop("last"), lambda d: d["spins"].pop(), lambda d: d["spins"][0].update(g=math.nan), lambda d: d["states"]["small"]["rows"].pop("p"),
+        for spoil in (lambda d: d.pop("last"), lambda d: d["spins"].pop(), lambda d: d["spins"][0].update(g=math.nan), lambda d: d["spins"][-1].update(off=0.), lambda d: d["even"].pop(), lambda d: d["states"]["small"].pop("off"), lambda d: d["states"]["small"]["rows"].pop("p"),
                       lambda d: d["last"]["small/0/alone"]["rows"][0].__setitem__(6, 1.), lambda d: d["states"]["small"]["rows"]["s"].update(v="AAAA")):
             d = copy.deepcopy(self.data)
             spoil(d)

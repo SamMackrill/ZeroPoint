@@ -4,7 +4,7 @@ In [Charge in real space](hedgehog.md) a charge is a place that all pairs point 
 
 **We found one. In the middle of a charge the pairs can't agree which way to point, so a wave can hide there. We let one in that counts how far the pairs have turned. It stays, and it turns on and on. If you walk round the charge and keep facing it, the wave has gone through only half a swing after one round, so you have to go round twice before it fits together again. That is what Williamson and van der Mark wanted of the light in their electron. One quantum of this wave has a spin of ½ħ, as an electron does. Take the charge away, and the same wave has no spin at all.**
 
-**It has a size that we didn't put in: with an electron's charge and weight it is 2.0 to 2.2 pm in radius, whichever rules we tried, and Fleming expects 1.2 to 1.6. It is a magnet as well. With our usual rules it is about three times too strong a one. The harder the rules hold the wave, the weaker it gets, and for one choice it is about right. But nothing tells us to make that choice, and nothing yet tells us what it should weigh.**
+**It has a size that we didn't put in: with an electron's charge and weight it is 2.0 to 2.2 pm in radius, whichever rules we tried, and Fleming expects 1.2 to 1.6. It is a magnet as well. With our usual rules it is about three times too strong a one. The harder the rules hold the wave, the weaker it gets, and for one choice it is about right. But nothing tells us to make that choice, and nothing yet tells us what it should weigh. And with so weak a charge it is lopsided: the charge sits about 3 pm off the middle of the wave, which nobody has ever seen in a real electron.**
 
 Run it with `python -m sim.williamson_fleming.both`. It takes about 45 minutes on three processor cores. The lab's "Charge and spin in one" tab works live by the same rules, with its own solver (`both_world.js`).
 
@@ -70,9 +70,9 @@ We put it in open space and let it go on. Time and size are in units that depend
 | 21 times an electron's | 150 | 100% | 100% | 0.99 | 0.98 | 100% |
 | the same, jolted by 20% | 150 | 100% | 100% | 0.97 | 0.99 | 100% |
 | 4.6 times an electron's | 150 | 100% | 100% | 1.81 | 1.81 | 100% |
-| an electron's | 100 | 100% | 99% | 5.24 | 5.21 | 100% |
+| an electron's | 100 | 100% | 99% | 5.24 | 5.22 | 100% |
 | the same, jolted by 10% | 100 | 100% | 98% | 5.25 | 5.23 | 100% |
-| an electron's, with the wave held harder | 100 | 100% | 99% | 2.25 | 2.25 | 99% |
+| an electron's, with the wave held harder | 100 | 100% | 99% | 2.25 | 2.25 | 100% |
 
 Without a jolt, the turning stays as it is to within 0.1%, and the energy, the charge and the size to within about 1%. After a jolt the wave wobbles and gives off some ripples, but it doesn't fall apart. The last one is made by the rules that give it about the right magnet (see below). It needs a finer grid, and shorter steps in time.
 
@@ -84,17 +84,17 @@ Our boxes are only a few times as wide as the wave, and their walls let waves ou
 
 Its size came out of the sums. It is the average distance of the wave from the middle, in picometres. Then g says how strong a magnet it is for its spin. A real electron has 2.002.
 
-| How firmly pairs agree | How hard the wave is held | Size in pm | g |
-|---:|---:|---:|---:|
-| 1 | 3 | 2.09 | 5.9 |
-| 2.5 | 3 | 2.04 | 5.8 |
-| 6 | 3 | 2.00 | 5.3 |
-| 1 | 8 | 2.12 | 3.9 |
-| 2.5 | 8 | 2.07 | 3.3 |
-| 6 | 8 | 2.04 | 2.1 |
-| 1 | 20 | 2.14 | 2.8 |
-| 2.5 | 20 | 2.09 | 2.3 |
-| 6 | 20 | 2.06 | 0.9 |
+| How firmly pairs agree | How hard the wave is held | Size in pm | g | Its charge is off the middle by, in pm |
+|---:|---:|---:|---:|---:|
+| 1 | 3 | 2.09 | 5.9 | 3.1 |
+| 2.5 | 3 | 2.04 | 5.8 | 3.2 |
+| 6 | 3 | 2.00 | 5.3 | 3.2 |
+| 1 | 8 | 2.12 | 3.9 | 3.2 |
+| 2.5 | 8 | 2.07 | 3.3 | 3.3 |
+| 6 | 8 | 2.04 | 2.1 | 3.2 |
+| 1 | 20 | 2.14 | 2.8 | 3.1 |
+| 2.5 | 20 | 2.09 | 2.3 | 3.2 |
+| 6 | 20 | 2.06 | 0.9 | 3.2 |
 
 The first number says how firmly pairs want to agree (h/m in the code), the second how hard the wave is held (k/m). Our usual rules have 1 and 3. So the size hardly minds what we choose, but the magnet does. With 6 and 8 it is about right, and on a finer grid it is 2.15.
 
@@ -120,6 +120,24 @@ This is how it depends on the strength of the charge, with the first of these ru
 | 1.0 | 1781 | 1.83 | 5.22 | 5.9 |
 
 With a charge about forty times an electron's or more, the magnet is about right without any choice of ours. For weaker ones it gets up to ten times too strong, and then it comes down again. We don't know why an electron's charge is what it is, so we can't tell whether that means anything.
+
+## Its charge sits at one end
+
+With a strong charge everything lies evenly round the middle. With one as weak as an electron's it doesn't. The wave then keeps the pairs from agreeing in a wide space by itself. The charge weighs less than a hundredth of the whole, and it no longer holds the wave in place. It slips to one end of that space, along the line about which the whole thing spins.
+
+We saw it in the electric field far out, and worked out from where a small charge would make a field like that:
+
+| Charge, next to an electron's | Size of the wave | How far off the middle its charge sits |
+|---:|---:|---:|
+| 6.6 | 1.46 | 0.01 |
+| 4.6 | 1.81 | 0.00 |
+| 2.9 | 2.45 | 0.00 |
+| 1.9 | 3.37 | 3.62 |
+| 1.0 | 5.22 | 7.72 |
+
+With an electron's charge that is about 3 to 3.5 pm from the middle, whichever rules we tried (the last column of the table above). It can be either end. Runs that differ only in how they began ended up at one or the other, with the same energy. Three more began quite even and stayed so, since nothing in our sums could tell one end from the other. But they weigh 1.6% to 2.2% more, so they aren't what it settles to if it gets the chance.
+
+**A real electron isn't like that.** People have looked for it for decades. If its charge is off to one side at all, then by less than about 4 × 10⁻²⁰ pm ([Roussy and others, 2023](https://arxiv.org/abs/2212.11841)). Ours is about 10²⁰ times as far off. So as it stands, this can't be an electron. A stronger charge would do away with it: from about three times an electron's on, it sits in the middle. Or, if it were in both ends at once, as quantum things can be, the two would cancel. Our sums don't have that, and we haven't worked out whether it would do.
 
 ## How sure are we of the numbers?
 
@@ -163,6 +181,7 @@ Without a charge a little of the wave spreads out for good. If there is a lot of
 
 - **We can't say why it weighs what it does**, or why an electron's charge is as strong as it is. We put both in.
 - **Its magnet is right only if we make it so.** With our usual rules it is about three times too strong.
+- **It is lopsided.** Its charge sits at one end of the wave, about 3 pm off, and a real electron shows nothing of the kind.
 - **It is much bigger than experiments say.**
 - **We put in a new kind of wave** and a rule that holds it. Fleming has nothing like them, nor like Maxwell's wheels.
 - **One quantum is something that we say, not something that comes out.** Our sums would allow any amount of turning.

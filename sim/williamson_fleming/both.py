@@ -678,9 +678,10 @@ def pack(raw):
     found, e = raw["found"], raw["set"]["electron"]
     pick = lambda s, h=1, k=HOLD, n=None, m=.5: [r for r in found if r["spin"] == s and list(r["job"][3:5]) == [h, k] and r["job"][2] == m and (n is None or r["job"][1] == n)]
     out = dict(set=raw["set"], bare=pick(0, m=FINE[1])[0]["energy"], spins=[lowest(pick(s, n=FINE[0], m=FINE[1])) for s in SPINS]+[lowest(pick(s, n=40)) for s in (100, 250)]+pick(e, n=76, m=.26),
-               electron=[{k: r[k] for k in ("energy", "size", "g")} for r in pick(e, n=40)], rules=[dict(h=h, hold=k, **{q: lowest(pick(e, h, k, n, m))[q] for q in ("energy", "size", "g", "wide")}) for h, k, n, m, _ in RULES],
+               electron=[{k: r[k] for k in ("energy", "size", "g")} for r in pick(e, n=40)], rules=[dict(h=h, hold=k, **{q: lowest(pick(e, h, k, n, m))[q] for q in ("energy", "size", "g", "wide", "off")}) for h, k, n, m, _ in RULES],
                loose=[dict(h=h, hold=k, **{q: r[q] for q in ("energy", "size", "g", "wide")}) for h, k, n, m, _ in LOOSE for r in pick(e, h, k, n, m)],
-               grid=[dict(spin=s, n=n, m=m, h=h, hold=k, **{q: pick(s, h, k, n, m)[0][q] for q in ("energy", "size", "g")}) for s, _, n, m, h, k in GRIDS(e)],
+               even=[dict(h=h, hold=k, **{q: r[q] for q in ("energy", "size", "off")}) for h, k, n, m in EVEN for r in pick(e, h, k, n, m)],
+               grid=[dict(spin=s, n=n, m=m, h=h, hold=k, **{q: pick(s, h, k, n, m)[0][q] for q in ("energy", "size", "g", "off")}) for s, _, n, m, h, k in GRIDS(e)],
                alone=[{k: r[k] for k in ("spin", "energy", "size")} for r in raw["alone"]],
                last={k: dict(rate=v["start"]["rate"], g=v["start"]["g"], rows=v["rows"]) for k, v in raw["last"].items()})
     return dict(tidy(out), states={k: state(k) for k in SHOWN})
@@ -710,7 +711,7 @@ def inspect(data):
 
     def number(x, least=-math.inf, most=math.inf):
         return isinstance(x, (int, float)) and not isinstance(x, bool) and math.isfinite(x) and least <= x <= most
-    need(isinstance(data, dict) and set(data) == {"set", "bare", "spins", "electron", "rules", "loose", "grid", "alone", "last", "states"}, "something is missing")
+    need(isinstance(data, dict) and set(data) == {"set", "bare", "spins", "electron", "rules", "loose", "even", "grid", "alone", "last", "states"}, "something is missing")
     e = data["set"]["electron"]
     need(data["set"] == tidy(dict(hold=HOLD, spins=SPINS, electron=HBAR/2, compton=COMPTON)), "they were made in another world")
     need(number(data["bare"], 15.3, 15.7), "the charge by itself has the wrong weight")
@@ -723,6 +724,10 @@ def inspect(data):
     need(1.6 < spins[0]["g"] < 2.4 and 5 < spins[-1]["g"] < 7, "the magnet should be about right for a strong charge, and about three times too strong for an electron's")
     rules = {(r["h"], r["hold"]): r for r in data["rules"]}
     need(len(data["rules"]) == len(RULES) and set(rules) == {q[:2] for q in RULES}, "a rule is missing")
+    for r in spins:                                              # a weak charge sits at one end of the wave, a strong one in the middle
+        need(number(r["off"]) and (abs(r["off"]) < .15 if r["spin"] <= 100 else abs(r["off"]) > .6*r["size"]), "it should be lopsided if its charge is weak, and only then")
+    need(all(2.8 < abs(r["off"])*r["energy"]/2/e*COMPTON < 4 for r in rules.values()), "with an electron's charge the field should come from about 3.4 pm off the middle, whatever the rules")
+    need([(r["h"], r["hold"]) for r in data["even"]] == [q[:2] for q in EVEN] and all(abs(r["off"]) < .15 and 1.01 < r["energy"]/rules[r["h"], r["hold"]]["energy"] < 1.04 for r in data["even"]), "an even one should weigh a little more")
     need(len(data["loose"]) == 2*len(LOOSE) and all(1.8 < r["wide"]*COMPTON < 2.5 for r in [*rules.values(), *data["loose"]]), "the size should hardly depend on the rules")
     need(all(rules[h, HOLD]["g"] > rules[h, 8.]["g"] > rules[h, 20.]["g"] for h in FIRM) and 1.7 < rules[6, 8.]["g"] < 2.4, "the harder the wave is held, the weaker the magnet should be, and once about right")
     need(len(data["electron"]) == 5 and all(abs(r["energy"]/spins[-1]["energy"]-1) < .02 for r in data["electron"]), "it should settle down to the same thing, however it begins")
@@ -753,7 +758,7 @@ def tell(data):
     print("bare", data["bare"])
     for r in data["spins"]:
         print({k: r[k] for k in ("spin", "energy", "rate", "size", "g", "wide", "ring", "shares")})
-    for k in ("electron", "rules", "loose", "grid", "alone"):
+    for k in ("electron", "rules", "loose", "even", "grid", "alone"):
         print(k, *data[k], sep="\n  ")
     for k, v in data["last"].items():
         print(k, v["g"], v["rows"][0], v["rows"][10], v["rows"][-1], sep="\n  ")

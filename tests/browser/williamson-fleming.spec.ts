@@ -1177,9 +1177,9 @@ test('the overview answers each question and opens the lab behind it', async ({ 
     await expect(page.locator('#blCards h2')).toHaveCount(8);
     // What an electron has to do comes first, and each line opens its lab
     const needs = page.locator('#blNeeds a');
-    await expect(needs).toHaveCount(9);
-    await expect(page.locator('#blCount')).toHaveText('4 done, 4 partly, 1 still to do.');
-    for (let i = 0; i < 9; i++) {
+    await expect(needs).toHaveCount(10);
+    await expect(page.locator('#blCount')).toHaveText('4 done, 4 partly, 2 still to do.');
+    for (let i = 0; i < 10; i++) {
       await page.goto(edition.href + '#ball/story');
       const [view, part] = (await needs.nth(i).getAttribute('href'))!.slice('#ball/'.length).split('/');
       await needs.nth(i).click();

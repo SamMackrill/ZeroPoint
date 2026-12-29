@@ -4,7 +4,7 @@ import {HedgehogWorld} from "../sim/williamson_fleming/hedgehog_world.js";
 
 interface World{sites:number;size:number[];half:number[];time:number;dt:number;hold:number;m:number;count:number;charges:{q:number;x:number[]}[];p:Float32Array;w:Float32Array;u:Float32Array;e:Float32Array;s:Float32Array;v:Float32Array;q:Float32Array;f:Float32Array;g:Float32Array;off:number[];place(i:number):number[];load(state:State):World;others(f:Float32Array,g:Float32Array):void;run(t:number):World;spin():number[];around():number;magnetism(x:number[]):number[];pointing(i:number,ahead?:number):number[];bare():World;jolt(much:number,seed?:number):World;wide():number;much(i:number):number;find():{q:number}[];energy():number}
 interface Rows{at:number;v:string|Int16Array}
-interface State{size:number[];m:number;h:number;hold:number;spin:number;rate:number;g:number;magnet:number[];wave:number;rows:Record<string,Rows>}
+interface State{off:number;size:number[];m:number;h:number;hold:number;spin:number;rate:number;g:number;magnet:number[];wave:number;rows:Record<string,Rows>}
 const data=JSON.parse(readFileSync("sim/williamson_fleming/output/both.json","utf8")) as {states:Record<string,State>};
 let World:new(p:{size:number[];m:number;h:number;hold:number;dt?:number})=>World;
 // The solver builds on hedgehog_world.js, which comes just before it in the page. So give it that here.
@@ -31,4 +31,9 @@ test("it starts out even, so that nothing moves it to one side",()=>{const w=mad
 test("the magnet is as strong as in the careful runs, with its north end up",()=>{const w=made(),d=data.states.small!.magnet[2]!;for(const r of [8,9]){const [x,y,z]=w.magnetism([0,0,r]) as [number,number,number];expect(z*2*Math.PI*r**3/d).toBeGreaterThan(.8);expect(z*2*Math.PI*r**3/d).toBeLessThan(1.2);expect(Math.hypot(x,y)).toBeLessThan(.05*z);expect(w.magnetism([r,0,0])[2]!).toBeLessThan(0)}});
 test("without the charge the pairs turn as much, but no energy runs round",()=>{const w=made(),j=w.spin()[2]!,a=w.around();w.bare();expect(w.spin()[2]!/j).toBeCloseTo(1,6);expect(Math.abs(w.around()/a)).toBeLessThan(.005);w.run(12);expect(w.spin()[2]!/j).toBeCloseTo(1,2);expect(Math.abs(w.around()/a)).toBeLessThan(.005);expect(w.find()).toEqual([])},60_000);
 test("jolted, it still keeps its spin",()=>{const w=made().jolt(.15,1),j=w.spin()[2]!,a=w.around();w.run(30);expect(w.spin()[2]!/j).toBeCloseTo(1,2);expect(w.around()/a).toBeGreaterThan(.9);expect(w.find().map(c=>c.q)).toEqual([1])},60_000);
+test("the walls take the field of a weak charge to come from one end of its wave",()=>{
+ const w=made("electron") as World&{source(c:{x:number[]}):number[];field(x:number[]):number[]},{off}=data.states.electron!,c=w.charges[0]!,[x,y,z]=w.source(c) as [number,number,number];expect(Math.abs(off)).toBeGreaterThan(3);expect(z-c.x[2]!).toBeCloseTo(off,1);expect(Math.hypot(x-c.x[0]!,y-c.x[1]!)).toBeLessThan(.2);
+ // Near the walls the field is about that of one charge (their mean), off by that much (the rest)
+ const far=16,at=(s:number)=>w.field([0,0,s*far])[2]!*s*far**2,way=Math.sign(off),one=(at(way)+at(-way))/2,rest=(at(way)-at(-way))*far/4;expect(Math.abs(one-1)).toBeLessThan(.2);expect(Math.abs(rest/Math.abs(off)-1)).toBeLessThan(.25)
+});
 test("one as weakly charged as an electron lasts too",()=>{const w=made("electron"),j=w.spin()[2]!,r=w.wide();w.run(8);expect(w.spin()[2]!/j).toBeCloseTo(1,2);expect(w.wide()/r).toBeCloseTo(1,1);expect(w.charges.map(c=>c.q)).toEqual([1]);expect(Math.hypot(...w.charges[0]!.x)).toBeLessThan(1.3)},120_000);
