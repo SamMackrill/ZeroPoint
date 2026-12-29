@@ -1,0 +1,46 @@
+<style>
+#ballLab .blEnds{width:100%;border-collapse:separate;border-spacing:4px;table-layout:fixed;margin:6px 0 2px}
+#ballLab .blEnds th{font:600 12px/1.3 system-ui,sans-serif;text-align:center;color:var(--sub);padding:2px;white-space:normal}#ballLab .blEnds th[scope=row]{text-align:left}#ballLab .blEnds td{padding:0}
+#ballLab .blEnds button{width:100%;min-height:38px;padding:4px 2px;border:2px solid transparent;border-radius:8px;font:600 13px system-ui,sans-serif;color:#fff;cursor:pointer}
+#ballLab .blEnds .blOk{background:#146963}#ballLab .blEnds .blNo{background:#8a4b1c}#ballLab .blEnds button[aria-pressed=true]{border-color:var(--ink);box-shadow:0 0 0 2px var(--paper,#fff) inset}
+#ballLab .blStage canvas#blApartStage{height:clamp(300px,44vw,520px)}#ballLab #blApartSay{min-height:4.5em}#ballLab #blApartLine{height:180px}
+</style>
+<div id="blView_apart" hidden>
+ <div class="blBar"><button id="blApartTwoShow">▶ Two electrons</button><button id="blApartAntiShow">▶ An electron and a positron</button><button id="blApartAtomShow">▶ An electron and a proton</button></div>
+ <div class="blPair blStage">
+  <div><div class="blBox"><canvas id="blApartStage" tabindex="0" role="img" aria-label="A film of two electrons that are pushed together"></canvas></div>
+   <div class="blBar"><button id="blApartPlay">▶ Play</button><button id="blApartAgain">Start again</button><label for="blApartPace">Show it</label><select id="blApartPace"><option value="0.4">slowly</option><option value="1" selected>as usual</option><option value="2">fast</option></select></div>
+   <div class="blBar"><label for="blApartFilm">Go to</label><input id="blApartFilm" type="range" min="0" max="1000" step="1" value="0"><output id="blApartFilmOut" class="blClock" for="blApartFilm"></output></div>
+   <p class="note">Films of our long runs, seen from above. Blue and pink are the waves in the two, and the colour says which way their pairs turn. Gold and lilac are the field of the second charge, with lines of equal strength: gold round matter, lilac round antimatter.</p>
+  </div>
+  <div>
+   <div id="blApartTableBox"><p class="t" id="blApartAsk"><strong>How do they end?</strong> Pick how strong the second charge is, in electric ones, and how hard each is pushed.</p><table class="blEnds" id="blApartTable" aria-labelledby="blApartAsk"></table></div>
+   <div class="blBar" id="blApartStrongBox" hidden><label for="blApartStrong">The second charge is</label><select id="blApartStrong"><option value="1">as strong as the electric one</option><option value="1400">1400 times as strong</option></select></div>
+   <div class="eyebrow" id="blApartTop"></div><div class="blBoth"><div><span>They are</span><div class="big" id="blApartLeft"></div><span id="blApartLeftSay"></span></div><div class="amber"><span>Time</span><div class="big" id="blApartRight"></div><span id="blApartRightSay"></span></div></div>
+   <p class="t" id="blApartSay" aria-live="polite"></p>
+   <canvas id="blApartLine" class="blPlot" role="img" aria-label="How far apart the two are over time, for this film and for the same push with other strengths of the second charge"></canvas>
+   <p class="blKey" id="blApartKey"></p>
+  </div>
+ </div>
+ <h2>What is the second charge?</h2>
+ <div class="blPair">
+  <div><p class="t"><strong>One that tells matter from antimatter.</strong> An electron and a proton have opposite electric charges, but both are matter. Fleming thinks that this is a charge too. Matter pushes matter away, and matter and antimatter pull each other in. He sees a sign of it in Wolfgang Pauli’s rule, that two electrons can’t be in the same place in the same state. The rule doesn’t say what keeps them apart, and Fleming wants a force that does.</p></div>
+  <div><p class="t"><strong>How strong is it?</strong> He says two different things. In <em>The Zero-Point Universe</em> it follows the same rules as the electric charge and is just as strong. In a later paper, “The Matter–Antimatter Dipole”, it is a push that is only felt near by, and there it is much stronger than the electric one. So we tried it from as strong as the electric charge up to 4000 times that, and with fields that reach more or less far.</p></div>
+ </div>
+ <h2>How strong does it have to be?</h2>
+ <div class="blPair">
+  <div><p class="t" id="blApartNeeds"></p><canvas id="blApartHold" class="blPlot" role="img" aria-label="How much energy two electrons may bring with them and still part again, for second charges of different strength and reach. The stronger it is and the further it reaches, the more they may bring."></canvas><p class="blKey" id="blApartHoldKey"></p></div>
+  <div><p class="t" id="blApartCost"></p><canvas id="blApartSize" class="blPlot" role="img" aria-label="How big an electron with a second charge gets. The stronger the charge, the bigger it is."></canvas><p class="blKey" id="blApartSizeKey"></p></div>
+ </div>
+ <h2>So does this keep real electrons apart?</h2>
+ <div class="blPair">
+  <div><p class="t" id="blApartReal"></p></div>
+  <div><p class="t"><strong>What we learned about ours.</strong> <span id="blApartLearned"></span></p></div>
+ </div>
+ <h2>What did we put in?</h2>
+ <div class="blPair">
+  <div><p class="t"><strong>One more field.</strong> It follows Maxwell’s rules, as Fleming wants, but we can make it fade beyond some distance. The wave in each electron feels it, and also makes it. How much there is of this charge is the count: how much its pairs turn, and which way. Our rules never lose any of that. So an electron and a proton have the same sort, and a positron the opposite one.</p></div>
+  <div><p class="t"><strong>What we chose.</strong> That the count is the charge is our idea. Fleming doesn’t say what makes it. We also chose how strong the field is and how far it reaches. Nothing in our rules tells us either. Our “proton” weighs as much as our electron, and is just the same thing with the other electric charge.</p></div>
+ </div>
+ <p class="note" id="blApartFine"></p>
+</div>

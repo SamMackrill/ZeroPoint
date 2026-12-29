@@ -1,4 +1,6 @@
 // --- When two meet ---
+/** A film comes as big pictures with all of its frames side by side, one picture for each thing that it shows. Turn them into numbers, and say when that is `done`. */
+const unroll=(q,done)=>{const r={...q,ready:false,sheets:[]};Promise.all(q.sheets.map(async(b,i)=>{const e=new Image();e.src="data:image/webp;base64,"+b;await e.decode();const c=document.createElement("canvas");c.width=e.width;c.height=e.height;const g=c.getContext("2d",{willReadFrequently:true});g.drawImage(e,0,0);const d=g.getImageData(0,0,c.width,c.height).data,o=new Uint8Array(c.width*c.height);for(let j=0;j<o.length;j++)o[j]=d[4*j];r.sheets[i]=o;r.wide=c.width})).then(()=>{r.ready=true;done()});return r};
 const meetData=/*MEET*/;
 const couple=(()=>{
  const D=meetData,{World}=MeetWorld,TAU=2*Math.PI,{sin,cos,sqrt,min,max,abs,round,floor,ceil,hypot,PI}=Math,clamp=(v,a,b)=>max(a,min(b,v));
@@ -95,11 +97,7 @@ const couple=(()=>{
   const TOLD={vanish:["vanish","a plus and a minus"],alike:["alike","two alike"],stay:["stay","a plus and a minus whose counts add up"]},PM=D.set.compton*D.runs.alike.start.energy/2/D.set.spin,AT=Object.fromEntries(D.set.rows.map((k,i)=>[k,i])),reels={},sheet_=document.createElement("canvas");
   let name="vanish",t=0,sought=null;
   const run=()=>D.runs[name],last=()=>run().rows.at(-1)[AT.time],over_=()=>t>=last()-1e-6;
-  /** The pictures come as one big one with all of them side by side, for each of the three things that we show */
-  function reel(k){
-   if(reels[k])return reels[k];const q=D.films[k],r=reels[k]={...q,ready:false,sheets:[]};
-   Promise.all(q.sheets.map(async(b,i)=>{const e=new Image();e.src="data:image/webp;base64,"+b;await e.decode();const c=document.createElement("canvas");c.width=e.width;c.height=e.height;const g=c.getContext("2d",{willReadFrequently:true});g.drawImage(e,0,0);const d=g.getImageData(0,0,c.width,c.height).data,o=new Uint8Array(c.width*c.height);for(let j=0;j<o.length;j++)o[j]=d[4*j];r.sheets[i]=o;r.wide=c.width})).then(()=>{r.ready=true;if(!root.hidden&&!$("View_meet").hidden&&weak())picture();sought?.()});return r
-  }
+  function reel(k){return reels[k]??=unroll(D.films[k],()=>{if(!root.hidden&&!$("View_meet").hidden&&weak())picture();sought?.()})}
   const row=(u=t)=>{const {rows}=run(),i=clamp(u/rows[1][AT.time],0,rows.length-1),a=min(rows.length-2,floor(i)),f=i-a;return rows[a].map((v,j)=>v+f*(rows[a+1][j]-v))};
   function paint(r){
    const [nx,ny]=r.size,i=clamp(t/r.step,0,r.count-1),a=min(r.count-2,floor(i)),f=i-a,o=q=>(floor(q/r.cols)*ny)*r.wide+(q%r.cols)*nx,A=o(a),B=o(a+1),[M,C,F]=r.sheets;sheet_.width=nx;sheet_.height=ny;const g=sheet_.getContext("2d"),d=g.createImageData(nx,ny);

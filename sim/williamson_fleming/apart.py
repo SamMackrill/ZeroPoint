@@ -14,6 +14,8 @@ Without `reach` it would be Maxwell's field once more. With it, the push fades b
 """
 from __future__ import annotations
 
+import base64
+import json
 import math
 import os
 import time
@@ -22,9 +24,10 @@ from pathlib import Path
 import torch
 
 from . import gpu_both
-from .both import F, HBAR, HOLD, TAU, Thing, axis, cross, cut, pure, seen, square, times, turn, undo
-from .meet import Two, poles, seen_size, shot
+from .both import COMPTON, F, HBAR, HOLD, TAU, Thing, axis, cross, cut, pure, seen, square, tidy, times, turn, undo
+from .meet import COLS, Two, poles, sheets
 
+OUT = Path(__file__).with_name("output")/"apart.json"
 ELECTRIC = (4*math.pi)**2/HBAR**2                              # as strong as this, two electrons push each other as hard as their electric charges do
 
 
@@ -113,6 +116,17 @@ def looks(t):
     return seen(t) | dict(Tf=torch.stack([0*f, f, 0*f]))
 
 
+def whole_push(look, k):
+    """How much count there is in one of them, as someone far away feels it: the field of something wide that fades as exp(-k r)/r looks as if there were more of it in the middle"""
+    much = times(undo(look["s"]), look["v"])[3][1:]
+    r, z = (torch.arange(q, dtype=F) for q in much.shape)
+    z = z-(len(z)-1)/2
+    much = much*TAU*torch.where(r > 0, r, .125)[:, None]     # the column on the axis itself is half a step wide
+    mid = (much*z).sum()/much.sum()
+    far = k*torch.sqrt(r[:, None]**2+(z-mid)**2)
+    return float((much*torch.sinh(far)/far.clamp(1e-9)).sum())
+
+
 class SecondSteps(gpu_both.Steps):
     """The same on a graphics card"""
     second = True
@@ -153,7 +167,7 @@ class Apart(Two):
         self.t = [sum(self.lay_field(one, a) for one in self.ones) for a in range(3)]
         self.x_, self.r_ = torch.zeros_like(self.x[0]), torch.zeros_like(self.x[0])
         super().mend(tol)
-        self.r_ = self.fits(-self.strong*self.count(), tol)
+        self.r_ = self.fits(-self.strong*self.count(), tol, self.open_space())
         self.r = [cut(self.r_, a, 3)-cut(self.r_, a, 3, 1) for a in range(3)]
         self.look = None
 
@@ -172,12 +186,28 @@ class Apart(Two):
         """How much the wave turns at each place, and which way"""
         return times(undo(self.s), self.v)[3]
 
-    def fits(self, want, tol):
-        """(1/reach² - differences between neighbours) x = want (conjugate gradients)"""
-        size = 6+1/self.reach**2
+    def open_space(self):
+        """The field of the two just outside each wall, for (which way, which end)"""
+        full, out = whole_push(self.look, 1/self.reach), {}
+        for a in range(3):
+            for end in (0, 1):
+                x = self.x.select(a+1, -end).clone()
+                x[a] += 2*end-1
+                far = [torch.sqrt(square(x-one["x"][:, None, None])) for one in self.ones]
+                out[a, end] = -self.strong/4/math.pi*sum(one["turns"]*full*torch.exp(-d/self.reach)/d for one, d in zip(self.ones, far))
+        return out
+
+    def fits(self, want, tol, outside=None):
+        """(1/reach² - differences between neighbours) x = want (conjugate gradients). `outside` says what x is just beyond the walls."""
+        size, wall = 6+1/self.reach**2, torch.zeros_like(want)
+        if outside:
+            want = want.clone()
+            for (a, end), f in outside.items():
+                want.select(a, -end).add_(f)
+                wall.select(a, -end).add_(1)
 
         def rule(f):
-            out = f/self.reach**2
+            out = f/self.reach**2+wall*f
             for a in range(3):
                 d = cut(f, a, 3)-cut(f, a, 3, 1)
                 cut(out, a, 3).add_(d)
@@ -257,23 +287,39 @@ class Apart(Two):
 
 
 # --- The runs ------------------------------------------------------------------------------------
-# Everything is in units of 1/m and m, as in meet.py. How strong the second charge is, we say in times as strong as the electric one, and how far it reaches in 1/m.
-RAW = Path(os.environ.get("APART_RAW", Path(__file__).with_name("output")/"apart_raw"))
-BOX = 60, 40, 40
-REACHES, MANY = [2.5, 5, 10, 20], [1, 100, 200, 400, 700, 1000, 1400, 2000, 2800, 4000]
-MAP = [(s, r) for r in REACHES for s in MANY]
+# The solver works in units of 1/m and m, as in meet.py. How strong the second charge is, we say in times as strong as the electric one, and how far it reaches in 1/m. An electron with a stronger one is bigger for the same weight, so 1/m is more pm (`pm`).
+RAW = Path(os.environ.get("APART_RAW", OUT.with_name("apart_raw")))
+REACH, STRENGTHS, PUSHES = 10, [1, 200, 400, 1400], [.05, .1, .2, .3]     # for the films. A push is how much motion each gets, over what it weighs.
+WHO = {"electron": dict(), "positron": dict(q=-1, turns=-1), "proton": dict(q=-1)}     # what the other one is. Our proton weighs as much as our electron.
+BEGIN, LONG, BOX, FINE, SHOWN, EVERY = 13, 200, (76, 40, 40), .5, (52, 28), 2      # pm, zeptoseconds, and then in 1/m
+FILMS = [("electron", s, p) for s in STRENGTHS for p in PUSHES]+[(who, s, .1) for who in ("positron", "proton") for s in (1, 1400)]
+ROUGH, REACHES, MANY = .8, [2.5, 5, 10, 20], [100, 200, 400, 700, 1000, 1400, 2000, 2800, 4000]     # for the map: how hard two may be pushed before they melt
+MAP = [(s, r) for r in REACHES for s in MANY]+[(1, max(REACHES))]
+STEPS = [0, .0125, .025, .05, .075, .1, .15, .2, .25, .3, .4, .5]
 WHAT = "time energy count x0 y0 z0 x1 y1 z1 wave0 wave1 share grid_x grid_y second between".split()
 AT = {k: i for i, k in enumerate(WHAT)}
+BURST = 10                                                     # one that is larger than this, in 1/m, has blown itself up. The others stay below 7.5.
+TOP = 1.6                                                      # as strong a field of the second charge as the films can show, in m
+LIGHT = 299.792458                                             # pm in a thousand zeptoseconds
+
+
+def called(job):
+    return "/".join(q if isinstance(q, str) else f"{q:g}" for q in job)
+
+
+def pm(r):
+    """How many pm 1/m is, for one that weighs what an electron does"""
+    return COMPTON*r["energy"]/HBAR
 
 
 def settled(strong, reach, m):
-    """One with an electron's charge and spin, settled: what it is like, and what `looks` gives. We begin from two uneven ones and keep the one with less energy."""
+    """One with an electron's charge and spin, settled: what it is like, and what `looks` gives. On the coarse grid we begin from two uneven ones and keep the one with less energy."""
     file = RAW/f"one_{strong:g}_{reach:g}_{m:g}.pt"
     if file.exists():
         return torch.load(file)
     torch.set_num_threads(1)
-    n, found = math.ceil(math.hypot((BOX[0]+24)/2, BOX[1]/2)/m)+6, []
-    for seed in ((1, 2) if m > .7 else (1,)):
+    n, found = math.ceil(math.hypot(*((60+24, 40) if m == ROUGH else (BOX[0]+34, BOX[1])))/2/m)+6, []
+    for seed in ((1, 2) if m == ROUGH else (1,)):
         t = Matter(n, m, m, HOLD*m, strong=strong*ELECTRIC, reach=reach/m).mix(seed, 6).settle(HBAR/2, tol=2e-5).centred(tol=2e-5)
         found.append((t.report() | dict(poles=poles(t), strong=strong, reach=reach, m=m), looks(t)))
     best = min(found, key=lambda q: q[0]["energy"])
@@ -289,26 +335,158 @@ def between(s):
     return float((ss*(s.x[0].abs()*s.m < 1)).sum()/ss.sum())
 
 
-def ride(strong, reach, m, other, apart, push, long, box=BOX, every=4.8, film=False):
-    """Two at rest, `apart` from each other, each then pushed towards the other until it has `push` times as much motion as it weighs. What becomes of them until `long`?"""
+def shot(s, full, top):
+    """What the plane is like in which the two stand, seen from above, in 8 bits: how much of the waves there is (the root of its share of `full`), how much of it turns one way or the other, and how strong the field of the second charge is there, over `top`"""
+    k, (nx, ny) = s.x.shape[3]//2, shown(s.m)
+    a, b = (s.x.shape[1]-nx)//2, (s.x.shape[2]-ny)//2
+    at = slice(a, a+nx), slice(b, b+ny)
+    much, count = square(s.s[:, *at, k]), s.count()[(*at, k)]
+    show = lambda f: base64.b64encode(torch.floor(255.99*f.clamp(0, 1)).T.numpy().astype("u1").tobytes()).decode()
+    return [show(torch.sqrt(much/full)), show(.5+.5*torch.sign(count)*torch.sqrt(count.abs()/full/s.rate)), show(.5-.5*s.r_[(*at, k)]/top)]
+
+
+def shown(m):
+    return [2*round(b/m/2) for b in SHOWN]
+
+
+SET = dict(compton=COMPTON, spin=HBAR/2, rows=WHAT, reach=REACH, strengths=STRENGTHS, pushes=PUSHES, begin=BEGIN, long=LONG, m=FINE, size=shown(FINE), cols=COLS, reaches=REACHES)
+
+
+def ride(strong, reach, m, other, apart, push, long, box=BOX, every=EVERY, top=None, stop=False):
+    """Two at rest, `apart` from each other, each then pushed towards the other until it has `push` times as much motion as it weighs. What becomes of them until `long`, or with `stop` until they part? With `top`, a film as well."""
     torch.set_num_threads(int(os.environ.get("APART_THREADS", 2)))
     r, look = settled(strong, reach, m)
     s = Apart(look, [2*round(b/m/2) for b in box], m, m, HOLD*m, [dict(), other], round(apart/m), magnet=r["magnet"]/m, off=r["off"]/m, strong=strong*ELECTRIC, reach=reach/m, weighs=r["energy"])
     dt, rows, shots, full, begun = min(.25, .75/HOLD/m), [], [], float(square(s.s).max()), time.time()
     s.rate, tick = r["rate"]*m/2, max(1, round(every/m/dt/8))*8*dt
-    knocks = round(16/m/dt/8) if push else 0
-    left = knocks
+    left = knocks = round(16/m/dt/8) if push else 0
     while True:
         ss, slid = square(s.s), torch.tensor(s.slid, dtype=F)
-        rows.append([s.time*m, s.energy()/m, float(s.count().sum()), *(m*v for one in s.ones for v in (one["x"]+slid).tolist()), *(float((ss*side).sum()) for side in s.sides()), s.share, *(m*slid[:2]).tolist(), s.second()/m, between(s)])
-        if film:
-            shots.append(shot(s, full))
-        if s.time*m >= long-1e-6:
+        rows.append([s.time*m, s.energy()/m, float(s.count().sum()), *(m*v for x in s.places() for v in (x+slid).tolist()), *(float((ss*side).sum()) for side in s.sides()), s.share, *(m*slid[:2]).tolist(), s.second()/m, between(s)])
+        if top:
+            shots.append(shot(s, full, top*m))
+        if s.time*m >= long-1e-6 or stop and parted(rows):
             break
         for _ in range(round(tick/dt/8)):
             if left:
                 s.press(push/knocks)
                 left -= 1
             s.go(8*dt, dt)
-    print(f"{time.time()-begun:5.0f} s", strong, reach, m, other, apart, push, "gap", [round(rows[i][AT["x1"]]-rows[i][AT["x0"]], 1) for i in range(0, len(rows), max(1, len(rows)//6))], "between", round(rows[-1][AT["between"]], 3), "energy", round(rows[0][1]), round(rows[-1][1]), flush=True)
-    return dict(start={k: r[k] for k in ("energy", "rate", "wide", "off", "size", "g", "poles")}, size=seen_size(m), rows=rows, film=shots)
+    print(f"{time.time()-begun:5.0f} s", strong, reach, m, other, apart, push, "gap", [round(q[AT["x1"]]-q[AT["x0"]], 1) for q in rows[::max(1, len(rows)//6)]], "between", round(rows[-1][AT["between"]], 3), "energy", round(rows[0][1]), round(rows[-1][1]), flush=True)
+    return dict(start={k: r[k] for k in ("energy", "rate", "wide", "off", "size", "g", "poles")}, rows=rows, film=shots)
+
+
+def parted(rows):
+    """Did they come apart again?"""
+    gap = [q[AT["x1"]]-q[AT["x0"]] for q in rows]
+    low = min(gap)
+    return max(gap[gap.index(low):]) > low+3 or gap[-1] > gap[0]+1
+
+
+def film(job):
+    """One of the films: `who` meets an electron, how strong the second charge is, and how hard they are pushed"""
+    who, strong, push = job
+    one = pm(settled(strong, REACH, FINE)[0])
+    return ride(strong, REACH, FINE, WHO[who], BEGIN/one, push, LONG/1000*LIGHT/one, top=TOP)
+
+
+def hardest(strong, reach):
+    """How hard may two electrons be pushed together before they melt into one? They begin 24/m apart. From there they always part if nobody pushes them. That is on a coarse grid. For each push that we tried: did they part? If the second charge has blown each of them up already, there is nothing to try."""
+    if settled(strong, reach, ROUGH)[0]["size"] > BURST:
+        return {}
+    box, tried = (60, 40, 40) if reach < 15 else (84, 60, 60), {0: True}
+    low, high = 0, len(STEPS)
+    while high-low > 1:
+        k = (low+high)//2
+        push = STEPS[k]
+        tried[push] = parted(ride(strong, reach, ROUGH, dict(), 24, push, 110+6/push, box, 4.8, stop=True)["rows"])
+        low, high = (k, high) if tried[push] else (low, k)
+    return tried
+
+
+def brings(strong, reach, push):
+    """How much energy the two bring with them, in keV: that of their motion, and what it took to bring them to where they begin"""
+    r, look = settled(strong, reach, ROUGH)
+    one, d = 510.99895/r["energy"], round(24/ROUGH)*ROUGH
+    return 2*510.99895*(math.sqrt(1+push**2)-1)+one*(4*math.pi+strong*ELECTRIC*whole_push(look, ROUGH/reach)**2*math.exp(-d/reach)/4/math.pi)/d
+
+
+def run(raw):
+    """All of the runs, one after another. Each is written to the file `raw` once it has ended, so that one can stop and go on."""
+    done = json.loads(raw.read_text()) if raw.exists() else dict(films={}, map={})
+    for part, jobs, act in (("films", FILMS, film), ("map", MAP, lambda q: list(hardest(*q).items()))):
+        for job in jobs:
+            name = called(job)
+            if name not in done[part]:
+                done[part][name] = act(job)
+                raw.parent.mkdir(exist_ok=True)
+                raw.write_text(json.dumps(done))
+    return done
+
+
+# --- For the browser -------------------------------------------------------------------------------
+def pack(raw):
+    """What the lab needs"""
+    about = lambda r: {k: r[k] for k in ("energy", "rate", "wide", "size", "off", "g")}
+    out = dict(set=SET, films={}, map=[])
+    for name, r in raw["films"].items():
+        out["films"][name] = dict(start=about(r["start"]), rows=r["rows"], sheets=sheets(r["film"], shown(FINE)))
+    for name, tried in raw["map"].items():
+        strong, reach = (float(q) for q in name.split("/"))
+        r, look = settled(strong, reach, ROUGH)
+        tried = sorted([float(p), bool(ok), brings(strong, reach, float(p))] for p, ok in tried)
+        out["map"].append(dict(strong=strong, reach=reach, start=about(r), felt=whole_push(look, ROUGH/reach), tried=tried, bears=max((q[2] for q in tried if q[1]), default=None)))
+    out["map"].sort(key=lambda q: (q["reach"], q["strong"]))
+    return tidy(out)
+
+
+def check(data):
+    """Raise ValueError unless every number and picture the lab draws on is here, and they bear out what it says."""
+    try:
+        inspect(data)
+    except (AttributeError, IndexError, KeyError, TypeError) as error:
+        raise ValueError(f"The results for the second charge are damaged: something is missing ({error!r})") from error
+
+
+def inspect(data):
+    def need(ok, why):
+        if not ok:
+            raise ValueError(f"The results for the second charge are damaged: {why}")
+
+    def number(x):
+        return isinstance(x, (int, float)) and not isinstance(x, bool) and math.isfinite(x)
+
+    def whole(start):
+        need(all(number(start[k]) and start[k] > 0 for k in ("energy", "rate", "wide", "size")) and number(start["off"]) and number(start["g"]), "what one is like is missing")
+    need(isinstance(data, dict) and set(data) == {"set", "films", "map"}, "something is missing")
+    need(data["set"] == tidy(SET), "they were made in another world")
+    need(set(data["films"]) == {called(q) for q in FILMS}, "a film is missing")
+    for name, r in data["films"].items():
+        rows, one = r["rows"], pm(r["start"])
+        whole(r["start"])
+        need(all(len(q) == len(WHAT) and all(number(v) for v in q) for q in rows), "part of a run is missing")
+        need(all(q[0] > p[0] for p, q in zip(rows, rows[1:])) and 0 <= rows[-1][0]*one/LIGHT*1000-LONG < 5, "a run stops too soon")
+        need(abs((rows[0][AT["x1"]]-rows[0][AT["x0"]])*one-BEGIN) < .5, "two don't begin where they should")
+        need(len(r["sheets"]) == 3, "part of a film is missing")
+        for text in r["sheets"]:
+            try:
+                file = base64.b64decode(text, validate=True)
+            except ValueError as error:
+                raise ValueError(f"The results for the second charge are damaged: a film can't be read ({error!r})") from error
+            need(file[:4] == b"RIFF" and file[8:12] == b"WEBP" and int.from_bytes(file[4:8], "little")+8 == len(file), "a film can't be read")
+    need([(q["strong"], q["reach"]) for q in data["map"]] == sorted(MAP, key=lambda q: q[::-1]), "part of the map is missing")
+    for q in data["map"]:
+        whole(q["start"])
+        need(number(q["felt"]) and (len(q["tried"]) > 1) == (q["start"]["size"] < BURST), "part of the map is missing")
+        if not q["tried"]:
+            need(q["bears"] is None, "one that has blown itself up can't bear anything")
+            continue
+        need(all(number(p) and isinstance(ok, bool) and number(e) for p, ok, e in q["tried"]), "part of the map is missing")
+        need(q["tried"] == sorted(q["tried"], key=lambda v: (not v[1], v[0])) and not q["tried"][-1][1], "those that are pushed harder should be the ones that melt")
+        need(q["bears"] == max(v[2] for v in q["tried"] if v[1]), "how much energy they bear is wrong")
+
+
+if __name__ == "__main__":
+    kept = pack(run(RAW/"runs.json"))
+    check(kept)
+    OUT.write_text(json.dumps(kept, separators=(",", ":"))+"\n", encoding="utf-8", newline="\n")
