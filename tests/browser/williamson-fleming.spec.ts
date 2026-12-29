@@ -1177,7 +1177,7 @@ test('the overview answers each question and opens the lab behind it', async ({ 
     await page.goto(edition.href);
     await expect(page.locator('#blTitle')).toHaveText('What have we found so far?');
     const cards = page.locator('.blCard');
-    await expect(cards).toHaveCount(40);
+    await expect(cards).toHaveCount(41);
     await expect(page.locator('#blCards h2')).toHaveCount(6);
     await expect(page.locator('#blWilliamson tr')).toHaveCount(5);
     await expect(page.locator('#blStoryPlay')).toHaveText(/Play/);
@@ -1187,7 +1187,7 @@ test('the overview answers each question and opens the lab behind it', async ({ 
     await page.locator('#blStoryPlay').click();
     await expect.poll(() => looks(0)).not.toBe(still);
     // While the overview is paused, scrolling paints the cards again, but nothing in them goes on
-    for (const live of ['knots/double', 'keep/held']) {
+    for (const live of ['knots/double', 'keep/held', 'nuclei/hit']) {
       const card = page.locator(`.blCard[href="#ball/${live}"]`), look = () => card.locator('canvas').evaluate((c: HTMLCanvasElement) => c.toDataURL());
       await card.scrollIntoViewIfNeeded();
       const first = await look();
@@ -1222,6 +1222,8 @@ test('the overview answers each question and opens the lab behind it', async ({ 
         await expect(page.locator('#blKnotLeft')).toHaveText('2');
       } else if (view === 'keep') {
         await expect(page.locator('#blKeepHoldOut')).toContainText('once in 13');
+      } else if (view === 'nuclei') {
+        await expect(page.locator('#blNucFastOut')).toHaveText('25% of light speed');
       } else if (view === 'belt') {
         await expect(page.locator('#blBeltSay')).toContainText('after 2 turns');
       } else if (view === 'push') {
@@ -1605,8 +1607,8 @@ test('a charge with no mass can be pushed, and carries on by itself', async ({ p
       await pace.selectOption('2');
       await expect(say).toContainText('Nobody is pushing now, and it carries on', { timeout: 60_000 });
       // Its speed ripples by up to 8% as it goes, so take the average over a few T₀. A busy machine looks at uneven times, so each look counts for as long as it stands for.
-      const now = await time(), looks: [number, number][] = [];
-      await expect.poll(async () => { looks.push([await time(), await speed()]); return time(); }, { timeout: 60_000, intervals: [100] }).toBeGreaterThan(now + 6);
+      const now = await time(), looks: [number, number][] = [[now, await speed()]];
+      await expect.poll(async () => { const t = await time(); looks.push([t, await speed()]); return t; }, { timeout: 60_000, intervals: [100] }).toBeGreaterThan(now + 6);
       await play.click();
       const went = looks.slice(1).reduce((sum, [t, v], i) => sum + (t - looks[i]![0]) * (v + looks[i]![1]) / 2, 0), average = went / (looks.at(-1)![0] - looks[0]![0]);
       expect(Math.abs(average / data.runs[same].speed - 1)).toBeLessThan(.08);
@@ -3308,6 +3310,61 @@ test('A charge in real space can be turned round, led about, sent through a ring
   await expect(at('Say')).toContainText('You lead the charge.');
   await page.mouse.up();
   await expect(at('Say')).toContainText('You let go, and it goes on by itself.');
+  await page.setViewportSize({ width: 390, height: 844 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  expect(errors).toEqual([]);
+});
+
+test('knots of pairs join like the nuclei of atoms, come out sideways, and one meets its mirror image, offline', async ({ page, context }) => {
+  test.setTimeout(300_000);
+  const slow = { timeout: 90_000 };
+  const errors: string[] = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await context.setOffline(true);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const at = (id: string) => page.locator(`#blNuc${id}`);
+  const read = async (id: string) => parseFloat(await at(id).innerText());
+  const looks = () => at('Stage').evaluate((c: HTMLCanvasElement) => c.toDataURL());
+  await page.goto(new URL('trapped_light.html', lab).href + '#ball/nuclei');
+  await expect(page.locator('#blTitle')).toHaveText('Could protons be knots in the pairs?');
+  await expect(at('Rows').locator('tr')).toHaveCount(8);
+  await expect(at('Rows').locator('tr').nth(3)).toContainText('A cube');
+  // With reduced motion four knots are worked out until they have come to rest as a cube.
+  await expect(at('Say')).toContainText('Four make a cube.', slow);
+  await expect(at('ManyOut')).toHaveText('4 knots');
+  await expect.poll(() => read('Right'), slow).toBeLessThan(93);
+  await expect(at('Play')).toHaveText(/Play/);
+  // The arrow keys turn the picture.
+  const before = await looks();
+  await at('Stage').focus();
+  await page.keyboard.press('ArrowLeft');
+  expect(await looks()).not.toBe(before);
+  // Shaken, it comes back.
+  await at('Shake').click();
+  await expect(at('Say')).toContainText('It is back as it was.', slow);
+  await at('Many').fill('2');
+  await expect(at('Say')).toContainText('Two make a ring', slow);
+  // Two knots come out at right angles if one is turned half round, and else they go back.
+  await at('HitShow').click();
+  await expect(at('Say')).toContainText('They have come out sideways', slow);
+  expect(await read('Left')).toBe(2);
+  await at('Turned').selectOption('0');
+  await expect(at('Say')).toContainText('They have bounced off each other', slow);
+  await at('MirrorShow').click();
+  await expect(at('Say')).toContainText('Both are gone.', slow);
+  await at('SpinShow').click();
+  await expect(at('RateOut')).toHaveText('once in 21 units of time');
+  await expect(at('Say')).toContainText('It keeps its spin.', slow);
+  expect(await read('Right')).toBeGreaterThan(93);
+  await at('ShrinkShow').click();
+  await expect(at('Say')).toContainText('It has slipped through between two pairs', slow);
+  // It moves when we press Play.
+  await at('FourShow').click();
+  await expect(at('Say')).not.toContainText('First one knot', slow);
+  const still = await looks();
+  await at('Play').click();
+  await expect.poll(looks, slow).not.toBe(still);
+  await at('Play').click();
   await page.setViewportSize({ width: 390, height: 844 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
   expect(errors).toEqual([]);

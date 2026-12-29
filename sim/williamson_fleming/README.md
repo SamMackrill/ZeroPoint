@@ -69,6 +69,9 @@ If a wave half as long has twice the energy, as in Planck's zero-point light, th
 **Spinning pairs** asks what keeps Fleming's pairs turning, when a pair that turns gives off light and is slowed by it. We leave pairs alone with random light. In light with Planck's zero-point energies they settle at a spin close to ℏ on average, or ½ ℏ along any one line,
 however hard they are to turn, however much charge they have, and with or without matter close by. But only the average is that, and each pair's spin keeps changing. Timothy Boyer did a sum like it in 1970 (`spin.py`, and `spin_world.js` in the browser, [study](spin.md)).
 
+**Protons as knots** asks whether a proton could be a knot in Fleming's pairs, as Tony Skyrme thought of protons in 1961 without an aether. Each pair is turned about the line that runs from it to one place, by a whole turn in the middle. Such knots last, pull at each other if they are turned the right way, and join into hollow shells with holes. One that is as heavy and as big as a proton can keep the whole of its spin.
+But it has no electric charge yet, and several of them hold on to each other much too tightly (`nuclei.py`, and `nuclei_world.js` in the browser, [study](nuclei.md)).
+
 **Casimir's push** asks whether random light could hold a nucleus together, as Fleming says. Two plates in random light are pushed together, and most of the light doesn't matter, as it pushes on both sides alike.
 Then we do the sum that he asked for, for two balls the size of protons at any distance. If they were perfect mirrors, light would pull them together about as hard as the nuclear force does. But the pull never stops close up, not even between open shells like his,
 and real protons let nearly all light through, which leaves less than a millionth of the pull by our estimate.

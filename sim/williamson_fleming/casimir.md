@@ -1,6 +1,6 @@
 # Could Casimir's push hold a nucleus together?
 
-Fleming calls the Casimir effect the model for every force (*The Zero-Point Universe*, ch. 3). Two mirrors in the aether's random light are pushed together, because there is a little less light between them than outside. In chapter 25, and in *The Nuclear Force Computed as the Casimir Effect Between Spheres*, he says that this is also what holds a nucleus together.
+Fleming calls the Casimir effect the model for every force (*The Zero-Point Universe*, ch. 3). Random light waves run through the aether every way. The aether is the same between two mirrors as outside, but the waves in it are a little weaker there. So the waves outside push the mirrors together. In chapter 25, and in *The Nuclear Force Computed as the Casimir Effect Between Spheres*, he says that this is also what holds a nucleus together.
 He worked it out with a formula for balls that nearly touch, and asked for one that also holds when they don't. We did that sum. **If protons were perfect mirrors, light would pull them together with 277 newtons at a gap of 1 fm, about as hard as the nuclear force does, and it would beat the push between their charges from 1.8 fm. But real protons let nearly all light through. By our estimate that leaves less than a millionth of the pull, and it never wins.** If they stopped waves of the aether's pairs instead, the pull would come close to the nuclear force from 0.5 to 5 fm. But it would reach too far, and never turn into a push.
 
 Run it with `python -m sim.williamson_fleming.casimir`. The lab's "Casimir's push" tab works out the plates live, with its own solver (`casimir_world.js`), and takes the balls from the sums here.
@@ -22,7 +22,7 @@ First we let light do the pushing. It only goes to and fro here, past two thin f
 | 1 λ₀ apart, waves a third shorter let in | 11.46 | 11.36 | 0.096 ± 0.005 | 0.099 |
 | 1 λ₀ apart, waves half as long let in | 20.37 | 20.27 | 0.094 ± 0.006 | 0.098 |
 
-After the ± is twice the error that chance leaves. "The sum" is what the push should be, from how much light of each pitch there is between the films.
+After the ± is twice the error that chance leaves. "The sum" is what the push should be, from how strong the waves of each pitch are in the aether between the films.
 
 - **What is left over pushes the plates together**, and harder the closer they are.
 - **The shortest waves hardly matter.** When we let in waves half as long, light pushed 4.0 times as hard, but on both sides alike. Fleming says so too: "the vast majority of the energy is in the ultra small wavelength vacuum fluctuations and they are pushing on both sides of an object at all times" (p. 30).

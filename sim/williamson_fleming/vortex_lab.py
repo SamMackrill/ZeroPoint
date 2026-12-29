@@ -11,7 +11,7 @@ from pathlib import Path
 import numpy as np
 import torch
 
-from sim.williamson_fleming import atom, belt, casimir, current, double_loop, drag, drop, fall, glass, gradual, hedgehog, inertia, keep, kinds, knots, letting_go, mixed_pairs, move_films, one_way, own_light, passing, push3d, shadow, slits, slow_light, slow_pairs, spin, twins, twist, two_atoms, whole_pairs, wind
+from sim.williamson_fleming import atom, belt, casimir, current, double_loop, drag, drop, fall, glass, gradual, hedgehog, inertia, keep, kinds, knots, letting_go, mixed_pairs, move_films, nuclei, one_way, own_light, passing, push3d, shadow, slits, slow_light, slow_pairs, spin, twins, twist, two_atoms, whole_pairs, wind
 from sim.williamson_fleming.run_phase2d import STATE
 from sim.williamson_fleming.trapped_states import TrapConfig, run_trap
 
@@ -356,6 +356,10 @@ def ball_view(template):
     script = script.replace("/*KNOTS_SCRIPT*/", "".join((ROOT / name).read_text(encoding="utf-8").replace("export const", "const", 1) for name in ("knots_world.js", "knots_view.js"))).replace("/*KNOTS*/", tied)
     turning_ring = "".join((ROOT / name).read_text(encoding="utf-8") for name in ("keep_world.js", "keep_view.js"))
     script = script.replace("/*KEEP_SCRIPT*/", turning_ring.replace('import {KnotsWorld} from "./knots_world.js";\n', "", 1).replace("export const", "const", 1)).replace("/*KEEP*/", whirled)
+    knotted = archive("nuclei.json", check=nuclei.check, recorded=False)
+    view = view.replace("<!--NUCLEI-->", (ROOT / "nuclei_view.html.in").read_text(encoding="utf-8"))
+    protons = "".join((ROOT / name).read_text(encoding="utf-8") for name in ("nuclei_world.js", "nuclei_view.js"))
+    script = script.replace("/*NUCLEI_SCRIPT*/", protons.replace("export const", "const", 1)).replace("/*NUCLEI*/", knotted)
     script = script.replace("/*FLAT*/", json.dumps({k: v for k, v in flat.items() if k != "checks"}, separators=(",", ":")))
     script = script.replace("/*FLAT_SOURCE*/", json.dumps(source, ensure_ascii=False).replace("<", r"\u003c"))
     script = script.replace("/*FILMS*/", films).replace("/*BALLS*/", data).replace("/*RINGS*/", rings).replace("/*PAIRS*/", pairs).replace("/*RENEW*/", renew).replace("/*FREE*/", free).replace("/*TORQUE*/", torque).replace("/*HELD*/", held).replace("/*ONE*/", one).replace("/*MOVING*/", moving).replace("/*HANDOVER*/", handover).replace("/*GRADUAL*/", slow).replace("/*OWN*/", own).replace("/*MIXED*/", mixed).replace("/*ONEWAY*/", ways)

@@ -1,0 +1,47 @@
+<div id="blView_nuclei" hidden>
+ <div class="blBar"><button id="blNucTieShow">▶ Tie some</button><button id="blNucHitShow">▶ Two run into each other</button><button id="blNucFourShow">▶ Four find each other</button><button id="blNucMirrorShow">▶ One meets its mirror image</button><button id="blNucSpinShow">▶ Set one turning</button><button id="blNucShrinkShow">▶ If a field cost nothing</button></div>
+ <div class="blPair blStage">
+  <div><div class="blBox"><canvas id="blNucStage" tabindex="0" role="img" aria-label="Knots in the pairs, drawn as a solid in space. Its surface is where there are many knots in one unit of space. Its colour says which line the pairs there are turned about. Drag to turn the picture, or use the arrow keys."></canvas></div>
+   <div class="blBar"><button id="blNucPlay">▶ Play</button><button id="blNucAgain">Start again</button><label for="blNucPace">Show it</label><select id="blNucPace"><option value="0.4">slowly</option><option value="1" selected>as usual</option><option value="2">fast</option></select></div>
+   <p class="note">Drag to turn the picture. We draw a surface round the places where neighbouring pairs are turned most differently. Its colour says which line the pairs there are turned about.</p>
+  </div>
+  <div>
+   <div class="eyebrow">What is there</div><div class="blBoth"><div><span>We see</span><div class="big" id="blNucLeft"></div><span id="blNucLeftSay"></span></div><div class="amber"><span id="blNucRightHead">They weigh</span><div class="big" id="blNucRight"></div><span id="blNucRightSay"></span></div></div>
+   <p class="t" id="blNucSay" aria-live="polite"></p>
+   <canvas id="blNucLine" class="blPlot" role="img" aria-label="What becomes of the knots over time"></canvas>
+   <p class="blKey" id="blNucKey"></p>
+   <div id="blNucTieBar"><div class="blBar"><label for="blNucMany">Tie</label><input id="blNucMany" type="range" min="1" max="8" step="1" value="4"><output id="blNucManyOut" class="blClock" for="blNucMany"></output></div><div class="blBar"><button id="blNucShake">Shake it</button></div></div>
+   <div id="blNucHitBar" hidden><div class="blBar"><label for="blNucFast">Each goes at</label><input id="blNucFast" type="range" min="0.1" max="0.5" step="0.05" value="0.25"><output id="blNucFastOut" class="blClock" for="blNucFast"></output></div><div class="blBar"><label for="blNucMiss">Their paths miss by</label><input id="blNucMiss" type="range" min="0" max="2.4" step="0.4" value="0"><output id="blNucMissOut" class="blClock" for="blNucMiss"></output></div><div class="blBar"><label for="blNucTurned">The second one is</label><select id="blNucTurned"><option value="180" selected>turned half round</option><option value="90">turned a quarter round</option><option value="0">turned like the first</option></select></div></div>
+   <div id="blNucTurnBar" hidden><div class="blBar"><label for="blNucRate">We set it turning</label><input id="blNucRate" type="range" min="0.1" max="1.5" step="0.1" value="0.3"><output id="blNucRateOut" class="blClock" for="blNucRate"></output></div></div>
+  </div>
+ </div>
+ <h2>How is it tied?</h2>
+ <canvas id="blNucRow" class="blRow" role="img" aria-label="The pairs on a straight line through the middle of one knot. From one end to the other they are turned right round twice, always the same way."></canvas>
+ <div class="blPair">
+  <div><p class="t"><strong>These are the pairs on a line through the middle of one knot, from left to right.</strong> Far away none of them is turned. On the way in, each is turned a little further about the line than the one before, and in the middle by a whole turn. On the way out they go on turning the same way, by another whole turn. So does the row on any other line through the middle. That is why you can’t comb them out: turn some back, and others get in the way.</p></div>
+  <div><p class="t"><strong>Two whole turns.</strong> In <a href="#ball/belt">Two whole turns</a>, pairs that hold on to their neighbours come free after every two turns of a ball. It is the same thing here. A single knot can go back to how it was after two whole turns and not after one, as a proton or an electron must. And light in <a href="#ball/williamson">Williamson’s electron</a> goes round twice.</p></div>
+ </div>
+ <h2>What do they make?</h2>
+ <div class="blPair">
+  <div><p class="t"><strong>Several knots join into one, and it is hollow.</strong> It is a shell with holes, and each further knot adds two of them. Fleming thinks of the proton itself as something like that: a shell with an open structure, that short waves pass through. Here one knot alone is a solid ball, and only two or more make a shell.</p><p class="t"><strong>They weigh less together than apart.</strong> So do real nuclei, and that is what holds them together. But real ones save less than one part in a hundred, and these save more than ten times as much.</p></div>
+  <div class="scroll"><table id="blNucTable"><thead><tr><th>Knots</th><th>They make</th><th>Holes</th><th>They save</th><th>Real nuclei save</th></tr></thead><tbody id="blNucRows"></tbody></table></div>
+ </div>
+ <h2>When do they pull at each other?</h2>
+ <div class="blPair">
+  <div><p class="t"><strong>It depends on how they are turned.</strong> If one is turned half round about a line across the way between them, they pull. If both are turned alike, they push. And when they get very close they push each other off, however they are turned. They would like to be about two and a half fm apart. The pull is strongest a little further out, at about three, and has nearly gone by five. Real protons and neutrons pull at up to about two or three fm, and push at less than about 0.7.</p><p class="t"><strong>Why does it end so soon?</strong> The pairs’ own swing is at work again. The pull is passed on by pairs that are turned a little, and that dies away with distance, the sooner the faster a pair swings. Hideki Yukawa found in 1935 that something of the kind must be behind the nuclear force.</p></div>
+  <div><div class="eyebrow">What two knots weigh more than when they are far apart, in MeV</div><canvas id="blNucPull" class="blPlot" role="img" aria-label="The energy of two knots by how far they are apart, for four ways to turn the second one. Only when it is turned half round across the line between them is there a hollow, where they pull at each other."></canvas>
+   <p class="blKey"><span style="color:var(--sea)">half round, across the line</span><span style="color:var(--lilac)">a quarter round</span><span style="color:var(--amber)">alike</span><span>dashed: half round, along the line</span></p></div>
+ </div>
+ <h2>Can it keep a proton’s spin?</h2>
+ <div class="blPair">
+  <div><p class="t"><strong>Yes.</strong> We chose the scale so that one knot weighs as much as a proton, and a pair by itself swings as fast as the waves of a pion, the lightest thing that nuclei pull at each other with. Then we set how strongly pairs are held so that the knot is as big as a proton: <span id="blNucSize"></span> fm in radius. For a proton’s spin it then has to turn once in <span id="blNucOnce"></span> units of time. A pair by itself swings once in <span id="blNucSwing"></span>. So the knot is slower, and no wave can carry its spin away.</p><p class="t">In <a href="#ball/keep">A ring that turns</a> we asked the same about an electron, and there it failed by far.</p></div>
+  <div><div class="eyebrow">How much of its spin a knot still has</div><canvas id="blNucSpun" class="blPlot" role="img" aria-label="How much of its spin a knot still has over time, for three paces. Slower than a pair swings by itself it keeps nearly all. Faster than that it loses some. Without a hold it loses spin even when it turns slowly."></canvas>
+   <p class="blKey"><span style="color:var(--sea)">with a hold</span><span style="color:var(--amber)">without, slow</span><span>dotted: a proton’s pace · dashed: as fast as a pair swings · full: faster</span></p></div>
+ </div>
+ <h2>Could that be a proton?</h2>
+ <div class="blPair">
+  <div><p class="t"><strong>It has no electric charge yet.</strong> The knot has something that can’t get lost, and that comes in whole numbers, but it isn’t charge. A knot and its mirror image wipe each other out, as a proton and an antiproton do.</p><p class="t"><strong>We put the pairs’ own swing in by hand</strong>, and a rule by which a field costs energy. And we took Planck’s constant as given.</p></div>
+  <div><p class="t"><strong>Whose idea is it?</strong> Tony Skyrme’s, in 1961. He liked Kelvin’s old thought that atoms are knots in the aether, and took such knots for protons and neutrons. Physicists still work with them. He didn’t have an aether of pairs in mind. To take Fleming’s pairs for what is turned is our own idea, and Fleming explains the nuclear force otherwise, by <a href="#ball/casimir">Casimir’s push</a>.</p></div>
+ </div>
+ <p class="note">In one unit of time light goes one unit of length, which is <span id="blNucUnit"></span> fm here. The long runs used grids with steps of 0.12 to 0.2, and the live picture has steps of 0.2. For what they save we worked out what a grid without gaps would give. Real nuclei: hydrogen 2 and 3, helium 4 and 5, lithium 6 and 7, and beryllium 8. If you make things run into each other much faster than here, our steps break down.</p>
+</div>
