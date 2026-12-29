@@ -133,19 +133,24 @@ class Two(Space):
                 cut(out, a, 3).add_(d)
                 cut(out, a, 3, 1).sub_(turn(back[a], d))
             return out
-        size, x = .7*pp+ss+6, torch.zeros_like(left)
-        z = left/size
-        d, old = z.clone(), (left*z).sum()
-        goal = tol*old
-        for _ in range(1000):
-            if old <= goal:
-                break
-            q = rule(d)
-            k = old/(d*q).sum()
-            x, left = x+k*d, left-k*q
+        size = .7*pp+ss+6
+        context = gpu_both.card()
+        if context and context.has_fp64:
+            x = gpu_both.mend(context, self, pp+ss, size, left, tol)
+        else:
+            x = torch.zeros_like(left)
             z = left/size
-            new = (left*z).sum()
-            d, old = z+new/old*d, new
+            d, old = z.clone(), (left*z).sum()
+            goal = tol*old
+            for _ in range(1000):
+                if old <= goal:
+                    break
+                q = rule(d)
+                k = old/(d*q).sum()
+                x, left = x+k*d, left-k*q
+                z = left/size
+                new = (left*z).sum()
+                d, old = z+new/old*d, new
         self.e = [e-d for e, d in zip(self.e, steps(x))]
         self.w, self.v = self.w-cross(x, self.p), self.v-.5*times(torch.cat([0*x[:1], x]), self.s)
 

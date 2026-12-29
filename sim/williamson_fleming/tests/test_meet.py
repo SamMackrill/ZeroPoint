@@ -2,6 +2,7 @@ import copy
 import json
 import math
 import unittest
+from unittest.mock import patch
 
 import torch
 
@@ -21,6 +22,18 @@ class MeetTests(unittest.TestCase):
         s = a.Two(self.look, size, .5, .5, .5*b.HOLD, ones, apart, magnet=self.r["magnet"]/.5, off=self.r["off"]/.5)
         s.card = None
         return s
+
+    def test_mend_on_card_matches_torch(self):
+        context = a.gpu_both.card()
+        if not context or not context.has_fp64:
+            self.skipTest("needs a card with doubles")
+        # Unequal lengths and a partial final workgroup exercise all six boundaries.
+        args = dict(size=(38, 26, 30))
+        with patch.object(a.gpu_both, "card", return_value=None):
+            cpu = self.two({}, dict(q=-1, turns=-1), **args)
+        gpu = self.two({}, dict(q=-1, turns=-1), **args)
+        for x, y in zip([cpu.v, cpu.w, *cpu.e], [gpu.v, gpu.w, *gpu.e]):
+            torch.testing.assert_close(x, y, rtol=1e-9, atol=1e-11)
 
     def outside(self, q, apart, half):
         """How much energy the field of two points holds outside a box, in units of m"""

@@ -180,3 +180,122 @@ class Steps:
             self.push.launch_1d(self.queue, self.items)
             self.move.launch_1d(self.queue, self.items)
         self.context.finish(self.queue)
+
+
+# The constraint solve precedes the float32 steps. Keep its fields and reductions in double.
+MEND = r"""
+#pragma OPENCL FP_CONTRACT OFF
+static double3 rotate_field(double4 u, double3 v) {
+    double3 t = 2*cross(u.xyz, v);
+    return v + u.w*t + cross(u.xyz, t);
+}
+
+static void partial(double value, local double *s, global double *sums) {
+    int j = get_local_id(0);
+    s[j] = value;
+    for (int h = 128; h; h /= 2) {
+        barrier(CLK_LOCAL_MEM_FENCE);
+        if (j < h) s[j] += s[j+h];
+    }
+    if (!j) sums[get_group_id(0)] = s[0];
+}
+
+kernel void direction(global double4 *d, global const double4 *left,
+                      global const double *size, int n, double beta) {
+    int i = get_global_id(0);
+    if (i < n) d[i] = left[i]/size[i] + beta*d[i];
+}
+
+// Gather both incidences of each link, including the inverse turn at its far end.
+kernel void rule(global const double4 *d, global double4 *q, global const double4 *p,
+                 global const double4 *u, global double *sums, int nx, int ny, int nz, double m2) {
+    local double s[256];
+    int i = get_global_id(0), n = nx*ny*nz;
+    double value = 0;
+    if (i < n) {
+        double3 v = d[i].xyz, b = p[i].xyz;
+        double3 out = p[i].w*v - m2*dot(b,v)*b;
+        int stride = ny*nz;
+        for (int a = 0; a < 3; ++a) {
+            int length = a == 0 ? nx : a == 1 ? ny : nz;
+            int x = (i/stride)%length;
+            if (x+1 < length)
+                out += v - rotate_field(u[a*n+i], d[i+stride].xyz);
+            if (x) {
+                double4 t = u[a*n+i-stride];
+                double3 diff = d[i-stride].xyz - rotate_field(t, v);
+                out -= rotate_field((double4)(-t.xyz,t.w), diff);
+            }
+            stride = a == 0 ? nz : 1;
+        }
+        q[i] = (double4)(out,0);
+        value = dot(v,out);
+    }
+    partial(value,s,sums);
+}
+
+kernel void advance(global double4 *x, global double4 *left, global const double4 *d,
+                    global const double4 *q, global const double *size, global double *sums,
+                    int n, double k) {
+    local double s[256];
+    int i = get_global_id(0);
+    double value = 0;
+    if (i < n) {
+        x[i] += k*d[i];
+        double4 r = left[i] - k*q[i];
+        left[i] = r;
+        value = dot(r,r/size[i]);
+    }
+    partial(value,s,sums);
+}
+"""
+
+
+def mend(context, space, mass, size, left, tol):
+    """Same preconditioned conjugate gradients as Two.mend, one thread per site."""
+    shape, n = size.shape, size.numel()
+    queue = context.queue()
+    prog = context.get_program("two_mend", MEND, "float64")
+
+    def vector(f, last=0.):
+        out = np.empty((*shape, 4), np.float64)
+        out[..., :3], out[..., 3] = f.movedim(0, -1).numpy(), last
+        return context.from_numpy(out)
+
+    links = np.zeros((3, *shape, 4), np.float64)
+    for a, u in enumerate(space.u):
+        edge = torch.from_numpy(links[a]).narrow(a, 0, shape[a]-1)
+        edge[..., :3], edge[..., 3] = u[1:].movedim(0, -1), u[0]
+    turns = context.from_numpy(links)
+    del links
+    p, r, scale = vector(space.p, mass.numpy()), vector(left), context.from_numpy(size.numpy())
+    out = np.zeros((*shape, 4), np.float64)
+    x, d, q = context.from_numpy(out), context.from_numpy(out), context.empty(out.nbytes)
+    parts = np.empty((n+255)//256, np.float64)
+    sums = context.empty(parts.nbytes)
+
+    def kernel(name, buffers, dims):
+        k = context.kernel(prog, name)
+        for i, buf in enumerate(buffers):
+            k.set_buf(i, buf)
+        for i, dim in enumerate(dims, len(buffers)):
+            k.set_i32(i, dim)
+        return k
+
+    direction = kernel("direction", [d, r, scale], [n])
+    rule = kernel("rule", [d, q, p, turns, sums], shape)
+    rule.set_f64(8, space.m**2)
+    advance = kernel("advance", [x, r, d, q, scale, sums], [n])
+    old = float((left*(left/size)).sum())
+    goal, beta = tol*old, 0.
+    for _ in range(1000):
+        if old <= goal:
+            break
+        direction.set_f64(4, beta)
+        direction.launch_1d(queue, n)
+        rule.launch_1d(queue, n)
+        advance.set_f64(7, old/sums.read(queue, parts).sum())
+        advance.launch_1d(queue, n)
+        new = sums.read(queue, parts).sum()
+        beta, old = new/old, new
+    return torch.from_numpy(x.read(queue, out)[..., :3]).movedim(-1, 0).contiguous()
