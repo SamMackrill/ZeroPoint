@@ -50,7 +50,7 @@ const hogs=(()=>{
  function forward(dt,most=22){owed+=dt;const t=performance.now();while(owed>=s.dt||settling>0){if(performance.now()-t>most){owed=min(owed,s.dt);return}const was=settling>0;step();if(!was)owed-=s.dt}}
  function tick(dt){if(!s||over)begin();++job;busy=false;goal=null;const n=s.count;forward(clamp(dt,0,.05)*QUICK[kind]*+value("Pace"));if(s.count!==n||look)draw();return !over}
  /** Work ahead a little at a time, so that the page doesn't stop: until all is settled, and then until `goal` says that it is enough. If the view is hidden, wait until it is drawn again. */
- function ahead(){const mine=++job,on=()=>settling>0||goal&&!goal();busy=true;const go=()=>{if(mine!==job)return;if($("View_hedgehog").hidden){busy=false;return}const t=performance.now();while(on()&&performance.now()-t<30)step();if(on())setTimeout(go,0);else{goal=null;busy=false;draw()}};setTimeout(go,0)}
+ function ahead(){const mine=++job,on=()=>settling>0||goal&&!goal();busy=true;const go=()=>{if(mine!==job)return;if(root.hidden||$("View_hedgehog").hidden){busy=false;return}const t=performance.now();while(on()&&performance.now()-t<30)step();if(on())setTimeout(go,0);else{goal=null;busy=false;draw()}};setTimeout(go,0)}
 
  // --- The picture ------------------------------------------------------------------------------------
  const write=(g,t,x,y,c="#cfe0ea",px=12,side="center")=>{g.font=`600 ${px}px system-ui,sans-serif`;g.textAlign=side;g.lineWidth=3;g.strokeStyle="rgba(5,15,26,.85)";g.strokeText(t,x,y);g.fillStyle=c;g.fillText(t,x,y)};
@@ -183,7 +183,7 @@ const hogs=(()=>{
   c.onpointermove=e=>{if(grip===e.pointerId)aim=place(e);else if(look?.[0]===e.pointerId){yaw=look[3]-(e.clientX-look[1])*.008;tilt=clamp(look[4]+(e.clientY-look[2])*.006,.12,PI/2);if(!playing)draw()}else if(e.pointerType==="mouse")c.style.cursor=take(e)?"grab":"move"};
   c.onpointerup=c.onpointercancel=c.onlostpointercapture=e=>{if(grip===e.pointerId)letGo();if(look?.[0]===e.pointerId)look=null};
   c.onkeydown=e=>{
-   if(["Escape","Enter"," "].includes(e.key)&&hand&&aim){e.preventDefault();letGo();return}
+   if(hand&&(e.key==="Escape"||aim&&["Enter"," "].includes(e.key))){e.preventDefault();if(kind!=="lead")meddled=true;letGo();return}
    const d={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,1],ArrowDown:[0,-1]}[e.key];if(!d)return;e.preventDefault();
    if(e.shiftKey&&s?.charges.length&&!settling&&kind!=="bare"&&kind!=="beams"){const q=s.charges[0],r=reach();if(!hand||!aim)grab(q);const [x,y]=aim??hand.at;aim=[clamp(x+2*d[0],-r[0],r[0]),clamp(y+2*d[1],-r[1],r[1])];if(!playing)toggle();return}
    yaw-=.1*d[0];tilt=clamp(tilt-.08*d[1],.12,PI/2);if(!playing)draw()

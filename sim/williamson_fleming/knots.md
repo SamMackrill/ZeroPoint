@@ -139,7 +139,7 @@ So a double loop can come from two single rings. There were no charges at any st
 
 ## If a field cost nothing
 
-Then we let a knot settle, and took the second part of the energy away. A smaller knot is then always cheaper. One ring was gone after 2.2 units of time, and the double loop and the trefoil after 3.1. (Here a unit of time is what a small wave takes to go one unit of length.) At the very end it is smaller than the gap between two pairs, and slips through.
+Then we let a knot settle, and took the second part of the energy away. A smaller knot is then always cheaper. One ring was gone after 2.2 units of time, the trefoil after 2.9 and the double loop after 3.1. (Here a unit of time is what a small wave takes to go one unit of length.) At the very end it is smaller than the gap between two pairs, and slips through.
 
 ## Where it falls short
 
