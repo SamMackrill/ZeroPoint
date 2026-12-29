@@ -1,0 +1,50 @@
+<div id="blView_both" hidden>
+ <div class="blBar"><button id="blBothTurnShow">▶ Watch it turn</button><button id="blBothWalkShow">▶ Walk round it</button><button id="blBothJoltShow">▶ Give it a jolt</button><button id="blBothBareShow">▶ Take the charge away</button></div>
+ <div class="blPair blStage">
+  <div><div class="blBox"><canvas id="blBothStage" tabindex="0" role="img" aria-label="A charge in space, with a wave in its middle. Small bodies show how the pairs in the wave turn, all in step. Orange lines are the electric field of the charge, and lilac lines the magnetic field that the turning makes. Drag to turn the picture, or use the arrow keys."></canvas></div>
+   <div class="blBar"><button id="blBothPlay">▶ Play</button><button id="blBothAgain">Start again</button><label for="blBothPace">Show it</label><select id="blBothPace"><option value="0.35">slowly</option><option value="1" selected>as usual</option><option value="3">fast</option></select><label for="blBothShow">Show</label><select id="blBothShow"><option value="all" selected>the pairs and both fields</option><option value="ribbon">the wave as a ribbon</option><option value="runs">where the energy runs</option></select></div>
+   <p class="note">Drag to turn the picture. The blue cloud is the wave. Each small body stands for the pairs in one place, and shows how the wave there is turned against the way that the pairs point.</p>
+  </div>
+  <div>
+   <div class="eyebrow" id="blBothTop">What there is</div><div class="blBoth"><div><span id="blBothLeftHead"></span><div class="big" id="blBothLeft"></div><span id="blBothLeftSay"></span></div><div class="amber"><span id="blBothRightHead"></span><div class="big" id="blBothRight"></div><span id="blBothRightSay"></span></div></div>
+   <p class="t" id="blBothSay" aria-live="polite"></p>
+   <canvas id="blBothLine" class="blPlot" role="img" aria-label="How much the pairs in the wave turn, and how much spin that makes, over time"></canvas>
+   <p class="blKey" id="blBothKey"></p>
+   <div class="blBar" id="blBothWalkBar" hidden><label for="blBothRound">Walk on to</label><input id="blBothRound" type="range" min="0" max="720" step="5" value="0"><output id="blBothRoundOut" class="blClock" for="blBothRound"></output></div>
+   <div class="blBar"><label for="blBothCharge">Its charge is</label><select id="blBothCharge"><option value="small" selected>21 times an electron’s</option><option value="middle">4.6 times an electron’s</option><option value="electron">as strong as an electron’s</option></select></div>
+  </div>
+ </div>
+ <h2>What is new here?</h2>
+ <div class="blPair">
+  <div><p class="t"><strong>A charge and a spin in one thing.</strong> In <a href="#ball/hedgehog">A charge in real space</a>, a charge was a place that all pairs point away from. In its middle they can’t agree which way to point. Now a second thing runs through the same pairs: a wave in which they turn, all in step. It costs energy where pairs agree, so it stays in the middle, where they don’t.</p><p class="t"><strong>It lasts.</strong> Nothing holds it from outside. In our long runs it kept its spin and its size for as long as we looked, and also after a jolt.</p></div>
+  <div><p class="t"><strong>The spin comes from the two together.</strong> Take the charge away, and the pairs go on turning just as much. But nothing runs round any more, so there is no spin. With the charge, energy runs round and round, and that is what spin is.</p><p class="t"><strong>It is a magnet too</strong>, with a north and a south end, like an electron. We didn’t ask for that. It follows from the turning.</p></div>
+ </div>
+ <h2>Why does it take two rounds?</h2>
+ <div class="blPair">
+  <div><p class="t"><strong>Walk once round the charge, and keep facing it.</strong> To do that you have to turn yourself once round, and so do the pairs, which all point away from it. But the wave counts turns by halves: after one whole turn it is upside down, and only after two is it as it was. That is the rule of <a href="#ball/belt">Two whole turns</a>. So when you are back where you began, the wave looks upside down to you. You have to go round again.</p></div>
+  <div><p class="t"><strong>That is Williamson’s electron.</strong> In the drawing by <a href="#ball/williamson">Williamson and van der Mark</a>, light has to go round twice before it closes on itself. They took it that it does. Here it can’t do otherwise, because there is a charge in the middle. The gold edge of the ribbon is that path: one single line that goes round twice.</p><p class="t"><strong>And it makes the spin ½.</strong> A wave that fits after one round has a spin of 0, 1, 2 … times <span class="nowrap">ħ</span>. One that needs two rounds has half of that for each quantum: <span class="nowrap">½ħ</span>, as an electron does.</p></div>
+ </div>
+ <h2>Where is the spin?</h2>
+ <div class="blPair">
+  <div><p class="t"><strong>Partly in the wave, and partly round it.</strong> The charge has an electric field, and the magnet a magnetic one. Where two such fields cross, energy runs along, at right angles to both. Here that is round and round. J. J. Thomson worked this out in 1904. With a strong charge most of the spin is there. With an electron’s charge it is only about a quarter, and nearly all the rest is in the wave.</p><p class="t"><strong>Fleming says something like it.</strong> To him an electron’s spin isn’t in the electron but in the pairs around it, which it makes turn mostly one way. Ours bears him out in part. Choose <button class="blLink" id="blBothRuns">where the energy runs</button> to see it.</p></div>
+  <div><div class="eyebrow">Where the spin is, by how strong the charge is</div><canvas id="blBothShares" class="blPlot" role="img" aria-label="The share of the spin in the wave, in the pairs and in the crossed fields, for charges from one to a hundred times an electron's"></canvas>
+   <p class="blKey"><span style="color:var(--sea)">in the crossed fields</span><span style="color:var(--lilac)">in the pairs that point away</span><span style="color:var(--amber)">in the wave</span></p></div>
+ </div>
+ <h2>Could that be an electron?</h2>
+ <div class="blPair">
+  <div class="scroll"><table id="blBothTable" class="blWords"><thead><tr><th></th><th>Ours</th><th>A real one</th></tr></thead><tbody id="blBothRows"></tbody></table></div>
+  <div><p class="t"><strong>Not yet, but it is the closest we have come.</strong> A charge, a spin of ½ that takes two rounds, and a magnet, all in one thing that lasts. We chose the charge and the weight to be an electron’s. Then the size came out by itself, and it isn’t far from what Fleming expects: he puts the electron’s shell at 1.2 to 1.6 pm from the middle.</p><p class="t"><strong>Two things still trouble us.</strong> With our usual rules the magnet is about three times too strong. More about that below. And in experiments that shoot electrons at each other, they look much smaller than this, less than a millionth of a pm. Fleming doesn’t trust what is made of those experiments. In our picture we can’t explain them yet.</p></div>
+ </div>
+ <h2>Can the magnet be right?</h2>
+ <div class="blPair">
+  <div><p class="t"><strong>Yes, but only because we choose it so.</strong> Two numbers in our rules are still free. One says how firmly pairs want to agree. The other says how hard the wave is held, which means how much it costs it to be where pairs agree. The harder it is held, the weaker the magnet. If pairs agree firmly as well, there is a choice for which it is about as strong as an electron’s. One like that lasts too.</p><p class="t"><strong>The size hardly minds.</strong> It stays between <span id="blBothSizes"></span> pm whatever we choose. So the size is something that this picture tells us, and the magnet is something that we have to tell it.</p></div>
+  <div><div class="eyebrow">How strong the magnet is, by how hard the wave is held</div><canvas id="blBothMagnet" class="blPlot" role="img" aria-label="How strong the magnet is, by how hard the wave is held, for pairs that agree loosely, as usual, more firmly and very firmly. It goes down from about 6, and in some cases it passes a real electron's 2."></canvas>
+   <p class="blKey" id="blBothMagnetKey"></p></div>
+ </div>
+ <h2>What did we put in?</h2>
+ <div class="blPair">
+  <div><p class="t"><strong>More than we would like.</strong> Fleming’s pairs, which point away from a charge. One of Maxwell’s wheels between each two of them. A wave in the same pairs that counts how far they turn. A rule by which that wave costs energy where pairs agree. And Planck’s constant: we took it that the wave comes in whole quanta, and that there is one.</p><p class="t"><strong>Then we chose</strong> how strong the charge is and how much the whole thing weighs. The two rounds, the spin and the size follow from that. That it is a magnet follows too, but not how strong a one.</p></div>
+  <div><p class="t"><strong>Whose idea is it?</strong> That a wave which counts half turns gets a spin of ½ from what it sits in was found in 1976, by Roman Jackiw and Claudio Rebbi, and by Peter Hasenfratz and Gerard ’t Hooft. They meant it for a magnetic charge, a north pole without a south pole, which nobody has found. In 1995 Tanmay Vachaspati asked whether all known particles might be like that.</p><p class="t"><strong>We read it the other way round:</strong> what they call magnetic is electric here. To take Fleming’s pairs for what does the turning is our own idea.</p></div>
+ </div>
+ <p class="note">All of this follows from rules that we wrote down, worked out step by step on a grid. The live picture runs the same rules as the long runs, on a coarser grid. So a few parts in a hundred of the spin are missing there. “Pairs” means an average over many pairs. In the picture we show how the wave is turned against the way that the pairs point, because that doesn’t depend on how you look at the wheels.</p>
+</div>

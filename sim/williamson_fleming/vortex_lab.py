@@ -11,7 +11,7 @@ from pathlib import Path
 import numpy as np
 import torch
 
-from sim.williamson_fleming import atom, belt, casimir, current, double_loop, drag, drop, fall, glass, gradual, hedgehog, inertia, keep, kinds, knots, letting_go, mixed_pairs, move_films, nuclei, one_way, own_light, passing, push3d, shadow, slits, slow_light, slow_pairs, spin, twins, twist, two_atoms, whole_pairs, wind
+from sim.williamson_fleming import atom, belt, both, casimir, current, double_loop, drag, drop, fall, glass, gradual, hedgehog, inertia, keep, kinds, knots, letting_go, mixed_pairs, move_films, nuclei, one_way, own_light, passing, push3d, shadow, slits, slow_light, slow_pairs, spin, twins, twist, two_atoms, whole_pairs, wind
 from sim.williamson_fleming.run_phase2d import STATE
 from sim.williamson_fleming.trapped_states import TrapConfig, run_trap
 
@@ -360,6 +360,10 @@ def ball_view(template):
     view = view.replace("<!--NUCLEI-->", (ROOT / "nuclei_view.html.in").read_text(encoding="utf-8"))
     protons = "".join((ROOT / name).read_text(encoding="utf-8") for name in ("nuclei_world.js", "nuclei_view.js"))
     script = script.replace("/*NUCLEI_SCRIPT*/", protons.replace("export const", "const", 1)).replace("/*NUCLEI*/", knotted)
+    joined = archive("both.json", check=both.check, recorded=False)
+    view = view.replace("<!--BOTH-->", (ROOT / "both_view.html.in").read_text(encoding="utf-8"))
+    one_thing = "".join((ROOT / name).read_text(encoding="utf-8") for name in ("both_world.js", "both_view.js"))
+    script = script.replace("/*BOTH_SCRIPT*/", one_thing.replace("export const", "const", 1)).replace("/*BOTH*/", joined)
     script = script.replace("/*FLAT*/", json.dumps({k: v for k, v in flat.items() if k != "checks"}, separators=(",", ":")))
     script = script.replace("/*FLAT_SOURCE*/", json.dumps(source, ensure_ascii=False).replace("<", r"\u003c"))
     script = script.replace("/*FILMS*/", films).replace("/*BALLS*/", data).replace("/*RINGS*/", rings).replace("/*PAIRS*/", pairs).replace("/*RENEW*/", renew).replace("/*FREE*/", free).replace("/*TORQUE*/", torque).replace("/*HELD*/", held).replace("/*ONE*/", one).replace("/*MOVING*/", moving).replace("/*HANDOVER*/", handover).replace("/*GRADUAL*/", slow).replace("/*OWN*/", own).replace("/*MIXED*/", mixed).replace("/*ONEWAY*/", ways)

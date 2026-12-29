@@ -1173,13 +1173,13 @@ test('the overview answers each question and opens the lab behind it', async ({ 
     await page.goto(edition.href);
     await expect(page.locator('#blTitle')).toHaveText('How close are we to an electron?');
     const cards = page.locator('.blCard');
-    await expect(cards).toHaveCount(41);
+    await expect(cards).toHaveCount(42);
     await expect(page.locator('#blCards h2')).toHaveCount(8);
     // What an electron has to do comes first, and each line opens its lab
     const needs = page.locator('#blNeeds a');
-    await expect(needs).toHaveCount(8);
-    await expect(page.locator('#blCount')).toHaveText('2 done, 3 partly, 3 still to do.');
-    for (let i = 0; i < 8; i++) {
+    await expect(needs).toHaveCount(9);
+    await expect(page.locator('#blCount')).toHaveText('4 done, 4 partly, 1 still to do.');
+    for (let i = 0; i < 9; i++) {
       await page.goto(edition.href + '#ball/story');
       const [view, part] = (await needs.nth(i).getAttribute('href'))!.slice('#ball/'.length).split('/');
       await needs.nth(i).click();
@@ -1228,6 +1228,8 @@ test('the overview answers each question and opens the lab behind it', async ({ 
         await expect(page.locator('#blKnotLeft')).toHaveText('2');
       } else if (view === 'keep') {
         await expect(page.locator('#blKeepHoldOut')).toContainText('once in 13');
+      } else if (view === 'both') {
+        await expect(page.locator('#blBothLeft')).toHaveText('100%');
       } else if (view === 'nuclei') {
         await expect(page.locator('#blNucFastOut')).toHaveText('25% of light speed');
       } else if (view === 'belt') {
@@ -1289,7 +1291,7 @@ test('the overview answers each question and opens the lab behind it', async ({ 
     await page.goto(edition.href + '#ball/pairs');
     await page.locator('#blMode [data-k=story]').click();
     await cards.nth(0).click();
-    await expect(page.locator('#blView_williamson')).toBeVisible();
+    await expect(page.locator('#blView_both')).toBeVisible();
   }
   // How many electron charges it takes to hold one quantum of light
   await page.goto(new URL('trapped_light.html', lab).href + '#ball/free/quantum');
@@ -3283,6 +3285,64 @@ test('A charge in real space can be turned round, led about, sent through a ring
   await expect(at('Say')).toContainText('You lead the charge.');
   await page.mouse.up();
   await expect(at('Say')).toContainText('You let go, and it goes on by itself.');
+  await page.setViewportSize({ width: 390, height: 844 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  expect(errors).toEqual([]);
+});
+
+test('a charge that holds a wave has a spin, takes two rounds to fit, and loses its spin with its charge, offline', async ({ page, context }) => {
+  test.setTimeout(300_000);
+  const slow = { timeout: 90_000 };
+  const errors: string[] = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await context.setOffline(true);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const at = (id: string) => page.locator(`#blBoth${id}`);
+  const read = async (id: string) => parseFloat(await at(id).innerText());
+  const looks = () => at('Stage').evaluate((c: HTMLCanvasElement) => c.toDataURL());
+  await page.goto(new URL('trapped_light.html', lab).href + '#ball/both');
+  await expect(page.locator('#blTitle')).toHaveText('Can one thing have a charge and an electron’s spin?');
+  await expect(at('Rows').locator('tr')).toHaveCount(7);
+  // With reduced motion it is worked out until the pairs have turned a few times.
+  await expect(at('Say')).toContainText('The turning makes a magnetic field', slow);
+  await expect(at('Left')).toHaveText('100%');
+  expect(await read('Right')).toBeGreaterThan(88);
+  await expect(at('Play')).toHaveText(/Play/);
+  // The arrow keys turn the picture.
+  const before = await looks();
+  await at('Stage').focus();
+  await page.keyboard.press('ArrowLeft');
+  expect(await looks()).not.toBe(before);
+  // Walk round it: upside down after one round, and as it was after two.
+  await at('WalkShow').click();
+  await expect(at('Show')).toBeDisabled();
+  await at('Round').fill('360');
+  await expect(at('Right')).toHaveText('upside down');
+  await expect(at('Say')).toContainText('It doesn’t fit yet.');
+  await at('Round').fill('720');
+  await expect(at('Right')).toHaveText('upright');
+  await expect(at('Say')).toContainText('After two rounds everything fits');
+  // Without the charge the pairs turn as much, but there is no spin.
+  await at('BareShow').click();
+  await expect(at('Say')).toContainText('So there is no spin.', slow);
+  await expect(at('Left')).toHaveText('100%');
+  await expect(at('Right')).toHaveText('0%');
+  // A jolt doesn't break it.
+  await at('JoltShow').click();
+  await expect(at('Say')).toContainText('it doesn’t fall apart', slow);
+  expect(await read('Right')).toBeGreaterThan(80);
+  await at('Runs').click();
+  await expect(at('Show')).toHaveValue('runs');
+  await expect(at('Say')).toContainText('The streaks show which way energy runs.', slow);
+  await at('Charge').selectOption('electron');
+  await expect.poll(() => read('Right'), slow).toBeGreaterThan(80);
+  // It moves when we press Play.
+  await at('Charge').selectOption('small');
+  await at('Show').selectOption('ribbon');
+  const still = await looks();
+  await at('Play').click();
+  await expect.poll(looks, slow).not.toBe(still);
+  await at('Play').click();
   await page.setViewportSize({ width: 390, height: 844 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
   expect(errors).toEqual([]);

@@ -102,6 +102,7 @@ export const HedgehogWorld=(()=>{
      tx=2*(a2*z-a3*y);ty=2*(a3*x-a1*z);tz=2*(a1*y-a2*x);n=9*(i+off[a])+3*b;f[n]-=x+a0*tx+a2*tz-a3*ty;f[n+1]-=y+a0*ty+a3*tx-a1*tz;f[n+2]-=z+a0*tz+a1*ty-a2*tx
     }
    }
+   this.others?.(f,g);
    // What the squares that stick out would add, about the way that the pairs there point
    const slow=1/(1+dt*drag);if(wheels){for(let k=0;k<this.out.length;k++){const [i,a]=this.out[k],o=3*i,n=9*i+3*a,q=this.push[k]/sqrt(p[o]*p[o]+p[o+1]*p[o+1]+p[o+2]*p[o+2]);f[n]-=q*p[o];f[n+1]-=q*p[o+1];f[n+2]-=q*p[o+2]}for(let i=0;i<9*sites;i++)e[i]=(e[i]+dt*f[i])*slow}
    if(wheels)for(let k=0;k<this.rim.length;k++){
