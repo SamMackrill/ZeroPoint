@@ -144,20 +144,12 @@ class Moving(Space):
 
     def slice(self, a):
         """What the plane through the middle is like, with the way that it goes along x or z (a) and the other of the two: how much of the wave there is, how far its pairs have turned, and how well the pairs agree"""
-        much = torch.sqrt(square(self.s))
-        q = turn(undo(self.s)/much.clamp(1e-12), self.p)
-        there = self.from_there(self.x-self.middle()[:, None, None, None])
-        flat = torch.sqrt(there[0]**2+there[1]**2)
-        c, s = there[0]*q[0]+there[1]*q[1], there[0]*q[1]-there[1]*q[0]
-        weight = much**2/torch.sqrt(square(there)).clamp(1e-9)*(flat > .1)
-        c, s = c*weight, s*weight                            # near the axis we can't tell, so ask the places round it
-        for _ in range(4):
-            for b in range(3):
-                for f in (c, s):
-                    f.copy_(.5*f+.25*(torch.roll(f, 1, b)+torch.roll(f, -1, b)))
         k = self.n//2
-        cut_ = lambda f: f[:, k, :] if a == 0 else f[:, k, :].T
-        return cut_(much**2), cut_(torch.atan2(s, c)), cut_(torch.sqrt(square(self.p)))
+        p, s, there = (f[:, :, k, :] for f in (self.p, self.s, self.from_there(self.x-self.middle()[:, None, None, None])))
+        much = square(s)
+        q = turn(undo(s)/torch.sqrt(much).clamp(1e-12), p)
+        turned = torch.atan2(there[0]*q[1]-there[1]*q[0], there[0]*q[0]+there[1]*q[1])
+        return tuple(f if a == 0 else f.T for f in (much, turned, torch.sqrt(square(p))))
 
     def widths(self):
         """How far the wave is from its own middle, along x, y and z: the root of the average square"""
@@ -292,7 +284,7 @@ def coasts(r, way, m):
     """What it did while nobody pushed it, at each speed, next to how it was at rest. `given` is what the plates gave it to get there, and `flow` how much energy goes along: the same thing, if the walls take nothing."""
     rows, (rest, *marks), out = np.array(r["rows"]), r["marks"], []
     col = lambda part, k: part[:, AT[k]]
-    a, still = "xyz"[way], rows[1:rest]
+    a, still, pictures = "xyz"[way], rows[1:rest], [[np.array(f) for f in q] for q in r["slices"]]
     pace, energy = slope(col(still, "time"), col(still, "turned")), col(still, "energy").mean()
     for i in range(0, len(marks), 2):
         q = rows[marks[i]:marks[i+1]]                           # the plates are off from the second row on that they are
@@ -300,24 +292,59 @@ def coasts(r, way, m):
         half = len(q)//2
         v = slope(t, x)
         others = [b for b in "xyz" if b != a]
+        lag, sure = stripes(pictures[1+i//2], pictures[0], v, m)
         out.append(dict(v=v, first=slope(t[:half], x[:half]), last=slope(t[half:], x[half:]), far=float(x[-1]-x[0]), time=float(t[-1]-t[0]), given=float(4*math.pi*col(q, "given")[-1]/m),
-                        aside=float(max(np.ptp(col(q, b)) for b in others)), pace=slope(t, col(q, "turned"))/pace, lag=float(col(q, "lag_"+a).mean()), sure=float(col(q, "sure").min()),
+                        aside=float(max(np.ptp(col(q, b)) for b in others)), pace=slope(t, col(q, "turned"))/pace, lag=lag, sure=sure,
                         long=float((col(q, "wide_"+a)/col(still, "wide_"+a).mean()).mean()), wide=[float((col(q, "wide_"+b)/col(still, "wide_"+b).mean()).mean()) for b in others],
                         energy=float(col(q, "energy").mean()/energy), flow=float(col(q, "p"+a).mean()), spin=float(col(q, "spin").mean()/col(still, "spin").mean())))
     return dict(rate=pace, energy=float(energy), lots=out)
 
 
-def picture(q, m):
-    """One of the pictures, cut to size, in whole numbers of 8 bits: how much of the wave there is (its root), how far its pairs have turned, and how well the pairs agree"""
-    much, turned, agree = (np.array(f) for f in q)
-    n, w = len(much), np.clip(1-agree**2, 0, 1)**2
-    c = np.arange(n)
-    mid = [float((w.sum(1-k)*c).sum()/w.sum()) for k in (0, 1)]
-    k = [max(0, round(v-REACH/m)) for v in mid]
-    far = min(round(2*REACH/m)+1, n-max(k))
+def heart(agree):
+    """The middle of the place where pairs don't agree, in a picture"""
+    w, c = np.clip(1-agree**2, 0, 1)**2, np.arange(len(agree))
+    return [float((w.sum(1-k)*c).sum()/w.sum()) for k in (0, 1)]
+
+
+def since(now, rest, v):
+    """How much further the pairs have turned at each place than those at the same place of the one at rest. It is shorter now, so stretch it again to find that place. Then how well we can tell: only where there are both some of the wave and pairs that agree."""
+    much, turned, agree = now
+    mid, still = heart(agree), heart(rest[2])
+    x, y = np.meshgrid(*[np.arange(len(much), dtype=float)]*2, indexing="ij")
+    x, y = still[0]+(x-mid[0])/math.sqrt(1-v*v), still[1]+y-mid[1]
+    a, b = (np.clip(np.floor(q).astype(int), 0, len(much)-2) for q in (x, y))
+    f, g = np.clip(x-a, 0, 1), np.clip(y-b, 0, 1)
+    was = np.exp(1j*rest[1])*rest[0]*rest[2]
+    was = (1-f)*(1-g)*was[a, b]+f*(1-g)*was[a+1, b]+(1-f)*g*was[a, b+1]+f*g*was[a+1, b+1]
+    return np.exp(1j*turned)*much*agree*np.conj(was), mid
+
+
+def stripes(now, rest, v, m):
+    """How much further behind the pairs are for each step along the way it goes, in 1/m, and how surely"""
+    d, mid = since(now, rest, v)
+    x, w, lag = np.arange(len(d))-mid[0], abs(d), .5*v*m
+    for _ in range(80):
+        turned = d*np.exp(-1j*lag*x)[:, None]
+        left = np.angle(turned*np.conj(turned.sum()))
+        more = (w*left*x[:, None]).sum()/(w*x[:, None]**2).sum()
+        lag += more
+        if abs(more) < 1e-9:
+            break
+    return float(lag/m), float(abs(turned.sum())/w.sum())
+
+
+def picture(now, rest, v, m):
+    """One of the pictures, cut to size, in whole numbers of 8 bits: how much of the wave there is (its root), how much further its pairs have turned than those of the one at rest, and how well the pairs agree"""
+    d, mid = since(now, rest, v)
+    for _ in range(3):                                         # where the pairs hardly agree we ask those next to them
+        for b in (0, 1):
+            d = .5*d+.25*(np.roll(d, 1, b)+np.roll(d, -1, b))
+    much, agree = now[0], now[2]
+    k = [max(0, round(q-REACH/m)) for q in mid]
+    far = min(round(2*REACH/m)+1, len(much)-max(k))
     cut_ = lambda f: f[k[0]:k[0]+far, k[1]:k[1]+far]
-    text = lambda f: base64.b64encode(np.rint(f).astype("u1").tobytes()).decode()
-    return dict(n=far, step=m, middle=[mid[0]-k[0], mid[1]-k[1]], much=text(255*np.sqrt(cut_(much)/much.max())), turned=text(np.floor(256*(-cut_(turned)/math.tau % 1))), agree=text(255*np.clip(cut_(agree), 0, 1)))
+    text = lambda f: base64.b64encode(np.floor(f).astype("u1").tobytes()).decode()
+    return dict(n=far, step=m, middle=[mid[0]-k[0], mid[1]-k[1]], much=text(255*np.sqrt(cut_(much)/much.max())), turned=text(256*(-np.angle(cut_(d))/math.tau % 1) % 256), agree=text(255*np.clip(cut_(agree), 0, 1)))
 
 
 def pack(raw):
@@ -326,8 +353,8 @@ def pack(raw):
     for name, job in RUNS.items():
         r, way = raw[name], 0 if job[7] == ACROSS else 2
         out["runs"][name] = dict(spin=job[0], m=job[2], h=job[3], hold=job[4], way=way, **{"start_"+k: r["start"][k] for k in ("energy", "rate", "wide", "off", "size")}, **coasts(r, way, job[2]))
-    e = raw["electron"]
-    out["cuts"] = [dict(v=v, **picture(q, RUNS["electron"][2])) for v, q in zip([0, *(l["v"] for l in out["runs"]["electron"]["lots"])], e["slices"])]
+    shown = [[np.array(f) for f in q] for q in raw["electron"]["slices"]]
+    out["cuts"] = [dict(v=v, **picture(q, shown[0], v, RUNS["electron"][2])) for v, q in zip([0, *(l["v"] for l in out["runs"]["electron"]["lots"])], shown)]
     out["tipped"] = [[q[AT["time"]], q[AT["x"]], math.degrees(math.acos(max(-1, min(1, q[AT["up_z"]])))), q[AT["up_x"]], q[AT["spin"]]] for q in raw["tipped"]["rows"][::6]]
     return tidy(out)
 
