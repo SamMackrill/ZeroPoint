@@ -70,24 +70,25 @@ class MeetTests(unittest.TestCase):
         s.card.walls_two(s)
         torch.testing.assert_close(s.card.read("wall", four=True), w_cpu, rtol=1e-5, atol=1e-6)
         torch.testing.assert_close(s.card.read("wind", four=True), v_cpu, rtol=1e-5, atol=1e-6)
-        # Shot slice bit-identical
+        # Shot slice bit-identical (and bounds check rejects slices larger than the grid)
+        self.assertFalse(s.card.can_shot((s.card.size[0]+2, 8)))
         full = float(ss.max())
         with patch.object(a, "SHOWN", (12, 8)):
             cpu_shot = a.shot(s, full)
-            s._on_card = True
+            s._card_loaded = True
             try:
                 gpu_shot = a.shot(s, full)
             finally:
-                s._on_card = False
+                s._card_loaded = False
         self.assertEqual(gpu_shot, cpu_shot)
-        # Grid slide inside resident mode
+        # Grid slide: first block uses unrounded CPU follow, second exercises resident card slide
         for name in ("p", "w", "s", "v"):
             setattr(s, name, torch.roll(getattr(s, name), 2, 2))
         for k in "ue":
             setattr(s, k, [torch.roll(f, 2, 2) for f in getattr(s, k)])
         with s.resident(save=True):
-            s.go(2., .25)
-        self.assertEqual(s.slid[1], 1)
+            s.go(4., .25)
+        self.assertEqual(s.slid[1], 2)
 
     def test_screened_field_on_card_matches_torch(self):
         from sim.williamson_fleming.apart import Apart

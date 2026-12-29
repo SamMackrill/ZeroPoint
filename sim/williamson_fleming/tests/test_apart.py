@@ -131,19 +131,24 @@ class ApartCardTests(unittest.TestCase):
         full = float(b.square(s.s).max())
         with patch.object(a, "SHOWN", (12, 8)):
             cpu_shot = a.shot(s, full, a.TOP*.5)
-            s._on_card = True
+            s._card_loaded = True
             try:
                 gpu_shot = a.shot(s, full, a.TOP*.5)
             finally:
-                s._on_card = False
+                s._card_loaded = False
         self.assertEqual(gpu_shot, cpu_shot)
         # GPU press matches CPU press
         s_ref = s.s.clone(), s.v.clone()
         s.press(.15)
         cpu_s, cpu_v = s.s.clone(), s.v.clone()
         s.s, s.v = s_ref
-        with s.resident(save=True):
+        s.card.load(s)
+        s._card_loaded = True
+        try:
             s.press(.15)
+        finally:
+            s._card_loaded = False
+        s.card.save(s)
         torch.testing.assert_close(s.s, cpu_s, rtol=1e-5, atol=1e-6)
         torch.testing.assert_close(s.v, cpu_v, rtol=1e-5, atol=1e-6)
 

@@ -113,6 +113,7 @@ class Two(Space):
         card = gpu_both.card()
         self.card = card and self.on_card(card, tuple(size))
         self._on_card = False
+        self._card_loaded = False
         self.last, self.looks, self.share = None, 0, 1.
         self.beyond()
 
@@ -292,13 +293,15 @@ class Two(Space):
         if not (self.card and getattr(self.card, "context", None) and self.card.context.has_fp64):
             yield
             return
-        self.card.load(self)
         self._on_card = True
+        self._card_loaded = False
         try:
             yield
         finally:
+            loaded = self._card_loaded
             self._on_card = False
-            if save:
+            self._card_loaded = False
+            if save and loaded:
                 self.card.save(self)
 
     def _follow_on_card(self):
@@ -306,11 +309,13 @@ class Two(Space):
         if float(middle.abs().max()) >= .7:
             self.card.save(self)
             self._on_card = False
+            self._card_loaded = False
             try:
                 self.follow()
             finally:
                 self.card.load(self)
                 self._on_card = True
+                self._card_loaded = True
             return
         gap = self.time-(self.time if self.last is None else self.last)
         places, _, _ = self.card.sides_stats(self, mid_x, need_sv=False)
@@ -337,7 +342,13 @@ class Two(Space):
         left = round(time/dt)
         if self._on_card:
             while left:
-                self._follow_on_card()
+                if not self._card_loaded:
+                    # First follow uses original unrounded float64 fields, matching legacy go().
+                    self.follow()
+                    self.card.load(self)
+                    self._card_loaded = True
+                else:
+                    self._follow_on_card()
                 self.card.walls_two(self)
                 step = min(left, 8)
                 self.card.go(step, dt, finish=False)
@@ -418,10 +429,13 @@ def _encode_shot(much, count, field, full, rate):
 
 def shot(s, full):
     """What the plane is like in which the two stand, seen from above, in 8 bits: how much of the waves there is (the root of its share of `full`), how much of it turns one way or the other, and the magnetic field that goes up or down through the plane"""
-    if getattr(s, "_on_card", False):
-        much, count, field = s.card.shot_slice(seen_size(s.m))
-        return _encode_shot(much, count, field, full, s.rate)
-    k, (nx, ny) = s.x.shape[3]//2, seen_size(s.m)
+    sz = seen_size(s.m)
+    if getattr(s, "_card_loaded", False):
+        if s.card.can_shot(sz):
+            much, count, field = s.card.shot_slice(sz)
+            return _encode_shot(much, count, field, full, s.rate)
+        s.card.save(s)
+    k, (nx, ny) = s.x.shape[3]//2, sz
     a, b = (s.x.shape[1]-nx)//2, (s.x.shape[2]-ny)//2
     at = slice(a, a+nx), slice(b, b+ny)
     p, e = s.p[:, *at, k], (s.e[2][:, *at, k]+s.e[2][:, *at, k-1])/2
@@ -440,7 +454,7 @@ def ride(name, look):
 
     def record():
         slid = torch.tensor(s.slid, dtype=F)
-        if s._on_card:
+        if s._card_loaded:
             e, cnt, pl, waves, _, _ = s.card.measure_row(s)
             rows.append([s.time*m, e/m, cnt/2, *(m*v for x in pl for v in (x+slid).tolist()), *waves, s.share, *(m*slid[:2]).tolist()])
         else:
@@ -451,14 +465,12 @@ def ride(name, look):
         if len(rows) % (30 if name in FILMS else 5) == 1:
             print(f"{time.time()-begun:6.0f} s {name}", [round(q, 3) for q in rows[-1]], flush=True)
 
-    record()
-    if s.time*m < long-1e-6:
-        with s.resident(save=False):
-            while True:
-                s.go(tick, dt)
-                record()
-                if s.time*m >= long-1e-6:
-                    break
+    with s.resident(save=False):
+        while True:
+            record()
+            if s.time*m >= long-1e-6:
+                break
+            s.go(tick, dt)
     return dict(start={k: r[k] for k in ("energy", "rate", "wide", "off", "size", "poles")}, size=seen_size(m), rows=rows, film=film)
 
 

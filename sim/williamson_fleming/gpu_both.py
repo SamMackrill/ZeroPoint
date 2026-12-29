@@ -575,7 +575,7 @@ class Steps:
             data[off+7:off+10] = one["v"].numpy()
             data[off+10] = float(much) * (-1. if one["over"] else 1.) * float(space.magnet)
         if nsrc:
-            d["src"].write(self.queue, data, blocking=False)
+            d["src"].write(self.queue, data, blocking=True)
         d["walls"].set_i32(4, nsrc)
         d["walls"].launch_1d(self.queue, self.items)
 
@@ -649,8 +649,15 @@ class Steps:
         d["press"].set_f64(8, float(much) * mass / ways[1])
         d["press"].launch_1d(self.queue, self.items)
 
+    def can_shot(self, seen_sz):
+        sx, sy = seen_sz
+        nx, ny, nz = self.size
+        return sx > 0 and sy > 0 and sx <= nx and sy <= ny and nz >= 2
+
     def shot_slice(self, seen_sz):
         """Read the 2D mid-plane (much, count, field_or_r_) slice in float64."""
+        if not self.can_shot(seen_sz):
+            raise ValueError(f"shot slice {seen_sz} does not fit in grid {self.size}")
         d = self._init_diag()
         sx, sy = seen_sz
         ax, by, kz = (self.size[0] - sx) // 2, (self.size[1] - sy) // 2, self.size[2] // 2

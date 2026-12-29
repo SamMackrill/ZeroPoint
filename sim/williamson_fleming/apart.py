@@ -250,7 +250,7 @@ class Apart(Two):
 
     def press(self, much):
         """Give each one a knock towards the other. That turns its wave further, the further out it is. `much` is how much motion it gets, over what it weighs."""
-        if self._on_card:
+        if self._card_loaded:
             self.card.press_two(self, much)
             return
         mass = self.weighs*self.m
@@ -373,10 +373,13 @@ def _encode_shot(much, count, r_, full, rate, top):
 
 def shot(s, full, top):
     """What the plane is like in which the two stand, seen from above, in 8 bits: how much of the waves there is (the root of its share of `full`), how much of it turns one way or the other, and how strong the field of the second charge is there, over `top`"""
-    if getattr(s, "_on_card", False):
-        much, count, r_ = s.card.shot_slice(shown(s.m))
-        return _encode_shot(much, count, r_, full, s.rate, top)
-    k, (nx, ny) = s.x.shape[3]//2, shown(s.m)
+    sz = shown(s.m)
+    if getattr(s, "_card_loaded", False):
+        if s.card.can_shot(sz):
+            much, count, r_ = s.card.shot_slice(sz)
+            return _encode_shot(much, count, r_, full, s.rate, top)
+        s.card.save(s)
+    k, (nx, ny) = s.x.shape[3]//2, sz
     a, b = (s.x.shape[1]-nx)//2, (s.x.shape[2]-ny)//2
     at = slice(a, a+nx), slice(b, b+ny)
     much, count = square(s.s[:, *at, k]), times(undo(s.s[:, *at, k]), s.v[:, *at, k])[3]
@@ -401,7 +404,7 @@ def ride(strong, reach, m, other, apart, push, long, box=BOX, every=EVERY, top=N
 
     def record():
         slid = torch.tensor(s.slid, dtype=F)
-        if s._on_card:
+        if s._card_loaded:
             e, cnt, pl, waves, sec, btw = s.card.measure_row(s)
             rows.append([s.time*m, e/m, cnt, *(m*v for x in pl for v in (x+slid).tolist()), *waves, s.share, *(m*slid[:2]).tolist(), sec/m, btw])
         else:
@@ -410,25 +413,16 @@ def ride(strong, reach, m, other, apart, push, long, box=BOX, every=EVERY, top=N
         if top:
             shots.append(shot(s, full, top*m))
 
-    record()
-    if not (s.time*m >= long-1e-6 or stop and ending(rows)):
-        first_pressed = False
-        if left:
-            s.press(push/knocks)
-            left -= 1
-            first_pressed = True
-        with s.resident(save=False):
-            while True:
-                for _ in range(round(tick/dt/8)):
-                    if first_pressed:
-                        first_pressed = False
-                    elif left:
-                        s.press(push/knocks)
-                        left -= 1
-                    s.go(8*dt, dt)
-                record()
-                if s.time*m >= long-1e-6 or stop and ending(rows):
-                    break
+    with s.resident(save=False):
+        while True:
+            record()
+            if s.time*m >= long-1e-6 or stop and ending(rows):
+                break
+            for _ in range(round(tick/dt/8)):
+                if left:
+                    s.press(push/knocks)
+                    left -= 1
+                s.go(8*dt, dt)
     print(f"{time.time()-begun:5.0f} s", strong, reach, m, other, apart, push, "gap", [round(q[AT["x1"]]-q[AT["x0"]], 1) for q in rows[::max(1, len(rows)//6)]], "between", round(rows[-1][AT["between"]], 3), "energy", round(rows[0][1]), round(rows[-1][1]), flush=True)
     return dict(start={k: r[k] for k in ("energy", "rate", "wide", "off", "size", "g", "poles")}, rows=rows, film=shots)
 
