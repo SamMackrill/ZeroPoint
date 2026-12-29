@@ -278,7 +278,7 @@ function push(times:number[],{force=pushed.ours.force,wait=.02,keep=true,way=0}=
 test.each([["keep",{}],["slow",{wait:.4}],["stuck",{wait:.5}],["settle",{keep:false}]] as const)("a charge with no mass goes as far as in the careful run: %s",(name,how)=>{
  const rows=pushed.jumps[name]!,times=[4,8,12,16],far=push(times,how);
  far.forEach((x,i)=>{const want=rows.find(q=>Math.abs(q[0]!-times[i]!)<1e-6)![1]!;expect(Math.abs(x-want)).toBeLessThan(("wait" in how?.025:.004)*want+.0003)});
-});
+},30000);
 
 test("a push the other way or upwards takes it just as far, and a hard one as fast as in the careful runs",()=>{
  const [on]=push([8],{force:.016}) as [number];

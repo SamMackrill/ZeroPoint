@@ -39,6 +39,7 @@ test('laptop, tablet and narrow camera breakpoints adapt rail, inspector drawer,
 
   // Following a link to Light closes any open drawer, and Light's narrow camera select also works.
   await page.setViewportSize({ width: 800, height: 900 });
+  await expect(select).toBeVisible(); // the narrow layout is in place before we press a key
   await page.locator('body').press('l'); await expect(drawer).toBeVisible();
   await page.evaluate(() => { location.hash = '#/light'; });
   await expect(page.getByTestId('light-tick').filter({ visible: true })).toBeVisible();
