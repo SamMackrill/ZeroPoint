@@ -259,6 +259,15 @@ class Thing:
         return self
 
     # --- What it is like -----------------------------------------------------------------------
+    def off(self):
+        """How far above the middle of the wave a charge would have to sit to make the electric field that there is far out. We go by how much of the field runs through each ring round the axis."""
+        z, n = self.z-self.height(), self.n
+        far = torch.sqrt(self.r**2+z*z)
+        c, ring = z/far, (far > .35*n) & (far < .8*n)
+        side, through = 1-c*c, (self.H*self.p).sum(0)/torch.sqrt(square(self.p)).clamp(1e-9)-c
+        shape = torch.stack([(side*f)[ring] for f in (-1/far, (far/n)**2, c*(n/far)**2, c*(far/n)**3, (5*c*c-1)*(n/far)**3)], 1)     # a shift, finer patterns that fade sooner, and what the walls send back
+        return float(torch.linalg.lstsq(shape, through[ring][:, None]).solution[0])
+
     def report(self):
         """The energy with the field outside the walls, the magnet, how wide it all is, and where the spin sits"""
         x, spin, n = self.fields(), self.spin, self.n
@@ -284,13 +293,14 @@ class Thing:
         shape = torch.stack([(even*f)[ring] for f in (c/(4*math.pi*far**2), waves[1], *(w*(far/n)**q for w, l in ((c, 1), (waves[2], 2), (waves[3], 3)) for q in (l, -l-1) if (l, q) != (1, -2)))], 1)
         magnet = float(torch.linalg.lstsq(shape, (even*rate*(self.a*pairs).sum(0))[ring][:, None]).solution[0])
         size = float((self.site*ss*far).sum()/(self.site*ss).sum())
+        off = self.off() if self.charge else 0.
         # The spin as momentum that goes round: in the wave, in the pairs, and in the crossed fields of the charge and the magnet
         turns, u = times(pure(self.a), self.s)-times(self.s, self.k), self.u
         wave = .25*float((self.site*(turns*self.round(self.H, self.s)).sum(0)).sum())
         some = self.m**2*float((self.site*(cross(self.a, self.p)*cross(self.H, self.p)).sum(0)).sum())
         cross_ = sum(float((self.edge[b]*((cut(self.a, b, 2)-turn(u[b], cut(self.a, b, 2, 1)))*(cut(self.H, b, 2)-turn(u[b], cut(self.H, b, 2, 1)))).sum(0)).sum()) for b in (0, 1))
         goes = rate/spin
-        out |= dict(rate=rate/self.m, size=size*self.m, magnet=magnet*self.m, g=4*total*magnet/(4*math.pi*2*spin), wide=total*size/(2*spin),
+        out |= dict(rate=rate/self.m, size=size*self.m, magnet=magnet*self.m, g=4*total*magnet/(4*math.pi*2*spin), wide=total*size/(2*spin), off=off*self.m,
                     ring=float((self.site*ss*self.r).sum()/(self.site*ss*z.abs()).sum()), high=high*self.m, shares=[wave*goes, some*goes, cross_*goes])
         return out
 
@@ -334,9 +344,9 @@ def seen(t, rate=None):
 
 
 class Space:
-    """All of it on a grid in space, n steps wide each way (even), from what `seen` gives. Near the walls everything is slowed down, so that waves get out. The grid goes along if the charge moves, so that it never comes near the walls."""
-    def __init__(self, look, n, m, h, hold, charge=True):
-        self.n, self.m, self.h, self.hold, self.time = n, m, h, hold, 0.
+    """All of it on a grid in space, n steps wide each way (even), from what `seen` gives. Near the walls everything is slowed down, so that waves get out. The grid goes along if the charge moves, so that it never comes near the walls. `off` is how far along the spin the electric field seems to come from."""
+    def __init__(self, look, n, m, h, hold, charge=True, off=0.):
+        self.n, self.m, self.h, self.hold, self.off, self.time = n, m, h, hold, off, 0.
         c = torch.arange(n, dtype=F)-(n-1)/2
         self.x = torch.stack(torch.meshgrid(c, c, c, indexing="ij"))
         self.far = torch.sqrt(square(self.x))
@@ -411,11 +421,18 @@ class Space:
         q = q*(q > 1e-4)
         return (self.x*q).sum((1, 2, 3))/q.sum() if self.charge else torch.zeros(3, dtype=F)
 
+    def source(self):
+        """Where the electric field seems to come from, for someone far away"""
+        if not self.off:
+            return self.middle()
+        way = torch.tensor(self.spin(), dtype=F)
+        return self.middle()+self.off*way/torch.sqrt(square(way)).clamp(1e-9)
+
     def beyond(self):
         """What the edges would feel in open space: each square that sticks out has as much of the charge's field going through it as it fills of the sky seen from there"""
         if not self.charge:
             return
-        mid = self.middle()
+        mid = self.source()
 
         def sky(p, q, r):
             a, b, c = (torch.sqrt(square(v)) for v in (p, q, r))
@@ -570,15 +587,19 @@ def lasting(job):
     name, much, time, alone = job
     spin, n, m, h, hold, width = KEEP[name]
     t = Thing(n, m, h*m, hold*m).mix(1, width).settle(spin).centred()
-    s = Space(seen(t), n, m, h*m, hold*m, charge=not alone)
+    r = t.report()
+    s = Space(seen(t), n, m, h*m, hold*m, charge=not alone, off=r["off"]/m)
     if much:
         s.shake(much)
     rows = []
     while True:
         rows.append([s.time*m, s.energy()/m, s.kept(n/2-3), s.spin()[2], s.size()*m, 0. if alone else s.whole(), s.around()])
         if s.time >= time/m-1e-6:
-            return job, t.report(), rows
+            return job, r, rows
         s.go(time/m/20, min(.25, 1/hold))
+
+
+EVEN = [(1, HOLD, 50, .7), (2.5, 8., 56, .35), (6, 8., 60, .25)]     # h/m, k/m, n and m, for things with an electron's charge that begin quite even, and so stay even
 
 
 def GRIDS(e):
@@ -607,6 +628,7 @@ def run(workers=3):
     jobs += [(e, 40, .5, 1, HOLD, seed, w, 2e-5) for seed, w in ((1, 6), (2, 5), (3, 4), (4, 6), (5, 5))]
     jobs += [(e, n, m, h, k, seed, w, 1e-5) for h, k, n, m, w in RULES+LOOSE if (h, k) != (1, HOLD) for seed in (1, 2)]
     jobs += [(s, n, m, h, k, 1, w, 1e-5) for s, w, n, m, h, k in GRIDS(e)]
+    jobs += [(e, n, m, h, k, 0, 2.5, 1e-5) for h, k, n, m in EVEN]
     out = dict(set=dict(hold=HOLD, spins=SPINS, electron=e, compton=COMPTON), found=[], alone=[], last={})
     begun = time.time()
     lumps = [(s, 40, .5, w) for s, w in ((40, 4), (e, 6))]                                    # less of it than that would spread out for good
@@ -639,7 +661,7 @@ def state(name):
         g = f[:, :wide, first:first+size-(k[-1] == "z")].permute(2, 1, 0).numpy()
         most = float(abs(g).max()) or 1.
         rows[k] = dict(at=float(f"{most/32000:.6g}"), v=base64.b64encode(np.rint(g/most*32000).astype("<i2").tobytes()).decode())
-    return dict(size=[size]*3, m=m, h=m, hold=HOLD*m, wide=wide, rows=rows, spin=t.spin, rate=r["rate"]*m, magnet=[0, 0, r["magnet"]/m],
+    return dict(size=[size]*3, m=m, h=m, hold=HOLD*m, wide=wide, rows=rows, spin=t.spin, rate=r["rate"]*m, magnet=[0, 0, r["magnet"]/m], off=tidy(r["off"]/m),
                 g=tidy(r["g"], 3), wave=tidy(r["size"]/m, 4), middle=tidy(r["middle"]/m, 4))
 
 
@@ -717,7 +739,7 @@ def inspect(data):
             need(all(.93 < r[5] < 1.02 and abs(r[5]/q[0][5]-1) < .02 and r[6] > .85*q[0][3] for r in q) and abs(q[-1][4]/q[0][4]-1) < .15, "it should keep its charge, its spin and its size")
     need(set(data["states"]) == set(SHOWN), "a picture is missing")
     for name, s in data["states"].items():
-        need(s["size"] == [SHOWN[name][0]]*3 and s["m"] == SHOWN[name][1] and all(number(s[k], 0) for k in ("h", "hold", "spin", "rate", "g", "wave", "middle")) and len(s["magnet"]) == 3 and s["rate"] < 2*s["hold"], "part of a picture is missing")
+        need(s["size"] == [SHOWN[name][0]]*3 and s["m"] == SHOWN[name][1] and all(number(s[k], 0) for k in ("h", "hold", "spin", "rate", "g", "wave", "middle")) and number(s["off"]) and len(s["magnet"]) == 3 and s["rate"] < 2*s["hold"], "part of a picture is missing")
         need(set(s["rows"]) == {"p", "w", "s", "v", "Ar", "Af", "Az", "Er", "Ef", "Ez"} and all(number(f["at"], 0) for f in s["rows"].values()), "part of a picture is missing")
         for k, f in s["rows"].items():
             try:
