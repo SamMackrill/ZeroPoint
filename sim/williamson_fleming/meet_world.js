@@ -42,14 +42,6 @@ export const MeetWorld=(()=>{
   // With two of them the grid stays where it is, and each charge is found by itself
   follow(dt){HedgehogWorld.World.prototype.follow.call(this,dt)}
   beyond(){HedgehogWorld.World.prototype.beyond.call(this)}
-  /** All of the energy that is still here, with that of the waves */
-  total(){
-   const {s,v,u,p,sites,has,off,hold}=this;let t=this.energy();
-   for(let i=0;i<sites;i++){
-    const a=4*i,P=p[3*i]**2+p[3*i+1]**2+p[3*i+2]**2;let S=0,V=0;for(let c=0;c<4;c++){S+=s[a+c]**2;V+=v[a+c]**2}t+=V/2+hold*hold/2*P*S;
-    for(let k=0;k<3;k++){if(!(has[i]>>k&1))continue;const j=4*(i+off[k]),l=12*i+4*k,q=times([u[l],-u[l+1],-u[l+2],-u[l+3]],[s[j],s[j+1],s[j+2],s[j+3]]);for(let c=0;c<4;c++)t+=(q[c]-s[a+c])**2/2}
-   }return t
-  }
  }
  return {World}
 })();

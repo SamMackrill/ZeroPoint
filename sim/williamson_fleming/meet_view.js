@@ -9,7 +9,7 @@ const couple=(()=>{
  // --- What goes on ----------------------------------------------------------------------------------
  function begin(){
   ++job;busy=false;owed=goal=told=met=0;trace=[];if(weak()){film.begin();return}const q=halves.state(which);rate=q.rate;s=new World({size:SIZE[which],m:q.m,h:q.h,hold:q.hold,dt:min(.3,.6/q.rate,.24/q.m)}).bring(q,PAIRS[how()].map(([c,turns],i)=>({q:c,turns,x:(i-.5)*round(far/q.m)})));
-  wide=q.wave;most=0;for(let i=0;i<s.sites;i++)most=max(most,s.much(i));begun=s.total();drawn.count=-9;note()
+  wide=q.wave;most=0;for(let i=0;i<s.sites;i++)most=max(most,s.much(i));begun=s.energy();drawn.count=-9;note()
  }
  /** Where the two are: the middle of where the pairs don't agree, on each side. Once a plus and a minus have met, there is nothing left to find. */
  function find(){
@@ -18,7 +18,7 @@ const couple=(()=>{
  }
  /** How far apart the two are, in units of 1/m, or null once they have met */
  const between=()=>places.length?hypot(...places[0].map((v,a)=>v-places[1][a]))*s.m:null;
- function note(){told=s.time;find();trace.push([s.time*s.m,between(),s.total()/begun])}
+ function note(){told=s.time;find();trace.push([s.time*s.m,between(),s.energy()/begun])}
  function step(){s.step();if(s.time-told>=1.2)note()}
  const over=()=>weak()?film.over():s.time*s.m>=LONG[how()][which];
  /** Units of time in a second. The pairs turn about one and a half times. */

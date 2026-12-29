@@ -5,7 +5,7 @@ import {HedgehogWorld} from "../sim/williamson_fleming/hedgehog_world.js";
 interface World{sites:number;size:number[];half:number[];time:number;dt:number;hold:number;m:number;count:number;charges:{q:number;x:number[]}[];p:Float32Array;w:Float32Array;u:Float32Array;e:Float32Array;s:Float32Array;v:Float32Array;q:Float32Array;f:Float32Array;g:Float32Array;off:number[];place(i:number):number[];load(state:State):World;others(f:Float32Array,g:Float32Array):void;run(t:number):World;spin():number[];around():number;magnetism(x:number[]):number[];pointing(i:number,ahead?:number):number[];bare():World;jolt(much:number,seed?:number):World;wide():number;much(i:number):number;find():{q:number}[];energy():number}
 interface Rows{at:number;v:string|Int16Array}
 interface State{off:number;size:number[];m:number;h:number;hold:number;spin:number;rate:number;g:number;magnet:number[];wave:number;rows:Record<string,Rows>}
-const data=JSON.parse(readFileSync("sim/williamson_fleming/output/both.json","utf8")) as {states:Record<string,State>};
+const data=JSON.parse(readFileSync("sim/williamson_fleming/output/both.json","utf8")) as {states:Record<string,State>;spins:{spin:number;energy:number}[]};
 let World:new(p:{size:number[];m:number;h:number;hold:number;dt?:number})=>World;
 // The solver builds on hedgehog_world.js, which comes just before it in the page. So give it that here.
 beforeAll(async()=>{(globalThis as Record<string,unknown>).HedgehogWorld=HedgehogWorld;const {BothWorld}=await import("../sim/williamson_fleming/both_world.js");World=(BothWorld as unknown as {World:typeof World}).World});
@@ -26,6 +26,10 @@ test("it stays together, turns steadily and keeps its charge and spin",()=>{
  const w=made(),s=data.states.small!,j=w.spin(),r=w.wide(),i=((w.half[0]!+2.5|0)*w.size[1]!+(w.half[1]!+.5|0))*w.size[2]!+(w.half[2]!+.5|0),way=()=>{const [x,y]=w.pointing(i) as [number,number];return Math.atan2(y,x)};
  expect(j[2]!/s.spin).toBeCloseTo(1,1);expect(w.around()/s.spin).toBeGreaterThan(.88);let turned=0,was=way();const T=30;while(w.time<T){w.run(w.dt);const a=way(),d=a-was;turned+=d-2*Math.PI*Math.round(d/2/Math.PI);was=a}
  expect(-turned/T/s.rate).toBeCloseTo(1,1);expect(w.spin()[2]!/j[2]!).toBeCloseTo(1,3);expect(w.wide()/r).toBeCloseTo(1,1);expect(w.around()/s.spin).toBeGreaterThan(.85);expect(w.find().map(c=>c.q)).toEqual([1])
+},60_000);
+test("its energy counts the wave, comes to what the careful runs say, and stays the same",()=>{
+ const w=made() as World&{energy():number},{m,spin}=data.states.small!,all=w.energy(),{s,v}=w,was=[s.slice(),v.slice()] as const;expect(all/m/data.spins.find(r=>r.spin===spin)!.energy).toBeGreaterThan(.93);expect(all/m/data.spins.find(r=>r.spin===spin)!.energy).toBeLessThan(1.02);
+ v.fill(0);const still=w.energy();expect(all-still).toBeCloseTo(was[1].reduce((t,x)=>t+x*x/2,0),3);s.fill(0);expect(w.energy()).toBeLessThan(still-1);s.set(was[0]);v.set(was[1]);w.run(20);expect(w.energy()/all).toBeGreaterThan(.97);expect(w.energy()/all).toBeLessThan(1.03)
 },60_000);
 test("it starts out even, so that nothing moves it to one side",()=>{const w=made().run(6),n=w.size[0]!,at=(x:number,y:number,z:number)=>w.much((x*n+y)*n+z);let off=0,most=0;for(let x=0;x<n;x++)for(let y=0;y<n;y++)for(let z=0;z<n;z++){const a=at(x,y,z);most=Math.max(most,a);off=Math.max(off,Math.abs(a-at(n-1-y,x,z)))}expect(off/most).toBeLessThan(.02);expect(Math.hypot(...w.charges[0]!.x.slice(0,2))).toBeLessThan(.02)},60_000);
 test("the magnet is as strong as in the careful runs, with its north end up",()=>{const w=made(),d=data.states.small!.magnet[2]!;for(const r of [8,9]){const [x,y,z]=w.magnetism([0,0,r]) as [number,number,number];expect(z*2*Math.PI*r**3/d).toBeGreaterThan(.8);expect(z*2*Math.PI*r**3/d).toBeLessThan(1.2);expect(Math.hypot(x,y)).toBeLessThan(.05*z);expect(w.magnetism([r,0,0])[2]!).toBeLessThan(0)}});

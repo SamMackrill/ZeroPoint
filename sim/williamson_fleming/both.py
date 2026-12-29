@@ -759,7 +759,7 @@ def inspect(data):
             need(all(.93 < r[5] < 1.02 and abs(r[5]/q[0][5]-1) < .02 and r[6] > .85*q[0][3] for r in q) and abs(q[-1][4]/q[0][4]-1) < .15, "it should keep its charge, its spin and its size")
     need(set(data["states"]) == set(SHOWN), "a picture is missing")
     for name, s in data["states"].items():
-        need(s["size"] == [SHOWN[name][0]]*3 and s["m"] == SHOWN[name][1] and all(number(s[k], 0) for k in ("h", "hold", "spin", "rate", "g", "wave", "middle")) and number(s["off"]) and len(s["magnet"]) == 3 and s["rate"] < 2*s["hold"], "part of a picture is missing")
+        need(s["size"] == [SHOWN[name][0]]*3 and s["m"] == SHOWN[name][1] and all(number(s[k], 0) for k in ("h", "hold", "spin", "rate", "g", "wave", "middle")) and number(s["off"]) and len(s["magnet"]) == 3 and all(number(v) for v in s["magnet"]) and s["rate"] < 2*s["hold"], "part of a picture is missing")
         need(set(s["rows"]) == {"p", "w", "s", "v", "Ar", "Af", "Az", "Er", "Ef", "Ez"} and all(number(f["at"], 0) for f in s["rows"].values()), "part of a picture is missing")
         for k, f in s["rows"].items():
             try:
