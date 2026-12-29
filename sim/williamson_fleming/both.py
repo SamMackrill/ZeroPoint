@@ -234,7 +234,8 @@ class Thing:
                 size = lambda y: math.sqrt(sum(float((q*q/c).sum()) for q, c in zip(y, ease)))
                 self.push = size(f)
                 if sum(float((q*w/c).sum()) for q, w, c in zip(f, v, ease)) >= 0:
-                    v = [(1-mix)*w+mix*size(v)/max(self.push, 1e-30)*q for w, q in zip(v, f)]
+                    scale = mix*size(v)/max(self.push, 1e-30)
+                    v = [(1-mix)*w+scale*q for w, q in zip(v, f)]
                     good += 1
                     if good > 5:
                         dt, mix = min(1.1*dt, 3*first), .99*mix
