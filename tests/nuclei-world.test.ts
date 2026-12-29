@@ -17,6 +17,13 @@ test("the push is how the energy changes",()=>{
   expect((at(.004)-at(-.004))/.008/says).toBeCloseTo(1,1)
  }
 });
+// What nuclei.py gives for the same knot
+test("with and without a field, the energy is that of the runs",()=>{for(const [bare,energy] of [[false,3.35306],[true,2.35903]] as const)expect(new World({wide:4,h:.2,hold:.7,bare}).tie(1).energy()).toBeCloseTo(energy,4)});
+test("the pairs on the edge of a spreading knot are worked out as exactly as the rest",()=>{
+ // Turned like this, the part that needs the whole equation grows now and then. What the equation gives must keep every pair as long as it was.
+ const s=new World({wide:6}).tie(1).rest(180).still().turned(.3) as Pairs&{old:number;drive():void};const inside=new Set(s.inner);let fresh:number[]=[],worst=0;do{for(let k=0;k<3;k++)s.swing();const had=s.bys;s.old=99;s.drive();fresh=[...s.by.slice(had,Math.max(had,s.bys))].filter(i=>inside.has(i))}while(!fresh.length&&s.time<4);expect(fresh.length).toBeGreaterThan(0);
+ for(const i of fresh){const o=4*i;let a=0;for(let c=0;c<4;c++)a+=s.p[o+c]!*s.f[o+c]!+s.v[o+c]!**2;worst=Math.max(worst,Math.abs(a))}expect(worst).toBeLessThan(1e-9)
+},60_000);
 test("knots settle with the energy that they had in the runs",()=>{for(const n of [1,2,4,7])expect(new World({wide:runs.set.wide[n]!}).tie(n).rest(220).energy()/runs.rest[`0.2/${n}`]!.energy).toBeCloseTo(1,2)},120_000);
 test("shaken, a cube comes back",()=>{const s=new World({wide:9.2}).tie(4).rest(150),e=s.energy();s.shake(.45,5);expect(s.energy()).toBeGreaterThan(1.15*e);s.rest(500);expect(s.energy()/e).toBeCloseTo(1,2);const x=spread(s);expect(Math.max(...x)/Math.min(...x)).toBeCloseTo(1,1)},120_000);
 test("a knot that turns keeps its energy, its spin and itself",()=>{const s=new World({wide:8}).put(one).turned(.3),e=s.energy()+s.moving(),j=s.spin(),q=count(s);while(s.time<4)s.swing();expect((s.energy()+s.moving())/e).toBeCloseTo(1,3);expect(s.spin()/j).toBeCloseTo(1,2);expect(count(s)/q).toBeCloseTo(1,1)},60_000);

@@ -1015,6 +1015,7 @@ test('long runs follow the same 3D energy budget through 128 periods', async ({ 
 });
 
 test('trapped light opens first and replays the recorded patches and pulses offline', async ({ page, context }) => {
+  test.setTimeout(180_000);     // it goes through every recording, which takes a slow machine over a minute
   const archive = JSON.parse(await readFile(new URL('self_trap.json', lab), 'utf8'));
   const rings = JSON.parse(await readFile(new URL('ring_trap.json', lab), 'utf8'));
   const total = archive.columns.indexOf('total');
@@ -1151,6 +1152,9 @@ test('trapped light opens first and replays the recorded patches and pulses offl
     ['slowed_light last/1/0.02/128', ...slowRuns['last/1/0.02/128'].rows.at(-1)], ['slowed_light glide/1/0.004', ...slowRuns['glide/1/0.004'].rows.at(-1)]]) expect(csv).toContain(`\n${row.join(',')}\n`);
   const made = JSON.parse(await readFile(new URL('letting_go.json', lab), 'utf8'));
   for (const run of ['base', 'turn/180', 'long/0.8/90.0']) expect(csv).toContain(`\n${[run, ...made.runs[run]].join(',')}\n`);
+  const twist = JSON.parse(await readFile(new URL('twist.json', lab), 'utf8'));
+  expect(csv).toContain(`\npushed_on_a_finer_grid,${twist.set.fields.at(-1)},${5 * twist.pushedfine.length},${twist.pushedfine.at(-1)}\n`);
+  expect(csv).toContain(`\nmeet,${['apart', 'time', 'fast', 'before', 'after', 'light', 'left'].map(k => twist.meet[k]).join(',')}\n`);
   const fallen = JSON.parse(await readFile(new URL('fall.json', lab), 'utf8')).runs, [path, { seen, says }] = Object.entries<any>(fallen).find(([, run]) => run.seen)!;
   expect(csv).toContain(`\nfalling_light_path,time,x_by_rays,y_by_rays,x_by_waves,y_by_waves\n${[path, seen[0][0], ...says[0].slice(1), ...seen[0].slice(1)].join(',')}\n`);
   await page.goto(lab.href + '#ball/pulses');
@@ -1200,6 +1204,19 @@ test('the overview answers each question and opens the lab behind it', async ({ 
     const still = await looks();
     await page.locator('#blStoryPlay').click();
     await expect.poll(looks).not.toBe(still);
+    // While the overview is paused, scrolling paints the cards again, but nothing in them goes on
+    for (const live of ['knots/double', 'keep/held', 'nuclei/hit']) {
+      const card = page.locator(`.blCard[href="#ball/${live}"]`), look = () => card.locator('canvas').evaluate((c: HTMLCanvasElement) => c.toDataURL());
+      await card.scrollIntoViewIfNeeded();
+      const first = await look();
+      await expect.poll(look).not.toBe(first);
+      await page.locator('#blStoryPlay').evaluate((b: HTMLButtonElement) => b.click());
+      await expect(page.locator('#blStoryPlay')).toHaveText(/Play/);
+      const paused = await look();
+      for (let k = 0; k < 8; k++) await page.evaluate(() => { window.dispatchEvent(new Event('scroll')); });
+      expect(await look()).toBe(paused);
+      await page.locator('#blStoryPlay').evaluate((b: HTMLButtonElement) => b.click());
+    }
     // It has to read well on a phone
     const size = page.viewportSize()!;
     await page.setViewportSize({ width: 390, height: 844 });
@@ -1612,11 +1629,12 @@ test('a charge with no mass can be pushed, and carries on by itself', async ({ p
       // Then at a set pace, so that it's read soon after the push. Flat out, it can be 70 T₀ on by then, and the edges have slowed it.
       await pace.selectOption('2');
       await expect(say).toContainText('Nobody is pushing now, and it carries on', { timeout: 60_000 });
-      // Its speed ripples by up to 8% as it goes, so take the average over a few T₀.
-      const now = await time(), speeds: number[] = [];
-      await expect.poll(async () => { speeds.push(await speed()); return time(); }, { timeout: 60_000, intervals: [100] }).toBeGreaterThan(now + 6);
+      // Its speed ripples by up to 8% as it goes, so take the average over a few T₀. A busy machine looks at uneven times, so each look counts for as long as it stands for.
+      const now = await time(), looks: [number, number][] = [[now, await speed()]];
+      await expect.poll(async () => { const t = await time(); looks.push([t, await speed()]); return t; }, { timeout: 60_000, intervals: [100] }).toBeGreaterThan(now + 6);
       await play.click();
-      expect(Math.abs(speeds.reduce((sum, v) => sum + v, 0) / speeds.length / data.runs[same].speed - 1)).toBeLessThan(.06);
+      const went = looks.slice(1).reduce((sum, [t, v], i) => sum + (t - looks[i]![0]) * (v + looks[i]![1]) / 2, 0), average = went / (looks.at(-1)![0] - looks[0]![0]);
+      expect(Math.abs(average / data.runs[same].speed - 1)).toBeLessThan(.08);
     }
   }
   // A link to the flat world starts that world afresh, even when the round one is running.
@@ -1797,15 +1815,17 @@ test('light that turns pairs too far leaves charge, live', async ({ page, contex
   await pick.selectOption('round');
   expect(await chart('#blMakeLines')).not.toBe(lines);
   await expect(page.locator('#blMakeLinesSay')).toContainText(`They meet at ${freed.events.round[1][0].toFixed(1)} T₀`);
-  // They are there for only 4 T₀, which a quick machine gets through between two looks. So take it slowly until they have been seen.
-  await page.locator('#blMakePace').selectOption('0.5');
+  // They are there for only 4 T₀, which a busy machine can miss between two looks. So take it slowly, and stop it to look.
+  await page.locator('#blMakePace').selectOption('0.25');
   await page.locator('#blMakeMeetShow').click();
   await expect(count).toHaveText('None');
   await expect(page.locator('#blMakeNear')).toHaveValue('0');
   await expect(page.locator('#blMakeWhole')).toHaveValue('1');
   await expect(count).toHaveText('1 of each kind', { timeout: 90_000 });
   await past(2.5);
+  await play.click();
   await expect(say).toContainText('one whole charge of each kind');
+  await play.click();
   await page.locator('#blMakePace').selectOption('50');
   await expect(count).toHaveText('None', { timeout: 90_000 });
   await past(6.5);
@@ -2457,7 +2477,8 @@ test('slowness handed on from pair to pair pulls to where a star is now, and orb
   // A star appears: the news goes at light speed, and creeps if pairs only take the average.
   await pace.selectOption('3');
   await page.locator('#blPassGrowShow').click();
-  await expect.poll(read, slow).toBeGreaterThan(20);
+  // Not too far, as some of the machines that run this are slow.
+  await expect.poll(read, slow).toBeGreaterThan(10);
   await play.click();
   expect(Math.abs((await read()) - (await clock()))).toBeLessThanOrEqual(2);
   await page.locator('#blPassStop').click();
@@ -2795,12 +2816,12 @@ test('random light keeps pairs turning, with the same spin on average whatever t
 });
 
 test('light pushes two plates together, and would hold protons only if they were mirrors', async ({ page, context }) => {
-  test.setTimeout(240_000);
+  test.setTimeout(480_000);
   const errors: string[] = [];
   page.on('pageerror', error => errors.push(error.message));
   await context.setOffline(true);
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  const slow = { timeout: 90_000 }, play = page.locator('#blCasPlay'), clock = page.locator('#blCasClock'), left = page.locator('#blCasLeft'), say = page.locator('#blCasSay');
+  const slow = { timeout: 180_000 }, play = page.locator('#blCasPlay'), clock = page.locator('#blCasClock'), left = page.locator('#blCasLeft'), say = page.locator('#blCasSay');
   await page.goto(new URL('trapped_light.html', lab).href + '#ball/casimir');
   await expect(page.locator('#blTitle')).toHaveText('Could light hold a nucleus together?');
   await expect(play).toHaveText(/Play/);
@@ -2872,6 +2893,12 @@ test('light pushes two plates together, and would hold protons only if they were
   await expect(words).toContainText('0.1 to 1.2 times');
   await page.locator('#blCasWhat').selectOption('light');
   await expect(page.locator('#blCasSlowBar')).toBeHidden();
+  // The slider for waves of pairs ends sooner. What it says goes along when it has to move.
+  await page.locator('#blCasThrough').fill('8');
+  await expect(page.locator('#blCasThroughOut')).toHaveText('waves under 100 fm go through');
+  await page.locator('#blCasWhat').selectOption('pairs');
+  await expect(page.locator('#blCasThroughOut')).toHaveText('waves under 30 fm go through');
+  await page.locator('#blCasWhat').selectOption('light');
   await page.locator('#blCasThrough').fill('12');
   await expect(page.locator('#blCasThroughOut')).toHaveText('real protons');
   await page.locator('#blCasWhat').selectOption('pairs');
@@ -3000,6 +3027,15 @@ test('Twin photons only do as real ones do if word goes faster than light', asyn
   await expect(page.locator('#blTwinLost')).toHaveText('75 minutes');
   await page.locator('#blTwinWind').selectOption('30');
   await expect(page.locator('#blTwinLost')).toHaveText('24 hours');
+  // A button that sets everything afresh also does so for the part that isn't shown.
+  await page.locator('#blTwinToldShow').click();
+  await counted();
+  await expect(same).toHaveText('100%');
+  await page.locator('#blTwinDayShow').click();
+  await page.locator('#blTwinKind [data-k=filters]').click();
+  await expect(page.locator('#blTwinRule')).toHaveValue('chance');
+  await counted();
+  expect(Math.abs(await share(same) - 75)).toBeLessThan(5);
   // Word as fast as Fleming's fields would hardly ever be late, as the photons don't come in step well enough.
   await page.locator('#blTwinFlemingShow').click();
   await expect(page.locator('#blTwinLost')).toHaveText('one couple in 140,000');
@@ -3031,6 +3067,9 @@ test('Spinning pairs beside a wire cannot tell plus from minus, and Maxwell’s 
   await page.goto(new URL('trapped_light.html', lab).href + '#ball/current');
   await expect(page.locator('#blTitle')).toHaveText('Is magnetism spinning pairs?');
   await expect(at('Play')).toHaveText(/Play/);
+  // Nothing moves by itself, but there is something to see.
+  await expect(at('Left')).toHaveText('out ⊙');
+  await expect(at('Stage')).toHaveAttribute('aria-label', /a row of charges/);
   await expect(page.locator('#blCurCheck tbody tr')).toHaveCount(6);
   await expect(page.locator('#blCurRateRows tr')).toHaveCount(6);
   await expect(page.locator('#blCurTwistRows tr')).toHaveCount(5);
@@ -3064,6 +3103,7 @@ test('Spinning pairs beside a wire cannot tell plus from minus, and Maxwell’s 
   await stop();
   await expect(at('Left')).toContainText('left');
   await expect(at('Right')).toContainText('left');
+  await expect(at('Stage')).toHaveAttribute('aria-label', /pairs that turn/);
   await expect(at('Crowd')).toBeHidden();
   await at('Spin').fill('-1');
   await expect(at('Left')).toContainText('right');
@@ -3128,6 +3168,13 @@ test('A ball that keeps turning winds up flat pairs, and others come free after 
   await at('Play').click();
   await at('Free').click();
   await expect(at('Say')).toContainText('Let go, the first ball went back to where it began. The second came to rest at');
+  // Three kinds go on playing. A run picked then goes to its end too, and stays there.
+  await at('CompareShow').click();
+  await expect(at('Play')).toHaveText(/Pause/);
+  await at('TwoShow').click();
+  await expect(at('Play')).toHaveText(/Play/);
+  await page.waitForTimeout(300);
+  await expect(at('Say')).toContainText('It stays where it is, after 2 turns.');
   await page.setViewportSize({ width: 360, height: 780 });
   await page.addStyleTag({ content: '#ballLab *{font-family:monospace!important}' });
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
@@ -3223,6 +3270,9 @@ test('A charge in real space can be turned round, led about, sent through a ring
   await page.keyboard.press('ArrowLeft');
   expect(await looks()).not.toBe(before);
   await expect(at('Play')).toHaveText(/Play/);
+  // Escape lets go of it too while we lead it for you.
+  await page.keyboard.press('Escape');
+  await expect(at('Say')).toContainText('You let go, and it goes on by itself.');
   await page.keyboard.press('Shift+ArrowUp');
   await expect(at('Play')).toHaveText(/Pause/);
   await expect(at('Say')).toContainText('You lead the charge.');

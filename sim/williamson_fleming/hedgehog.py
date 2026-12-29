@@ -133,7 +133,7 @@ class World:
             for a in range(3):
                 b = d.copy()
                 b[a] += 1
-                s, t = d/r, b/np.sqrt((b*b).sum(0))
+                s, t = d/np.maximum(r, 1e-9), b/np.maximum(np.sqrt((b*b).sum(0)), 1e-9)        # a charge may sit right on a place
                 angle[a] += 2*q*np.arctan2((s*cross(t, up)).sum(0), 1+(s*t).sum(0)+(t*up).sum(0)+(up*s).sum(0))
         for a in range(3):                                   # the far-off plates
             angle[a] += self.field[(a+1) % 3]*self.x[(a+2) % 3]
@@ -509,7 +509,7 @@ def meet(apart=14):
 
 
 def beams(strong, both=True, seed=1, much=.02, time=70., **shape):
-    """Light against light, or on its own, with the wheels shaken a little at random. The most plus and minus charges at once, and how many are left at the end. We count only those that are there each time that we look, twice in a row, and none in the edges."""
+    """Light against light, or on its own, with the wheels shaken a little at random. The most plus and minus charges at once, and how many are left at the end. We take the smaller of the counts at two looks in a row, so that one that only flickers up doesn't count, and leave out the edges. They needn't be the same charges at both looks."""
     s = World((96, 40, 40)).light(strong, -24., **shape)
     if both:
         s.light(strong, 24., -1, **shape)

@@ -490,12 +490,12 @@ def inspect(data):
     def number(x, least=-math.inf, most=math.inf):
         return isinstance(x, (int, float)) and not isinstance(x, bool) and math.isfinite(x) and least <= x <= most
     def rows(v, long, *keys):
-        return set(v) == set(keys) and all(len(v[k]) == long and all(number(x) for y in v[k] for x in (y if isinstance(y, list) else [y])) for k in keys)
+        return set(v) == set(keys) and all(len(v[k]) == long and all(len(y) == 3 and all(map(number, y)) if k == "spread" else number(y) for y in v[k]) for k in keys)
     parts = {"alone", "spun", "hit", "wipe", "bare", "four", "rest", "pull", "join", "cubes", "shaken", "set"}
     need(isinstance(data, dict) and set(data) == parts, "something is missing")
     need(data["set"] == json.loads(json.dumps(tidy(world()))), "they were made in another world")
     a, s = data["alone"], data["alone"]["scale"]
-    need(number(a["energy"], 1.34, 1.35) and all(number(s[k], 0) for k in ("fm", "mev", "radius", "spin", "rate")) and abs(s["radius"]/SIZE-1) < .03 and s["rate"] < .5*HOLD, "one knot should be as big as a proton, and turn slower than a pair swings")
+    need(number(a["energy"], 1.34, 1.35) and all(number(s[k]) and s[k] > 0 for k in ("fm", "mev", "radius", "spin", "rate")) and abs(s["radius"]/SIZE-1) < .03 and s["rate"] < .5*HOLD, "one knot should be as big as a proton, and turn slower than a pair swings")
     need(len(a["line"]) > 20 and a["line"][0][1] > 359 and a["line"][-1][1] < 1 and all(p[1] > q[1] and p[0] < q[0] for p, q in zip(a["line"], a["line"][1:])), "pairs should be turned less and less further out")
     rest, one = data["rest"], {h: data["rest"]["%s/1" % h]["energy"] for h in FINE}
     need(set(rest) == {"%s/%s" % (h, k) for h in FINE for k in KNOTS}, "a knot is missing")
@@ -525,6 +525,7 @@ def inspect(data):
     for h, r in SPUN["runs"]:
         v = data["spun"]["%s/%s" % (h, r)]
         need(rows(v, SPUN["time"]+1, "spin", "all", "energy", "count") and max(v["energy"])/min(v["energy"]) < 1.002, "energy should be kept while a knot turns")
+        need(v["spin"][0] > 0, "a knot that we set turning should have some spin")
         left[h, r] = v["spin"][-1]/v["spin"][0]
     need(left[.7, .3] > .95 and left[.7, 1.2] < .95 and left[0., .3] < .9, "only a knot that turns slowly should keep its spin")
     need(set(data["hit"]) == {"%s/%s/%s" % tuple(v) for v in HIT["runs"]}, "two knots that run at each other are missing")

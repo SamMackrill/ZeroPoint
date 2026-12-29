@@ -1,11 +1,12 @@
 import {KnotsWorld} from "./knots_world.js";
 /** A ring of pairs that turns, by the same rules as keep.py: the pairs of KnotsWorld, but each would rather point up, and `hold` says how strongly. It is also the rate at which a pair swings by itself.
- * The field of the pairs matters only near the ring. So we work it out no further than `reach` from the middle, and beyond that a pair only minds its neighbours and the hold. The world is a ball, and near its edge waves die away. `core` are the places within reach, and `by` those and their neighbours. */
+ * The field of the pairs matters only near the ring. So we work it out no further than `reach` from the middle, and beyond that a pair only minds its neighbours and the hold. The world is a ball, and near its edge waves die away. `core` are the places within reach, and `by` those and their neighbours.
+ * A ring that we set turning drifts along its axis. If it came out of reach, nothing would hold it up there and it would shrink away. So the world goes along with it. */
 export const KeepWorld=(()=>{
  const {sin,cos,sqrt,exp,hypot,atan2,min,max,abs,PI}=Math,UNIT=32*PI*PI*sqrt(2),STEP=.55,NEAR=3.5;
  class Ring extends KnotsWorld.Pairs{
   constructor({hold=.4,h=.33,wide=19,reach=4.5}={}){
-   super({kind:"one",h,wide:[wide,wide,wide]});const {sites,has,off}=this;Object.assign(this,{hold,reach,dt:STEP*h});
+   super({kind:"one",h,wide:[wide,wide,wide]});const {sites,has,off}=this;Object.assign(this,{hold,reach,dt:STEP*h,middle:[0,0,0],gone:[0,0,0],shifts:0});
    for(const k of ["f","p0","v0","ps","vs"])this[k]=new Float32Array(3*sites);this.m=new Float32Array(6*sites);this.soak=new Float32Array(sites);this.away=new Float32Array(sites);const mark=new Uint8Array(sites),core=[],near=[],inner=[],edge=[],[SOAK,often]=hold<.2?[6,1]:[4,2]; // Without a hold waves are longer, and need more room to die away in
    for(let i=0;i<sites;i++){const x=this.place(i),r=this.away[i]=hypot(...x);if(has[i]&8&&r<wide/2){inner.push(i);if(r<reach){core.push(i);mark[i]=1;for(const a of off){mark[i+a]=1;for(const b of off)mark[i+a+b]=1}}const deep=max(0,r-(wide/2-SOAK))/SOAK;if(deep){this.soak[i]=exp(-often*this.dt*deep*deep);edge.push(i)}}}
    for(let i=0;i<sites;i++)if(mark[i])near.push(i);Object.assign(this,{core:Int32Array.from(core),by:Int32Array.from(near),inner:Int32Array.from(inner),edge:Int32Array.from(edge)})
@@ -41,7 +42,13 @@ export const KeepWorld=(()=>{
     else for(let k=0;k<inner.length;k++){const o=3*inner[k];let X=ps[o]+b*v[o],Y=ps[o+1]+b*v[o+1],Z=ps[o+2]+b*v[o+2],x=vs[o]+b*f[o],y=vs[o+1]+b*f[o+1],z=vs[o+2]+b*f[o+2];const l=1/sqrt(X*X+Y*Y+Z*Z);X*=l;Y*=l;Z*=l;const s=x*X+y*Y+z*Z;p[o]=X;p[o+1]=Y;p[o+2]=Z;v[o]=x-s*X;v[o+1]=y-s*Y;v[o+2]=z-s*Z}
    }
    for(let k=0;k<edge.length;k++){const i=edge[k],o=3*i;v[o]*=soak[i];v[o+1]*=soak[i];v[o+2]*=soak[i]}
-   this.time+=dt;return this
+   this.time+=dt;return this.follow()
+  }
+  /** Where the middle of the ring is, from the pairs that lean furthest from up. If that is most of a step away from the middle of the world, move everything by one step. `gone` is how far the world has moved, and `shifts` how often. */
+  follow(){
+   const {p,v,h,off,half,size,core,inner,p0,v0,middle,gone}=this,[,ny,nz]=size;let w=0,x=0,y=0,z=0;
+   for(let n=0;n<core.length;n++){const i=core[n],s=(1-p[3*i+2])**2,c=i%nz,b=(i-c)/nz%ny;w+=s;x+=s*(((i-c)/nz-b)/ny-half[0]);y+=s*(b-half[1]);z+=s*(c-half[2])}
+   if(w)[x,y,z].forEach((s,a)=>{const far=s/w;middle[a]=far*h;if(abs(far)<.7)return;const way=far>0?1:-1,d=3*way*off[a];p0.set(p);v0.set(v);for(let k=0;k<inner.length;k++){const o=3*inner[k];for(let c=o;c<o+3;c++){p[c]=p0[c+d];v[c]=v0[c+d]}}middle[a]-=way*h;gone[a]+=way*h;++this.shifts});return this
   }
   /** Let it come to rest: let the pairs swing, and stop them all whenever they swing against what drives them */
   rest(steps=1){
@@ -49,7 +56,7 @@ export const KeepWorld=(()=>{
    for(;steps>0;steps--){was.set(v);v.fill(0);this.drive();let along=0;for(let o=0;o<v.length;o++)along+=was[o]*f[o];const keep=along<0?0:1;for(let k=0;k<inner.length;k++){const o=3*inner[k];let x=0;for(let c=o;c<o+3;c++){v[c]=keep*was[c]+dt*f[c];x+=v[c]*p[c]}for(let c=o;c<o+3;c++)v[c]-=x*p[c];const X=p[o]+dt*v[o],Y=p[o+1]+dt*v[o+1],Z=p[o+2]+dt*v[o+2],l=1/sqrt(X*X+Y*Y+Z*Z);p[o]=X*l;p[o+1]=Y*l;p[o+2]=Z*l}}return this
   }
   /** Set the pairs turning about the upright, once in 2π/rate units of time, and those further off than `near` ever slower */
-  turned(rate,near=4){const {p,v,away,sites}=this;v.fill(0);for(let i=0;i<sites;i++){const o=3*i,s=rate*exp(-((away[i]/near)**4));v[o]=-s*p[o+1];v[o+1]=s*p[o]}this.time=0;return this}
+  turned(rate,near=4){const {p,v,away,sites}=this;v.fill(0);for(let i=0;i<sites;i++){const o=3*i,s=rate*exp(-((away[i]/near)**4));v[o]=-s*p[o+1];v[o+1]=s*p[o]}this.time=this.shifts=0;this.gone.fill(0);return this.follow()}
   /** The spin within a distance of the middle */
   spin(within=NEAR){
    const {p,v,h,off,away,core,sites}=this,far=within*within;let s=0;for(let i=0;i<sites;i++)if(away[i]<within){const o=3*i;s+=v[o+1]*p[o]-v[o]*p[o+1]}
@@ -63,7 +70,7 @@ export const KeepWorld=(()=>{
    return this.push()+(2*hold*hold*up+go)*h**3/UNIT
   }
   /** By which angle the ring has turned, from the pairs in the middle */
-  facing(){const {p,by,away}=this;let x=0,y=0;for(let n=0;n<by.length;n++){const i=by[n],o=3*i;if(away[i]>2.45)continue;const [X,Y]=this.place(i);x+=p[o]*X+p[o+1]*Y;y+=p[o+1]*X-p[o]*Y}return atan2(y,x)}
+  facing(){const {p,by,away,middle:[a,b]}=this;let x=0,y=0;for(let n=0;n<by.length;n++){const i=by[n],o=3*i;if(away[i]>2.45)continue;const q=this.place(i),X=q[0]-a,Y=q[1]-b;x+=p[o]*X+p[o+1]*Y;y+=p[o+1]*X-p[o]*Y}return atan2(y,x)}
  }
  return {Ring,NEAR,UNIT}
 })();

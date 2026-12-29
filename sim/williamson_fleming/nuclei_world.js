@@ -41,7 +41,9 @@ export const NucleiWorld=(()=>{
   /** What the field does to each pair, in g, and its energy. With `go`, also how the pairs' turning makes others turn, and how hard each is to set going. */
   field(go){
    const {p,v,g,m,c,off,core,cores,by,bys,h}=this,k=1/2/h,j=1/h;let e=0;
-   for(let n=0;n<bys;n++){const i=by[n],o=4*i;g[o]=g[o+1]=g[o+2]=g[o+3]=0;c[i]=1;if(go)m.fill(0,10*i,10*i+10)}if(this.bare)return 0;
+   for(let n=0;n<bys;n++){const i=by[n],o=4*i;g[o]=g[o+1]=g[o+2]=g[o+3]=0;c[i]=1;if(go)m.fill(0,10*i,10*i+10)}
+   // Without a field there is still the correction for neighbours that differ a lot
+   if(this.bare){for(let n=0;n<cores;n++){const i=core[n],o=4*i;for(const d of off){const q=o+4*d;let G=0;for(let t=0;t<4;t++)G+=(p[q+t]-p[o+t])**2;const H=j*j*G*(1/6+3*STIFF*G);e+=j*j*G*G*(1/12+STIFF*G);for(let t=0;t<4;t++){const x=H*(p[q+t]-p[o+t]);g[o+t]+=x;g[q+t]-=x}}}return e}
    for(let n=0;n<cores;n++){
     const i=core[n],o=4*i;
     for(let a=0;a<3;a++){const A=4*off[a],B=4*off[(a+1)%3],q=o+A,r=o+B,s=q+B;
@@ -66,7 +68,7 @@ export const NucleiWorld=(()=>{
   near(){const {p,f,inner,off,h,hold}=this,k=1/h/h,up=hold*hold,a=4*off[0],b=4*off[1];for(let n=0;n<inner.length;n++){const o=4*inner[n],x=k*(p[o+a]+p[o-a]+p[o+b]+p[o-b]+p[o+4]+p[o-4])+up,y=k*(p[o+a+1]+p[o-a+1]+p[o+b+1]+p[o-b+1]+p[o+5]+p[o-3]),z=k*(p[o+a+2]+p[o-a+2]+p[o+b+2]+p[o-b+2]+p[o+6]+p[o-2]),w=k*(p[o+a+3]+p[o-a+3]+p[o+b+3]+p[o-b+3]+p[o+7]+p[o-1]),s=x*p[o]+y*p[o+1]+z*p[o+2]+w*p[o+3];f[o]=x-s*p[o];f[o+1]=y-s*p[o+1];f[o+2]=z-s*p[o+2];f[o+3]=w-s*p[o+3]}}
   /** How fast each pair speeds up, by the whole equation. It puts that into f. */
   drive(){
-   const {p,v,f,g,m,c,inner,by,bys,mark}=this;if(++this.old>16)this.mind();this.near();this.field(true);
+   if(++this.old>16)this.mind();const {p,v,f,g,m,c,inner,by,bys,mark}=this;this.near();this.field(true);
    for(let n=0;n<bys;n++){
     const i=by[n],o=4*i,q=10*i,d=c[i];if(!this.in(i))continue;
     // Solve (d - m) x = f + g and (d - m) y = p, for four numbers each

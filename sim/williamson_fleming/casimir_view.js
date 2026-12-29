@@ -142,9 +142,10 @@ const mirrored=(()=>{
 
  // --- Controls ------------------------------------------------------------------------------------
  function controls(){
-  const out=(k,s)=>{put("Cas"+k+"Out",s);$("Cas"+k).setAttribute("aria-valuetext",s)},t=pass();
+  // The slider moves by itself if its end comes nearer, so set that before we read it
+  $("CasThrough").max=pushed()?7:12;const out=(k,s)=>{put("Cas"+k+"Out",s);$("Cas"+k).setAttribute("aria-valuetext",s)},t=pass();
   out("Gap",num(get("Gap"),2)+" λ₀ apart");out("Hold",get("Hold")<4?"poor mirrors":get("Hold")<9?"fair mirrors":"good mirrors");out("Apart",num(slide(),slide()<3?2:1)+" fm");out("Size",num(size(),2)+" fm");out("Throw",num(get("Throw"),2)+" MeV");
-  out("Slow",slow()===1?"1 MeV, as for an electron and a positron":slow()===70?"70 MeV, half a pion’s":slow()+" MeV");$("CasSlowBar").hidden=!pushed();$("CasThrough").max=pushed()?7:12;
+  out("Slow",slow()===1?"1 MeV, as for an electron and a positron":slow()===70?"70 MeV, half a pion’s":slow()+" MeV");$("CasSlowBar").hidden=!pushed();
   out("Through",t==="real"?"real protons":t===0?pushed()?"closed to all waves":"perfect mirrors":`waves under ${t<2?num(t,1):t.toLocaleString("en-GB")} fm go through`);
   press("CasKind",b=>b.dataset.k===kind);$("CasPlatesPart").hidden=kind!=="plates";$("CasBallsPart").hidden=kind!=="balls";
   put("CasNote",`One pair of plates close up, slowed down. The white line is how strong the wave in the aether is at each place, and the dots are charges in the films that it moves up and down. Meanwhile we count how hard light pushes on ${MANY} such pairs, each in light of its own.`);
