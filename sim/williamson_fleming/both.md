@@ -185,7 +185,7 @@ Without a charge a little of the wave spreads out for good. If there is a lot of
 - **It is much bigger than experiments say.**
 - **We put in a new kind of wave** and a rule that holds it. Fleming has nothing like them, nor like Maxwell's wheels.
 - **One quantum is something that we say, not something that comes out.** Our sums would allow any amount of turning.
-- **We haven't pushed one along yet**, let two meet, or asked what it does to light.
+- **We haven't let two meet yet**, or asked what it does to light. What it does when we push it is in [Push it along](along.md).
 - **It has a mirror image with a minus, just as heavy.** That is right for an electron and a positron, but it leaves out the proton.
 
 ## Whose idea is it?
