@@ -18,7 +18,10 @@ export const BothWorld=(()=>{
      const X=x+(a===0?.5:0),Y=y+(a===1?.5:0),R=hypot(X,Y),C=R>1e-9?X/R:1,D=R>1e-9?Y/R:0,t=[0,0,0],k=[0,0,0];
      if(a===2){at("Az",row,R,A);at("Ez",row,R,E);for(let j=0;j<3;j++){t[j]=A[j];k[j]=E[j]}}
      else{at("Ar",row,R,A);at("Af",row,R,B);at("Er",row,R,E);at("Ef",row,R,F);const [f,g]=a?[D,C]:[C,-D];for(let j=0;j<3;j++){t[j]=f*A[j]+g*B[j];k[j]=f*E[j]+g*F[j]}}
-     const tx=C*t[0]-D*t[1],ty=D*t[0]+C*t[1],tz=t[2],h=hypot(tx,ty,tz)/2,q=h>1e-9?sin(h)/h/2:.5;u[l]=cos(h);u[l+1]=q*tx;u[l+2]=q*ty;u[l+3]=q*tz;e[n]=C*k[0]-D*k[1];e[n+1]=D*k[0]+C*k[1];e[n+2]=k[2]
+     const tx=C*t[0]-D*t[1],ty=D*t[0]+C*t[1],tz=t[2],h=hypot(tx,ty,tz)/2,q=h>1e-9?sin(h)/h/2:.5;u[l]=cos(h);u[l+1]=q*tx;u[l+2]=q*ty;u[l+3]=q*tz;
+     // How fast it turns was worked out halfway along the edge. The wheel keeps it as it looks from the first end.
+     const f=h>1e-9?-sin(h/2)/h/2:-.25,w0=cos(h/2),a1=f*tx,a2=f*ty,a3=f*tz,x0=C*k[0]-D*k[1],y0=D*k[0]+C*k[1],z0=k[2],g1=2*(a2*z0-a3*y0),g2=2*(a3*x0-a1*z0),g3=2*(a1*y0-a2*x0);
+     e[n]=x0+w0*g1+a2*g3-a3*g2;e[n+1]=y0+w0*g2+a3*g1-a1*g3;e[n+2]=z0+w0*g3+a1*g2-a2*g1
     }
    }
    this.time=0;this.count=0;this.slid=[0,0,0];this.charges=[{q:1,x:[0,0,0],v:[0,0,0]}];this.magnet=state.magnet;this.beyond();return this

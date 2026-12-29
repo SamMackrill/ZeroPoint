@@ -37,7 +37,7 @@ const halves=(()=>{
  function forward(dt){if(kind==="walk"){round_=min(2*TAU,round_+dt*WALK*PI/180*+value("Pace"));return}owed+=dt*quick();const t=performance.now();while(owed>=s.dt){if(performance.now()-t>26){owed=min(owed,.9*s.dt);break}step();owed-=s.dt}}
  function tick(dt){if(!s)begin();++job;busy=false;goal=0;const d=clamp(dt,0,.05);forward(d);if(value("Show")==="runs"&&kind!=="walk")run(d);if(kind==="walk"){$("BothRound").value=String(round(round_/PI*180));walked()}picture();return !over()}
  /** Work ahead a little at a time, so that the page doesn't stop. If the view is hidden, wait until it is drawn again. */
- function ahead(to){goal=to;const mine=++job;busy=true;const go=()=>{if(mine!==job)return;if($("View_both").hidden){busy=false;return}const t=performance.now();while(s.time<goal&&performance.now()-t<30)step();if(s.time<goal)setTimeout(go,0);else{goal=0;busy=false;draw()}};setTimeout(go,0)}
+ function ahead(to){goal=to;const mine=++job;busy=true;const go=()=>{if(mine!==job)return;if(root.hidden||$("View_both").hidden){busy=false;return}const t=performance.now();while(s.time<goal&&performance.now()-t<30)step();if(s.time<goal)setTimeout(go,0);else{goal=0;busy=false;draw()}};setTimeout(go,0)}
 
  // --- Where the energy runs -----------------------------------------------------------------------
  const somewhere=()=>{const z=2*Math.random()-1,a=TAU*Math.random(),q=sqrt(1-z*z),r=.4*wide+Math.random()**1.4*(min(s.half[0]-4,4.6*wide)-.4*wide);return {x:[r*q*cos(a),r*q*sin(a),r*z],age:Math.random()*4,path:[]}};

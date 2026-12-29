@@ -62,6 +62,12 @@ def turn(u, v):
     return v+u[0]*t+cross(u[1:], t)
 
 
+def half(u):
+    """Half the turn"""
+    q = u+torch.cat([torch.ones_like(u[:1]), torch.zeros_like(u[1:])])
+    return q/torch.sqrt(square(q)).clamp(1e-12)
+
+
 def pure(v):
     return torch.cat([0*v[:1], v])
 
@@ -318,7 +324,7 @@ def seen(t, rate=None):
     def angles(u):
         half = torch.acos(u[0].clamp(-1, 1))
         return -2*u[1:]*torch.where(half > 1e-7, half/torch.sin(half.clamp(1e-12)), 1.)
-    rates = [cut(a, b, 2)-turn(t.u[b], cut(a, b, 2, 1)) for b in (0, 1)]
+    rates = [turn(undo(half(t.u[b])), cut(a, b, 2)-turn(t.u[b], cut(a, b, 2, 1))) for b in (0, 1)]     # as they look from halfway along each edge, so that it doesn't matter which end we call the first
     even = torch.tensor([1., 1, 0], dtype=F)[:, None, None]
     start = lambda f: torch.cat([(2*even-1)*f[:, :1], even*(4*f[:, :1]-f[:, 1:2])/3, f], 1)[:, :-1]        # nothing points along the axis off to a side
     way = (H-torch.stack([0*t.r, 0*t.r, 0*t.r+1]))/t.r
@@ -365,7 +371,7 @@ class Space:
                     pair.append(f*(s if a else c)+g*(c if a else -s))
             size = torch.sqrt(square(pair[0]))
             self.u.append(torch.cat([torch.cos(size/2)[None], -torch.sin(size/2)*pair[0]/size.clamp(1e-12)]))
-            self.e.append(-pair[1])
+            self.e.append(-turn(half(self.u[a]), pair[1]))
         if not charge:                                       # the wave by itself, among pairs that all agree
             self.p, self.w = torch.zeros_like(self.p), torch.zeros_like(self.w)
             self.p[2] = 1
@@ -373,6 +379,17 @@ class Space:
             self.e = [torch.zeros_like(q) for q in self.e]
         self.charge, self.slid = charge, [0, 0, 0]
         self.beyond()
+
+    def far_off(self, a, b, side):
+        """What comes in from outside through the squares that stick out of a wall, besides the charge's own field (along.py)"""
+        return 0.
+
+    def from_there(self, p):
+        """Where p is, as the charge sees it (along.py)"""
+        return p
+
+    def calm(self, dt):
+        """What the edges do to the wheels (along.py)"""
 
     def follow(self):
         """If the middle of the charge is off by most of a step, move the grid a step that way. What comes in at the edge is what was there before."""
@@ -415,7 +432,8 @@ class Space:
                     along[a] = over[b] = 1
                     if not side:
                         p = p-over
-                    f = sky(p, p+along, p+along+over)+sky(p, p+along+over, p+over)
+                    one, two, three, four = (self.from_there(q) for q in (p, p+along, p+along+over, p+over))
+                    f = sky(one, two, three)+sky(one, three, four)+self.far_off(a, b, side)
                     # The square is run round the right way or the wrong way, as a, b and the third way follow each other
                     push.select(b, side*(self.n-1)).add_(f if side else -f)
             self.push.append(push)
@@ -456,11 +474,14 @@ class Space:
                 self.v = (self.v-dt*g[1])*slow
                 self.p, self.s = self.p.detach()+dt*self.w, self.s.detach()+dt*self.v
                 for a in range(3):
-                    u = self.u[a].detach()
+                    u = self.u[a] = self.u[a].detach()
                     self.e[a] = self.e[a]-.5*dt*times(g[2+a], undo(u))[1:]
                     if self.charge:
                         q = cut(x[0].detach(), a, 3)
                         self.e[a] = self.e[a]+dt*self.push[a]*q/torch.sqrt(square(q)).clamp(1e-9)
+                self.calm(dt)
+                for a in range(3):
+                    u = self.u[a]
                     half = self.e[a]*dt/2
                     size = torch.sqrt(square(half)+1e-30)
                     u = times(torch.cat([torch.cos(size)[None], torch.sin(size)/size*half]), u)
@@ -491,8 +512,8 @@ class Space:
                 out += sign*float(g[k:self.n-1-k, k:self.n-1-k].sum())
         return -out/4/math.pi
 
-    def around(self):
-        """The angular momentum about the upright line through its middle, from how all the energy flows. It should be the same as the spin."""
+    def flow(self):
+        """Which way the energy runs at each place, and how much of it"""
         n = self.n
 
         def along(f, act):
@@ -520,10 +541,14 @@ class Space:
                 cut(cut(over, i, 3, x), j, 3, y).add_(1)
             b.append(g/over.clamp(1))
         flow = []
-        for i in range(2):
+        for i in range(3):
             j, k = (i+1) % 3, (i+2) % 3
             flow.append(-(self.v*ds[i]).sum(0)-self.m**2*(self.w*dp[i]).sum(0)-(e[j]*b[k]).sum(0)+(e[k]*b[j]).sum(0))
-        x, y, _ = self.heart()
+        return flow
+
+    def around(self):
+        """The angular momentum about the upright line through its middle, from how all the energy flows. It should be the same as the spin."""
+        flow, (x, y, _) = self.flow(), self.heart()
         return float(((self.x[0]-x)*flow[1]-(self.x[1]-y)*flow[0]).sum())
 
     def size(self):

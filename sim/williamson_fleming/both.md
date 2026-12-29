@@ -70,11 +70,11 @@ We put it in open space and let it go on. Time and size are in units that depend
 | 21 times an electron's | 150 | 100% | 100% | 0.99 | 0.98 | 100% |
 | the same, jolted by 20% | 150 | 100% | 100% | 0.97 | 0.99 | 100% |
 | 4.6 times an electron's | 150 | 100% | 100% | 1.81 | 1.81 | 100% |
-| an electron's | 100 | 100% | 98% | 5.24 | 5.18 | 100% |
-| the same, jolted by 10% | 100 | 100% | 97% | 5.25 | 5.16 | 100% |
-| an electron's, with the wave held harder | 100 | 100% | 96% | 2.25 | 2.25 | 99% |
+| an electron's | 100 | 100% | 99% | 5.24 | 5.21 | 100% |
+| the same, jolted by 10% | 100 | 100% | 98% | 5.25 | 5.23 | 100% |
+| an electron's, with the wave held harder | 100 | 100% | 99% | 2.25 | 2.25 | 99% |
 
-Without a jolt, the turning stays as it is to within 0.1%, and the charge and the size to within about 1%. After a jolt the wave wobbles and gives off some ripples, but it doesn't fall apart. The last one is made by the rules that give it about the right magnet (see below). It needs a finer grid, and shorter steps in time. It drifts slowly, so the grid goes along with it, and new field comes in at the edges. That adds 6% to the energy in the box by the end, but the wave stays as it was.
+Without a jolt, the turning stays as it is to within 0.1%, and the energy, the charge and the size to within about 1%. After a jolt the wave wobbles and gives off some ripples, but it doesn't fall apart. The last one is made by the rules that give it about the right magnet (see below). It needs a finer grid, and shorter steps in time.
 
 The spin that runs round comes out 2% to 6% lower than the turning says, since on a grid we can only tell roughly how energy runs from one place to the next.
 

@@ -49,6 +49,14 @@ class BothTests(unittest.TestCase):
         self.assertAlmostEqual(s.around()/spin, 1, delta=.1)
         self.assertAlmostEqual(s.whole(), 1, delta=.01)
 
+    def test_it_starts_out_even_so_that_nothing_moves_it_to_one_side(self):
+        s = self.space()
+        s.go(6)
+        for f in (s.p, s.s):
+            f = b.square(f)
+            self.assertLess(float((f-torch.rot90(f, 1, (0, 1))).abs().max()/f.max()), .01)
+        self.assertLess(float(s.middle()[:2].abs().max()), .01)
+
     def test_the_grid_goes_along_with_the_charge(self):
         s = self.space()
         was, spin = s.p.clone(), s.spin()
