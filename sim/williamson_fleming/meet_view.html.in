@@ -10,14 +10,14 @@
    <p class="t" id="blMeetSay" aria-live="polite"></p>
    <canvas id="blMeetLine" class="blPlot" role="img" aria-label="How far apart they are, and how much of their energy is still here, over time"></canvas>
    <p class="blKey" id="blMeetKey"></p>
-   <div id="blMeetLiveBar"><div class="blBar"><label for="blMeetFar">They begin</label><input id="blMeetFar" type="range" min="6" max="11" step="1" value="8"><output id="blMeetFarOut" class="blClock" for="blMeetFar"></output><span>apart</span></div>
+   <div id="blMeetLiveBar"><div class="blBar"><label for="blMeetFar">They begin</label><input id="blMeetFar" type="range" min="6" max="11" step="1" value="8"><output id="blMeetFarOut" class="blClock" for="blMeetFar"></output></div>
    <div class="blBar"><label for="blMeetCharge">Their charges are</label><select id="blMeetCharge"><option value="small" selected>21 times an electron’s</option><option value="middle">4.6 times an electron’s</option></select><label><input id="blMeetSame" type="checkbox"> let their counts add up</label></div></div>
    <div id="blMeetWeakBar" hidden><div class="blBar"><label for="blMeetWho">These meet</label><select id="blMeetWho"></select></div><div class="blBar"><label for="blMeetFilm">Go to</label><input id="blMeetFilm" type="range" min="0" max="1000" step="1" value="0"><output id="blMeetFilmOut" class="blClock" for="blMeetFilm"></output></div></div>
   </div>
  </div>
  <h2>What happens when a plus meets a minus?</h2>
  <div class="blPair">
-  <div><p class="t"><strong>They pull each other, meet, and are gone.</strong> A plus is a place that all pairs point away from, and at a minus they all point towards it. Put the two together, and pairs can agree again. Then nothing holds the waves any more. <span id="blMeetGone"></span> of the energy goes off, most of it as light. Real electrons do that when they meet their opposites, positrons.</p></div>
+  <div><p class="t"><strong>They pull each other, meet, and are gone.</strong> A plus is a place that all pairs point away from, and at a minus they all point towards it. Put the two together, and pairs can agree again. Then nothing holds the waves any more. <span id="blMeetGone"></span> of the energy goes off as light and other waves. Real electrons turn into light when they meet their opposites, positrons.</p></div>
   <div><p class="t"><strong>But only if their counts cancel.</strong> The pairs in each turn and turn, and our rules never lose any of that. Count it as plus one if they turn one way, and as minus one if they turn the other. If a plus and a minus have opposite counts, all of it can go. If their counts add up, a lump without a charge stays behind.</p><p class="t"><strong>Fleming has something like it.</strong> He thinks that there is a second kind of charge besides the electric one, which tells matter from antimatter. An electron and its opposite differ in both, and so they can wipe each other out. An electron and a proton differ in one only. Our count works in the same way, and we didn’t put it in for that.</p></div>
  </div>
  <h2>Do two alike keep apart?</h2>

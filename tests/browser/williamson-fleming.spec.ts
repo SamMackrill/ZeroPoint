@@ -1249,6 +1249,9 @@ test('the overview answers each question and opens the lab behind it', async ({ 
         await expect(page.locator('#blBothLeft')).toHaveText('100%');
       } else if (view === 'along') {
         await expect(page.locator('#blAlongRows tr')).toHaveCount(3);
+      } else if (view === 'meet') {
+        await expect(page.locator('#blMeetWho')).toHaveValue('vanish');
+        await expect(page.locator('#blMeetTurn')).toHaveText('9');
       } else if (view === 'nuclei') {
         await expect(page.locator('#blNucFastOut')).toHaveText('25% of light speed');
       } else if (view === 'belt') {

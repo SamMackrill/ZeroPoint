@@ -22,13 +22,27 @@ class MeetTests(unittest.TestCase):
         s.card = None
         return s
 
+    def outside(self, q, apart, half):
+        """How much energy the field of two points holds outside a box, in units of m"""
+        z = (torch.arange(1000, dtype=torch.float64)+.5)/500-1
+        a, r = torch.arange(1000)*math.pi*(3-5**.5), torch.sqrt(1-z*z)
+        way = torch.stack([r*torch.cos(a), r*torch.sin(a), z])
+        wall = (torch.tensor(half)[:, None]/way.abs()).amin(0)
+        u = (torch.arange(64, dtype=torch.float64)+.5)/64
+        far = wall[:, None]/u
+        x, off = way[:, :, None]*far, torch.tensor([apart/2, 0, 0], dtype=torch.float64)[:, None, None]
+        field = sum(s*(x-w*off)/((x-w*off)**2).sum(0)**1.5 for s, w in ((1, -1), (q, 1)))
+        return float((field**2).sum(0).mul(far**2*wall[:, None]/u**2).mean())*2*math.pi
+
     def apart(self, s):
         return float(s.ones[1]["x"][0]-s.ones[0]["x"][0])
 
-    def test_two_next_to_each_other_weigh_what_both_do(self):
+    def test_two_next_to_each_other_weigh_what_both_do_and_what_their_charges_add(self):
         for other, count in ((dict(), 4), (dict(q=-1), 4), (dict(q=-1, turns=-1), 0), (dict(round=1.), 4), (dict(over=True), 4)):
             s = self.two(dict(), other)
-            self.assertAlmostEqual(s.energy()/.5/2/self.r["energy"], 1, delta=.04, msg=str(other))
+            q = other.get("q", 1)                                 # each by itself, what Coulomb's law says of the two, and what their field holds outside the box
+            both = 2*self.r["energy"]+q*4*math.pi/8-self.outside(q, 8, (11, 7, 7))
+            self.assertAlmostEqual(s.energy()/.5/both, 1, delta=.01, msg=str(other))
             self.assertAlmostEqual(s.spin()[2], count, delta=.12, msg=str(other))
             q, x = s.charges()
             self.assertEqual([int(v) for v in q[x[0].argsort()]], [1, other.get("q", 1)])

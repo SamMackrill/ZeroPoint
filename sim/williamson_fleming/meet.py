@@ -396,7 +396,7 @@ def sheets(film, size):
             y, x = i//COLS*ny, i % COLS*nx
             big[y:y+ny, x:x+nx] = np.frombuffer(base64.b64decode(q[k]), "u1").reshape(ny, nx)
         file = io.BytesIO()
-        Image.fromarray(big).save(file, "WEBP", quality=30, method=6)
+        Image.fromarray(big).save(file, "WEBP", quality=45, method=6)
         out.append(base64.b64encode(file.getvalue()).decode())
     return out
 

@@ -134,7 +134,7 @@ const couple=(()=>{
  const BUTTONS={vanish:"Vanish",apart:"Apart",weak:"Weak"};
  function controls(){
   for(const [k,b] of Object.entries(BUTTONS))$("Meet"+b+"Show").setAttribute("aria-pressed",String(k===kind));$("MeetLiveBar").hidden=weak();$("MeetWeakBar").hidden=!weak();$("MeetLine").setAttribute("aria-label",(weak()?"":"How far apart they are, and ")+(weak()?"How":"how")+" much of their energy is still here, over time");$("MeetStage").setAttribute("aria-label",weak()?"A film, seen from above, of "+film.TOLD[film.name()][1]+", each with a wave in it, drawn as clouds of light. Slide Go to, or press Play.":STAGE);$("MeetWho").value=film.name();$("MeetCharge").value=which;$("MeetSame").checked=same;$("MeetSame").closest("label").hidden=kind!=="vanish";
-  const [lo,hi]=NEAR[which],e=$("MeetFar");e.min=String(lo);e.max=String(hi);far=clamp(far,lo,hi);e.value=String(far);put("FarOut",`${num(far,0)} units`);
+  const [lo,hi]=NEAR[which],e=$("MeetFar");e.min=String(lo);e.max=String(hi);far=clamp(far,lo,hi);e.value=String(far);put("FarOut",`${num(far,0)} units apart`);
   put("Note",weak()?"A film of one of our long runs, seen from above. Blue and pink are the waves in the two. The colour says which way their pairs turn. Gold and lilac are the magnetic field up and down through the plane. Near the two it is their own, and further out it is light.":"Drag to turn the picture. Blue and pink clouds are the two waves. The colour says which way their pairs turn. Gold and lilac are the magnetic field up and down through the plane. Near the charges it is their own, and further out it is light.")
  }
  function first(){begin();controls();if(calm()&&!weak())ahead();if(calm()&&weak())film.to(name_()==="alike"?60:100)}
