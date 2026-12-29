@@ -693,10 +693,38 @@ static void partial(double value, local double *s, global double *sums) {
     if (!j) sums[get_group_id(0)] = s[0];
 }
 
-kernel void direction(global double4 *d, global const double4 *left,
+#ifdef SCALAR
+typedef double field;
+#else
+typedef double4 field;
+#endif
+
+kernel void direction(global field *d, global const field *left,
                       global const double *size, int n, double beta) {
     int i = get_global_id(0);
     if (i < n) d[i] = left[i]/size[i] + beta*d[i];
+}
+
+// Weighted Laplacian for smooth, or screened Laplacian with exterior faces for fits.
+kernel void scalar_rule(global const double *d, global double *q, global const double *wall,
+                        global const double *edge, global double *sums, int nx, int ny, int nz, double reach2) {
+    local double s[256];
+    int i = get_global_id(0), n = nx*ny*nz;
+    double value = 0;
+    if (i < n) {
+        double v = d[i], out = reach2 ? v/reach2 + wall[i]*v : 0;
+        int stride = ny*nz;
+        for (int a = 0; a < 3; ++a) {
+            int length = a == 0 ? nx : a == 1 ? ny : nz;
+            int x = (i/stride)%length;
+            if (x+1 < length) out += (reach2 ? 1 : edge[a*n+i])*(v-d[i+stride]);
+            if (x) out -= (reach2 ? 1 : edge[a*n+i-stride])*(d[i-stride]-v);
+            stride = a == 0 ? nz : 1;
+        }
+        q[i] = out;
+        value = v*out;
+    }
+    partial(value,s,sums);
 }
 
 // Gather both incidences of each link, including the inverse turn at its far end.
@@ -727,15 +755,15 @@ kernel void rule(global const double4 *d, global double4 *q, global const double
     partial(value,s,sums);
 }
 
-kernel void advance(global double4 *x, global double4 *left, global const double4 *d,
-                    global const double4 *q, global const double *size, global double *sums,
+kernel void advance(global field *x, global field *left, global const field *d,
+                    global const field *q, global const double *size, global double *sums,
                     int n, double k) {
     local double s[256];
     int i = get_global_id(0);
     double value = 0;
     if (i < n) {
         x[i] += k*d[i];
-        double4 r = left[i] - k*q[i];
+        field r = left[i] - k*q[i];
         left[i] = r;
         value = dot(r,r/size[i]);
     }
@@ -746,9 +774,7 @@ kernel void advance(global double4 *x, global double4 *left, global const double
 
 def mend(context, space, mass, size, left, tol):
     """Same preconditioned conjugate gradients as Two.mend, one thread per site."""
-    shape, n = size.shape, size.numel()
-    queue = context.queue()
-    prog = context.get_program("two_mend", MEND, "float64")
+    shape = size.shape
 
     def vector(f, last=0.):
         out = np.empty((*shape, 4), np.float64)
@@ -761,8 +787,33 @@ def mend(context, space, mass, size, left, tol):
         edge[..., :3], edge[..., 3] = u[1:].movedim(0, -1), u[0]
     turns = context.from_numpy(links)
     del links
-    p, r, scale = vector(space.p, mass.numpy()), vector(left), context.from_numpy(size.numpy())
-    out = np.zeros((*shape, 4), np.float64)
+    p, r = vector(space.p, mass.numpy()), vector(left)
+    old = float((left*(left/size)).sum())
+    x = gradients(context, "rule", r, size, p, turns, space.m**2, old, tol*old, 1000)
+    return x[..., :3].movedim(-1, 0).contiguous()
+
+
+def laplace(context, left, size, goal, steps, edge=None, wall=None, reach2=0.):
+    if edge is not None:
+        links = torch.zeros((3, *left.shape), dtype=left.dtype)
+        for a, f in enumerate(edge):
+            links[a].narrow(a, 0, f.shape[a]).copy_(f)
+        data = context.from_numpy(links.numpy())
+    else:
+        data = context.from_numpy(wall.numpy())
+    old = float((left*(left/size)).sum())
+    # Only one of wall and edge is used by the scalar kernel.
+    return gradients(context, "scalar_rule", context.from_numpy(left.numpy()), size,
+                     data, data, reach2, old, goal, steps)
+
+
+def gradients(context, name, r, size, p, turns, coefficient, old, goal, steps):
+    shape, n = size.shape, size.numel()
+    queue = context.queue()
+    scalar = name == "scalar_rule"
+    prog = context.get_program("two_"+name, MEND, "float64", "-DSCALAR" if scalar else "")
+    scale = context.from_numpy(size.numpy())
+    out = np.zeros(shape if scalar else (*shape, 4), np.float64)
     x, d, q = context.from_numpy(out), context.from_numpy(out), context.empty(out.nbytes)
     parts = np.empty((n+255)//256, np.float64)
     sums = context.empty(parts.nbytes)
@@ -776,12 +827,11 @@ def mend(context, space, mass, size, left, tol):
         return k
 
     direction = kernel("direction", [d, r, scale], [n])
-    rule = kernel("rule", [d, q, p, turns, sums], shape)
-    rule.set_f64(8, space.m**2)
+    rule = kernel(name, [d, q, p, turns, sums], shape)
+    rule.set_f64(8, coefficient)
     advance = kernel("advance", [x, r, d, q, scale, sums], [n])
-    old = float((left*(left/size)).sum())
-    goal, beta = tol*old, 0.
-    for _ in range(1000):
+    beta = 0.
+    for _ in range(steps):
         if old <= goal:
             break
         direction.set_f64(4, beta)
@@ -791,4 +841,4 @@ def mend(context, space, mass, size, left, tol):
         advance.launch_1d(queue, n)
         new = sums.read(queue, parts).sum()
         beta, old = new/old, new
-    return torch.from_numpy(x.read(queue, out)[..., :3]).movedim(-1, 0).contiguous()
+    return torch.from_numpy(x.read(queue, out))

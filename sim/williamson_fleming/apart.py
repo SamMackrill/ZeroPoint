@@ -228,6 +228,11 @@ class Apart(Two):
                 cut(out, a, 3).add_(d)
                 cut(out, a, 3, 1).sub_(d)
             return out
+        context = gpu_both.card()
+        if context and context.has_fp64:
+            goal = tol*float((want*(want/size)).sum())
+            return gpu_both.laplace(context, want, torch.full_like(want, size), goal, 1000,
+                                    wall=wall, reach2=self.reach**2)
         x, left = torch.zeros_like(want), want
         z = left/size
         d, old = z.clone(), (left*z).sum()

@@ -59,13 +59,17 @@ def smooth(u, much, tol=1e-9):
             cut(out, a, 3).add_(edge[a]*f[a])
             cut(out, a, 3, 1).sub_(edge[a]*f[a])
         return out
-    size = gather([torch.ones_like(q) for q in way])*0
+    size = torch.zeros_like(much)
     for a in range(3):
         cut(size, a, 3).add_(edge[a])
         cut(size, a, 3, 1).add_(edge[a])
     left = gather(way)
+    goal = tol*sum((q*q*w).sum() for q, w in zip(way, edge))
+    context = gpu_both.card()
+    if context and context.has_fp64:
+        return gpu_both.laplace(context, left, size, float(goal), 4000, edge=edge)
     x, z = torch.zeros_like(much), left/size
-    d, old, goal = z.clone(), (left*z).sum(), tol*sum((q*q*w).sum() for q, w in zip(way, edge))
+    d, old = z.clone(), (left*z).sum()
     for _ in range(4000):
         if old <= goal:
             break

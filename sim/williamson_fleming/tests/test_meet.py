@@ -89,6 +89,19 @@ class MeetTests(unittest.TestCase):
             s.go(2., .25)
         self.assertEqual(s.slid[1], 1)
 
+    def test_screened_field_on_card_matches_torch(self):
+        from sim.williamson_fleming.apart import Apart
+        context = a.gpu_both.card()
+        if not context or not context.has_fp64:
+            self.skipTest("needs a card with doubles")
+        box = Apart.__new__(Apart)
+        box.reach = 5.
+        want = torch.arange(9*10*11, dtype=b.F).reshape(9, 10, 11).sin()
+        for outside in (None, {(0, 1): want[0], (1, 0): want[:, 0]}):
+            with patch.object(a.gpu_both, "card", return_value=None):
+                cpu = box.fits(want, 1e-12, outside)
+            torch.testing.assert_close(box.fits(want, 1e-12, outside), cpu, rtol=1e-9, atol=1e-11)
+
     def outside(self, q, apart, half):
         """How much energy the field of two points holds outside a box, in units of m"""
         z = (torch.arange(1000, dtype=torch.float64)+.5)/500-1
