@@ -65,7 +65,7 @@ We tied one to eight knots into one, and let them settle. The energy is what a g
 
 ## When do they pull?
 
-Two knots at rest, as far apart as this, weigh so many MeV more than when they are far away from each other. A minus means that they pull:
+Two knots at rest, as far apart as this, weigh so many MeV more than when they are far away from each other. A minus means that they weigh less together:
 
 | Apart, fm | One turned half round, across the line between them | A quarter round | Both alike | Half round about the line between them |
 |---:|---:|---:|---:|---:|
@@ -81,7 +81,7 @@ Two knots at rest, as far apart as this, weigh so many MeV more than when they a
 
 Here the knots keep their shapes, so close up the numbers are only rough. Let go, the ones that pull make the ring of two.
 
-The pull is strongest at about 2.4 fm, and by five it has nearly gone. Real protons and neutrons pull at up to about two or three fm, and push at less than about 0.7. (Fleming says that they pull from about two.) The pull is short for a reason that we know from [our first patches of trapped light](trapped_light.md): it is passed on by pairs that are turned a little, and slower than its own swing a pair hands nothing on for long. Hideki Yukawa explained the reach of the nuclear force like that in 1935, with waves of a particle that has mass.
+So the best place for them is about 2.4 fm apart. Nearer than that they push, and further off they pull, most of all at about 3 fm. By five the pull has nearly gone. Real protons and neutrons pull at up to about two or three fm, and push at less than about 0.7. (Fleming says that they pull from about two.) The pull is short for a reason that we know from [our first patches of trapped light](trapped_light.md): it is passed on by pairs that are turned a little, and slower than its own swing a pair hands nothing on for long. Hideki Yukawa explained the reach of the nuclear force like that in 1935, with waves of a particle that has mass.
 
 ## Two run into each other
 

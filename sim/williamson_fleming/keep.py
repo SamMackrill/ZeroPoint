@@ -228,6 +228,7 @@ def inspect(data):
     need(data["set"] == json.loads(json.dumps(tidy(world()))), "they were made in another world")
     def swung(v, long, round=1, linked=1):
         need(all(len(v[k]) == long and all(number(x) for x in v[k]) for k in ("spin", "turned", "energy", "apart")), "part of a run is missing")
+        need(v["spin"][0] > 0, "a run should start with some spin")
         need(max(v["energy"])/min(v["energy"]) < 1.002, "energy should be kept")
         need(v["charges"] == 0 and abs(v["linked"]-linked) < .05*linked and v["rounds"] == [[round], [round]], "a ring should stay whole")
     need(set(data["spun"]) == {"%s/%s" % (h, r) for h, r in SPUN["runs"]}, "a ring that we set turning is missing")

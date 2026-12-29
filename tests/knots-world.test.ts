@@ -39,6 +39,7 @@ test("two rings, one above the other, become a double loop",()=>{
  const s=new World({kind:"join"});expect(tied(s).a.map(p=>Math.abs(rounds(p)))).toEqual([1,1]);s.run(260);const {l,a}=tied(s);expect(Math.abs(l)).toBeCloseTo(2,1);expect(a.map(p=>Math.abs(rounds(p)))).toEqual([2]);expect(s.push()/runs.rest.double!.energy).toBeCloseTo(1,1)
 },120_000);
 test("the loops of a trefoil are trefoils and linked seven times",()=>{const s=new World({kind:"seven",h:.4}).run(150);expect(tied(s).a.map(colours)).toEqual([3]);expect(s.loops(toward(.6,.7)).map(colours)).toEqual([1,1]);expect(Math.abs(tied(s).l)).toBeCloseTo(7,0);expect(s.push()/runs.rest.seven!.energy).toBeCloseTo(1,1)},120_000);
+test("a line that can only be followed one way doesn't stop the picture",()=>{const s=new World({kind:"double"}).run(150).shake(.6,5);expect(()=>s.loops(toward(35*Math.PI/180,.7+Math.PI),{open:true})).not.toThrow()},60_000);
 test("where pairs are torn, as many plus as minus come up, with lines from one to another",()=>{
  const s=new World({kind:"double"}).run(60);expect(s.loops(toward(1.75,.7),{open:true}).map(p=>p.open)).toEqual([false]);
  const q=s.shake(.9,1).run(40).charges();expect(q.length).toBeGreaterThan(1);expect(q.reduce((s,c)=>s+c.q,0)).toBe(0);

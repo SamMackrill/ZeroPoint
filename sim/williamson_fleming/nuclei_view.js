@@ -41,7 +41,7 @@ const nucleus=(()=>{
  function forward(dt){owed+=settling()?dt*150*value("Pace"):dt*({shrink:.25,turn:2.4}[kind]??1.8)*value("Pace");const t=performance.now();while(!over()&&(!s||(settling()?owed>=1:owed>=s.dt))){if(performance.now()-t>24){owed=min(owed,settling()?1:.1);break}const was=s;step();if(was)owed-=settling()?1:s.dt}}
  function tick(dt){if(!s&&!step_)begin();++job;busy=false;goal=0;forward(clamp(dt,0,.05));picture();return !over()}
  /** Work ahead a little at a time, so that the page doesn't stop. If the view is hidden, wait until it is drawn again. */
- function ahead(to){goal=to;const mine=++job;busy=true;const go=()=>{if(mine!==job)return;if($("View_nuclei").hidden){busy=false;return}const t=performance.now();while(behind()&&performance.now()-t<30)step();if(behind())setTimeout(go,0);else{goal=0;busy=false;draw()}};setTimeout(go,0)}
+ function ahead(to){goal=to;const mine=++job;busy=true;const go=()=>{if(mine!==job)return;if(root.hidden||$("View_nuclei").hidden){busy=false;return}const t=performance.now();while(behind()&&performance.now()-t<30)step();if(behind())setTimeout(go,0);else{goal=0;busy=false;draw()}};setTimeout(go,0)}
 
  // --- The picture ------------------------------------------------------------------------------------
  let sheet=null;

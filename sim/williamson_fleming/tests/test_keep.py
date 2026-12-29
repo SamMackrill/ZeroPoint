@@ -85,7 +85,7 @@ class KeepTests(unittest.TestCase):
             else:
                 d[at[-1]] = to
         for at, to in ((("long",), None), (("most",), None), (("spun", "0.4/0.8"), None), (("spun", "0.4/0.3", "spin", 4), "much"), (("spun", "0.4/0.3", "spin", -1), .01), (("spun", "0.0/0.3", "energy", 5), 9.),
-                       (("rest", "0.4", 2, "rate"), None), (("rest", "0.8", 5, "rate"), .1), (("rest", "0.4", 1, "still"), .1), (("most", "0.4"), .5), (("long", "turned"), []), (("long", "charges"), 2), (("double", "fell"), 0),
+                       (("rest", "0.4", 2, "rate"), None), (("rest", "0.8", 5, "rate"), .1), (("rest", "0.4", 1, "still"), .1), (("most", "0.4"), .5), (("long", "turned"), []), (("long", "charges"), 2), (("long", "spin", 0), 0), (("double", "spin", 0), 0), (("spun", "0.4/0.3", "spin", 0), 0), (("double", "fell"), 0),
                        (("double", "rounds"), [[1], [1]]), (("double", "became"), [[2], [2]]), (("double", "end"), 2.4), (("set", "hbar"), 1.), (("rest",), 3)):
             with self.subTest(at=at):
                 d = copy.deepcopy(self.data)

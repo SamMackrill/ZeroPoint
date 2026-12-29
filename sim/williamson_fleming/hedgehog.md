@@ -118,7 +118,7 @@ We shot one beam of light through the pairs, or two against each other. In light
 | 0.5 | 0 | 10 plus and 10 minus | 0 |
 | 0.6 | 0 | 26 plus and 26 minus | 3 |
 
-In these runs we first saw charges at a strength of 0.35. (We looked every 0.7 units of time, and counted those that were there at two looks in a row. We didn't count at the edges. So a plus and a minus may not both be in the count, and one that is out there may be missed.) At the end, nearly all had gone from the region that we counted. How many there are depends on the beams. These have a strength of 0.5:
+In these runs we first saw charges at a strength of 0.35. (We looked every 0.7 units of time and counted each sign. So that one that only flickers up doesn't count, we took the smaller of the counts at two looks in a row. They needn't be the same charges both times. We didn't count at the edges. So a plus and a minus may not both be in the count, and one that is out there may be missed.) At the end, nearly all had gone from the region that we counted. How many there are depends on the beams. These have a strength of 0.5:
 
 | Two beams | Most at once |
 |---|---:|
