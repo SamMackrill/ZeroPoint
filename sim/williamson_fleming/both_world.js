@@ -4,7 +4,7 @@
 export const BothWorld=(()=>{
  const {sqrt,cos,sin,hypot,floor,min,max,PI}=Math;
  class World extends HedgehogWorld.World{
-  constructor({hold=1.5,...rest}={}){super(rest);this.hold=hold;this.s=new Float32Array(4*this.sites);this.v=new Float32Array(4*this.sites);this.q=new Float32Array(4*this.sites);this.magnet=null}
+  constructor({hold=1.5,...rest}={}){super(rest);this.hold=hold;this.s=new Float32Array(4*this.sites);this.v=new Float32Array(4*this.sites);this.q=new Float32Array(4*this.sites);this.magnet=null;this.off=0}
   /** Put in what both.py found. `state` holds, for each height z and each distance -1, 0, 1 ... from the axis, what a place there is like, seen by someone who has walked round the axis to it. */
   load(state){
    const {p,w,u,e,s,v,has,sites,size,half}=this,{wide,rows}=state,at=(k,row,r,o)=>{const l=min(wide-4,floor(r)),f=r-l,a=rows[k].at,g=rows[k].v,n=o.length,A=-f*(f-1)*(f-2)/6*a,B=(f*f-1)*(f-2)/2*a,C=-f*(f+1)*(f-2)/2*a,D=f*(f*f-1)/6*a;for(let c=0;c<n;c++){const i=(row*wide+l)*n+c;o[c]=A*g[i]+B*g[i+n]+C*g[i+2*n]+D*g[i+3*n]}return o};
@@ -24,7 +24,7 @@ export const BothWorld=(()=>{
      e[n]=x0+w0*g1+a2*g3-a3*g2;e[n+1]=y0+w0*g2+a3*g1-a1*g3;e[n+2]=z0+w0*g3+a1*g2-a2*g1
     }
    }
-   this.time=0;this.count=0;this.slid=[0,0,0];this.charges=[{q:1,x:[0,0,0],v:[0,0,0]}];this.magnet=state.magnet;this.beyond();return this
+   this.time=0;this.count=0;this.slid=[0,0,0];this.charges=[{q:1,x:[0,0,0],v:[0,0,0]}];this.magnet=state.magnet;this.off=state.off??0;this.beyond();return this
   }
   /** What the wave does to the pairs and wheels, and they to it. The solver of the pairs calls this in each step. */
   others(f,g){
@@ -43,9 +43,11 @@ export const BothWorld=(()=>{
    }
    const slow=1/(1+dt*this.drag);for(let i=0;i<sites;i++){const k=slow/(1+dt*damp[i]);for(let t=4*i;t<4*i+4;t++){v[t]=(v[t]+dt*q[t])*k;s[t]+=dt*v[t]}}
   }
-  /** The edges also feel the magnetic field of the magnet in the middle */
+  /** Where the electric field seems to come from, for someone far away. With a weak charge that is off along the spin. */
+  source(c){const {off}=this;if(!off)return c.x;const j=this.spin(),l=hypot(...j)||1;return c.x.map((v,a)=>v+off*j[a]/l)}
+  /** The edges feel the field of the charge, from where it seems to come, and also that of the magnet in the middle */
   beyond(){
-   super.beyond();if(!this.magnet||!this.charges?.length)return;const {rim,wind,magnet:d}=this,c=this.charges[0].x;
+   const one=this.off&&this.charges?.[0];if(one){const was=one.x;one.x=this.source(one);super.beyond();one.x=was}else super.beyond();if(!this.magnet||!this.charges?.length)return;const {rim,wind,magnet:d}=this,c=this.charges[0].x;
    for(let k=0;k<rim.length;k++){const at=this.place(rim[k]);for(let a=0;a<3;a++){const y=[at[0]-c[0],at[1]-c[1],at[2]-c[2]];y[a]+=.5;const r2=y[0]*y[0]+y[1]*y[1]+y[2]*y[2],n=(d[0]*y[0]+d[1]*y[1]+d[2]*y[2])/r2;wind[3*k+a]+=(3*n*y[a]-d[a])/r2**1.5/4/PI}}
   }
   /** See where the middle of the charge is now: where the pairs agree least. A strong wave keeps them from agreeing in a wide space, so the solver for charges alone wouldn't find it. If it has slid off by most of a step, move the grid along with it. */
