@@ -315,6 +315,7 @@ def check(data):
     m = data["meet"]
     need(set(m) == {"apart", "time", "fast", "before", "after", "light", "left"} and all(numbers(v) for v in m.values()) and m["left"] == 0 and abs(m["after"]/m["before"]-1) < .02 and .9 < m["light"] <= 1, "hardly anything but light should be left when a plus and a minus meet")
     need(all(numbers(data[k], 2) and data[k][0] > 0 and .1 < data[k][1] < 1 for k in ("round", "roundwide")), "a plus and a minus should fall in before they have been round each other once")
+    need(all(isinstance(data[k], list) for k in ("two", "one", "narrow")) and isinstance(data["shapes"], dict) and all(isinstance(q, list) and all(type(v) is int and v >= 0 for v in q) for q in [*data["two"], *data["one"], *data["shapes"].values(), *data["narrow"]]), "charges come in whole numbers")
     need(numbers(data["two"], len(STRONG), 3) and numbers(data["one"], len(STRONG), 3) and all(q[0] == q[1] for q in data["two"]), "charges should come in equal numbers")
     need(not any(sum(q) for q in data["one"]) and sum(data["two"][0]) == 0 < data["two"][-1][0], "two beams should make charges and one alone shouldn't")
     need(isinstance(data["shapes"], dict) and set(data["shapes"]) == set(SHAPES) and all(numbers(q, 3) and q[0] == q[1] > 0 for q in data["shapes"].values()), "two beams of any of these shapes should make charges")

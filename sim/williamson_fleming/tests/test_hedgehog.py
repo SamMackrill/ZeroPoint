@@ -29,6 +29,15 @@ class HedgehogTests(unittest.TestCase):
             s.go(8.4)
             self.assertLess(float(np.linalg.norm(s.charges[0][1]-x)), .1)
 
+    def test_a_charge_may_sit_right_on_a_place_of_the_grid(self):
+        s = w.World((21, 21, 21)).fill([(1, 0., 0., 0.)])
+        self.assertTrue(np.isfinite(s.u).all() and np.isfinite(s.p).all())
+        s.settle(14, 7)
+        self.assertTrue(np.isfinite(s.p).all())
+        (k, x, _), = s.charges
+        self.assertEqual(k, 1)
+        self.assertLess(float(np.linalg.norm(x)), 1)
+
     @staticmethod
     def turned(s, t):
         """Turn each pair by its own t, and the wheels to match"""
