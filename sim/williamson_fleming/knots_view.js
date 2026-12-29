@@ -31,17 +31,17 @@ const knotted=(()=>{
 
  // --- The picture ------------------------------------------------------------------------------------
  const write=(g,t,x,y,c="#cfe0ea",px=12,side="center")=>{g.font=`600 ${px}px system-ui,sans-serif`;g.textAlign=side;g.lineWidth=3;g.strokeStyle="rgba(5,15,26,.85)";g.strokeText(t,x,y);g.fillStyle=c;g.fillText(t,x,y)};
- /** The world w in a box of W by H pixels. `loops` holds what w.loops gives for each way. */
- function scene(g,W,H,w,{turn=yaw,tip=tilt,show="loops",loops=[],ways=[],size=4.5,charges=[]}={}){
-  const a=cos(turn),b=sin(turn),c=cos(tip),d=sin(tip),k=min(W,H*1.25)/2/size,cx=W/2,cy=H/2,items=[],at=(x,y,z)=>{const q=a*y-b*x;return [cx+(a*x+b*y)*k,cy-(z*c+q*d)*k,z*d-q*c]},shade=z=>clamp(.62+.38*z/size*1.3,.28,1);
-  const pair=(x,n,l,f=1)=>{const p=at(...x),q=at(x[0]+l*n[0],x[1]+l*n[1],x[2]+l*n[2]),m=at(x[0]-l*n[0],x[1]-l*n[1],x[2]-l*n[2]);items.push([p[2]+.12,()=>{g.globalAlpha=f*shade(p[2]);g.lineCap="round";for(const [e,color] of q[2]>m[2]?[[m,MINUS],[q,PLUS]]:[[q,PLUS],[m,MINUS]]){g.strokeStyle=g.fillStyle=color;g.lineWidth=max(1.2,.055*k);g.beginPath();g.moveTo(p[0],p[1]);g.lineTo(e[0],e[1]);g.stroke();g.beginPath();g.arc(e[0],e[1],max(1.6,.085*k),0,TAU);g.fill()}g.globalAlpha=1}])};
+ /** The world w in a box of W by H pixels, with the place `middle` in the middle. `loops` holds what w.loops gives for each way. `floor` draws something flat through the middle: it gets a brush that is set so that x and y are places in the world. */
+ function scene(g,W,H,w,{turn=yaw,tip=tilt,show="loops",loops=[],ways=[],size=4.5,charges=[],floor:level,middle:[ox,oy,oz]=[0,0,0]}={}){
+  const a=cos(turn),b=sin(turn),c=cos(tip),d=sin(tip),k=min(W,H*1.25)/2/size,cx=W/2,cy=H/2,items=[],at=(x,y,z)=>{x-=ox;y-=oy;z-=oz;const q=a*y-b*x;return [cx+(a*x+b*y)*k,cy-(z*c+q*d)*k,z*d-q*c]},shade=z=>clamp(.62+.38*z/size*1.3,.28,1);
+  const pair=(x,n,l,f=1)=>{const p=at(...x),q=at(x[0]+l*n[0],x[1]+l*n[1],x[2]+l*n[2]),m=at(x[0]-l*n[0],x[1]-l*n[1],x[2]-l*n[2]);items.push([p[2]+.12,()=>{g.globalAlpha=f*shade(p[2]);g.lineCap="round";for(const [e,color] of q[2]>m[2]?[[m,MINUS],[q,PLUS]]:[[q,PLUS],[m,MINUS]]){g.strokeStyle=g.fillStyle=color;g.lineWidth=max(1.2,.055*k);g.beginPath();g.moveTo(p[0],p[1]);g.lineTo(e[0],e[1]);g.stroke();g.beginPath();g.arc(e[0],e[1],max(1.6,.085*k),0,TAU);g.fill()}g.globalAlpha=1},x[2]])};
   if(show!=="slice")loops.forEach((all,i)=>{
    const C=COLORS[i%COLORS.length],r=.085*k;
    for(const path of all){
     const n=path.length/3,P=Array.from({length:n},(_,j)=>at(path[3*j],path[3*j+1],path[3*j+2]));
     for(let j=path.open?1:0;j<n-(path.open?1:0);j++){
      const u=P[(j+n-1)%n],p=P[j],v=P[(j+1)%n],x0=(u[0]+p[0])/2,y0=(u[1]+p[1])/2,x1=(p[0]+v[0])/2,y1=(p[1]+v[1])/2;
-     items.push([p[2],()=>{const f=shade(p[2]),A=1/(hypot(p[0]-x0,p[1]-y0)||1),B=1/(hypot(x1-p[0],y1-p[1])||1),L=hypot(x1-x0,y1-y0)||1,X=(y0-y1)/L,Y=(x1-x0)/L,lit=-(.3*X+.4*Y)*r,draw=(w,c,dx=0,dy=0,a=0,b=0)=>{g.strokeStyle=c;g.lineWidth=w;g.beginPath();g.moveTo(x0+dx-a*(p[0]-x0),y0+dy-a*(p[1]-y0));g.quadraticCurveTo(p[0]+dx,p[1]+dy,x1+dx+b*(x1-p[0]),y1+dy+b*(y1-p[1]));g.stroke()};g.lineCap="butt";draw(2*r+3.5,"rgba(4,12,22,.9)");draw(2*r,`rgb(${C.map(v=>round(v*f*.86))})`,0,0,A,B);draw(.7*r,`rgb(${C.map(v=>round(min(255,(v+(255-v)*.55)*f)))})`,lit*X,lit*Y,A,B)}])
+     items.push([p[2],()=>{const f=shade(p[2]),A=1/(hypot(p[0]-x0,p[1]-y0)||1),B=1/(hypot(x1-p[0],y1-p[1])||1),L=hypot(x1-x0,y1-y0)||1,X=(y0-y1)/L,Y=(x1-x0)/L,lit=-(.3*X+.4*Y)*r,draw=(w,c,dx=0,dy=0,a=0,b=0)=>{g.strokeStyle=c;g.lineWidth=w;g.beginPath();g.moveTo(x0+dx-a*(p[0]-x0),y0+dy-a*(p[1]-y0));g.quadraticCurveTo(p[0]+dx,p[1]+dy,x1+dx+b*(x1-p[0]),y1+dy+b*(y1-p[1]));g.stroke()};g.lineCap="butt";draw(2*r+3.5,"rgba(4,12,22,.9)");draw(2*r,`rgb(${C.map(v=>round(v*f*.86))})`,0,0,A,B);draw(.7*r,`rgb(${C.map(v=>round(min(255,(v+(255-v)*.55)*f)))})`,lit*X,lit*Y,A,B)},path[3*j+2]])
     }
     // The pairs on it, which all point the same way
     if(show!=="only"){const each=max(3,round(1.15/(path.length?hypot(path[3]-path[0],path[4]-path[1],path[5]-path[2]):1)));for(let j=0;j+each/2<n;j+=each)pair([path[3*j],path[3*j+1],path[3*j+2]],ways[i],.34)}
@@ -50,7 +50,9 @@ const knotted=(()=>{
    const {p,size:N,half,off,h}=w,e=size>4.6?.7:.6,m=floor(.88*size/e);for(let i=-m;i<=m;i++)for(let j=-m;j<=m;j++){if(hypot(i,j)>m+.3)continue;const x=i*e,z=j*e,X=round(x/h+half[0]),Y=round(half[1]),Z=round(z/h+half[2]);if(X<0||Z<0||X>=N[0]||Z>=N[2])continue;const o=3*(X*off[0]+Y*off[1]+Z);pair([x,0,z],[p[o],p[o+1],p[o+2]],.26,show==="all"?.55:.95)}
   }
   for(const q of charges){const p=at(...q.x),r=clamp(.24*k,8,15);items.push([p[2]+.2,()=>{const c=g.createRadialGradient(p[0]-r*.35,p[1]-r*.4,r*.1,p[0],p[1],r);for(const [v,t] of q.q>0?[[0,"#ffb09a"],[.55,"#d9482f"],[1,"#7d2214"]]:[[0,"#a9ccff"],[.55,"#3a74cf"],[1,"#183a77"]])c.addColorStop(v,t);g.fillStyle=c;g.beginPath();g.arc(p[0],p[1],r,0,TAU);g.fill();g.strokeStyle="#fff";g.lineWidth=max(1.8,r*.2);g.lineCap="butt";g.beginPath();g.moveTo(p[0]-r*.5,p[1]);g.lineTo(p[0]+r*.5,p[1]);if(q.q>0){g.moveTo(p[0],p[1]-r*.5);g.lineTo(p[0],p[1]+r*.5)}g.stroke()}])}
-  items.sort((p,q)=>p[0]-q[0]);for(const [,f] of items)f()
+  items.sort((p,q)=>p[0]-q[0]);if(!level){for(const [,f] of items)f();return}
+  // Seen from above, what is lower than the floor is behind it
+  const under=q=>(q[2]??0)<oz===d>=0;for(const q of items)if(under(q))q[1]();g.save();g.transform(a*k,b*k*d,b*k,-a*k*d,cx,cy);level(g);g.restore();for(const q of items)if(!under(q))q[1]()
  }
  const sky=(g,W,H)=>{const q=g.createRadialGradient(W/2,H*.45,10,W/2,H*.5,W*.7);q.addColorStop(0,"#0f2940");q.addColorStop(1,"#050d18");g.fillStyle=q;g.fillRect(0,0,W,H)};
  /** Keep the loops in view. A ring that shrinks away should be seen to do so, so then we don't go nearer. */

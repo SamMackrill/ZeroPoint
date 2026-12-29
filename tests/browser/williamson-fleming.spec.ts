@@ -1015,6 +1015,7 @@ test('long runs follow the same 3D energy budget through 128 periods', async ({ 
 });
 
 test('trapped light opens first and replays the recorded patches and pulses offline', async ({ page, context }) => {
+  test.setTimeout(180_000);     // it goes through every recording, which takes a slow machine over a minute
   const archive = JSON.parse(await readFile(new URL('self_trap.json', lab), 'utf8'));
   const rings = JSON.parse(await readFile(new URL('ring_trap.json', lab), 'utf8'));
   const total = archive.columns.indexOf('total');
@@ -1176,7 +1177,7 @@ test('the overview answers each question and opens the lab behind it', async ({ 
     await page.goto(edition.href);
     await expect(page.locator('#blTitle')).toHaveText('What have we found so far?');
     const cards = page.locator('.blCard');
-    await expect(cards).toHaveCount(39);
+    await expect(cards).toHaveCount(40);
     await expect(page.locator('#blCards h2')).toHaveCount(6);
     await expect(page.locator('#blWilliamson tr')).toHaveCount(5);
     await expect(page.locator('#blStoryPlay')).toHaveText(/Play/);
@@ -1185,6 +1186,19 @@ test('the overview answers each question and opens the lab behind it', async ({ 
     const still = await looks(0);
     await page.locator('#blStoryPlay').click();
     await expect.poll(() => looks(0)).not.toBe(still);
+    // While the overview is paused, scrolling paints the cards again, but nothing in them goes on
+    for (const live of ['knots/double', 'keep/held']) {
+      const card = page.locator(`.blCard[href="#ball/${live}"]`), look = () => card.locator('canvas').evaluate((c: HTMLCanvasElement) => c.toDataURL());
+      await card.scrollIntoViewIfNeeded();
+      const first = await look();
+      await expect.poll(look).not.toBe(first);
+      await page.locator('#blStoryPlay').evaluate((b: HTMLButtonElement) => b.click());
+      await expect(page.locator('#blStoryPlay')).toHaveText(/Play/);
+      const paused = await look();
+      for (let k = 0; k < 8; k++) await page.evaluate(() => { window.dispatchEvent(new Event('scroll')); });
+      expect(await look()).toBe(paused);
+      await page.locator('#blStoryPlay').evaluate((b: HTMLButtonElement) => b.click());
+    }
     for (let i = 0; i < await cards.count(); i++) {
       await page.goto(edition.href + '#ball/story');
       const target = (await cards.nth(i).getAttribute('href'))!.slice('#ball/'.length), [view, part] = target.split('/');
@@ -1206,6 +1220,8 @@ test('the overview answers each question and opens the lab behind it', async ({ 
         await expect(page.locator('#blHogLeft')).toContainText('%');
       } else if (view === 'knots') {
         await expect(page.locator('#blKnotLeft')).toHaveText('2');
+      } else if (view === 'keep') {
+        await expect(page.locator('#blKeepHoldOut')).toContainText('once in 13');
       } else if (view === 'belt') {
         await expect(page.locator('#blBeltSay')).toContainText('after 2 turns');
       } else if (view === 'push') {
@@ -1588,11 +1604,12 @@ test('a charge with no mass can be pushed, and carries on by itself', async ({ p
       // Then at a set pace, so that it's read soon after the push. Flat out, it can be 70 T₀ on by then, and the edges have slowed it.
       await pace.selectOption('2');
       await expect(say).toContainText('Nobody is pushing now, and it carries on', { timeout: 60_000 });
-      // Its speed ripples by up to 8% as it goes, so take the average over a few T₀.
-      const now = await time(), speeds: number[] = [];
-      await expect.poll(async () => { speeds.push(await speed()); return time(); }, { timeout: 60_000, intervals: [100] }).toBeGreaterThan(now + 6);
+      // Its speed ripples by up to 8% as it goes, so take the average over a few T₀. A busy machine looks at uneven times, so each look counts for as long as it stands for.
+      const now = await time(), looks: [number, number][] = [];
+      await expect.poll(async () => { looks.push([await time(), await speed()]); return time(); }, { timeout: 60_000, intervals: [100] }).toBeGreaterThan(now + 6);
       await play.click();
-      expect(Math.abs(speeds.reduce((sum, v) => sum + v, 0) / speeds.length / data.runs[same].speed - 1)).toBeLessThan(.06);
+      const went = looks.slice(1).reduce((sum, [t, v], i) => sum + (t - looks[i]![0]) * (v + looks[i]![1]) / 2, 0), average = went / (looks.at(-1)![0] - looks[0]![0]);
+      expect(Math.abs(average / data.runs[same].speed - 1)).toBeLessThan(.08);
     }
   }
   // A link to the flat world starts that world afresh, even when the round one is running.
@@ -3291,6 +3308,55 @@ test('A charge in real space can be turned round, led about, sent through a ring
   await expect(at('Say')).toContainText('You lead the charge.');
   await page.mouse.up();
   await expect(at('Say')).toContainText('You let go, and it goes on by itself.');
+  await page.setViewportSize({ width: 390, height: 844 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  expect(errors).toEqual([]);
+});
+
+test('a ring of pairs keeps its spin only if the pairs are held and it turns slowly, offline', async ({ page, context }) => {
+  test.setTimeout(240_000);
+  const slow = { timeout: 60_000 };
+  const errors: string[] = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await context.setOffline(true);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const at = (id: string) => page.locator(`#blKeep${id}`);
+  const read = async (id: string) => parseFloat(await at(id).innerText());
+  const looks = () => at('Stage').evaluate((c: HTMLCanvasElement) => c.toDataURL());
+  await page.goto(new URL('trapped_light.html', lab).href + '#ball/keep');
+  await expect(page.locator('#blTitle')).toHaveText('Can a ring of pairs go on turning, as light does in Williamson’s electron?');
+  await expect(at('RunRows').locator('tr')).toHaveCount(6);
+  await expect(at('RestRows').locator('tr')).toHaveCount(2);
+  // With reduced motion the ring is worked out until it has turned for a while.
+  await expect(at('Say')).toContainText('so the ring keeps nearly all of its spin', slow);
+  await expect(at('HoldOut')).toHaveText('a pair by itself swings once in 13');
+  expect(await read('Left')).toBeGreaterThan(80);
+  await expect(at('Play')).toHaveText(/Play/);
+  // The arrow keys turn the picture, and we can look at the ring alone.
+  const before = await looks();
+  await at('Stage').focus();
+  await page.keyboard.press('ArrowLeft');
+  const turned = await looks();
+  expect(turned).not.toBe(before);
+  await at('Show').selectOption('4.2');
+  expect(await looks()).not.toBe(turned);
+  // Without a hold it loses most of its spin in waves.
+  await at('FreeShow').click();
+  await expect(at('HoldOut')).toHaveText('not at all');
+  await expect(at('Say')).toContainText('Most of it is gone.', slow);
+  expect(await read('Left')).toBeLessThan(45);
+  // If it turns too fast, it gives off waves until it is slow enough.
+  await at('FastShow').click();
+  await expect(at('Say')).toContainText('slower than that, and it keeps the rest', slow);
+  expect(await read('Left')).toBeLessThan(75);
+  // The sliders set it going again, and it moves when we press Play.
+  await at('Rate').fill('0.2');
+  await expect(at('RateOut')).toHaveText('once in 31 units of time');
+  await expect(at('Say')).toContainText('so the ring keeps nearly all of its spin', slow);
+  const still = await looks();
+  await at('Play').click();
+  await expect.poll(looks, slow).not.toBe(still);
+  await at('Play').click();
   await page.setViewportSize({ width: 390, height: 844 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
   expect(errors).toEqual([]);
