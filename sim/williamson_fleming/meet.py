@@ -468,7 +468,7 @@ def inspect(data):
         one, apart, _, long, m = RUNS[name]
         need([r["one"], r["apart"], r["m"]] == tidy([one, apart, m]), "a run was made with other numbers")
         rows = r["rows"]
-        need(all(number(r["start"][k]) for k in ("energy", "rate", "wide", "off", "size")) and all(len(q) == len(WHAT) and all(number(v) for v in q) for q in rows), "part of a run is missing")
+        need(len(rows) > 1 and all(number(r["start"][k]) for k in ("energy", "rate", "wide", "off", "size")) and all(len(q) == len(WHAT) and all(number(v) for v in q) for q in rows), "part of a run is missing")
         need(abs(rows[-1][0]-long) < 5 and all(b[0] > a[0] for a, b in zip(rows, rows[1:])), "a run stops too soon")
     left = {k: r["rows"][-1][AT["energy"]]/r["rows"][0][AT["energy"]] for k, r in data["runs"].items()}
     count = {k: r["rows"][-1][AT["count"]]/HBAR for k, r in data["runs"].items()}
