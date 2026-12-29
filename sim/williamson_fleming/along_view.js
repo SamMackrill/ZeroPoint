@@ -2,7 +2,7 @@
 const alongData=/*ALONG*/;
 const sledge=(()=>{
  const D=alongData,{World,wrap}=AlongWorld,TAU=2*Math.PI,{sin,cos,sqrt,min,max,abs,round,floor,ceil,hypot,atan2}=Math,clamp=(v,a,b)=>max(a,min(b,v)),E=D.runs.electron,PM=E.start_energy/2/E.spin*D.set.compton;
- const PLUS="#ff9e5c",MINUS="#5cb0ff",HARD={small:.02,middle:.04},SPREAD={small:4.6,middle:6.2,electron:13},QUIET=1.5,GLIDE=26;
+ const PLUS="#ff9e5c",MINUS="#5cb0ff",HARD={small:.03,middle:.06},SPREAD={small:4.6,middle:6.2,electron:13},QUIET=1.5,GLIDE=26;
  const gamma=v=>1/sqrt(1-v*v),weigh=k=>bothData.spins.find(r=>r.spin===bothData.states[k].spin).energy;
  let kind="push",which="small",way=0,aim=.3,cut=2,s=null,rate=1,m=1,owed=0,job=0,busy=false,goal=0,given=0,field=0,stage="rest",since=0,own=0,was=0,trace=[],told=0,t=0,marked=null,shot=null;
  const put=(k,v)=>{const e=$("Along"+k);if(e.textContent!==v)e.textContent=v},value=k=>$("Along"+k).value,wave=()=>kind==="wave";
@@ -31,8 +31,8 @@ const sledge=(()=>{
  const over=()=>!wave()&&(stage==="glide"&&kind==="push"&&s.time*m-since>GLIDE||stage==="still"&&s.time*m-since>GLIDE/2);
  /** How fast it goes and how fast its clock runs, over the last while */
  function pace(i=trace.length-1,long=8){const b=trace[i];let j=i;while(j>0&&b[0]-trace[j][0]<long)--j;const a=trace[j],d=b[0]-a[0];return d<3?{v:0,clock:1}:{v:(b[1]-a[1])/d,clock:(b[2]-a[2])/(b[3]-a[3])}}
- /** Units of time in a second. The wave of a small one turns once in about a second. */
- const quick=()=>(wave()?TAU/3.2/E.rate:TAU/rate/1.1)*+value("Pace");
+ /** Units of time in a second. The wave of the live ones turns once in three quarters of a second. */
+ const quick=()=>(wave()?TAU/3.2/E.rate:TAU/rate/.75)*+value("Pace");
  function forward(dt){if(wave()){t+=dt*quick();return}owed+=dt*quick();const at=performance.now();while(owed>=s.dt){if(over()){owed=0;break}if(performance.now()-at>26){owed=min(owed,.9*s.dt);break}step();owed-=s.dt}}
  function tick(dt){if(!s&&!wave())begin();++job;busy=false;goal=0;forward(clamp(dt,0,.05));picture();return !over()}
  /** Work ahead a little at a time, so that the page doesn't stop */
@@ -139,7 +139,7 @@ const sledge=(()=>{
  }
  function tables(){
   const all=Object.values(D.runs).flatMap(r=>r.lots),share=r=>r.start_energy/r.start_rate/r.spin;
-  put("Far",num(max(...E.lots.map(l=>l.far))/E.start_wide,0));put("Lost",percent(max(...all.map(l=>1-l.last/l.first)),1));put("Off",num(abs(E.start_off)*PM,1));put("More",percent(share(E)-1));
+  put("Far",num(max(...E.lots.map(l=>l.far))/E.start_wide,0));put("Lost",percent(max(...all.map(l=>abs(1-l.last/l.first)))));put("Off",num(abs(E.start_off)*PM,1));put("More",percent(share(E)-1));
   for(const l of E.lots)fill("AlongRows",[percent(l.v)+" of light speed",num(TAU/l.lag*PM,1)+" pm",num(TAU*D.set.compton/l.v/gamma(l.v),1)+" pm"])
  }
  function show(part){(looks[part]??looks.push)()}

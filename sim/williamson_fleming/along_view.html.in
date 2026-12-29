@@ -2,7 +2,7 @@
  <div class="blBar"><button id="blAlongPushShow">▶ Push it along</button><button id="blAlongStopShow">▶ Push it, then stop it</button><button id="blAlongWaveShow">▶ See an electron’s wave</button></div>
  <div class="blPair blStage">
   <div><div class="blBox"><canvas id="blAlongStage" role="img" aria-label="A cut through the middle of a charge with a wave in it, which goes along to the right. Colours show how far the pairs in the wave have turned at each place. Round it stand pairs that stay where they are and only turn as it goes by."></canvas></div>
-   <div class="blBar"><button id="blAlongPlay">▶ Play</button><button id="blAlongAgain">Start again</button><label for="blAlongPace">Show it</label><select id="blAlongPace"><option value="0.4">slowly</option><option value="1" selected>as usual</option><option value="2.5">fast</option></select></div>
+   <div class="blBar"><button id="blAlongPlay">▶ Play</button><button id="blAlongAgain">Start again</button><label for="blAlongPace">Show it</label><select id="blAlongPace"><option value="0.4">slowly</option><option value="1" selected>as usual</option><option value="2">fast</option></select></div>
    <p class="note" id="blAlongNote"></p>
   </div>
   <div>
@@ -17,7 +17,7 @@
  </div>
  <h2>Does it go on by itself?</h2>
  <div class="blPair">
-  <div><p class="t"><strong>Yes.</strong> Two plates far away push it, as they would push an electron. When we switch them off, it keeps its speed. In our long runs it went on like that for <span id="blAlongFar"></span> times its own radius, and lost <span id="blAlongLost"></span> of its speed at most.</p><p class="t"><strong>No pair goes along with it.</strong> The pairs stay where they are. Watch the one with the ring round it: it only turns as the charge goes by. What goes along is the pattern. Each place hands it on to the next, as Fleming thinks that zeptons hand on their state when they vanish.</p></div>
+  <div><p class="t"><strong>Yes.</strong> Two plates far away push it, as they would push an electron. When we switch them off, it keeps its speed. In our long runs it went on like that for <span id="blAlongFar"></span> times its own radius, and kept its speed to within <span id="blAlongLost"></span>.</p><p class="t"><strong>No pair goes along with it.</strong> The pairs stay where they are. Watch the one with the ring round it: it only turns as the charge goes by. What goes along is the pattern. Each place hands it on to the next, as Fleming thinks that zeptons hand on their state when they vanish.</p></div>
   <div><p class="t"><strong>Then it does what Einstein says of an electron.</strong> The faster it goes, the more energy it has, the slower its own clock runs, and the shorter it gets. Its clock is the wave: how fast the pairs in it turn. The dots on the right are our runs, and the lines are Einstein’s. We never put those lines in. But we did put in rules that treat everything alike at any even speed, and then it has to come out so, apart from what the grid spoils.</p></div>
  </div>
  <div class="blThree">

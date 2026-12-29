@@ -186,7 +186,7 @@ RUNS = {
     "small/up": (2, 64, .3, 1, HOLD, 2.5, .02, UP, (.2, .4), 200),
 }
 TURNED = (ELECTRON, 80, .5, 1, HOLD, 6, .02, ACROSS, 900)     # and one that is pushed gently across its spin for so long
-WHAT = "time speed_x given x y z turned lag_x lag_y lag_z sure wide_x wide_y wide_z energy px py pz spin up_x up_y up_z jx jy jz push".split()
+WHAT = "time given x y z turned lag_x lag_y lag_z sure wide_x wide_y wide_z energy px py pz spin up_x up_y up_z jx jy jz push".split()
 
 
 def ready(spin, n, m, h=1, hold=HOLD, width=6., tol=2e-5):
@@ -332,9 +332,51 @@ def pack(raw):
     return tidy(out)
 
 
+def check(data):
+    """Raise ValueError unless every number the lab draws on is here, and they bear out what it says."""
+    try:
+        inspect(data)
+    except (AttributeError, IndexError, KeyError, TypeError) as error:
+        raise ValueError(f"The results for the electron that we push along are damaged: something is missing ({error!r})") from error
+
+
+def inspect(data):
+    def need(ok, why):
+        if not ok:
+            raise ValueError(f"The results for the electron that we push along are damaged: {why}")
+
+    def number(x, least=-math.inf, most=math.inf):
+        return isinstance(x, (int, float)) and not isinstance(x, bool) and math.isfinite(x) and least <= x <= most
+    need(isinstance(data, dict) and set(data) == {"set", "runs", "cuts", "tipped"}, "something is missing")
+    need(data["set"] == tidy(dict(compton=COMPTON, rows=WHAT)), "they were made in another world")
+    need(set(data["runs"]) == set(RUNS), "a run is missing")
+    for name, r in data["runs"].items():
+        job = RUNS[name]
+        need([r[k] for k in ("spin", "m", "h", "hold", "way")] == [*tidy([job[0], *job[2:5]]), 0 if job[7] == ACROSS else 2], "a run was made with other numbers")
+        need(all(number(r[k], 0) for k in ("rate", "energy", "start_energy", "start_rate", "start_wide", "start_size")) and number(r["start_off"]) and len(r["lots"]) == len(job[8]), "part of a run is missing")
+        for want, l in zip(job[8], r["lots"]):
+            need(all(number(l[k]) for k in ("v", "first", "last", "far", "time", "given", "aside", "pace", "lag", "sure", "long", "energy", "flow", "spin")) and all(number(w) for w in l["wide"]), "part of a run is missing")
+            g = 1/math.sqrt(1-l["v"]**2)
+            need(abs(l["v"]-want) < .04 and l["last"] > .97*l["first"], "it should go on at the speed that we gave it")
+            need(abs(l["pace"]*g-1) < .02 and abs(l["energy"]/g-1) < .03 and abs(l["long"]*g-1) < .09, "it should do what Einstein says")
+            need(l["spin"] > .99 and l["sure"] > .95, "it should keep its spin, and its wave should have stripes")
+    cuts = data["cuts"]
+    need(len(cuts) == 4 and cuts[0]["v"] == 0 and [c["v"] for c in cuts[1:]] == [l["v"] for l in data["runs"]["electron"]["lots"]], "a picture is missing")
+    for c in cuts:
+        need(c["step"] == RUNS["electron"][2] and len(c["middle"]) == 2 and all(number(v, 0, c["n"]) for v in c["middle"]), "part of a picture is missing")
+        for k in ("much", "turned", "agree"):
+            try:
+                long = len(base64.b64decode(c[k], validate=True))
+            except ValueError as error:
+                raise ValueError(f"The results for the electron that we push along are damaged: a picture can't be read ({error!r})") from error
+            need(long == c["n"]**2, "a picture has the wrong size")
+    need(len(data["tipped"]) > 20 and all(len(q) == 5 and all(number(v) for v in q) for q in data["tipped"]), "the run across its spin is missing")
+
+
 if __name__ == "__main__":
     kept = pack(run(Path(os.environ.get("ALONG_RAW", OUT.with_name("along_raw.json")))))
     for k, r in kept["runs"].items():
         print(k, {q: v for q, v in r.items() if q != "lots"}, *r["lots"], sep="\n  ")
     print(*kept["tipped"][::4], sep="\n")
+    check(kept)
     OUT.write_text(json.dumps(kept, separators=(",", ":"))+"\n", encoding="utf-8", newline="\n")

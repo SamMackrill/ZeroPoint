@@ -9,8 +9,6 @@ export const AlongWorld=(()=>{
   /** Where the charge is, from where it began */
   where(){return this.charges[0].x.map((v,a)=>v+this.slid[a])}
   speed(){return hypot(...this.charges[0].v)}
-  /** Things that go along are shorter that way, by this much */
-  short(){return sqrt(1-Math.min(.96,this.speed()**2))}
   /** How far the pairs at a site have turned, as far as we can tell, and how surely. We look at them as the wave has turned them, so the wheels don't matter. At rest they would then point away from the middle, all turned by the same. */
   turnedAt(i,o){
    const {p,charges:[c]}=this,q=this.pointing(i,0,this.seen_),x=this.place(i),d=[x[0]-c.x[0],x[1]-c.x[1],x[2]-c.x[2]],v=c.v,v2=v[0]*v[0]+v[1]*v[1]+v[2]*v[2];
@@ -30,8 +28,8 @@ export const AlongWorld=(()=>{
   }
   /** How wide the wave is along a: the root of the average square */
   width(a){let t=0,m=0,s=0;for(let i=0;i<this.sites;i++){const q=this.much(i),x=this.place(i)[a];t+=q;m+=q*x;s+=q*x*x}return sqrt(s/t-(m/t)**2)}
-  /** Push with plates for a time t. `given` adds up the field times the time, in light speeds times the weight. */
-  pushed(field,t){this.plates=[...field];this.beyond();const n=round(t/this.dt);for(let k=0;k<n;k++)this.step();this.given+=4*PI*hypot(...field)*n*this.dt;return this}
+  /** Push with plates for a time t. `given` adds up what they have given it: the field times the time, and 4 pi for the charge. */
+  pushed(field,t){const n=round(t/this.dt);this.plates=[...field];this.beyond();for(let k=0;k<n;k++)this.step();this.plates=[0,0,0];this.beyond();this.given+=4*PI*hypot(...field)*n*this.dt;return this}
  }
  return {World,wrap}
 })();
