@@ -28,6 +28,19 @@
   const ease=u=>u<=0?0:u>=1?1:u*u*(3-2*u);
 
   const CARDS=[
+   {q:"Can one thing have a charge and an electron’s spin?",chip:"Yes, but we choose its magnet",tone:"part",to:"both/turn",
+    text:()=>`Hide a wave in the middle of a charge, one that counts how far the pairs have turned. It stays there and turns on and on. If you walk round the charge, it takes two rounds to fit, and so it has a spin of ½. With an electron’s charge and weight it is about ${num(bothData.spins.at(-1).wide*bothData.set.compton,1)} pm in radius, near to what Fleming expects. It is a magnet too, about ${num(bothData.spins.at(-1).g/2,0)} times too strong with our usual rules, and about right if we hold the wave harder.`,
+    draw(g,W,H,s){
+     // Field lines of the charge, the ribbon round it with its one edge, and pairs that turn in step
+     const S=Math.min(W*.2,H*.36),yaw=.3*Math.sin(s*.13),tip=.55,c=Math.cos(yaw),q=Math.sin(yaw),C=Math.cos(tip),Q=Math.sin(tip),at=([x,y,z])=>{const u=c*x-q*y,v=q*x+c*y;return [W/2+S*u,H*.47-S*(z*C+v*Q),v*C-z*Q]},items=[];
+     for(let i=0;i<16;i++){const z=1-(2*i+1)/16,r=Math.sqrt(1-z*z),a=i*Math.PI*(3-Math.sqrt(5)),d=[r*Math.cos(a),r*Math.sin(a),z],p=at(d.map(v=>v*.2)),e=at(d.map(v=>v*2.6));g.strokeStyle="rgba(255,176,116,.3)";g.lineWidth=1.2;g.beginPath();g.moveTo(p[0],p[1]);g.lineTo(e[0],e[1]);g.stroke()}
+     const edge=(a,m=1)=>{const t=s*.9-a/2,r=1.35+m*.34*Math.sin(t);return [r*Math.cos(a),r*Math.sin(a),m*.34*Math.cos(t)]},n=80;
+     for(let i=0;i<n;i++){const a=TAU*i/n,b=TAU*(i+1)/n,k=[edge(a),edge(b),edge(b,-1),edge(a,-1)].map(at),z=at([1.35*Math.cos(a),1.35*Math.sin(a),0])[2];items.push([z,()=>{g.fillStyle="rgba(150,165,230,.55)";g.beginPath();k.forEach((p,j)=>j?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]));g.closePath();g.fill()}])}
+     for(let i=0;i<2*n;i++){const p=at(edge(TAU*i/n)),e=at(edge(TAU*(i+1)/n));items.push([p[2]-.03,()=>{g.strokeStyle="#ffd76a";g.lineWidth=S*.045;g.lineCap="round";g.beginPath();g.moveTo(p[0],p[1]);g.lineTo(e[0],e[1]);g.stroke()}])}
+     const t=1.8*s,o=[Math.cos(t)*.13,Math.sin(t)*.13];for(const [R,z,m] of [[.68,0,7],[.45,.42,5],[.45,-.42,5]])for(let i=0;i<m;i++){const a=TAU*(i+(z?.5:0))/m,x=[R*Math.cos(a),R*Math.sin(a),z],P=at([x[0]+o[0],x[1]+o[1],z]),N=at([x[0]-o[0],x[1]-o[1],z]),M=at(x);items.push([M[2],()=>{for(const [E,k] of [[P,"#ff9e5c"],[N,"#5cb0ff"]]){g.strokeStyle=g.fillStyle=k;g.lineWidth=S*.045;g.beginPath();g.moveTo(M[0],M[1]);g.lineTo(E[0],E[1]);g.stroke();g.beginPath();g.arc(E[0],E[1],S*.05,0,TAU);g.fill()}}])}
+     items.push([0,()=>{const p=at([0,0,0]),r=S*.13;g.fillStyle="#d9482f";g.beginPath();g.arc(p[0],p[1],r,0,TAU);g.fill();g.fillStyle="#fff";g.fillRect(p[0]-r*.55,p[1]-r*.13,r*1.1,r*.26);g.fillRect(p[0]-r*.13,p[1]-r*.55,r*.26,r*1.1)}]);
+     const b=at(edge(1.8*s));items.push([b[2]-.05,()=>{const G=g.createRadialGradient(b[0],b[1],0,b[0],b[1],S*.2);G.addColorStop(0,"#fff6cf");G.addColorStop(.35,"rgba(255,215,106,.8)");G.addColorStop(1,"rgba(255,215,106,0)");g.fillStyle=G;g.beginPath();g.arc(b[0],b[1],S*.2,0,TAU);g.fill()}]);
+     items.sort((a,b)=>b[0]-a[0]).forEach(i=>i[1]());label(g,"two rounds, one charge",W/2,H*.95)}},
    {q:"Can a charge hold light?",chip:"Yes, if it is weak",tone:"yes",to:"pairs",
     text:()=>`Pairs near a charge are lined up, so they are stiffer and swing faster. Light at their rate can’t travel in the open space beyond. Pushed at random, ${pct(pairs.runs["push/96"].rows.at(-1)[PC.wave]/pairs.runs["push/96"].rows[0][PC.wave],0)} of the trapped wave was left after 400 T₀.`,
     draw(g,W,H,s){held(g,W/2,H/2,H*.4,s*2)}},
@@ -269,16 +282,17 @@
     text:()=>"One quantum of light held this way, going round at the electron’s rate, has about a third of its energy and twice its spin. The charge is put in by hand, and nothing here explains it.",
     draw(g,W,H,s){const rise=Math.min(1,s/1.2);for(const [y,name,v,shown] of [[.24,"energy",1/Math.PI,"about a third"],[.6,"spin",2,"twice"]]){const x=W*.24,w=W*.3;label(g,name,x-10,H*y+13,"right");g.fillStyle="#35566b";g.fillRect(x,H*y-6,w,11);g.fillStyle="#4ddac8";g.fillRect(x,H*y+8,w*v*rise,11);label(g,shown,x+w*v+8,H*y+18,"left")}label(g,"dark: a real electron",W*.24,H*.95,"left")}}];
   // What an electron has to do, and how far we are. The first thing on the page, so keep each to two or three lines.
-  const ringsKeep=()=>Object.values(keepData.most).map(v=>2*v/keepData.set.hbar).sort((a,b)=>a-b).map(v=>pct(v,0)).join(" or ");
   const NEEDS=[
-   {q:"Go round for ever",chip:"A single ring does",tone:"part",to:"keep/held",text:()=>"Light on Williamson’s double loop leaks away. A double loop made of the pairs themselves falls over into a single ring. That ring does go on turning, if each pair has a swing of its own."},
-   {q:"Fit together after two rounds, not one",chip:"Yes",tone:"yes",to:"belt/two",text:()=>"Pairs that hold on to their neighbours do that. Turn a ball among them once and they are twisted. Turn it twice and they come free."},
-   {q:"Have a charge",chip:"Yes, but not on a ring",tone:"part",to:"hedgehog/meet",text:()=>"A place that all pairs point away from acts as a charge, if there is something like Maxwell’s wheels between the pairs. But it isn’t a loop, and our rings have no charge."},
-   {q:"Have its spin",chip:"Only a small part",tone:"part",to:"keep/fast",text:()=>`A ring of pairs keeps ${ringsKeep()} of an electron’s spin, in the two cases we tried. A knot of pairs that can be turned in every way can keep all of a proton’s.`},
-   {q:"Be a small magnet",chip:"Not tried yet",tone:"no",mark:"?",to:"current/wheels",text:()=>"An electron is a magnet, twice as strong as its spin alone would explain. We have only looked at charges that move past, and there the magnetism can come out right."},
+   {q:"Go round for ever",chip:"Yes",tone:"yes",to:"both/turn",text:()=>"Light on Williamson’s double loop leaks away, and a double loop of pairs falls over. But a wave that hides in the middle of a charge turns on and on, for as long as we looked."},
+   {q:"Fit together after two rounds, not one",chip:"Yes",tone:"yes",to:"both/walk",text:()=>"Walk round our charge and keep facing it. After one round the wave in it is upside down, and only after two does it fit. That is because it counts turns by halves, and because of the charge in the middle."},
+   {q:"Have a charge",chip:"Yes, but we choose how strong",tone:"part",to:"hedgehog/meet",text:()=>"A place that all pairs point away from acts as a charge, if there is something like Maxwell’s wheels between the pairs. But nothing here tells us why an electron’s charge is as strong as it is."},
+   {q:"Have its spin",chip:"Yes",tone:"yes",to:"both/runs",text:()=>"One quantum of a wave that needs two rounds has a spin of ½, as an electron does. It comes from the wave and the charge together: without the charge, the same wave has none. That waves come in quanta is something we put in."},
+   {q:"Be a small magnet",chip:"Yes, but we choose how strong",tone:"part",to:"both/electron",text:()=>`Our charge with a wave in it is a magnet by itself. With our usual rules it is about ${num(bothData.spins.at(-1).g/2,0)} times too strong. The harder we hold the wave, the weaker it gets, and for one choice it is about right. But nothing tells us to make that choice.`},
    {q:"Go on when nobody pushes",chip:"Yes",tone:"yes",to:"push/go",text:()=>"A charge is handed on from place to place, and the pairs that it sets turning carry it along. Near light speed it gets harder and harder to push."},
-   {q:"Have the right weight and size",chip:"No",tone:"no",to:"hedgehog/lead",text:()=>"We can’t work out its weight. If all of it came from our charge, the charge would have to be wider than a proton, and experiments see nothing that big."},
-   {q:"Do all of that at once",chip:"No",tone:"no",to:"pairs/electron",text:()=>"Each of these is a study of its own, some with different rules. This is what is missing most."}];
+   {q:"Have its charge in the middle",chip:"No",tone:"no",to:"both/electron",text:()=>"With a charge as weak as an electron’s, ours sits at one end of its wave, about 3 pm off. People have looked very hard for anything like that in real electrons, and there is nothing. From about three times that charge on, ours sits in the middle too."},
+   {q:"Have the right size",chip:"Near to what Fleming expects",tone:"part",to:"both/electron",text:()=>`With an electron’s charge and weight ours is about ${num(bothData.spins.at(-1).wide*bothData.set.compton,1)} pm in radius. Fleming expects 1.2 to 1.6. But experiments that shoot electrons at each other see nothing that big.`},
+   {q:"Have the right weight",chip:"No",tone:"no",to:"hedgehog/lead",text:()=>"We can’t work it out. We say how much the whole thing weighs, and the size follows from that."},
+   {q:"Do all of that at once",chip:"Most of it",tone:"part",to:"both/jolt",text:()=>"Charge, spin, two rounds and a magnet now sit in one thing that lasts. We haven’t pushed it along yet, and we haven’t let it meet another."}];
   // Williamson and van der Mark's electron: a path that goes twice round before it closes, light that runs along it, and pairs that point at it
   function goal(g,W,H,s){
    const S=Math.min(W*.26,H*.5),yaw=.25*Math.sin(s*.12),tip=.62+.12*Math.sin(s*.17),c=Math.cos(yaw),q=Math.sin(yaw),C=Math.cos(tip),Q=Math.sin(tip),eye=([x,y,z])=>{const u=c*x-q*y,v=q*x+c*y;return [W/2+S*u,H*.5-S*(z*C+v*Q),v*C-z*Q]};
@@ -307,7 +321,7 @@
     const head=document.createElement("div");head.append(h,chip);a.append(mark,head,p);li.append(a);$("Needs").append(li)}
    const tally=tone=>NEEDS.filter(need=>need.tone===tone).length;
    $("Count").textContent=`${tally("yes")} done, ${tally("part")} partly, ${tally("no")} still to do.`;
-   $("Next").innerHTML="<strong>What we try next.</strong> A charge that turns. In the middle of our charge the pairs don’t agree, so a wave may be able to hide there. If it counts how far pairs have turned, and not just where they end up, it only fits together after two rounds, just as in their drawing. Then one thing would have both charge and spin, and it should be a small magnet too. We’ll see how strong.";
+   $("Next").innerHTML="<strong>What we try next.</strong> Push it along, and let a plus and a minus one meet. And look for a reason behind the numbers that we now choose: how hard the wave is held, how strong the charge is, and how much it all weighs.";
    // The rest is there for those who want it, but folded away
    let back=false;
    for(const chapter of CHAPTERS){const h=document.createElement("h2"),p=document.createElement("p"),grid=document.createElement("div");
