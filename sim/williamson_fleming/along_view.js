@@ -44,7 +44,7 @@ const sledge=(()=>{
  const SHOTS={};
  function saved(i){
   if(SHOTS[i])return SHOTS[i];const q=D.cuts[i],read=k=>Uint8Array.from(atob(q[k]),c=>c.charCodeAt(0)),lot=i?LOTS[i-1]:null;
-  return SHOTS[i]={wide:q.n,high:q.n,one:q.step,mid:q.middle,much:Float32Array.from(read("much"),v=>(v/255)**2),turned:Float32Array.from(read("swing"),v=>v/256*TAU),agree:Float32Array.from(read("agree"),v=>v/255),v:lot?lot.v:0,pace:lot?lot.pace*SWING:SWING,lag:lot?lot.lag:0}
+  return SHOTS[i]={wide:q.n,high:q.n,one:q.step,mid:q.middle,much:Float32Array.from(read("much"),v=>(v/255)**2),turned:Float32Array.from(read("swing"),v=>v/256*TAU),agree:Float32Array.from(read("agree"),v=>(v/255)**2),told:true,v:lot?lot.v:0,pace:lot?lot.pace*SWING:SWING,lag:lot?lot.lag:0}
  }
  function picked(){shot=saved(cut)}
  const O=[0,0];
@@ -57,11 +57,11 @@ const sledge=(()=>{
   return {wide,high,one:1,mid:[c.x[way]+s.half[way],c.x[up]+s.half[up]],much,agree,turned}
  }
  const HUES=Array.from({length:360},(_,i)=>{const a=i/360*TAU;return [round(150+100*cos(a)),round(135+88*cos(a-2.15)),round(158+92*cos(a-4.2))]}),hue=a=>HUES[((round(a/TAU*360)%360)+360)%360],shade=a=>`rgb(${hue(a)})`;
- const sheet=document.createElement("canvas");
- /** Colours for how far the pairs have turned, and more of them where there is more of the wave */
+ const GREY=[96,112,126],clear=v=>clamp(Math.log(max(v,1e-9)/.0005)/Math.log(20),0,1),sheet=document.createElement("canvas");
+ /** Colours for how far the pairs have turned, and more of them where there is more of the wave. Grey where hardly any pairs are left to tell it by. */
  function paint(q,more){
   sheet.width=q.wide;sheet.height=q.high;const g=sheet.getContext("2d"),d=g.createImageData(q.wide,q.high);
-  for(let b=0;b<q.high;b++)for(let a=0;a<q.wide;a++){const j=b*q.wide+a,o=4*((q.high-1-b)*q.wide+a),c=hue(q.turned[j]+more);d.data[o]=c[0];d.data[o+1]=c[1];d.data[o+2]=c[2];d.data[o+3]=255*clamp(1.25*sqrt(q.much[j])-.06,0,1)}g.putImageData(d,0,0);return sheet
+  for(let b=0;b<q.high;b++)for(let a=0;a<q.wide;a++){const j=b*q.wide+a,o=4*((q.high-1-b)*q.wide+a),c=hue(q.turned[j]+more),w=q.told?.22+.78*clear(q.agree[j]):1;for(let i=0;i<3;i++)d.data[o+i]=w*c[i]+(1-w)*GREY[i];d.data[o+3]=255*clamp(1.25*sqrt(q.much[j])-.06,0,1)}g.putImageData(d,0,0);return sheet
  }
 
  // --- The picture ------------------------------------------------------------------------------------
@@ -102,7 +102,7 @@ const sledge=(()=>{
   const set=(lh,l,ls,rh,r,rs)=>{put("LeftHead",lh);put("Left",l);put("LeftSay",ls);put("RightHead",rh);put("Right",r);put("RightSay",rs)};
   if(wave()){
    const {v}=shot,ours=v&&stripe(shot)*PM,his=TAU*D.set.compton/(v||1)/gamma(v);put("Top","An electron’s charge and weight");if(!v)set("Its stripes","none","all in step","De Broglie’s","none","either");else set("Its stripes are",num(ours,1),"pm wide","De Broglie’s are",num(his,1),"pm wide");
-   put("Say",v?`It goes at ${percent(v)} of light speed. In front the wave is behind what it is at the back, so one colour after another runs through it. From one place to the next with the same colour is one stripe.`:"It is at rest. The wave swings everywhere together, so all of it changes colour at once.")
+   put("Say",v?`It goes at ${percent(v)} of light speed. In front the wave is behind what it is at the back, so one colour after another runs through it, along the rim where there are pairs to show it. From one place to the next with the same colour is one stripe.`:"It is at rest. The wave swings everywhere together, so all of it changes colour at once.")
   }else{
    const {v,clock}=pace();put("Top","What it does");set("It goes at",percent(abs(v)),"of light speed","Its clock runs at",percent(clock),"of one left behind");
    put("Say",stage==="rest"?"It is at rest. The pairs in the wave turn all together, so it has one colour, and that changes all at once.":stage==="push"?"The plates push it, and it goes faster and faster. The pairs stay where they are. Watch the ringed one: it only turns as the charge goes by.":stage==="glide"?`The plates are off, and it goes on by itself. Pairs in front are behind those at the back now, so you see ${way?"stripes across its path":"stripes"}. And its clock runs slow.`:stage==="brake"?"Now the plates hold it back, just as long and as hard as they pushed.":"It has stopped, and its clock keeps up again. But it stays behind by what it lost on the way.")
@@ -112,10 +112,10 @@ const sledge=(()=>{
   const [g,W,H]=fit($("AlongLine")),span=(c,l)=>`<span style="color:var(${c})">${l}</span>`;
   if(wave()){
    // The wave along its path, as it is now
-   const q=shot,k=round(q.mid[1]),lo=-11,a=axes(g,W,H,{x0:lo*PM,x1:-lo*PM,y0:-1.25,y1:1.25,yt:[-1,0,1],yf:v=>num(v,0),xt:[-4,-2,0,2,4],xf:v=>num(v,0),xl:"Place along its path, pm"}),p=[],his=[],now=q.pace*t,f=a_=>cos(q.turned[k*q.wide+a_]+now);
+   const q=shot,k=round(q.mid[1]),lo=-11,a=axes(g,W,H,{x0:lo*PM,x1:-lo*PM,y0:-1.25,y1:1.25,yt:[-1,0,1],yf:v=>num(v,0),xt:[-4,-2,0,2,4],xf:v=>num(v,0),xl:"Place along its path, pm"}),p=[],his=[],now=q.pace*t,sure=[[]],f=a_=>cos(q.turned[k*q.wide+a_]+now);
    const mid=(()=>{let c=0,z=0;for(let i=0;i<q.wide;i++){const w=q.much[k*q.wide+i],b=q.turned[k*q.wide+i]+q.lag*(i-q.mid[0])*q.one;c+=w*cos(b);z+=w*sin(b)}return atan2(z,c)})();
-   for(let i=0;i<q.wide;i++){const x=(i-q.mid[0])*q.one;if(abs(x)>-lo)continue;const w=sqrt(q.much[k*q.wide+i]);p.push([a.x(x*PM),a.y(w*f(i))])}
-   for(let i=0;i<=160;i++){const x=lo+i/160*-2*lo;his.push([a.x(x*PM),a.y(cos(mid+now-q.v*gamma(q.v)*x*PM/D.set.compton))])}line(g,his,css("--sub"),1.4,[5,5]);line(g,p,css("--amber"),2.8);$("AlongKey").innerHTML=span("--amber","our wave along its path")+"<span>dashed: de Broglie’s</span>";return
+   for(let i=0;i<q.wide;i++){const x=(i-q.mid[0])*q.one;if(abs(x)>-lo)continue;const w=sqrt(q.much[k*q.wide+i]);const at=[a.x(x*PM),a.y(w*f(i))];p.push(at);if(clear(q.agree[k*q.wide+i])>.5)sure.at(-1).push(at);else if(sure.at(-1).length)sure.push([])}
+   for(let i=0;i<=160;i++){const x=lo+i/160*-2*lo;his.push([a.x(x*PM),a.y(cos(mid+now-q.v*gamma(q.v)*x*PM/D.set.compton))])}line(g,his,css("--sub"),1.4,[5,5]);line(g,p,css("--amber"),1.2);for(const l of sure)if(l.length>1)line(g,l,css("--amber"),3.2);$("AlongKey").innerHTML=span("--amber","our wave along its path (thin where hardly any pairs are left to tell)")+"<span>dashed: de Broglie’s</span>";return
   }
   const t1=trace.at(-1)[0],w=max(24,min(110,t1)),t0=max(0,t1-w),gap=w>60?20:w>30?10:5,a=axes(g,W,H,{x0:t0,x1:t0+w,y0:0,y1:1.1,yt:[0,.25,.5,.75,1],yf:v=>num(100*v,0)+"%",xt:[0,1,2,3,4,5,6,7].map(i=>(ceil(t0/gap)+i)*gap).filter(v=>v<=t0+w),xf:v=>num(v,0),xl:"Units of time"}),all=trace.map((q,i)=>[q[0],i]).filter(q=>q[0]>=t0).map(([x,i])=>({x,...pace(i)}));
   line(g,all.map(q=>[a.x(q.x),a.y(sqrt(1-min(.9,q.v*q.v)))]),css("--sub"),1.4,[5,5]);line(g,all.map(q=>[a.x(q.x),a.y(clamp(abs(q.v),0,1.1))]),css("--sea"),2.6);line(g,all.map(q=>[a.x(q.x),a.y(clamp(q.clock,0,1.1))]),css("--amber"),2.6);$("AlongKey").innerHTML=span("--sea","how fast it goes")+span("--amber","how fast its clock runs")+"<span>dashed: Einstein’s clock at that speed</span>"
@@ -123,7 +123,7 @@ const sledge=(()=>{
  const KINDS=[["electron","--amber","an electron’s charge"],["middle","--sea","4.6 times as much"],["small","--lilac","21 times as much"]];
  function charts(){
   for(const [id,f,says,y0,y1,yt,yf] of [["AlongHeavy",l=>l.energy,v=>gamma(v),.98,1.2,[1,1.05,1.1,1.15],v=>num(v,2)],["AlongClock",l=>l.pace,v=>1/gamma(v),.82,1.02,[.85,.9,.95,1],v=>percent(v)],["AlongShort",l=>l.long,v=>1/gamma(v),.82,1.02,[.85,.9,.95,1],v=>percent(v)]]){
-   const [g,W,H]=fit($(id)),a=axes(g,W,H,{x0:0,x1:.56,y0,y1,yt:yt.filter(v=>v>=y0),yf,xt:[0,.2,.4,.6],xf:v=>num(100*v,0)+"%",xl:"Its speed"}),p=[];for(let i=0;i<=56;i++)p.push([a.x(i/100),a.y(says(i/100))]);line(g,p,css("--sub"),1.6);
+   const [g,W,H]=fit($(id)),a=axes(g,W,H,{x0:0,x1:.56,y0,y1,yt:yt.filter(v=>v>=y0),yf,xt:[0,.2,.4],xf:v=>num(100*v,0)+"%",xl:"Its speed"}),p=[];for(let i=0;i<=56;i++)p.push([a.x(i/100),a.y(says(i/100))]);line(g,p,css("--sub"),1.6);
    for(const [k,c] of KINDS)for(const [n,r] of Object.entries(D.runs)){if(n.split("/")[0]!==k||n==="electron/coarse")continue;for(const l of [{v:0,energy:1,pace:1,long:1},...r.lots]){const x=a.x(l.v),y=a.y(f(l));g.strokeStyle=g.fillStyle=css(c);g.lineWidth=2;g.beginPath();g.arc(x,y,4.2,0,TAU);if(r.way)g.fill();else g.stroke()}}
   }
   $("AlongRunsKey").innerHTML="<span>line: Einstein</span>"+KINDS.map(([,c,l])=>`<span style="color:var(${c})">${l}</span>`).join("")+"<span>full dots: pushed along the spin</span><span>rings: pushed across it</span>"
@@ -131,7 +131,7 @@ const sledge=(()=>{
 
  // --- Controls ------------------------------------------------------------------------------------
  const BUTTONS={push:"Push",stop:"Stop",wave:"Wave"};
- function controls(){for(const [k,b] of Object.entries(BUTTONS))$("Along"+b+"Show").setAttribute("aria-pressed",String(k===kind));$("AlongPushBar").hidden=wave();$("AlongWaveBar").hidden=!wave();put("AimOut",`${num(100*aim,0)}% of light speed`);$("AlongAim").setAttribute("aria-valuetext",`${num(100*aim,0)}% of light speed`);put("Note",wave()?"A cut from our long runs, along its spin. The colour shows where the wave is in its swing. It swings once while its pairs turn twice. The plus is where its field seems to come from.":way?"A cut along its spin. The colour shows how far the pairs in the wave have turned.":"We look along its spin. The colour shows how far the pairs in the wave have turned.")}
+ function controls(){for(const [k,b] of Object.entries(BUTTONS))$("Along"+b+"Show").setAttribute("aria-pressed",String(k===kind));$("AlongPushBar").hidden=wave();$("AlongWaveBar").hidden=!wave();put("AimOut",`${num(100*aim,0)}% of light speed`);$("AlongAim").setAttribute("aria-valuetext",`${num(100*aim,0)}% of light speed`);put("Note",wave()?"A cut from our long runs, along its spin. The colour shows where the wave is in its swing. It swings once while its pairs turn twice. In the grey middle hardly any pairs are left to tell it by. The plus is where its field seems to come from.":way?"A cut along its spin. The colour shows how far the pairs in the wave have turned.":"We look along its spin. The colour shows how far the pairs in the wave have turned.")}
  function first(){begin();controls();if(calm()&&!wave())ahead()}
  const go=()=>{if(calm()&&playing)pause();first();draw();if(!playing&&!calm())toggle()};
  const looks={push:()=>{kind="push";go()},stop:()=>{kind="stop";go()},wave:()=>{kind="wave";go()}};
@@ -141,7 +141,7 @@ const sledge=(()=>{
  }
  function tables(){
   const all=Object.values(D.runs).flatMap(r=>r.lots),share=r=>r.start_energy/r.start_rate/r.spin;
-  put("Far",num(max(...E.lots.map(l=>l.far))/E.start_wide,0));put("Lost",percent(max(...all.map(l=>abs(1-l.last/l.first)))));put("Off",num(abs(E.start_off)*PM,1));put("More",percent(share(E)-1));{const others=bothData.rules.map(r=>r.energy/r.rate/bothData.set.electron-1);put("Less",percent(min(...others)));put("Most",percent(max(...others)))}
+  put("Far",num(max(...E.lots.map(l=>l.far))/E.start_wide,0));put("Lost",percent(max(...all.map(l=>abs(1-l.last/l.first)))));put("Off",num(abs(E.start_off)*PM,1));{const [,far,tip]=D.tipped.at(-1);put("Tip",num(tip,0)+"°");put("TipFar",num(far*PM,0))}put("More",percent(share(E)-1));{const others=bothData.rules.map(r=>r.energy/r.rate/bothData.set.electron-1);put("Less",percent(min(...others)));put("Most",percent(max(...others)))}
   for(const l of LOTS)fill("AlongRows",[percent(l.v)+" of light speed",num(stripe(l)*PM,1)+" pm",num(TAU*D.set.compton/l.v/gamma(l.v),1)+" pm"])
  }
  function show(part){(looks[part]??looks.push)()}

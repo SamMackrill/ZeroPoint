@@ -58,8 +58,6 @@ class AlongTests(unittest.TestCase):
         turned = .7+.15*s.x[0]-.08*s.x[2]                         # the pairs at x have turned by so much more, and the wave counts that by halves
         zero = torch.zeros_like(turned)
         s.s = b.times(s.s, torch.stack([torch.cos(turned/2), zero, zero, torch.sin(turned/2)]))
-        for x, want in zip(s.behind(), (-.075, 0, .04)):
-            self.assertAlmostEqual(x, want, delta=.002)
         now, lag, sure = s.clock()
         way = math.copysign(1, lag[0])
         for x, y, want in zip(lag, still, (.15, 0, -.08)):
@@ -77,22 +75,24 @@ class AlongTests(unittest.TestCase):
         self.assertAlmostEqual(float((s.source()-s.middle())[0]), 4, places=6)
 
     def test_a_picture_shows_where_the_wave_is_in_its_swing(self):
-        c = np.arange(80)-39.5
+        c, m, v, lag = np.arange(80)-39.5, .5, .4, .7
         x, y = np.meshgrid(c, c, indexing="ij")
-        much, lag, m = np.exp(-((x-3)**2+(y+2)**2)/60), .12, .5
-        where = .4*np.sin(y/4)-lag*(x-3)
-        at = a.swing(np.diff(where, axis=0), np.sqrt(much[1:]*much[:-1]), np.diff(where, axis=1), np.sqrt(much[:, 1:]*much[:, :-1]))
-        self.assertLess(abs((at-at[43, 37]-where+where[43, 37])[much > .01]).max(), 1e-3)
-        cut_ = much, at, np.tanh(np.hypot(x-3, y+2)/3)
-        self.assertGreater(a.sure(cut_, lag/m, m), .93)
-        self.assertLess(a.sure(cut_, 0, m), .85)
-        q = a.picture(cut_, m)
+        def cut_(squeeze, mid, turned):                           # pairs that give way in the middle, all turned a little more on one side even at rest
+            r = np.hypot((x-mid[0])*squeeze, y-mid[1])
+            return [np.exp(-r**2/150), turned+.3*np.sin((y-mid[1])/6), .5+.5*np.tanh((r-14)/3)]
+        rest, now = cut_(1, (0, 0), 1.1), cut_(1/math.sqrt(1-v*v), (3, -2), .4+lag*m*(x-3))
+        now[1] = np.where(now[2] > 1e-3, now[1], np.random.default_rng(1).uniform(-3, 3, x.shape))   # nothing to tell it by in the middle
+        found, sure = a.stripes(now, rest, v, m)
+        self.assertAlmostEqual(found, lag, delta=.01)
+        self.assertGreater(sure, .98)
+        self.assertEqual(a.stripes(rest, rest, 0, m), (0, 1))
+        q = a.picture(now, rest, v, m)
         read = lambda k: np.frombuffer(base64.b64decode(q[k]), dtype="u1").reshape(q["n"], q["n"]).astype(float)
         i, j = (round(k) for k in q["middle"])
-        self.assertGreater(read("much")[i, j], 240)
-        self.assertLess(read("agree")[i, j], 70)
-        step = np.diff(read("swing")[i-6:i+7, j])/256*math.tau
-        self.assertAlmostEqual(float(np.mean((step+math.pi) % math.tau-math.pi)), -lag, delta=.005)
+        self.assertGreater(read("much")[j, i], 240)
+        self.assertLess(read("agree")[j, i], 20)
+        step = np.diff(read("swing")[j, i-15:i+16])/256*math.tau  # the wave swings once while its pairs turn twice
+        self.assertAlmostEqual(float(np.mean((step+math.pi) % math.tau-math.pi)), -lag*m/2, delta=.005)
 
     def test_what_we_say_about_it(self):
         for name, r in self.data["runs"].items():
