@@ -106,6 +106,12 @@ class AlongTests(unittest.TestCase):
         for lot in e["lots"]:                                     # how many stripes our wave has, next to de Broglie's
             many = says*lot["lag"]/(lot["v"]/math.sqrt(1-lot["v"]**2)*e["start_energy"])
             self.assertTrue(.85 < many < .95, many)
+        # The table in along.md: speed, how many of its radii it went, and how much of its speed it kept
+        said = [[float(v.strip(" %")) for v in line.split("|")[3:6]] for line in a.OUT.parents[1].joinpath("along.md").read_text(encoding="utf-8").splitlines() if line.startswith("|") and "spin |" in line or "| across |" in line]
+        runs = self.data["runs"]
+        for v, far, kept in said:
+            self.assertTrue(any(abs(100*lot["v"]-v) < .06 and round(lot["far"]/r["start_size"]) == far and abs(100*lot["last"]/lot["first"]-kept) < .06 for r in runs.values() for lot in r["lots"]), (v, far, kept))
+        self.assertEqual(len(said), 11)
 
     def test_a_damaged_file_stops_the_build(self):
         a.check(self.data)
