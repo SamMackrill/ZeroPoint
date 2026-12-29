@@ -94,7 +94,7 @@ What stays is the reason. If whatever goes round in an electron is slower than t
 - All the energy in a box stayed the same, to the four digits that we kept, in every run.
 - Grids have steps of 0.2 to 0.3. The ring is a little over one unit in radius, so that is about 4 to 6 steps.
 - For the rings that we set turning, we watched 22 units of time. The spin that was left still changed a little at the end.
-- In the live picture the world is a ball 19 units wide. Waves die away near its edge, and the field of the pairs is only worked out near the ring.
+- In the live picture the world is a ball 19 units wide. Waves die away near its edge, and the field of the pairs is only worked out near the ring. A ring that we set turning also drifts along its axis: up to about four units in the 80 that the lab runs, at the fastest setting and without a hold. So the live world goes along with it.
 
 ## Whose idea it is
 

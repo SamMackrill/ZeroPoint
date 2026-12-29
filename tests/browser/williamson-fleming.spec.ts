@@ -1185,6 +1185,19 @@ test('the overview answers each question and opens the lab behind it', async ({ 
     const still = await looks(0);
     await page.locator('#blStoryPlay').click();
     await expect.poll(() => looks(0)).not.toBe(still);
+    // While the overview is paused, scrolling paints the cards again, but nothing in them goes on
+    for (const live of ['knots/double', 'keep/held']) {
+      const card = page.locator(`.blCard[href="#ball/${live}"]`), look = () => card.locator('canvas').evaluate((c: HTMLCanvasElement) => c.toDataURL());
+      await card.scrollIntoViewIfNeeded();
+      const first = await look();
+      await expect.poll(look).not.toBe(first);
+      await page.locator('#blStoryPlay').evaluate((b: HTMLButtonElement) => b.click());
+      await expect(page.locator('#blStoryPlay')).toHaveText(/Play/);
+      const paused = await look();
+      for (let k = 0; k < 8; k++) await page.evaluate(() => { window.dispatchEvent(new Event('scroll')); });
+      expect(await look()).toBe(paused);
+      await page.locator('#blStoryPlay').evaluate((b: HTMLButtonElement) => b.click());
+    }
     for (let i = 0; i < await cards.count(); i++) {
       await page.goto(edition.href + '#ball/story');
       const target = (await cards.nth(i).getAttribute('href'))!.slice('#ball/'.length), [view, part] = target.split('/');

@@ -25,18 +25,18 @@ const carousel=(()=>{
 
  // --- The picture ------------------------------------------------------------------------------------
  let sheet=null;
- /** The pairs on a level cut through the middle: orange where they lean one way, and blue where they lean the other way */
+ /** The pairs on a level cut through the middle of the ring: orange where they lean one way, and blue where they lean the other way */
  function waves(g,w,R){
-  const n=sheet?.width??(sheet=Object.assign(document.createElement("canvas"),{width:120,height:120})).width,q=sheet.getContext("2d"),img=q.createImageData(n,n),{p,h,half,off}=w,far=half[0]*h-.5;
+  const n=sheet?.width??(sheet=Object.assign(document.createElement("canvas"),{width:120,height:120})).width,q=sheet.getContext("2d"),img=q.createImageData(n,n),{p,h,half,off,middle}=w,far=half[0]*h-.5,up=middle[2]/h+half[2],z=Math.floor(up),f1=up-z,f0=1-f1;
   for(let j=0;j<n;j++)for(let i=0;i<n;i++){
-   const x=((i+.5)/n*2-1)*R,y=((j+.5)/n*2-1)*R,r=hypot(x,y);if(r>min(R,far))continue;const X=x/h+half[0],Y=y/h+half[1],a=X|0,b=Y|0,u=X-a,v=Y-b,o=3*(a*off[0]+b*off[1]+half[2]),A=3*off[0],B=3*off[1],l=(1-u)*((1-v)*p[o]+v*p[o+B])+u*((1-v)*p[o+A]+v*p[o+A+B]);
+   const x=((i+.5)/n*2-1)*R,y=((j+.5)/n*2-1)*R,r=hypot(x,y);if(r>min(R,far))continue;const X=(x+middle[0])/h+half[0],Y=(y+middle[1])/h+half[1],a=X|0,b=Y|0,u=X-a,v=Y-b,o=3*(a*off[0]+b*off[1]+z),A=3*off[0],B=3*off[1],lean=o=>f0*p[o]+f1*p[o+3],l=(1-u)*((1-v)*lean(o)+v*lean(o+B))+u*((1-v)*lean(o+A)+v*lean(o+A+B));
    const m=4*(j*n+i),f=min(1,1.5*sqrt(abs(l)*max(1,r/3)))*min(1,(min(R,far)-r)/1.2),c=l>0?[255,158,92]:[92,176,255];for(let k=0;k<3;k++)img.data[m+k]=c[k];img.data[m+3]=round(205*f)
   }
   q.putImageData(img,0,0);g.imageSmoothingEnabled=true;g.drawImage(sheet,-R,-R,2*R,2*R)
  }
  const night=(g,W,H)=>{const q=g.createRadialGradient(W/2,H*.45,10,W/2,H*.5,W*.7);q.addColorStop(0,"#0b2135");q.addColorStop(1,"#040b15");g.fillStyle=q;g.fillRect(0,0,W,H)};
  /** The ring from above, with the waves round it */
- function scene(g,W,H,w,{turn=yaw,tip=tilt,size=9,loops=[]}={}){knotted.scene(g,W,H,w,{turn,tip,size,loops,ways:WAYS,show:size>6?"only":"loops",floor:g=>waves(g,w,min(size*1.15,w.half[0]*w.h-.5))})}
+ function scene(g,W,H,w,{turn=yaw,tip=tilt,size=9,loops=[]}={}){knotted.scene(g,W,H,w,{turn,tip,size,loops,ways:WAYS,middle:w.middle,show:size>6?"only":"loops",floor:g=>waves(g,w,min(size*1.15,w.half[0]*w.h-.5))})}
  function picture(){
   if(!s)first();if(!playing&&goal&&!busy)ahead(goal);const [g,W,H]=fit($("KeepStage"));night(g,W,H);if(drawn!==s.time+resting){loops=WAYS.map(v=>s.loops(v,{within:3.6}));drawn=s.time+resting}
   scene(g,W,H,s,{size:wide(),loops});words()

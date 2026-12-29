@@ -1566,7 +1566,7 @@ body:has(#ballLab:not([hidden])){background:var(--background,light-dark(#fff,#12
   <div><p class="t"><strong>It has too little spin.</strong> Take the scale of <a href="#ball/hedgehog">Charge in real space</a>, where the pairs round an electron make its field. Then the ring can keep only a small part of an electron’s spin. A stronger hold would help, but then the loops would have to run round faster than light.</p><p class="t"><strong>And it has no charge.</strong> As many field lines go into the ring as come out of it.</p></div>
   <div><p class="t"><strong>Most of its energy isn’t in the turning.</strong> In Williamson’s electron all of it is, since the light that goes round is all there is.</p><p class="t"><strong>We put the hold in by hand.</strong> It makes all pairs far away point the same way. Fleming’s pairs in empty space don’t do that. We don’t know yet what else could give them a swing of their own.</p></div>
  </div>
- <p class="note">In one unit of time light goes one unit of length, and the ring where the pairs point straight down is a little over one unit in radius. “Its spin” in the graph is in the units of the study. For the spin that is left we count what is within 3.5 units of the middle. The long runs used grids of up to 750,000 places, and all the energy stayed the same to within a tenth of a percent. The live picture has 120,000 places. There the waves die away near the edge, so that few come back, and the field of the pairs is only worked out near the ring.</p>
+ <p class="note">In one unit of time light goes one unit of length, and the ring where the pairs point straight down is a little over one unit in radius. “Its spin” in the graph is in the units of the study. For the spin that is left we count what is within 3.5 units of the middle. The long runs used grids of up to 750,000 places, and all the energy stayed the same to within a tenth of a percent. The live picture has 120,000 places. There the waves die away near the edge, so that few come back, and the field of the pairs is only worked out near the ring. A ring that we set turning also drifts slowly along its axis, and the picture goes along with it.</p>
 </div>
 
 <div id="blView_turn" hidden>
@@ -4442,14 +4442,14 @@ const ballLab=(()=>{
    {q:"Could a knot of pairs hold itself together?",chip:"A ring can, the double loop can’t",tone:"part",to:"knots/double",
     text:()=>"Williamson’s light leaks off its loop. But pairs can make a loop too. Those that point one way lie on it, and the loops of any two ways are linked like a chain. If it costs energy to make a field, such a ring keeps its size, and so does a trefoil. The double loop only stands like a pencil on its tip: slide its halves a little sideways, and it falls over into a single ring. And none of them has a charge, so none is an electron.",
     draw(g,W,H,s){if(!this.w){this.w=new KnotsWorld.Pairs({kind:"double",h:.4});this.n=0}
-     // It settles while you look, and then only the picture turns
-     if(this.n<100){this.w.step();if(this.n++%12===0||this.n===100)this.loops=[.7,3.84].map(t=>this.w.loops(KnotsWorld.toward(1.66,t)))}
+     // It settles while you look, and then only the picture turns. When the overview is paused, scrolling still paints it, so go on only if time has.
+     const on=this.s!==s;this.s=s;if(on&&this.n<100){this.w.step();if(this.n++%12===0||this.n===100)this.loops=[.7,3.84].map(t=>this.w.loops(KnotsWorld.toward(1.66,t)))}
      knotted.scene(g,W,H*.94,this.w,{turn:.5+.2*s,tip:.9,loops:this.loops,ways:[.7,3.84].map(t=>KnotsWorld.toward(1.66,t)),size:3.6});g.fillStyle="rgba(5,15,26,.75)";g.fillRect(0,H*.875,W,H*.125);label(g,"each loop goes round twice, and the two are linked",W/2,H*.95)}},
    {q:"Can such a ring go on turning?",chip:"Yes, if it turns slowly enough",tone:"part",to:"keep/held",
     text:()=>"An electron spins for ever. A ring of pairs that turns gives off waves, and they carry its spin away. But if all pairs would rather point up, each has a swing of its own, and waves slower than that can’t get away. Then a ring that turns more slowly keeps its spin, for the same reason that light stays trapped. It is only a small part of an electron’s spin, though.",
-    draw(g,W,H,s){if(!this.w){this.w=new KeepWorld.Ring({hold:0,h:.4,wide:17});this.n=0}const w=this.w;++this.n;
-     // First it comes to rest. Then it turns, and when most of its spin is gone it starts again.
-     if(this.n<60)w.rest(2);else if(this.n===60)this.still=w.p.slice();if(this.n===60||w.time>30){w.p.set(this.still);w.turned(.7)}else if(this.n>60&&this.n%3===0)w.swing();if(this.n===1||this.n%6===0)this.loops=[.7,3.84].map(t=>w.loops(KnotsWorld.toward(1.65,t),{within:3.6}));
+    draw(g,W,H,s){if(!this.w){this.w=new KeepWorld.Ring({hold:0,h:.4,wide:17});this.n=0}const w=this.w,on=this.s!==s,was=w.shifts;this.s=s;
+     // First it comes to rest. Then it turns, and when most of its spin is gone it starts again. While time stands still, so does the ring.
+     if(on){++this.n;if(this.n<60)w.rest(2);else if(this.n===60)this.still=w.p.slice();if(this.n===60||w.time>30){w.p.set(this.still);w.turned(.7)}else if(this.n>60&&this.n%3===0)w.swing();if(this.n===1||this.n%6===0||w.shifts!==was)this.loops=[.7,3.84].map(t=>w.loops(KnotsWorld.toward(1.65,t),{within:3.6}))}
      carousel.scene(g,W,H*.96,w,{turn:.5,tip:.95,size:6.6,loops:this.loops});g.fillStyle="rgba(5,15,26,.75)";g.fillRect(0,H*.875,W,H*.125);label(g,"waves carry its spin away",W/2,H*.95)}},
    {q:"Can a charge slow light and still hold it?",chip:"Yes, but other light",tone:"part",to:"slow/through2",
     text:()=>`Fleming says light goes slower near matter. Under our rule long waves speed up near a charge. Raise the magnetic constant there until none beats light speed, and the light we had been holding gets away. Light that swings in and out from the charge, with two to five crests, still stays.`,
@@ -9977,9 +9977,9 @@ const knotted=(()=>{
 
  // --- The picture ------------------------------------------------------------------------------------
  const write=(g,t,x,y,c="#cfe0ea",px=12,side="center")=>{g.font=`600 ${px}px system-ui,sans-serif`;g.textAlign=side;g.lineWidth=3;g.strokeStyle="rgba(5,15,26,.85)";g.strokeText(t,x,y);g.fillStyle=c;g.fillText(t,x,y)};
- /** The world w in a box of W by H pixels. `loops` holds what w.loops gives for each way. `floor` draws something flat through the middle: it gets a brush that is set so that x and y are places in the world. */
- function scene(g,W,H,w,{turn=yaw,tip=tilt,show="loops",loops=[],ways=[],size=4.5,charges=[],floor:level}={}){
-  const a=cos(turn),b=sin(turn),c=cos(tip),d=sin(tip),k=min(W,H*1.25)/2/size,cx=W/2,cy=H/2,items=[],at=(x,y,z)=>{const q=a*y-b*x;return [cx+(a*x+b*y)*k,cy-(z*c+q*d)*k,z*d-q*c]},shade=z=>clamp(.62+.38*z/size*1.3,.28,1);
+ /** The world w in a box of W by H pixels, with the place `middle` in the middle. `loops` holds what w.loops gives for each way. `floor` draws something flat through the middle: it gets a brush that is set so that x and y are places in the world. */
+ function scene(g,W,H,w,{turn=yaw,tip=tilt,show="loops",loops=[],ways=[],size=4.5,charges=[],floor:level,middle:[ox,oy,oz]=[0,0,0]}={}){
+  const a=cos(turn),b=sin(turn),c=cos(tip),d=sin(tip),k=min(W,H*1.25)/2/size,cx=W/2,cy=H/2,items=[],at=(x,y,z)=>{x-=ox;y-=oy;z-=oz;const q=a*y-b*x;return [cx+(a*x+b*y)*k,cy-(z*c+q*d)*k,z*d-q*c]},shade=z=>clamp(.62+.38*z/size*1.3,.28,1);
   const pair=(x,n,l,f=1)=>{const p=at(...x),q=at(x[0]+l*n[0],x[1]+l*n[1],x[2]+l*n[2]),m=at(x[0]-l*n[0],x[1]-l*n[1],x[2]-l*n[2]);items.push([p[2]+.12,()=>{g.globalAlpha=f*shade(p[2]);g.lineCap="round";for(const [e,color] of q[2]>m[2]?[[m,MINUS],[q,PLUS]]:[[q,PLUS],[m,MINUS]]){g.strokeStyle=g.fillStyle=color;g.lineWidth=max(1.2,.055*k);g.beginPath();g.moveTo(p[0],p[1]);g.lineTo(e[0],e[1]);g.stroke();g.beginPath();g.arc(e[0],e[1],max(1.6,.085*k),0,TAU);g.fill()}g.globalAlpha=1},x[2]])};
   if(show!=="slice")loops.forEach((all,i)=>{
    const C=COLORS[i%COLORS.length],r=.085*k;
@@ -9998,7 +9998,7 @@ const knotted=(()=>{
   for(const q of charges){const p=at(...q.x),r=clamp(.24*k,8,15);items.push([p[2]+.2,()=>{const c=g.createRadialGradient(p[0]-r*.35,p[1]-r*.4,r*.1,p[0],p[1],r);for(const [v,t] of q.q>0?[[0,"#ffb09a"],[.55,"#d9482f"],[1,"#7d2214"]]:[[0,"#a9ccff"],[.55,"#3a74cf"],[1,"#183a77"]])c.addColorStop(v,t);g.fillStyle=c;g.beginPath();g.arc(p[0],p[1],r,0,TAU);g.fill();g.strokeStyle="#fff";g.lineWidth=max(1.8,r*.2);g.lineCap="butt";g.beginPath();g.moveTo(p[0]-r*.5,p[1]);g.lineTo(p[0]+r*.5,p[1]);if(q.q>0){g.moveTo(p[0],p[1]-r*.5);g.lineTo(p[0],p[1]+r*.5)}g.stroke()}])}
   items.sort((p,q)=>p[0]-q[0]);if(!level){for(const [,f] of items)f();return}
   // Seen from above, what is lower than the floor is behind it
-  const under=q=>(q[2]??0)<0===d>=0;for(const q of items)if(under(q))q[1]();g.save();g.transform(a*k,b*k*d,b*k,-a*k*d,cx,cy);level(g);g.restore();for(const q of items)if(!under(q))q[1]()
+  const under=q=>(q[2]??0)<oz===d>=0;for(const q of items)if(under(q))q[1]();g.save();g.transform(a*k,b*k*d,b*k,-a*k*d,cx,cy);level(g);g.restore();for(const q of items)if(!under(q))q[1]()
  }
  const sky=(g,W,H)=>{const q=g.createRadialGradient(W/2,H*.45,10,W/2,H*.5,W*.7);q.addColorStop(0,"#0f2940");q.addColorStop(1,"#050d18");g.fillStyle=q;g.fillRect(0,0,W,H)};
  /** Keep the loops in view. A ring that shrinks away should be seen to do so, so then we don't go nearer. */
@@ -10078,12 +10078,13 @@ const knotted=(()=>{
  return {draw,tick,start(){if(!s)first()},setup,show,scene,Pairs}
 })();
 /** A ring of pairs that turns, by the same rules as keep.py: the pairs of KnotsWorld, but each would rather point up, and `hold` says how strongly. It is also the rate at which a pair swings by itself.
- * The field of the pairs matters only near the ring. So we work it out no further than `reach` from the middle, and beyond that a pair only minds its neighbours and the hold. The world is a ball, and near its edge waves die away. `core` are the places within reach, and `by` those and their neighbours. */
+ * The field of the pairs matters only near the ring. So we work it out no further than `reach` from the middle, and beyond that a pair only minds its neighbours and the hold. The world is a ball, and near its edge waves die away. `core` are the places within reach, and `by` those and their neighbours.
+ * A ring that we set turning drifts along its axis. If it came out of reach, nothing would hold it up there and it would shrink away. So the world goes along with it. */
 const KeepWorld=(()=>{
  const {sin,cos,sqrt,exp,hypot,atan2,min,max,abs,PI}=Math,UNIT=32*PI*PI*sqrt(2),STEP=.55,NEAR=3.5;
  class Ring extends KnotsWorld.Pairs{
   constructor({hold=.4,h=.33,wide=19,reach=4.5}={}){
-   super({kind:"one",h,wide:[wide,wide,wide]});const {sites,has,off}=this;Object.assign(this,{hold,reach,dt:STEP*h});
+   super({kind:"one",h,wide:[wide,wide,wide]});const {sites,has,off}=this;Object.assign(this,{hold,reach,dt:STEP*h,middle:[0,0,0],gone:[0,0,0],shifts:0});
    for(const k of ["f","p0","v0","ps","vs"])this[k]=new Float32Array(3*sites);this.m=new Float32Array(6*sites);this.soak=new Float32Array(sites);this.away=new Float32Array(sites);const mark=new Uint8Array(sites),core=[],near=[],inner=[],edge=[],[SOAK,often]=hold<.2?[6,1]:[4,2]; // Without a hold waves are longer, and need more room to die away in
    for(let i=0;i<sites;i++){const x=this.place(i),r=this.away[i]=hypot(...x);if(has[i]&8&&r<wide/2){inner.push(i);if(r<reach){core.push(i);mark[i]=1;for(const a of off){mark[i+a]=1;for(const b of off)mark[i+a+b]=1}}const deep=max(0,r-(wide/2-SOAK))/SOAK;if(deep){this.soak[i]=exp(-often*this.dt*deep*deep);edge.push(i)}}}
    for(let i=0;i<sites;i++)if(mark[i])near.push(i);Object.assign(this,{core:Int32Array.from(core),by:Int32Array.from(near),inner:Int32Array.from(inner),edge:Int32Array.from(edge)})
@@ -10119,7 +10120,13 @@ const KeepWorld=(()=>{
     else for(let k=0;k<inner.length;k++){const o=3*inner[k];let X=ps[o]+b*v[o],Y=ps[o+1]+b*v[o+1],Z=ps[o+2]+b*v[o+2],x=vs[o]+b*f[o],y=vs[o+1]+b*f[o+1],z=vs[o+2]+b*f[o+2];const l=1/sqrt(X*X+Y*Y+Z*Z);X*=l;Y*=l;Z*=l;const s=x*X+y*Y+z*Z;p[o]=X;p[o+1]=Y;p[o+2]=Z;v[o]=x-s*X;v[o+1]=y-s*Y;v[o+2]=z-s*Z}
    }
    for(let k=0;k<edge.length;k++){const i=edge[k],o=3*i;v[o]*=soak[i];v[o+1]*=soak[i];v[o+2]*=soak[i]}
-   this.time+=dt;return this
+   this.time+=dt;return this.follow()
+  }
+  /** Where the middle of the ring is, from the pairs that lean furthest from up. If that is most of a step away from the middle of the world, move everything by one step. `gone` is how far the world has moved, and `shifts` how often. */
+  follow(){
+   const {p,v,h,off,half,size,core,inner,p0,v0,middle,gone}=this,[,ny,nz]=size;let w=0,x=0,y=0,z=0;
+   for(let n=0;n<core.length;n++){const i=core[n],s=(1-p[3*i+2])**2,c=i%nz,b=(i-c)/nz%ny;w+=s;x+=s*(((i-c)/nz-b)/ny-half[0]);y+=s*(b-half[1]);z+=s*(c-half[2])}
+   if(w)[x,y,z].forEach((s,a)=>{const far=s/w;middle[a]=far*h;if(abs(far)<.7)return;const way=far>0?1:-1,d=3*way*off[a];p0.set(p);v0.set(v);for(let k=0;k<inner.length;k++){const o=3*inner[k];for(let c=o;c<o+3;c++){p[c]=p0[c+d];v[c]=v0[c+d]}}middle[a]-=way*h;gone[a]+=way*h;++this.shifts});return this
   }
   /** Let it come to rest: let the pairs swing, and stop them all whenever they swing against what drives them */
   rest(steps=1){
@@ -10127,7 +10134,7 @@ const KeepWorld=(()=>{
    for(;steps>0;steps--){was.set(v);v.fill(0);this.drive();let along=0;for(let o=0;o<v.length;o++)along+=was[o]*f[o];const keep=along<0?0:1;for(let k=0;k<inner.length;k++){const o=3*inner[k];let x=0;for(let c=o;c<o+3;c++){v[c]=keep*was[c]+dt*f[c];x+=v[c]*p[c]}for(let c=o;c<o+3;c++)v[c]-=x*p[c];const X=p[o]+dt*v[o],Y=p[o+1]+dt*v[o+1],Z=p[o+2]+dt*v[o+2],l=1/sqrt(X*X+Y*Y+Z*Z);p[o]=X*l;p[o+1]=Y*l;p[o+2]=Z*l}}return this
   }
   /** Set the pairs turning about the upright, once in 2π/rate units of time, and those further off than `near` ever slower */
-  turned(rate,near=4){const {p,v,away,sites}=this;v.fill(0);for(let i=0;i<sites;i++){const o=3*i,s=rate*exp(-((away[i]/near)**4));v[o]=-s*p[o+1];v[o+1]=s*p[o]}this.time=0;return this}
+  turned(rate,near=4){const {p,v,away,sites}=this;v.fill(0);for(let i=0;i<sites;i++){const o=3*i,s=rate*exp(-((away[i]/near)**4));v[o]=-s*p[o+1];v[o+1]=s*p[o]}this.time=this.shifts=0;this.gone.fill(0);return this.follow()}
   /** The spin within a distance of the middle */
   spin(within=NEAR){
    const {p,v,h,off,away,core,sites}=this,far=within*within;let s=0;for(let i=0;i<sites;i++)if(away[i]<within){const o=3*i;s+=v[o+1]*p[o]-v[o]*p[o+1]}
@@ -10141,7 +10148,7 @@ const KeepWorld=(()=>{
    return this.push()+(2*hold*hold*up+go)*h**3/UNIT
   }
   /** By which angle the ring has turned, from the pairs in the middle */
-  facing(){const {p,by,away}=this;let x=0,y=0;for(let n=0;n<by.length;n++){const i=by[n],o=3*i;if(away[i]>2.45)continue;const [X,Y]=this.place(i);x+=p[o]*X+p[o+1]*Y;y+=p[o+1]*X-p[o]*Y}return atan2(y,x)}
+  facing(){const {p,by,away,middle:[a,b]}=this;let x=0,y=0;for(let n=0;n<by.length;n++){const i=by[n],o=3*i;if(away[i]>2.45)continue;const q=this.place(i),X=q[0]-a,Y=q[1]-b;x+=p[o]*X+p[o+1]*Y;y+=p[o+1]*X-p[o]*Y}return atan2(y,x)}
  }
  return {Ring,NEAR,UNIT}
 })();
@@ -10172,18 +10179,18 @@ const carousel=(()=>{
 
  // --- The picture ------------------------------------------------------------------------------------
  let sheet=null;
- /** The pairs on a level cut through the middle: orange where they lean one way, and blue where they lean the other way */
+ /** The pairs on a level cut through the middle of the ring: orange where they lean one way, and blue where they lean the other way */
  function waves(g,w,R){
-  const n=sheet?.width??(sheet=Object.assign(document.createElement("canvas"),{width:120,height:120})).width,q=sheet.getContext("2d"),img=q.createImageData(n,n),{p,h,half,off}=w,far=half[0]*h-.5;
+  const n=sheet?.width??(sheet=Object.assign(document.createElement("canvas"),{width:120,height:120})).width,q=sheet.getContext("2d"),img=q.createImageData(n,n),{p,h,half,off,middle}=w,far=half[0]*h-.5,up=middle[2]/h+half[2],z=Math.floor(up),f1=up-z,f0=1-f1;
   for(let j=0;j<n;j++)for(let i=0;i<n;i++){
-   const x=((i+.5)/n*2-1)*R,y=((j+.5)/n*2-1)*R,r=hypot(x,y);if(r>min(R,far))continue;const X=x/h+half[0],Y=y/h+half[1],a=X|0,b=Y|0,u=X-a,v=Y-b,o=3*(a*off[0]+b*off[1]+half[2]),A=3*off[0],B=3*off[1],l=(1-u)*((1-v)*p[o]+v*p[o+B])+u*((1-v)*p[o+A]+v*p[o+A+B]);
+   const x=((i+.5)/n*2-1)*R,y=((j+.5)/n*2-1)*R,r=hypot(x,y);if(r>min(R,far))continue;const X=(x+middle[0])/h+half[0],Y=(y+middle[1])/h+half[1],a=X|0,b=Y|0,u=X-a,v=Y-b,o=3*(a*off[0]+b*off[1]+z),A=3*off[0],B=3*off[1],lean=o=>f0*p[o]+f1*p[o+3],l=(1-u)*((1-v)*lean(o)+v*lean(o+B))+u*((1-v)*lean(o+A)+v*lean(o+A+B));
    const m=4*(j*n+i),f=min(1,1.5*sqrt(abs(l)*max(1,r/3)))*min(1,(min(R,far)-r)/1.2),c=l>0?[255,158,92]:[92,176,255];for(let k=0;k<3;k++)img.data[m+k]=c[k];img.data[m+3]=round(205*f)
   }
   q.putImageData(img,0,0);g.imageSmoothingEnabled=true;g.drawImage(sheet,-R,-R,2*R,2*R)
  }
  const night=(g,W,H)=>{const q=g.createRadialGradient(W/2,H*.45,10,W/2,H*.5,W*.7);q.addColorStop(0,"#0b2135");q.addColorStop(1,"#040b15");g.fillStyle=q;g.fillRect(0,0,W,H)};
  /** The ring from above, with the waves round it */
- function scene(g,W,H,w,{turn=yaw,tip=tilt,size=9,loops=[]}={}){knotted.scene(g,W,H,w,{turn,tip,size,loops,ways:WAYS,show:size>6?"only":"loops",floor:g=>waves(g,w,min(size*1.15,w.half[0]*w.h-.5))})}
+ function scene(g,W,H,w,{turn=yaw,tip=tilt,size=9,loops=[]}={}){knotted.scene(g,W,H,w,{turn,tip,size,loops,ways:WAYS,middle:w.middle,show:size>6?"only":"loops",floor:g=>waves(g,w,min(size*1.15,w.half[0]*w.h-.5))})}
  function picture(){
   if(!s)first();if(!playing&&goal&&!busy)ahead(goal);const [g,W,H]=fit($("KeepStage"));night(g,W,H);if(drawn!==s.time+resting){loops=WAYS.map(v=>s.loops(v,{within:3.6}));drawn=s.time+resting}
   scene(g,W,H,s,{size:wide(),loops});words()
