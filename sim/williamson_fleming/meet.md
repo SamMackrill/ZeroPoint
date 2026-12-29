@@ -46,7 +46,7 @@ If their counts add up, that can't be. The charges cancel, but the count has to 
 | Two alike | 11.2 pm apart | 0.40 pm further apart | 0.38 pm |
 | A plus and a minus | 11.2 pm apart | 0.41 pm nearer | 0.39 pm |
 
-So they push and pull as hard as real charges do, to within 5%. One thing had to be counted in. Each of ours has its charge about 3 pm to one side of its wave, and its field is lopsided as well. Two of them side by side should push each other 18% harder at this distance than two points would, and the last column has that in it. We worked it out from the field of a single one. For a real electron nobody has found anything like that.
+So they push and pull as hard as real charges do, to within 6%. One thing had to be counted in. Each of ours has its charge about 3 pm to one side of its wave, and its field is lopsided as well. Two of them side by side should push each other 18% harder at this distance than two points would, and the last column has that in it. We worked it out from the field of a single one. For a real electron nobody has found anything like that.
 
 ## Two alike that touch
 
@@ -57,7 +57,7 @@ If they begin nearer, something else wins:
 | 7.2 pm apart | 3.5 pm apart |
 | 7.6 pm apart | 3.5 pm apart |
 | 8.0 pm apart | 3.4 pm apart |
-| 8.4 pm apart | 5.9 pm apart |
+| 8.4 pm apart | 5.8 pm apart |
 | 8.8 pm apart | 8.6 pm apart |
 | 9.2 pm apart | 0.01 pm nearer |
 | 9.6 pm apart | 0.05 pm further apart |
