@@ -1176,7 +1176,7 @@ test('the overview answers each question and opens the lab behind it', async ({ 
     await page.goto(edition.href);
     await expect(page.locator('#blTitle')).toHaveText('What have we found so far?');
     const cards = page.locator('.blCard');
-    await expect(cards).toHaveCount(38);
+    await expect(cards).toHaveCount(39);
     await expect(page.locator('#blCards h2')).toHaveCount(6);
     await expect(page.locator('#blWilliamson tr')).toHaveCount(5);
     await expect(page.locator('#blStoryPlay')).toHaveText(/Play/);
@@ -1204,6 +1204,8 @@ test('the overview answers each question and opens the lab behind it', async ({ 
         await expect(page.locator('#blTwistLeft')).toContainText('%');
       } else if (view === 'hedgehog') {
         await expect(page.locator('#blHogLeft')).toContainText('%');
+      } else if (view === 'knots') {
+        await expect(page.locator('#blKnotLeft')).toHaveText('2');
       } else if (view === 'belt') {
         await expect(page.locator('#blBeltSay')).toContainText('after 2 turns');
       } else if (view === 'push') {
@@ -3289,6 +3291,85 @@ test('A charge in real space can be turned round, led about, sent through a ring
   await expect(at('Say')).toContainText('You lead the charge.');
   await page.mouse.up();
   await expect(at('Say')).toContainText('You let go, and it goes on by itself.');
+  await page.setViewportSize({ width: 390, height: 844 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  expect(errors).toEqual([]);
+});
+
+test('rings of pairs last, the double loop falls over, and two rings join, offline', async ({ page, context }) => {
+  test.setTimeout(240_000);
+  const slow = { timeout: 60_000 };
+  const errors: string[] = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await context.setOffline(true);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const at = (id: string) => page.locator(`#blKnot${id}`);
+  const read = async (id: string) => parseFloat(await at(id).innerText());
+  const looks = () => at('Stage').evaluate((c: HTMLCanvasElement) => c.toDataURL());
+  await page.goto(new URL('trapped_light.html', lab).href + '#ball/knots');
+  await expect(page.locator('#blTitle')).toHaveText('Can Williamson’s double loop hold itself together as a knot?');
+  await expect(at('KindRows').locator('tr')).toHaveCount(5);
+  await expect(at('ShakeRows').locator('tr')).toHaveCount(3);
+  await expect(at('ToppleRows').locator('tr')).toHaveCount(5);
+  await expect(at('SpunFell')).toHaveText('21');
+  await expect(at('Size')).toHaveText('150');
+  // With reduced motion the double loop is worked out until it is at rest.
+  await expect(at('Say')).toContainText('Each loop goes round twice before it closes.', slow);
+  await expect(at('Left')).toHaveText('2');
+  expect(await read('Right')).toBeCloseTo(1.84, 1);
+  await expect(at('Play')).toHaveText(/Play/);
+  // Pairs that point nearly straight down lie on two loops.
+  await at('Lean').fill('165');
+  await expect(at('LeanOut')).toHaveText('165°');
+  await expect(at('Say')).toContainText('lie on two loops, one above the other');
+  await at('Lean').fill('95');
+  // The arrow keys turn the picture, and there is more than one way to draw it.
+  const before = await looks();
+  await at('Stage').focus();
+  await page.keyboard.press('ArrowLeft');
+  const turned = await looks();
+  expect(turned).not.toBe(before);
+  for (const show of ['only', 'slice', 'all']) {
+    await at('Show').selectOption(show);
+    expect(await looks()).not.toBe(turned);
+  }
+  // It comes back when it is shaken, and it is gone if a field costs nothing.
+  await at('Shake').click();
+  await expect(at('Say')).toContainText('It is back as it was.', slow);
+  await expect(at('Left')).toHaveText('2');
+  await at('Hard').click();
+  await expect(at('LeftSay')).toHaveText('there are charges', slow);
+  // The charges stay in the picture when we change what a field costs.
+  await at('Costs').uncheck();
+  await at('Costs').check();
+  await expect(at('LeftSay')).toHaveText('there are charges', slow);
+  await at('ShrinkShow').click();
+  await expect(at('Costs')).not.toBeChecked();
+  await expect(at('Say')).toContainText('it shrinks and shrinks', slow);
+  await at('Play').click();
+  await expect(at('Say')).toContainText('The ring has gone.', slow);
+  // The double loop falls over if its halves slide apart.
+  await at('NudgeShow').click();
+  await expect(at('Say')).toContainText('The double loop has fallen over into a ring', slow);
+  expect(await read('Right')).toBeLessThan(1.68);
+  // Two rings become one double loop, and a trefoil is linked seven times.
+  await at('JoinShow').click();
+  await expect(at('Costs')).toBeChecked();
+  await expect(at('Say')).toContainText('The two rings have become one double loop', slow);
+  await at('SevenShow').click();
+  await expect(at('Say')).toContainText('linked seven times', slow);
+  await expect(at('Left')).toHaveText('7');
+  await at('Lean').fill('25');
+  await expect(at('Say')).toContainText('lie on two loops, and neither is knotted');
+  // Without reduced motion it plays by itself. A shake while it is paused sets it going again.
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await at('OneShow').click();
+  await expect(at('Play')).toHaveText(/Pause/);
+  await at('Play').click();
+  await expect(at('Play')).toHaveText(/Play/);
+  await at('Shake').click();
+  await expect(at('Play')).toHaveText(/Pause/);
+  await expect(at('Say')).toContainText('It is back as it was.', slow);
   await page.setViewportSize({ width: 390, height: 844 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
   expect(errors).toEqual([]);
