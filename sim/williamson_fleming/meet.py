@@ -1,6 +1,8 @@
 """Let two of them meet: a plus and a minus, or two alike. Do they do what real electrons do?"""
 from __future__ import annotations
 
+import base64
+import io
 import json
 import math
 import os
@@ -11,7 +13,7 @@ import numpy as np
 import torch
 
 from . import gpu_both
-from .both import F, HBAR, HOLD, Space, Thing, cross, cut, seen, square, times, turn, undo
+from .both import COMPTON, F, HBAR, HOLD, Space, Thing, cross, cut, seen, square, tidy, times, turn, undo
 
 OUT = Path(__file__).with_name("output")/"meet.json"
 TAU = 2*math.pi
@@ -25,18 +27,59 @@ def least(a, b):
 
 UP = torch.tensor([.0123, .0317, 1.], dtype=F)
 UP = UP/torch.sqrt(square(UP))                                 # not quite upright, so that no place is just above another
+OVER = torch.tensor([0., float(UP[2]), 0., -float(UP[0])], dtype=F)
+OVER = OVER/torch.sqrt(square(OVER))                           # half a turn that takes up to down
 
 
-def raised(d):
-    """The turn that makes a pair at d from the middle of a plus point up, when it pointed straight away from there"""
-    up = UP.reshape(3, *[1]*(d.dim()-1)).expand_as(d)
-    to = torch.tensor([0., 0., 1.], dtype=F).reshape(3, *[1]*(d.dim()-1)).expand_as(d)
-    return times(least(up, to), least(d/torch.sqrt(square(d)), up))
+def wide(q, f):
+    """The same q at every place of f"""
+    return q.reshape(-1, *[1]*(f.dim()-1)).expand(len(q), *f.shape[1:])
+
+
+def raised(p):
+    """The turn that makes each pair point up"""
+    return least(p/torch.sqrt(square(p)).clamp(1e-12), wide(UP, p))
+
+
+def about(angle):
+    """A turn about up, by twice the angle"""
+    return torch.cat([torch.cos(angle)[None], torch.sin(angle)*UP[:, None, None, None]])
+
+
+def smooth(u, much, tol=1e-9):
+    """The wheels of the other one turn about up. How far should this one be turned about up, at each place, so that it notices them as little as it can? `much` says where there is anything to notice. (Conjugate gradients.)"""
+    way = [torch.atan2((q[1:]*UP[:, None, None, None]).sum(0), q[0]) for q in u]
+    much = much/much.max()+1e-9
+    edge = [(cut(much[None], a, 3)[0]+cut(much[None], a, 3, 1)[0])/2 for a in range(3)]
+
+    def gather(f):
+        out = torch.zeros_like(much)
+        for a in range(3):
+            cut(out, a, 3).add_(edge[a]*f[a])
+            cut(out, a, 3, 1).sub_(edge[a]*f[a])
+        return out
+    size = gather([torch.ones_like(q) for q in way])*0
+    for a in range(3):
+        cut(size, a, 3).add_(edge[a])
+        cut(size, a, 3, 1).add_(edge[a])
+    left = gather(way)
+    x, z = torch.zeros_like(much), left/size
+    d, old, goal = z.clone(), (left*z).sum(), tol*sum((q*q*w).sum() for q, w in zip(way, edge))
+    for _ in range(4000):
+        if old <= goal:
+            break
+        q = gather([cut(d, a, 3)-cut(d, a, 3, 1) for a in range(3)])
+        k = old/(d*q).sum()
+        x, left = x+k*d, left-k*q
+        z = left/size
+        new = (left*z).sum()
+        d, old = z+new/old*d, new
+    return x
 
 
 class Two(Space):
     """Two on one grid of `size`, `apart` along x from each other. Each is a dict: `q` is 1 for a plus and -1 for a minus. `turns` is which way its pairs turn (1 or -1), `round` how far it has been turned round its own upright axis to begin with (in whole turns of a pair), and `over` turns it upside down.
-    We write each so that far away all pairs point up. Then the turns of the wheels simply add up."""
+    We write each so that all pairs point up. Then, away from the other one, the wheels turn about up only, and what the two do simply adds up. Each is first turned about up in such a way that it notices the other's wheels as little as it can: otherwise they would begin with a jolt."""
     def __init__(self, look, size, m, h, hold, ones, apart, magnet=0., off=0.):
         self.m, self.h, self.hold, self.time, self.charge, self.slid = m, h, hold, 0., True, [0, 0, 0]
         self.magnet, self.offs = magnet, off
@@ -48,27 +91,68 @@ class Two(Space):
         far = torch.stack([torch.sqrt(square(self.x-one["x"][:, None, None, None])) for one in self.ones])
         near = far.argmin(0)
         long = torch.stack([torch.sqrt(square(p)) for p, *_ in parts])
-        self.p = torch.where(near == 0, parts[0][0]/long[0].clamp(1e-12), parts[1][0]/long[1].clamp(1e-12))*long.prod(0)
-        self.w, self.s, self.v = (sum(q[i] for q in parts) for i in (1, 2, 3))
-        self.u = [times(b, a) for a, b in zip(*(q[4] for q in parts))]
-        self.e = [a+b for a, b in zip(*(q[5] for q in parts))]
+        self.p = wide(UP, self.x)*long.prod(0)
+        w, s, v, u, e = [], [], [], [], []
+        for i, (p, *q) in enumerate(parts):
+            g = about(smooth(parts[1-i][4], square(q[1])+self.m**2*(1-long[i]**2).clamp(0)*(far[i] < apart/2)))
+            w.append(turn(g, q[0]))
+            s.append(times(g, q[1]))
+            v.append(times(g, q[2]))
+            u.append([times(times(cut(g, a, 3, 1-i), q[3][a]), undo(cut(g, a, 3, 1-i))) for a in range(3)])
+            e.append([turn(cut(g, a, 3), q[4][a]) for a in range(3)])
+        self.w, self.s, self.v = sum(w), sum(s), sum(v)
+        self.u = [times(b, a) for a, b in zip(*u)]
+        self.e = [a+b for a, b in zip(*e)]
+        self.mend()
         self.edge = torch.nonzero(self.rim.flatten() > 0)[:, 0]
         card = gpu_both.card()
         self.card = card and gpu_both.Steps(card, tuple(size))
-        self.last, self.looks = None, 0
-        self.there = self.charges()
+        self.last, self.looks, self.share = None, 0, 1.
         self.beyond()
+
+    def misfit(self):
+        """Magnetic field lines may only begin and end where there is turning. By how much do they not, at each place? It stays as it is as time goes on, so what is there at the start would act like a thing of its own, nailed to the grid."""
+        f = self.m**2*cross(self.p, self.w)+.5*times(self.v, undo(self.s))[1:]
+        for a in range(3):
+            cut(f, a, 3).add_(self.e[a])
+            cut(f, a, 3, 1).sub_(turn(undo(self.u[a]), self.e[a]))
+        return f*(self.rim == 0)
+
+    def mend(self, tol=1e-12):
+        """Make them fit, with as little change as can be (conjugate gradients)"""
+        pp, ss, back, left = self.m**2*square(self.p), .25*square(self.s), [undo(u) for u in self.u], self.misfit()
+
+        def steps(f):
+            return [cut(f, a, 3)-turn(self.u[a], cut(f, a, 3, 1)) for a in range(3)]
+
+        def rule(f):
+            out = (pp+ss)*f-self.m**2*(self.p*f).sum(0)*self.p
+            for a, d in enumerate(steps(f)):
+                cut(out, a, 3).add_(d)
+                cut(out, a, 3, 1).sub_(turn(back[a], d))
+            return out
+        size, x = .7*pp+ss+6, torch.zeros_like(left)
+        z = left/size
+        d, old = z.clone(), (left*z).sum()
+        goal = tol*old
+        for _ in range(1000):
+            if old <= goal:
+                break
+            q = rule(d)
+            k = old/(d*q).sum()
+            x, left = x+k*d, left-k*q
+            z = left/size
+            new = (left*z).sum()
+            d, old = z+new/old*d, new
+        self.e = [e-d for e, d in zip(self.e, steps(x))]
+        self.w, self.v = self.w-cross(x, self.p), self.v-.5*times(torch.cat([0*x[:1], x]), self.s)
 
     def stand(self, look, one):
         """One of them by itself on this grid"""
         side = float(one["x"][0])
         p, w, s, v, u, e = self.read_off(look, side)
-        d = self.x-torch.tensor([side, 0., 0.], dtype=F)[:, None, None, None]
         flip = torch.tensor([0., 1., 0., 0.], dtype=F)[:, None, None, None]
-
-        def give(d):
-            return raised(d) if one["q"] > 0 else times(flip.expand(4, *d.shape[1:]), raised(d))
-        g = give(d)
+        g = raised(p) if one["q"] > 0 else times(wide(OVER, p), raised(p))
         half = math.pi*one["round"]
         right = torch.tensor([math.cos(half), 0., 0., math.sin(half)], dtype=F)[:, None, None, None].expand_as(s)
         if one["turns"] < 0:
@@ -76,10 +160,8 @@ class Two(Space):
         p, w = one["q"]*turn(g, p), one["q"]*turn(g, w)
         s, v = times(times(g, s), right), times(times(g, v), right)
         for a in range(3):
-            step = torch.zeros(3, 1, 1, 1, dtype=F)
-            step[a] = 1
             here = cut(g, a, 3)
-            u[a] = times(times(here, u[a]), undo(give(cut(d, a, 3)+step)))
+            u[a] = times(times(here, u[a]), undo(cut(g, a, 3, 1)))
             e[a] = turn(here, e[a])
         if one["over"]:                                      # half a turn about x: what was at (y, z) is now at (-y, -z)
             p, w, s, v = (f.flip(2, 3) for f in (p, w, s, v))
@@ -90,14 +172,8 @@ class Two(Space):
         return p, w, s, v, u, e
 
     def sources(self):
-        """Where their fields seem to come from, for someone far away. For a plus and a minus that touch, what counts is how far apart the two charges are, and once they are gone there is nothing."""
-        off = [torch.tensor([0., 0., -self.offs if one["over"] else self.offs], dtype=F) for one in self.ones]
-        if self.ones[0]["q"] == self.ones[1]["q"]:
-            return [(one["q"], one["x"]+o) for one, o in zip(self.ones, off)]
-        q, x = self.there
-        middle, apart = sum(one["x"] for one in self.ones)/2, (q*x).sum(1)/2
-        far = float(torch.sqrt(square(apart)))
-        return [(one["q"], middle+one["q"]*apart+min(1., far*self.m/5)*o) for one, o in zip(self.ones, off)] if far > .1 else []
+        """Where their fields seem to come from, for someone far away. Once a plus and a minus have gone into each other, not all of their charge is left (`share`)."""
+        return [(one["q"]*self.share, one["x"]+torch.tensor([0., 0., -self.offs if one["over"] else self.offs], dtype=F)) for one in self.ones] if self.share else []
 
     def beyond(self):
         super().beyond()
@@ -105,15 +181,15 @@ class Two(Space):
             return
         x = self.x.reshape(3, -1)[:, self.edge]
         self.wind = [torch.zeros_like(x[0]) for _ in range(3)]
-        for one, (_, from_) in zip(self.ones, self.sources()):
+        for one, (much, from_) in zip(self.ones, self.sources()):
             v = one["v"]
-            magnet = torch.tensor([0., 0., one["q"]*(-1 if one["over"] else 1)*self.magnet], dtype=F)
+            magnet = torch.tensor([0., 0., much*(-1 if one["over"] else 1)*self.magnet], dtype=F)
             for a in range(3):
                 q = x-one["x"][:, None]
                 q[a] += .5
                 d = q-(from_-one["x"])[:, None]
                 near = torch.sqrt(square(q)+.25)
-                self.wind[a] += -one["q"]*cross(v[:, None].expand_as(d), d)[a]/torch.sqrt(square(d)+.25)**3-(3*(magnet@q)*q[a]/near**2-magnet[a])/near**3/4/math.pi
+                self.wind[a] += -much*cross(v[:, None].expand_as(d), d)[a]/torch.sqrt(square(d)+.25)**3-(3*(magnet@q)*q[a]/near**2-magnet[a])/near**3/4/math.pi
 
     def calm(self, dt):
         """Near the walls the wheels are led to turn as they would in open space, so that waves get out"""
@@ -138,21 +214,35 @@ class Two(Space):
         q = (1-square(self.p)).clamp(0)**2
         return q*(q > 1e-3)
 
-    def follow(self):
-        """See where they are now, from where the pairs agree least on each side"""
+    def middle(self):
+        """The middle of all that is there, or that of the grid once hardly anything is"""
         q = self.apart_weight()
-        for one, side in zip(self.ones, self.sides()):
+        return (self.x*q).sum((1, 2, 3))/q.sum() if float(q.sum()) > 1 else torch.zeros(3, dtype=F)
+
+    def follow(self):
+        """See where they are now, from where the pairs agree least on each side, and move the grid along if both of them have gone off"""
+        was = list(self.slid)
+        super().follow()
+        moved = torch.tensor([b-a for a, b in zip(was, self.slid)], dtype=F)
+        q, gap = self.apart_weight(), self.time-(self.time if self.last is None else self.last)
+        halves = self.sides()
+        for one, side in zip(self.ones, halves):
+            one["x"] = one["x"]-moved
             k = q*side
             if float(k.sum()) < 1:
                 continue
             new = (self.x*k).sum((1, 2, 3))/k.sum()
-            if self.last is not None and self.time > self.last:
-                gap = self.time-self.last
+            if gap:
                 one["v"] = (one["v"]+min(1., gap*self.m/4)*((new-one["x"])/gap-one["v"])).clamp(-.9, .9)
             one["x"] = new
         self.last = self.time
-        if self.looks % 2 == 0:
-            self.there = self.charges()
+        if self.ones[0]["q"] != self.ones[1]["q"] and self.looks % 2 == 0 and self.share:
+            # Where the waves are strong, pairs point anyhow, and there are many charges next to each other that cancel. So we count what is left on each side, and take the mean over a while.
+            q, x = self.charges()
+            left = float(((x[0] < float(self.middle()[0]))*q).sum())*self.ones[0]["q"]
+            self.share += min(1., gap*self.m/4)*(max(0., min(1., left))-self.share)
+            if self.share < .05:                             # they are gone for good
+                self.share = 0.
         self.looks += 1
 
     def charges(self):
@@ -183,7 +273,12 @@ class Two(Space):
         left = round(time/dt)
         self.card.load(self)
         while left:
-            self.follow()
+            if float(self.middle().abs().max()) >= .7:       # only then does the grid have to move
+                self.card.save(self)
+                self.follow()
+                self.card.load(self)
+            else:
+                self.follow()
             self.beyond()
             self.card.walls(self)
             self.card.go(min(left, 8), dt)
@@ -194,3 +289,162 @@ class Two(Space):
             left -= min(left, 8)
         self.card.save(self)
         return self
+
+# --- The runs ------------------------------------------------------------------------------------
+# Everything is in units of 1/m and m, and with an electron's charge and weight 1/m is about 0.4 pm.
+BOX, WIDE = (40, 28, 30), (52, 28, 30)
+RUNS = {
+    # What the second one is like next to the first (a plus whose pairs turn one way), how far apart they begin, how big the grid is, how long it goes on, and m, which is how fine the grid is
+    "vanish": (dict(q=-1, turns=-1), 15, BOX, 250, .4),
+    "alike": (dict(), 15, BOX, 250, .4),
+    "stay": (dict(q=-1), 15, BOX, 250, .4),
+    "alike/turns": (dict(turns=-1), 15, BOX, 250, .4),
+    "alike/round": (dict(round=1.), 15, BOX, 250, .4),
+    "alike/over": (dict(over=True), 15, BOX, 250, .4),
+    "alike/coarse": (dict(), 15, BOX, 250, .5),
+    "far/alike": (dict(), 24, WIDE, 300, .5),
+    "far/vanish": (dict(q=-1, turns=-1), 24, WIDE, 300, .5),
+}
+FILMS, FRAMES, OTHERS = ("vanish", "alike", "stay"), .8, 4.8   # we look that often
+WHAT = "time energy count x0 y0 z0 x1 y1 z1 wave0 wave1 share grid_x grid_y".split()
+AT = {k: i for i, k in enumerate(WHAT)}
+MOST = .03                                                     # as strong a field as the films can show, in 1/step² (as in the live picture)
+
+
+def ready(name):
+    """One with an electron's charge and spin, at rest and settled, on a round grid that reaches from there to the far corners of the box"""
+    _, apart, (wide, deep, _), _, m = RUNS[name]
+    t = Thing(math.ceil(math.hypot((wide+apart)/2, deep/2)/m)+6, m, m, HOLD*m).mix(1, 6).settle(HBAR/2, tol=2e-5).centred(tol=2e-5)
+    return t.report(), seen(t)
+
+
+def shot(s, full):
+    """What the plane is like in which the two stand, seen from above, in 8 bits: how much of the waves there is (the root of its share of `full`), how much of it turns one way or the other, and the magnetic field that goes up or down through the plane"""
+    k = s.x.shape[3]//2
+    p, e = s.p[:, :, :, k], (s.e[2][:, :, :, k]+s.e[2][:, :, :, k-1])/2
+    much, count = square(s.s)[:, :, k], times(undo(s.s[:, :, :, k]), s.v[:, :, :, k])[3]
+    field = (e*p).sum(0)/torch.sqrt(square(p)).clamp(.05)
+    show = lambda f: base64.b64encode(torch.floor(255.99*f.clamp(0, 1)).T.numpy().astype("u1").tobytes()).decode()
+    root = lambda f: .5+.5*torch.sign(f)*torch.sqrt(f.abs())
+    return [show(torch.sqrt(much/full)), show(root(count/full/s.rate)), show(root(field/MOST))]
+
+
+def ride(name, look):
+    """One of the runs: how each was at rest, all that we looked at, and the film of it"""
+    torch.set_num_threads(int(os.environ.get("MEET_THREADS", 2)))
+    (one, apart, box, long, m), (r, look), begun = RUNS[name], look, time.time()
+    s = Two(look, [2*round(b/m/2) for b in box], m, m, HOLD*m, [dict(), one], round(apart/m), magnet=r["magnet"]/m, off=r["off"]/m)
+    dt, rows, film, full = min(.25, .75/HOLD/m), [], [], float(square(s.s).max())
+    s.rate, tick = r["rate"]*m/2, max(1, round((FRAMES if name in FILMS else OTHERS)/m/dt/8))*8*dt
+    while True:
+        ss, slid = square(s.s), torch.tensor(s.slid, dtype=F)
+        rows.append([s.time*m, s.energy()/m, s.spin()[2], *(m*v for one in s.ones for v in (one["x"]+slid).tolist()), *(float((ss*side).sum()) for side in s.sides()), s.share, *(m*slid[:2]).tolist()])
+        if name in FILMS:
+            film.append(shot(s, full))
+        if len(rows) % (30 if name in FILMS else 5) == 1:
+            print(f"{time.time()-begun:6.0f} s {name}", [round(q, 3) for q in rows[-1]], flush=True)
+        if s.time*m >= long-1e-6:
+            return dict(start={k: r[k] for k in ("energy", "rate", "wide", "off", "size")}, size=list(s.x.shape[1:3]), rows=rows, film=film)
+        s.go(tick, dt)
+
+
+def run(raw):
+    """All of the runs, one after another. Each is written to the file `raw` once it has ended, so that one can stop and go on."""
+    done, looks = json.loads(raw.read_text()) if raw.exists() else {}, {}
+    for name, (_, *how) in RUNS.items():
+        if name in done:
+            continue
+        key = str(how)
+        if key not in looks:
+            looks[key] = ready(name)
+        done[name] = ride(name, looks[key])
+        raw.write_text(json.dumps(done))
+    return done
+
+# --- For the browser -------------------------------------------------------------------------------
+COLS = 16
+
+
+def sheets(film, size):
+    """All the pictures of a film side by side, as three big ones (WebP): for each of the three things that `shot` gives"""
+    from PIL import Image
+    (nx, ny), rows, out = size, -(-len(film)//COLS), []
+    for k in range(3):
+        big = np.full((rows*ny, COLS*nx), 0 if k == 0 else 127, "u1")
+        for i, q in enumerate(film):
+            y, x = i//COLS*ny, i % COLS*nx
+            big[y:y+ny, x:x+nx] = np.frombuffer(base64.b64decode(q[k]), "u1").reshape(ny, nx)
+        file = io.BytesIO()
+        Image.fromarray(big).save(file, "WEBP", quality=60, method=6)
+        out.append(base64.b64encode(file.getvalue()).decode())
+    return out
+
+
+def pushed(rows):
+    """How fast they speed up away from each other while they are far apart, next to what Coulomb's law says of two such charges. Both begin at rest."""
+    q = np.array(rows)
+    t, d = q[:, AT["time"]], q[:, AT["x1"]]-q[:, AT["x0"]]
+    d = np.hypot(d, np.hypot(q[:, AT["y1"]]-q[:, AT["y0"]], q[:, AT["z1"]]-q[:, AT["z0"]]))
+    ok = t >= 20                                               # by then they have got used to each other
+    fit = np.polyfit(t[ok], d[ok], 2)
+    return 2*float(fit[0])
+
+
+def pack(raw):
+    """What the lab and the page need"""
+    out = dict(set=dict(compton=COMPTON, spin=HBAR/2, rows=WHAT), runs={}, films={})
+    for name, (one, apart, _, _, m) in RUNS.items():
+        r = raw[name]
+        every = max(1, round(4.8/(r["rows"][1][0]-r["rows"][0][0])))
+        out["runs"][name] = dict(one=one, apart=apart, m=m, start=r["start"], rows=r["rows"][::every])
+        if name in FILMS:
+            out["films"][name] = dict(size=r["size"], m=m, count=len(r["film"]), cols=COLS, step=r["rows"][1][0], sheets=sheets(r["film"], r["size"]))
+    return tidy(out)
+
+
+def check(data):
+    """Raise ValueError unless every number and picture the lab draws on is here, and they bear out what it says."""
+    try:
+        inspect(data)
+    except (AttributeError, IndexError, KeyError, TypeError) as error:
+        raise ValueError(f"The results for two that meet are damaged: something is missing ({error!r})") from error
+
+
+def inspect(data):
+    def need(ok, why):
+        if not ok:
+            raise ValueError(f"The results for two that meet are damaged: {why}")
+
+    def number(x):
+        return isinstance(x, (int, float)) and not isinstance(x, bool) and math.isfinite(x)
+    need(isinstance(data, dict) and set(data) == {"set", "runs", "films"}, "something is missing")
+    need(data["set"] == tidy(dict(compton=COMPTON, spin=HBAR/2, rows=WHAT)), "they were made in another world")
+    need(set(data["runs"]) == set(RUNS) and set(data["films"]) == set(FILMS), "a run is missing")
+    for name, r in data["runs"].items():
+        one, apart, _, long, m = RUNS[name]
+        need([r["one"], r["apart"], r["m"]] == tidy([one, apart, m]), "a run was made with other numbers")
+        rows = r["rows"]
+        need(all(number(r["start"][k]) for k in ("energy", "rate", "wide", "off", "size")) and all(len(q) == len(WHAT) and all(number(v) for v in q) for q in rows), "part of a run is missing")
+        need(abs(rows[-1][0]-long) < 5 and all(b[0] > a[0] for a, b in zip(rows, rows[1:])), "a run stops too soon")
+    left = {k: r["rows"][-1][AT["energy"]]/r["rows"][0][AT["energy"]] for k, r in data["runs"].items()}
+    count = {k: r["rows"][-1][AT["count"]]/HBAR for k, r in data["runs"].items()}
+    need(left["vanish"] < .15 and abs(count["vanish"]) < .02, "a plus and a minus should wipe each other out")
+    need(left["stay"] > .4 and count["stay"] > .4, "if their counts add up, a lump should stay")
+    for k in ("alike", "alike/round", "alike/over", "alike/coarse"):
+        need(left[k] > .6, "two alike should melt into one that stays")
+    for name, q in data["films"].items():
+        need(q["size"] == [2*round(b/q["m"]/2) for b in RUNS[name][2][:2]] and q["cols"] == COLS and q["count"] > 200 and number(q["step"]) and len(q["sheets"]) == 3, "part of a film is missing")
+        for text in q["sheets"]:
+            try:
+                file = base64.b64decode(text, validate=True)
+            except ValueError as error:
+                raise ValueError(f"The results for two that meet are damaged: a film can't be read ({error!r})") from error
+            need(file[:4] == b"RIFF" and file[8:12] == b"WEBP" and int.from_bytes(file[4:8], "little")+8 == len(file), "a film can't be read")
+
+
+if __name__ == "__main__":
+    kept = pack(run(Path(os.environ.get("MEET_RAW", OUT.with_name("meet_raw.json")))))
+    for k, r in kept["runs"].items():
+        print(k, r["start"], *r["rows"][::6], sep="\n  ")
+    check(kept)
+    OUT.write_text(json.dumps(kept, separators=(",", ":"))+"\n", encoding="utf-8", newline="\n")

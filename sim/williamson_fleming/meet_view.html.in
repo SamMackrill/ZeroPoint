@@ -1,0 +1,34 @@
+<div id="blView_meet" hidden>
+ <div class="blBar"><button id="blMeetVanishShow">▶ A plus and a minus</button><button id="blMeetApartShow">▶ Two alike</button><button id="blMeetWeakShow">▶ With an electron’s charge</button></div>
+ <div class="blPair blStage">
+  <div><div class="blBox"><canvas id="blMeetStage" tabindex="0" role="img" aria-label="Two charges in space, each with a wave in its middle, drawn as clouds of light. Lines of the electric field run from a plus to a minus, or away from two that are alike. When a plus and a minus meet, rings of light run out. Drag to turn the picture, or use the arrow keys."></canvas></div>
+   <div class="blBar"><button id="blMeetPlay">▶ Play</button><button id="blMeetAgain">Start again</button><label for="blMeetPace">Show it</label><select id="blMeetPace"><option value="0.4">slowly</option><option value="1" selected>as usual</option><option value="2">fast</option></select></div>
+   <p class="note" id="blMeetNote"></p>
+  </div>
+  <div>
+   <div class="eyebrow" id="blMeetTop">What they do</div><div class="blBoth"><div><span id="blMeetLeftHead"></span><div class="big" id="blMeetLeft"></div><span id="blMeetLeftSay"></span></div><div class="amber"><span id="blMeetRightHead"></span><div class="big" id="blMeetRight"></div><span id="blMeetRightSay"></span></div></div>
+   <p class="t" id="blMeetSay" aria-live="polite"></p>
+   <canvas id="blMeetLine" class="blPlot" role="img" aria-label="How far apart they are, and how much of their energy is still here, over time"></canvas>
+   <p class="blKey" id="blMeetKey"></p>
+   <div id="blMeetLiveBar"><div class="blBar"><label for="blMeetFar">They begin</label><input id="blMeetFar" type="range" min="6" max="11" step="1" value="8"><output id="blMeetFarOut" class="blClock" for="blMeetFar"></output><span>apart</span></div>
+   <div class="blBar"><label for="blMeetCharge">Their charges are</label><select id="blMeetCharge"><option value="small" selected>21 times an electron’s</option><option value="middle">4.6 times an electron’s</option></select><label><input id="blMeetSame" type="checkbox"> let their counts add up</label></div></div>
+   <div id="blMeetWeakBar" hidden><div class="blBar"><label for="blMeetWho">These meet</label><select id="blMeetWho"></select></div><div class="blBar"><label for="blMeetFilm">Go to</label><input id="blMeetFilm" type="range" min="0" max="1000" step="1" value="0"><output id="blMeetFilmOut" class="blClock" for="blMeetFilm"></output></div></div>
+  </div>
+ </div>
+ <h2>What happens when a plus meets a minus?</h2>
+ <div class="blPair">
+  <div><p class="t"><strong>They pull each other, meet, and are gone.</strong> A plus is a place that all pairs point away from, and at a minus they all point towards it. Put the two together, and pairs can agree again. Then nothing holds the waves any more. <span id="blMeetGone"></span> of the energy goes off, most of it as light. Real electrons do that when they meet their opposites, positrons.</p></div>
+  <div><p class="t"><strong>But only if their counts cancel.</strong> The pairs in each turn and turn, and our rules never lose any of that. Count it as plus one if they turn one way, and as minus one if they turn the other. If a plus and a minus have opposite counts, all of it can go. If their counts add up, a lump without a charge stays behind.</p><p class="t"><strong>Fleming has something like it.</strong> He thinks that there is a second kind of charge besides the electric one, which tells matter from antimatter. An electron and its opposite differ in both, and so they can wipe each other out. An electron and a proton differ in one only. Our count works in the same way, and we didn’t put it in for that.</p></div>
+ </div>
+ <h2>Do two alike keep apart?</h2>
+ <div class="blPair">
+  <div><p class="t"><strong>From far off, yes.</strong> <!--FAR--></p><canvas id="blMeetPush" class="blPlot" role="img" aria-label="How far apart two electron-sized ones are over time, if they begin far apart. Two alike go apart and a plus and a minus come nearer, close to what Coulomb's law says."></canvas><p class="blKey" id="blMeetPushKey"></p></div>
+  <div><p class="t"><strong>But if they touch, they melt into one.</strong> Each wave sits in a hole, where pairs have made room for it. Two waves fit into one bigger hole, and that takes less energy than two holes. With a strong charge the push between them is so hard that they never get that far. With one as weak as an electron’s it can’t stop them.</p><p class="t"><strong>Real electrons don’t do that.</strong> They can’t be in the same place in the same state. Wolfgang Pauli found that rule in 1925. Fleming finds it unsatisfactory, since it doesn’t say what force keeps them apart. In our rules nothing does. <span id="blMeetOthers"></span></p></div>
+ </div>
+ <h2>What did we put in?</h2>
+ <div class="blPair">
+  <div><p class="t"><strong>Nothing new.</strong> The rules are those of <a href="#ball/both">Charge and spin in one</a>. We only put two next to each other and let go. We didn’t tell them to pull or to push.</p></div>
+  <div><p class="t"><strong>What this means for our electron.</strong> It passes one more test, as a plus and a minus turn into light, and it fails another. Fleming says that matter pushes matter away when the two are very near. If two counts that are alike did that, it might keep two electrons apart, and an electron from falling into a proton as well. We want to try that next.</p></div>
+ </div>
+ <p class="note" id="blMeetFine">The live picture is worked out as you watch, with charges much stronger than an electron’s. Those hold small waves that are quick to work out. Pairs with an electron’s charge are far bigger and take hours, so for them we show films. When two overlap at the start we have to add up their waves, and that is not quite what would come of it if they came from far away. In the films they begin so near that their waves just touch.</p>
+</div>
