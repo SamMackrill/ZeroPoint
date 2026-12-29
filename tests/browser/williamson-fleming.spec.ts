@@ -3428,6 +3428,7 @@ test('a charge with a wave in it goes on when nobody pushes, its clock runs slow
   // The electron's wave has stripes once it moves, and they get narrower the faster it goes.
   await at('WaveShow').click();
   await expect(at('PushBar')).toBeHidden();
+  await expect(at('Line')).toHaveAttribute('aria-label', /de Broglie/);
   await expect(at('Fast')).toHaveValue('2');
   const wide = await read('Left');
   expect(wide / await read('Right')).toBeGreaterThan(1.05);
@@ -3444,6 +3445,7 @@ test('a charge with a wave in it goes on when nobody pushes, its clock runs slow
   // Each part has a link of its own
   await page.goto(new URL('trapped_light.html', lab).href + '#ball/along/stop');
   await expect(at('StopShow')).toHaveAttribute('aria-pressed', 'true');
+  await expect(at('Line')).toHaveAttribute('aria-label', /how fast its clock runs/);
   await page.setViewportSize({ width: 390, height: 844 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
   expect(errors).toEqual([]);

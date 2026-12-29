@@ -34,7 +34,7 @@ The walls of our box know how the field of a charge looks that goes by at that s
 
 Its radius here is the average distance of the wave from the middle. "Speed kept" compares the second half of the time with the first.
 
-- **It goes on.** In no run did the speed change by more than 3% from the first half to the second, and nothing pushed it. The electron-sized one kept its speed to within 0.3%. Small, strongly charged ones got up to 3% faster, and the others up to 2% slower, with nothing to push them. We haven't looked into why.
+- **It goes on.** In no run did the speed change by more than 3.2% from the first half to the second, and nothing pushed it. The electron-sized one kept its speed to within 0.3%. Small, strongly charged ones got up to 3.2% faster, and the others up to 2% slower, with nothing to push them. We haven't looked into why.
 - **It has the energy that Einstein says**, to within 0.8%, **and its clock runs as slowly as he says**, to within 0.5%. We count how often the pairs in the wave turn, next to one at rest.
 - **It gets shorter**, by about as much as he says. The strong charges, whose waves are only a few grid steps wide, get up to 3% shorter than they should.
 - **It keeps its spin** to within 0.01%.
