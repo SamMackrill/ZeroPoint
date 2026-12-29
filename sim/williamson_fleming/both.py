@@ -176,7 +176,7 @@ class Thing:
             if inv_r is None:
                 inv_r = self._inv_r = TAU/self.r
             back = [undo(q) for q in u]
-            size = r*(.7*m2*pp+.25*ss)+.7*inv_r*hh
+            size = r*(.7*m2*pp+.25*ss)+.7*TAU/self.r*hh
             for b in (0, 1):
                 cut(size, b, 2).add_(self.edge[b])
                 cut(size, b, 2, 1).add_(self.edge[b])

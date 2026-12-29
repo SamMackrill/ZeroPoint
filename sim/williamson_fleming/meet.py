@@ -308,43 +308,15 @@ class Two(Space):
                 self.card.save(self)
 
     def _follow_on_card(self):
-        if self.ones[0]["q"] != self.ones[1]["q"]:
+        unlike = self.ones[0]["q"] != self.ones[1]["q"]
+        if unlike:
             # Opposite charges cancel in total spin: match CPU reduction order for places/middle,
             # while still counting exact integer charges on the card (no u readback).
             self.p = self.card.read("p")
             q = self.apart_weight()
-            q_sum = float(q.sum())
-            middle = (self.x*q).sum((1, 2, 3))/q.sum() if q_sum > 1 else torch.zeros(3, dtype=F)
-            if float(middle.abs().max()) >= .7:
-                self.card.save(self)
-                self._on_card = False
-                self._card_loaded = False
-                try:
-                    self.follow()
-                finally:
-                    self.card.load(self)
-                    self._on_card = True
-                    self._card_loaded = True
-                return
-            gap = self.time-(self.time if self.last is None else self.last)
-            mid = float((self.x[0]*q).sum()/q.sum().clamp(1e-12))
-            for one, side in zip(self.ones, (self.x[0] < mid, self.x[0] >= mid)):
-                k = q*side
-                if float(k.sum()) < 1:
-                    continue
-                new = (self.x*k).sum((1, 2, 3))/k.sum()
-                if gap:
-                    one["v"] = (one["v"]+min(1., gap*self.m/4)*((new-one["x"])/gap-one["v"])).clamp(-.9, .9)
-                one["x"] = new
-            self.last = self.time
-            if self.looks % 2 == 0 and self.share:
-                left = self.card.charges_left(float(middle[0]))*self.ones[0]["q"]
-                self.share += min(1., gap*self.m/4)*(max(0., min(1., left))-self.share)
-                if self.share < .05:
-                    self.share = 0.
-            self.looks += 1
-            return
-        _, mid_x, middle = self.card.track_middle()
+            middle = (self.x*q).sum((1, 2, 3))/q.sum() if float(q.sum()) > 1 else torch.zeros(3, dtype=F)
+        else:
+            _, mid_x, middle = self.card.track_middle()
         if float(middle.abs().max()) >= .7:
             self.card.save(self)
             self._on_card = False
@@ -357,7 +329,12 @@ class Two(Space):
                 self._card_loaded = True
             return
         gap = self.time-(self.time if self.last is None else self.last)
-        places, _, _ = self.card.sides_stats(self, mid_x, need_sv=False)
+        if unlike:
+            mid = float((self.x[0]*q).sum()/q.sum().clamp(1e-12))
+            places = [(self.x*k).sum((1, 2, 3))/k.sum() if float(k.sum()) >= 1 else one["x"]
+                      for one, side in zip(self.ones, (self.x[0] < mid, self.x[0] >= mid)) for k in (q*side,)]
+        else:
+            places, _, _ = self.card.sides_stats(self, mid_x, need_sv=False)
         for one, new in zip(self.ones, places):
             if new is one["x"]:
                 continue
@@ -365,6 +342,11 @@ class Two(Space):
                 one["v"] = (one["v"]+min(1., gap*self.m/4)*((new-one["x"])/gap-one["v"])).clamp(-.9, .9)
             one["x"] = new
         self.last = self.time
+        if unlike and self.looks % 2 == 0 and self.share:
+            left = self.card.charges_left(float(middle[0]))*self.ones[0]["q"]
+            self.share += min(1., gap*self.m/4)*(max(0., min(1., left))-self.share)
+            if self.share < .05:
+                self.share = 0.
         self.looks += 1
 
     def go(self, time, dt=.25, open=True):

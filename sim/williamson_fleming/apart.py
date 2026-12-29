@@ -77,8 +77,7 @@ class Matter(Thing):
             if es is None:
                 es = self._edge_s = [self.edge[c]/self.strong for c in (0, 1)]
             back = [undo(q) for q in u]
-            over_rs = 1/self.reach**2/self.strong
-            size, other = r*(.7*m2*pp+.25*ss)+.7*inv_r*hh, r*(.25*ss+over_rs)
+            size, other = r*(.7*m2*pp+.25*ss)+.7*TAU/self.r*hh, r*(.25*ss+1/self.reach**2/self.strong)
             for c in (0, 1):
                 for end in (0, 1):
                     cut(size, c, 2, end).add_(self.edge[c])
@@ -88,7 +87,7 @@ class Matter(Thing):
             def rule(A):
                 a, b = A[:3], A[3]
                 out = r*(m2*(pp*a-(p*a).sum(0)*p)+.25*ss*a+.25*b*ax)+inv_r*(hh*a-(H*a).sum(0)*H)
-                last = r*(.25*((a*ax).sum(0)+ss*b)+b*over_rs)
+                last = r*(.25*((a*ax).sum(0)+ss*b)+b/self.reach**2/self.strong)
                 for c in (0, 1):
                     d = self.edge[c]*(cut(a, c, 2)-turn(u[c], cut(a, c, 2, 1)))
                     cut(out, c, 2).add_(d)
