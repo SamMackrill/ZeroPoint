@@ -26,7 +26,7 @@ import torch
 
 from . import gpu_both
 from .both import COMPTON, F, HBAR, HOLD, TAU, Thing, axis, cross, cut, pure, seen, square, tidy, times, turn, undo
-from .meet import COLS, Two, poles, sheets
+from .meet import COLS, Two, filed, poles, sheets
 
 OUT = Path(__file__).with_name("output")/"apart.json"
 ELECTRIC = (4*math.pi)**2/HBAR**2                              # as strong as this, two electrons push each other as hard as their electric charges do
@@ -537,13 +537,8 @@ def inspect(data):
         need(all(len(q) == len(WHAT) and all(number(v) for v in q) for q in rows), "part of a run is missing")
         need(all(q[0] > p[0] for p, q in zip(rows, rows[1:])) and 0 <= rows[-1][0]*one/LIGHT*1000-long < 5, "a run stops too soon")
         need(abs((rows[0][AT["x1"]]-rows[0][AT["x0"]])*one-BEGIN) < .5, "two don't begin where they should")
-        need(len(r["sheets"]) == 3, "part of a film is missing")
-        for text in r["sheets"]:
-            try:
-                file = base64.b64decode(text, validate=True)
-            except ValueError as error:
-                raise ValueError(f"The results for the second charge are damaged: a film can't be read ({error!r})") from error
-            need(file[:4] == b"RIFF" and file[8:12] == b"WEBP" and int.from_bytes(file[4:8], "little")+8 == len(file), "a film can't be read")
+        nx, ny = data["set"]["size"]
+        need(len(r["sheets"]) == 3 and all(filed(text) == [COLS*nx, -(-len(rows)//COLS)*ny] for text in r["sheets"]), "part of a film is missing, or can't be read")
     need([(q["strong"], q["reach"]) for q in data["map"]] == sorted(MAP, key=lambda q: q[::-1]), "part of the map is missing")
     for q in data["map"]:
         whole(q["start"])

@@ -199,7 +199,8 @@ class MeetTests(unittest.TestCase):
     def test_a_damaged_file_stops_the_build(self):
         a.check(self.data)
         for spoil in (lambda d: d.pop("films"), lambda d: d["runs"].pop("far/alike"), lambda d: d["runs"]["alike"].update(apart=9), lambda d: d["runs"]["stay"]["rows"].__delitem__(slice(3, None)),
-                      lambda d: d["runs"]["vanish"]["rows"][2].__setitem__(1, math.nan), lambda d: d["films"]["vanish"]["sheets"].__setitem__(1, "AAAA"), lambda d: d["films"]["stay"].update(count=3)):
+                      lambda d: d["runs"]["vanish"]["rows"][2].__setitem__(1, math.nan), lambda d: d["films"]["vanish"]["sheets"].__setitem__(1, "AAAA"), lambda d: d["films"]["stay"].update(count=3),
+                      lambda d: d["films"]["stay"].update(step=0), lambda d: d["films"]["stay"].update(count=d["films"]["stay"]["count"]+a.COLS)):
             d = copy.deepcopy(self.data)
             spoil(d)
             with self.assertRaises(ValueError):

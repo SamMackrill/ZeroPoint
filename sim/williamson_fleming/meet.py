@@ -512,6 +512,17 @@ def run(raw):
 COLS = 16
 
 
+def filed(text):
+    """How wide and high a picture is, as the first bytes of its file say (WebP, in base64). None if it isn't one that is whole."""
+    try:
+        file = base64.b64decode(text, validate=True)
+    except ValueError:
+        return None
+    if file[:4] != b"RIFF" or file[8:16] != b"WEBPVP8 " or int.from_bytes(file[4:8], "little")+8 != len(file):
+        return None
+    return [int.from_bytes(file[i:i+2], "little") & 0x3fff for i in (26, 28)]
+
+
 def sheets(film, size, fine=(45, 45, 45)):
     """All the pictures of a film side by side, as three big ones (WebP): for each of the three things that `shot` gives, and how `fine` each has to be"""
     from PIL import Image
@@ -593,13 +604,9 @@ def inspect(data):
     near = {RUNS[k][1]: gaps(r["rows"])[1] for k, r in data["runs"].items() if k.startswith("near/") and k != "near/vanish"}
     need(near[18][-1] < near[18][0] and near[24][-1] > near[24][0], "two alike should pull each other in from near by, and push from further off")
     for name, q in data["films"].items():
-        need(q["size"] == seen_size(q["m"]) and q["cols"] == COLS and q["count"] > 200 and number(q["step"]) and len(q["sheets"]) == 3, "part of a film is missing")
-        for text in q["sheets"]:
-            try:
-                file = base64.b64decode(text, validate=True)
-            except ValueError as error:
-                raise ValueError(f"The results for two that meet are damaged: a film can't be read ({error!r})") from error
-            need(file[:4] == b"RIFF" and file[8:12] == b"WEBP" and int.from_bytes(file[4:8], "little")+8 == len(file), "a film can't be read")
+        need(q["size"] == seen_size(q["m"]) and q["cols"] == COLS and q["count"] > 200 and number(q["step"]) and q["step"] > 0 and len(q["sheets"]) == 3, "part of a film is missing")
+        nx, ny = q["size"]
+        need(all(filed(text) == [COLS*nx, -(-q["count"]//COLS)*ny] for text in q["sheets"]), "a film can't be read")
 
 
 if __name__ == "__main__":
