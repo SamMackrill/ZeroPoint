@@ -79,7 +79,7 @@ It doesn't matter whether their pairs turn in step, or whether one of them is up
 
 ## Fleming's second charge
 
-Fleming thinks that there is a second kind of charge besides the electric one, which tells matter from antimatter ("The Matter-Antimatter Dipole"). Matter pushes matter away when the two are very near, and pulls antimatter. He takes Pauli's rule to be a sign of it. It is also what he thinks keeps an electron from falling into a proton: both are matter.
+Fleming thinks that there is a second kind of charge besides the electric one, which tells matter from antimatter ("The Matter-Antimatter Dipole"). Matter pushes matter away when the two are very near, and pulls antimatter. (In *The Zero-Point Universe* it is felt as far away as the electric one.) He takes Pauli's rule to be a sign of it. It is also what he thinks keeps an electron from falling into a proton: both are matter.
 
 Our count is like that charge in one way. It comes with two signs, it is never lost, and only things that are opposite in both charge and count can wipe each other out. We didn't put it in for that. With both kinds there are four sorts of thing, and so four ways to meet:
 
@@ -92,7 +92,7 @@ Our count is like that charge in one way. It comes with two signs, it is never l
 
 (Our "proton" here weighs as much as our electron.)
 
-So our waves pull each other whatever their counts are. If two counts that are alike pushed each other when they are near, as Fleming's second charge would make them, that might mend both of the things that go wrong here. It is not easy, though. It has to be stronger than the pull of the holes, which is hundreds of times stronger than the push of the charges. And it must not be felt far off, or real electrons would show it.
+So our waves pull each other whatever their counts are. If two counts that are alike pushed each other when they are near, as Fleming's second charge would make them, that might mend both of the things that go wrong here. It is not easy, though. It has to be stronger than the pull of the holes, which is hundreds of times stronger than the push of the charges. And it must not be felt far off, or real electrons would show it. We have tried it since: [What could keep two electrons apart?](apart.md)
 
 ## How sure are we of the numbers?
 

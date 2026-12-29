@@ -3525,7 +3525,7 @@ test('a second charge that is strong enough pushes two electrons apart again, an
   const looks = () => at('Stage').evaluate((c: HTMLCanvasElement) => c.toDataURL());
   const [time, x0, x1] = ['time', 'x0', 'x1'].map(k => set.rows.indexOf(k));
   const gap = (name: string, i: number) => (films[name].rows.at(i)[x1] - films[name].rows.at(i)[x0]) * set.compton * films[name].start.energy / 2 / set.spin;
-  await page.goto(new URL('trapped_light.html', lab).href + '#ball/apart');
+  await page.goto(new URL('trapped_light.html', lab).href + '#ball/apart/part');
   await expect(page.locator('#blTitle')).toHaveText('What could keep two electrons apart?');
   // With reduced motion each film stands at its end. These two have come apart again.
   await expect(at('Say')).toContainText('part again');

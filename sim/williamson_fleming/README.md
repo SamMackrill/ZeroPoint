@@ -389,6 +389,7 @@ its dipole planes too with `python -m sim.williamson_fleming.run_neighbours --st
 ### GPU Acceleration
 - `gpu_backend.py` — Zero-dependency `ctypes` OpenCL 2.0 runtime with automatic best-GPU discovery, in-process FP32/FP64 kernel caching, and `WF_DEVICE=auto|gpu|cpu` fallback.
 - `gpu_solver3d.py`, `gpu_trap.py`, `gpu_ensemble.py` — Fused 3D Yee–Lorentz, softening, absorber, energy-reduction, probe-gathering, and renewal kernels for Phases 2, 2b/2c, and 2d.
+- **`gpu_both.py`**: the 3D electron runs (`both.py`, `along.py`, `meet.py`, `apart.py`). When two meet, everything stays on the card for the whole run, and only the rows and the pictures come back. A film of two electrons takes seconds now, where it took minutes. An electron and a positron still use the processor for part of each step, so that their counts cancel as exactly as before, and take a minute or two.
 
 ### Phase 1 (Calibration, Geometry & 1D/2D Solvers)
 - `geometry.py` — `(2σ, η)` torus reference curve, uniform arc-length sampler, minimal-rotation Bishop frame, exact Călugăreanu–White–Fuller ribbon invariants `(Lk, Tw, Wr)` for `k ∈ {+1, 0, +2, −1}`, and Rañada's `(2, 1)` divergence-free knotted null Maxwell benchmark.
