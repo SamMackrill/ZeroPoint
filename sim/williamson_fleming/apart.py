@@ -300,7 +300,7 @@ REACH, STRENGTHS, PUSHES = 10, [1, 200, 400, 1400], [.05, .1, .2, .3]     # for 
 WHO = {"electron": dict(), "positron": dict(q=-1, turns=-1), "proton": dict(q=-1)}     # what the other one is. Our proton weighs as much as our electron.
 BEGIN, LONG, BOX, FINE, SHOWN, EVERY = 13, 200, (76, 40, 40), .5, (52, 28), 2      # pm, zeptoseconds, and then in 1/m
 FILMS = [("electron", s, p) for s in STRENGTHS for p in PUSHES]+[(who, s, .1) for who in ("positron", "proton") for s in (1, 1400)]
-LATER = {("electron", 1400, .3): (760, (72, 46, 46))}         # these two melt, and come apart again only much later. Until when, and in which box?
+LATER = {("electron", 1, .05): (300, BOX), ("electron", 200, .05): (300, BOX), ("electron", 1400, .3): (760, (72, 46, 46))}         # these take longer. Until when, and in which box?
 ROUGH, REACHES, MANY = .8, [2.5, 5, 10, 20], [100, 200, 400, 700, 1000, 1400, 2000, 2800, 4000]     # for the map: how hard two may be pushed before they melt
 MAP = [(s, r) for r in REACHES for s in MANY]+[(1, max(REACHES))]
 STEPS = [0, .0125, .025, .05, .075, .1, .15, .2, .25, .3, .4, .5]
