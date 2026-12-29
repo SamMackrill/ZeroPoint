@@ -106,9 +106,11 @@ class Two(Space):
         self.mend()
         self.edge = torch.nonzero(self.rim.flatten() > 0)[:, 0]
         card = gpu_both.card()
-        self.card = card and gpu_both.Steps(card, tuple(size))
+        self.card = card and self.on_card(card, tuple(size))
         self.last, self.looks, self.share = None, 0, 1.
         self.beyond()
+
+    on_card = gpu_both.Steps
 
     def misfit(self):
         """Magnetic field lines may only begin and end where there is turning. By how much do they not, at each place? It stays as it is as time goes on, so what is there at the start would act like a thing of its own, nailed to the grid."""
