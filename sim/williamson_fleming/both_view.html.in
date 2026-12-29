@@ -38,7 +38,7 @@
  <h2>Can the magnet be right?</h2>
  <div class="blPair">
   <div><p class="t"><strong>Yes, but only because we choose it so.</strong> Two numbers in our rules are still free. One says how firmly pairs want to agree. The other says how hard the wave is held, which means how much it costs it to be where pairs agree. The harder it is held, the weaker the magnet. If pairs agree firmly as well, there is a choice for which it is about as strong as an electron’s. One like that lasts too.</p><p class="t"><strong>The size hardly minds.</strong> It stays between <span id="blBothSizes"></span> pm whatever we choose. So the size is something that this picture tells us, and the magnet is something that we have to tell it.</p></div>
-  <div><div class="eyebrow">How strong the magnet is, by how hard the wave is held</div><canvas id="blBothMagnet" class="blPlot" role="img" aria-label="How strong the magnet is, by how hard the wave is held, for pairs that agree loosely, as usual, more firmly and very firmly. It goes down from about 6, and in some cases it passes a real electron's 2."></canvas>
+  <div><div class="eyebrow">How strong the magnet is, by how hard the wave is held</div><canvas id="blBothMagnet" class="blPlot" role="img" aria-label="How strong the magnet is, by how hard the wave is held, for pairs that agree as usual, more firmly and very firmly. It goes down from about 6, and in some cases it passes a real electron's 2."></canvas>
    <p class="blKey" id="blBothMagnetKey"></p></div>
  </div>
  <h2>What did we put in?</h2>

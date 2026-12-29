@@ -107,6 +107,17 @@ export const BothWorld=(()=>{
   bare(){const {p,w,u,e}=this;p.fill(0);w.fill(0);u.fill(0);e.fill(0);for(let i=0;i<this.sites;i++){p[3*i+2]=1;for(let a=0;a<3;a++)u[12*i+4*a]=1}this.charges=[];this.magnet=null;this.beyond();return this}
   /** Jolt the wave at random, everywhere by about this part of itself */
   jolt(much,seed=1){const {s,sites}=this;let k=seed*48271%2147483647;const roll=()=>{k=k*16807%2147483647;return k/2147483647};for(let i=0;i<9;i++)roll();for(let i=0;i<sites;i++){const q=much*sqrt(this.much(i));for(let c=0;c<4;c++)s[4*i+c]+=q*sqrt(-2*Math.log(1-roll()))*cos(2*PI*roll())}return this}
+  /** All of the energy, with that of the wave */
+  energy(){
+   const {s,v,u,p,sites,has,off,hold}=this;let t=super.energy();
+   for(let i=0;i<sites;i++){
+    const a=4*i;for(let c=0;c<4;c++)t+=v[a+c]**2/2;t+=hold*hold/2*(p[3*i]**2+p[3*i+1]**2+p[3*i+2]**2)*this.much(i);
+    for(let k=0;k<3;k++){
+     if(!(has[i]>>k&1))continue;const j=4*(i+off[k]),l=12*i+4*k,U=u[l],A=-u[l+1],B=-u[l+2],C=-u[l+3],x=s[j],y=s[j+1],z=s[j+2],q=s[j+3];
+     t+=((U*x-A*y-B*z-C*q-s[a])**2+(U*y+A*x+B*q-C*z-s[a+1])**2+(U*z+B*x+C*y-A*q-s[a+2])**2+(U*q+C*x+A*z-B*y-s[a+3])**2)/2
+    }
+   }return t
+  }
   /** How far from the middle the pairs begin to agree again */
   core(){const {p,sites}=this;let n=0;for(let i=0;i<sites;i++)if(p[3*i]**2+p[3*i+1]**2+p[3*i+2]**2<.25)++n;return Math.cbrt(3*n/4/PI)}
   /** How wide the wave is: how far it is from its own middle on average */
