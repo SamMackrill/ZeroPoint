@@ -27,7 +27,7 @@ class Moving(Space):
         c = torch.arange(n, dtype=F)-(n-1)/2
         self.edge = torch.nonzero(self.rim.flatten() > 0)[:, 0]
         card = gpu_both.card()
-        self.card = card and gpu_both.Steps(card, n)
+        self.card = card and gpu_both.Steps(card, (n, n, n))
 
     def where(self):
         """The middle of the charge, from where it began"""

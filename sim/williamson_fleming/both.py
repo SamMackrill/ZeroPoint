@@ -347,11 +347,26 @@ class Space:
     """All of it on a grid in space, n steps wide each way (even), from what `seen` gives. Near the walls everything is slowed down, so that waves get out. The grid goes along if the charge moves, so that it never comes near the walls. `off` is how far along the spin the electric field seems to come from."""
     def __init__(self, look, n, m, h, hold, charge=True, off=0.):
         self.n, self.m, self.h, self.hold, self.off, self.time = n, m, h, hold, off, 0.
-        c = torch.arange(n, dtype=F)-(n-1)/2
-        self.x = torch.stack(torch.meshgrid(c, c, c, indexing="ij"))
+        self.lay((n, n, n))
+        self.p, self.w, self.s, self.v, self.u, self.e = self.read_off(look)
+        if not charge:                                       # the wave by itself, among pairs that all agree
+            self.p, self.w = torch.zeros_like(self.p), torch.zeros_like(self.w)
+            self.p[2] = 1
+            self.u = [torch.cat([torch.ones_like(q[:1]), torch.zeros_like(q[1:])]) for q in self.u]
+            self.e = [torch.zeros_like(q) for q in self.e]
+        self.charge, self.slid = charge, [0, 0, 0]
+        self.beyond()
+
+    def lay(self, size):
+        """The grid, and how much its walls slow things down"""
+        self.x = torch.stack(torch.meshgrid(*(torch.arange(k, dtype=F)-(k-1)/2 for k in size), indexing="ij"))
         self.far = torch.sqrt(square(self.x))
-        near = n/2-self.x.abs().amax(0)
+        near = torch.stack([k/2-q.abs() for k, q in zip(size, self.x)]).amin(0)
         self.rim = (1-near/6).clamp(0, 1)**2
+
+    def read_off(self, look, side=0.):
+        """What `seen` gives, at each place of the grid, for one that stands at x = `side`"""
+        n = self.x.shape[3]
         first = look["p"].shape[2]//2-n//2
 
         def at(name, x, y, rows):
@@ -366,9 +381,8 @@ class Space:
             if len(g) == 4:
                 return torch.stack([g[0], c*g[1]-s*g[2], s*g[1]+c*g[2], g[3]]), c, s
             return torch.stack([c*g[0]-s*g[1], s*g[0]+c*g[1], g[2]]), c, s
-        x, y = self.x[0], self.x[1]
-        self.p, self.w, self.s, self.v = (at(k, x, y, n)[0].contiguous() for k in "pwsv")
-        self.u, self.e = [], []
+        x, y = self.x[0]-side, self.x[1]
+        u, e = [], []
         for a in range(3):
             X, Y = (cut(q, a, 3)+(.5 if a == b else 0) for b, q in enumerate((x, y)))
             pair = []
@@ -380,15 +394,9 @@ class Space:
                     g = at(k+"f", X, Y, n)[0]
                     pair.append(f*(s if a else c)+g*(c if a else -s))
             size = torch.sqrt(square(pair[0]))
-            self.u.append(torch.cat([torch.cos(size/2)[None], -torch.sin(size/2)*pair[0]/size.clamp(1e-12)]))
-            self.e.append(-turn(half(self.u[a]), pair[1]))
-        if not charge:                                       # the wave by itself, among pairs that all agree
-            self.p, self.w = torch.zeros_like(self.p), torch.zeros_like(self.w)
-            self.p[2] = 1
-            self.u = [torch.cat([torch.ones_like(q[:1]), torch.zeros_like(q[1:])]) for q in self.u]
-            self.e = [torch.zeros_like(q) for q in self.e]
-        self.charge, self.slid = charge, [0, 0, 0]
-        self.beyond()
+            u.append(torch.cat([torch.cos(size/2)[None], -torch.sin(size/2)*pair[0]/size.clamp(1e-12)]))
+            e.append(-turn(half(u[a]), pair[1]))
+        return *(at(k, x, y, n)[0].contiguous() for k in "pwsv"), u, e
 
     def far_off(self, a, b, side):
         """What comes in from outside through the squares that stick out of a wall, besides the charge's own field (along.py)"""
@@ -428,11 +436,15 @@ class Space:
         way = torch.tensor(self.spin(), dtype=F)
         return self.middle()+self.off*way/torch.sqrt(square(way)).clamp(1e-9)
 
+    def sources(self):
+        """All of the charges, and where their fields seem to come from"""
+        return [(1, self.source())]
+
     def beyond(self):
         """What the edges would feel in open space: each square that sticks out has as much of the charge's field going through it as it fills of the sky seen from there"""
         if not self.charge:
             return
-        mid = self.source()
+        there = self.sources()
 
         def sky(p, q, r):
             a, b, c = (torch.sqrt(square(v)) for v in (p, q, r))
@@ -444,15 +456,17 @@ class Space:
                 if b == a:
                     continue
                 for side in (0, 1):
-                    p = cut(self.x, a, 3).select(b+1, side*(self.n-1))-mid[:, None, None]
+                    last, f = side*(self.x.shape[b+1]-1), self.far_off(a, b, side)
                     along, over = torch.zeros(3, 1, 1, dtype=F), torch.zeros(3, 1, 1, dtype=F)
                     along[a] = over[b] = 1
-                    if not side:
-                        p = p-over
-                    one, two, three, four = (self.from_there(q) for q in (p, p+along, p+along+over, p+over))
-                    f = sky(one, two, three)+sky(one, three, four)+self.far_off(a, b, side)
+                    for q, mid in there:
+                        p = cut(self.x, a, 3).select(b+1, last)-mid[:, None, None]
+                        if not side:
+                            p = p-over
+                        one, two, three, four = (self.from_there(q) for q in (p, p+along, p+along+over, p+over))
+                        f = f+q*(sky(one, two, three)+sky(one, three, four))
                     # The square is run round the right way or the wrong way, as a, b and the third way follow each other
-                    push.select(b, side*(self.n-1)).add_(f if side else -f)
+                    push.select(b, last).add_(f if side else -f)
             self.push.append(push)
 
     def still(self, p, s, u):
@@ -477,34 +491,36 @@ class Space:
         return self
 
     def go(self, time, dt=.25, open=True):
-        m2 = self.m**2
         slow = 1/(1+dt*self.rim*(.5 if open else 0))
         for step in range(round(time/dt)):
             if step % 8 == 0:
                 if self.charge:
                     self.follow()
                 self.beyond()
-            x = [self.p.requires_grad_(), self.s.requires_grad_(), *(q.requires_grad_() for q in self.u)]
-            g = torch.autograd.grad(self.still(x[0], x[1], x[2:]), x)
-            with torch.no_grad():
-                self.w = (self.w-dt*g[0]/m2)*slow
-                self.v = (self.v-dt*g[1])*slow
-                self.p, self.s = self.p.detach()+dt*self.w, self.s.detach()+dt*self.v
-                for a in range(3):
-                    u = self.u[a] = self.u[a].detach()
-                    self.e[a] = self.e[a]-.5*dt*times(g[2+a], undo(u))[1:]
-                    if self.charge:
-                        q = cut(x[0].detach(), a, 3)
-                        self.e[a] = self.e[a]+dt*self.push[a]*q/torch.sqrt(square(q)).clamp(1e-9)
-                self.calm(dt)
-                for a in range(3):
-                    u = self.u[a]
-                    half = self.e[a]*dt/2
-                    size = torch.sqrt(square(half)+1e-30)
-                    u = times(torch.cat([torch.cos(size)[None], torch.sin(size)/size*half]), u)
-                    self.u[a] = u/torch.sqrt(square(u))
-            self.time += dt
+            self.step(dt, slow)
         return self
+
+    def step(self, dt, slow):
+        x = [self.p.requires_grad_(), self.s.requires_grad_(), *(q.requires_grad_() for q in self.u)]
+        g = torch.autograd.grad(self.still(x[0], x[1], x[2:]), x)
+        with torch.no_grad():
+            self.w = (self.w-dt*g[0]/self.m**2)*slow
+            self.v = (self.v-dt*g[1])*slow
+            self.p, self.s = self.p.detach()+dt*self.w, self.s.detach()+dt*self.v
+            for a in range(3):
+                u = self.u[a] = self.u[a].detach()
+                self.e[a] = self.e[a]-.5*dt*times(g[2+a], undo(u))[1:]
+                if self.charge:
+                    q = cut(x[0].detach(), a, 3)
+                    self.e[a] = self.e[a]+dt*self.push[a]*q/torch.sqrt(square(q)).clamp(1e-9)
+            self.calm(dt)
+            for a in range(3):
+                u = self.u[a]
+                half = self.e[a]*dt/2
+                size = torch.sqrt(square(half)+1e-30)
+                u = times(torch.cat([torch.cos(size)[None], torch.sin(size)/size*half]), u)
+                self.u[a] = u/torch.sqrt(square(u))
+        self.time += dt
 
     def heart(self):
         """The middle of the wave"""
@@ -531,8 +547,6 @@ class Space:
 
     def flow(self):
         """Which way the energy runs at each place, and how much of it"""
-        n = self.n
-
         def along(f, act):
             """How f changes along each way, from both sides, with the wheels allowed for"""
             out = []
@@ -551,7 +565,7 @@ class Space:
         for c in range(3):
             i, j = (c+1) % 3, (c+2) % 3
             f = 2*times(times(cut(self.u[i], j, 3), cut(self.u[j], i, 3, 1)), undo(times(cut(self.u[j], i, 3), cut(self.u[i], j, 3, 1))))[1:]
-            g, over = torch.zeros_like(self.p), torch.zeros(n, n, n, dtype=F)
+            g, over = torch.zeros_like(self.p), torch.zeros_like(self.p[0])
             one = turn(undo(cut(self.u[i], j, 3)), f)
             for x, y, q in ((0, 0, f), (1, 0, one), (0, 1, turn(undo(cut(self.u[j], i, 3)), f)), (1, 1, turn(undo(cut(self.u[j], i, 3, 1)), one))):
                 cut(cut(g, i, 3, x), j, 3, y).add_(q)
