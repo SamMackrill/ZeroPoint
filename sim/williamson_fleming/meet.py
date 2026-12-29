@@ -292,7 +292,7 @@ class Two(Space):
 
 # --- The runs ------------------------------------------------------------------------------------
 # Everything is in units of 1/m and m, and with an electron's charge and weight 1/m is about 0.4 pm.
-BOX, WIDE = (40, 28, 30), (52, 28, 30)
+BOX, WIDE, SHOWN = (52, 40, 40), (68, 40, 40), (40, 28)          # the walls stay well away from them, and the films show the middle
 RUNS = {
     # What the second one is like next to the first (a plus whose pairs turn one way), how far apart they begin, how big the grid is, how long it goes on, and m, which is how fine the grid is
     "vanish": (dict(q=-1, turns=-1), 15, BOX, 250, .4),
@@ -302,8 +302,8 @@ RUNS = {
     "alike/round": (dict(round=1.), 15, BOX, 250, .4),
     "alike/over": (dict(over=True), 15, BOX, 250, .4),
     "alike/coarse": (dict(), 15, BOX, 250, .5),
-    "far/alike": (dict(), 24, WIDE, 300, .5),
-    "far/vanish": (dict(q=-1, turns=-1), 24, WIDE, 300, .5),
+    "far/alike": (dict(), 28, WIDE, 300, .5),
+    "far/vanish": (dict(q=-1, turns=-1), 28, WIDE, 300, .5),
 }
 FILMS, FRAMES, OTHERS = ("vanish", "alike", "stay"), .8, 4.8   # we look that often
 WHAT = "time energy count x0 y0 z0 x1 y1 z1 wave0 wave1 share grid_x grid_y".split()
@@ -315,14 +315,35 @@ def ready(name):
     """One with an electron's charge and spin, at rest and settled, on a round grid that reaches from there to the far corners of the box"""
     _, apart, (wide, deep, _), _, m = RUNS[name]
     t = Thing(math.ceil(math.hypot((wide+apart)/2, deep/2)/m)+6, m, m, HOLD*m).mix(1, 6).settle(HBAR/2, tol=2e-5).centred(tol=2e-5)
-    return t.report(), seen(t)
+    return t.report() | dict(poles=poles(t)), seen(t)
+
+
+def poles(t):
+    """How the electric field of a lopsided one differs from that of a point, far from its middle: how far off it seems to be, and how much it is drawn out along that line (in 1/m and 1/m²)"""
+    z = t.z-t.height()
+    far = torch.sqrt(t.r**2+z*z)
+    c, ring = z/far, (far > .35*t.n) & (far < .8*t.n)
+    side, through = 1-c*c, (t.H*t.p).sum(0)/torch.sqrt(square(t.p)).clamp(1e-9)-c
+    shape = torch.stack([(side*f)[ring] for f in (-1/far, -1.5*c/far**2, (1-5*c*c)/2/far**3, (far/t.n)**2, c*(far/t.n)**3)], 1)
+    return [float(v)*t.m**(k+1) for k, v in enumerate(torch.linalg.lstsq(shape, through[ring][:, None]).solution[:2])]
+
+
+def coulomb(apart, off, long):
+    """How much harder than two points two of them push each other, side by side and both off the same way (`poles`), by Coulomb's law"""
+    return 1+3*(off**2-long)/apart**2
+
+
+def seen_size(m):
+    return [2*round(b/m/2) for b in SHOWN]
 
 
 def shot(s, full):
     """What the plane is like in which the two stand, seen from above, in 8 bits: how much of the waves there is (the root of its share of `full`), how much of it turns one way or the other, and the magnetic field that goes up or down through the plane"""
-    k = s.x.shape[3]//2
-    p, e = s.p[:, :, :, k], (s.e[2][:, :, :, k]+s.e[2][:, :, :, k-1])/2
-    much, count = square(s.s)[:, :, k], times(undo(s.s[:, :, :, k]), s.v[:, :, :, k])[3]
+    k, (nx, ny) = s.x.shape[3]//2, seen_size(s.m)
+    a, b = (s.x.shape[1]-nx)//2, (s.x.shape[2]-ny)//2
+    at = slice(a, a+nx), slice(b, b+ny)
+    p, e = s.p[:, *at, k], (s.e[2][:, *at, k]+s.e[2][:, *at, k-1])/2
+    much, count = square(s.s[:, *at, k]), times(undo(s.s[:, *at, k]), s.v[:, *at, k])[3]
     field = (e*p).sum(0)/torch.sqrt(square(p)).clamp(.05)
     show = lambda f: base64.b64encode(torch.floor(255.99*f.clamp(0, 1)).T.numpy().astype("u1").tobytes()).decode()
     root = lambda f: .5+.5*torch.sign(f)*torch.sqrt(f.abs())
@@ -344,7 +365,7 @@ def ride(name, look):
         if len(rows) % (30 if name in FILMS else 5) == 1:
             print(f"{time.time()-begun:6.0f} s {name}", [round(q, 3) for q in rows[-1]], flush=True)
         if s.time*m >= long-1e-6:
-            return dict(start={k: r[k] for k in ("energy", "rate", "wide", "off", "size")}, size=list(s.x.shape[1:3]), rows=rows, film=film)
+            return dict(start={k: r[k] for k in ("energy", "rate", "wide", "off", "size", "poles")}, size=seen_size(m), rows=rows, film=film)
         s.go(tick, dt)
 
 
@@ -433,7 +454,7 @@ def inspect(data):
     for k in ("alike", "alike/round", "alike/over", "alike/coarse"):
         need(left[k] > .6, "two alike should melt into one that stays")
     for name, q in data["films"].items():
-        need(q["size"] == [2*round(b/q["m"]/2) for b in RUNS[name][2][:2]] and q["cols"] == COLS and q["count"] > 200 and number(q["step"]) and len(q["sheets"]) == 3, "part of a film is missing")
+        need(q["size"] == seen_size(q["m"]) and q["cols"] == COLS and q["count"] > 200 and number(q["step"]) and len(q["sheets"]) == 3, "part of a film is missing")
         for text in q["sheets"]:
             try:
                 file = base64.b64decode(text, validate=True)
