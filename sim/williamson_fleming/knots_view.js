@@ -27,13 +27,13 @@ const knotted=(()=>{
  }
  function tick(dt){if(!s)begin();++job;busy=false;goal=0;const n=steps;dt=clamp(dt,0,.05);forward(dt);if(!turned&&!look)yaw+=.16*dt;if(steps!==n||!turned||look)picture();return true}
  /** Work ahead a little at a time, so that the page doesn't stop. If the view is hidden, wait until it is drawn again. */
- function ahead(n){goal=steps+n;const mine=++job;busy=true;const go=()=>{if(mine!==job)return;if($("View_knots").hidden){busy=false;return}const t=performance.now();while(steps<goal&&!calmed&&performance.now()-t<30)step();if(steps<goal&&!calmed)setTimeout(go,0);else{goal=0;busy=false;draw()}};setTimeout(go,0)}
+ function ahead(n){goal=steps+n;const mine=++job;busy=true;const go=()=>{if(mine!==job)return;if(root.hidden||$("View_knots").hidden){busy=false;return}const t=performance.now();while(steps<goal&&!calmed&&performance.now()-t<30)step();if(steps<goal&&!calmed)setTimeout(go,0);else{goal=0;busy=false;draw()}};setTimeout(go,0)}
 
  // --- The picture ------------------------------------------------------------------------------------
  const write=(g,t,x,y,c="#cfe0ea",px=12,side="center")=>{g.font=`600 ${px}px system-ui,sans-serif`;g.textAlign=side;g.lineWidth=3;g.strokeStyle="rgba(5,15,26,.85)";g.strokeText(t,x,y);g.fillStyle=c;g.fillText(t,x,y)};
- /** The world w in a box of W by H pixels. `loops` holds what w.loops gives for each way. `floor` draws something flat through the middle: it gets a brush that is set so that x and y are places in the world. */
- function scene(g,W,H,w,{turn=yaw,tip=tilt,show="loops",loops=[],ways=[],size=4.5,charges=[],floor:level}={}){
-  const a=cos(turn),b=sin(turn),c=cos(tip),d=sin(tip),k=min(W,H*1.25)/2/size,cx=W/2,cy=H/2,items=[],at=(x,y,z)=>{const q=a*y-b*x;return [cx+(a*x+b*y)*k,cy-(z*c+q*d)*k,z*d-q*c]},shade=z=>clamp(.62+.38*z/size*1.3,.28,1);
+ /** The world w in a box of W by H pixels, with the place `middle` in the middle. `loops` holds what w.loops gives for each way. `floor` draws something flat through the middle: it gets a brush that is set so that x and y are places in the world. */
+ function scene(g,W,H,w,{turn=yaw,tip=tilt,show="loops",loops=[],ways=[],size=4.5,charges=[],floor:level,middle:[ox,oy,oz]=[0,0,0]}={}){
+  const a=cos(turn),b=sin(turn),c=cos(tip),d=sin(tip),k=min(W,H*1.25)/2/size,cx=W/2,cy=H/2,items=[],at=(x,y,z)=>{x-=ox;y-=oy;z-=oz;const q=a*y-b*x;return [cx+(a*x+b*y)*k,cy-(z*c+q*d)*k,z*d-q*c]},shade=z=>clamp(.62+.38*z/size*1.3,.28,1);
   const pair=(x,n,l,f=1)=>{const p=at(...x),q=at(x[0]+l*n[0],x[1]+l*n[1],x[2]+l*n[2]),m=at(x[0]-l*n[0],x[1]-l*n[1],x[2]-l*n[2]);items.push([p[2]+.12,()=>{g.globalAlpha=f*shade(p[2]);g.lineCap="round";for(const [e,color] of q[2]>m[2]?[[m,MINUS],[q,PLUS]]:[[q,PLUS],[m,MINUS]]){g.strokeStyle=g.fillStyle=color;g.lineWidth=max(1.2,.055*k);g.beginPath();g.moveTo(p[0],p[1]);g.lineTo(e[0],e[1]);g.stroke();g.beginPath();g.arc(e[0],e[1],max(1.6,.085*k),0,TAU);g.fill()}g.globalAlpha=1},x[2]])};
   if(show!=="slice")loops.forEach((all,i)=>{
    const C=COLORS[i%COLORS.length],r=.085*k;
@@ -52,7 +52,7 @@ const knotted=(()=>{
   for(const q of charges){const p=at(...q.x),r=clamp(.24*k,8,15);items.push([p[2]+.2,()=>{const c=g.createRadialGradient(p[0]-r*.35,p[1]-r*.4,r*.1,p[0],p[1],r);for(const [v,t] of q.q>0?[[0,"#ffb09a"],[.55,"#d9482f"],[1,"#7d2214"]]:[[0,"#a9ccff"],[.55,"#3a74cf"],[1,"#183a77"]])c.addColorStop(v,t);g.fillStyle=c;g.beginPath();g.arc(p[0],p[1],r,0,TAU);g.fill();g.strokeStyle="#fff";g.lineWidth=max(1.8,r*.2);g.lineCap="butt";g.beginPath();g.moveTo(p[0]-r*.5,p[1]);g.lineTo(p[0]+r*.5,p[1]);if(q.q>0){g.moveTo(p[0],p[1]-r*.5);g.lineTo(p[0],p[1]+r*.5)}g.stroke()}])}
   items.sort((p,q)=>p[0]-q[0]);if(!level){for(const [,f] of items)f();return}
   // Seen from above, what is lower than the floor is behind it
-  const under=q=>(q[2]??0)<0===d>=0;for(const q of items)if(under(q))q[1]();g.save();g.transform(a*k,b*k*d,b*k,-a*k*d,cx,cy);level(g);g.restore();for(const q of items)if(!under(q))q[1]()
+  const under=q=>(q[2]??0)<oz===d>=0;for(const q of items)if(under(q))q[1]();g.save();g.transform(a*k,b*k*d,b*k,-a*k*d,cx,cy);level(g);g.restore();for(const q of items)if(!under(q))q[1]()
  }
  const sky=(g,W,H)=>{const q=g.createRadialGradient(W/2,H*.45,10,W/2,H*.5,W*.7);q.addColorStop(0,"#0f2940");q.addColorStop(1,"#050d18");g.fillStyle=q;g.fillRect(0,0,W,H)};
  /** Keep the loops in view. A ring that shrinks away should be seen to do so, so then we don't go nearer. */

@@ -67,12 +67,15 @@ export const CurrentWorld=(()=>{
    this.at=Array.from({length:many},()=>({x:0,y:-4,u:0,v:speed}));this.trails=this.at.map(q=>[[q.x,q.y]])
   }
   place(k){return [k%this.wide-this.wide/2+.5,floor(k/this.wide)+.5]}
-  get over(){return this.at.every(q=>q.y>this.tall+3||abs(q.x)>this.wide)}
+  /** Has a charge left the picture? */
+  left(q){return q.y>this.tall+3||abs(q.x)>this.wide}
+  /** All have left it, or one is stuck among the pairs and won't */
+  get over(){return this.time>60||this.at.every(q=>this.left(q))}
   advance(dt){
    const n=max(1,ceil(dt/this.step-1e-9)),h=dt/n,p2=this.pull**2,{pairs,angle,w,sign:s}=this;
    for(let k=0;k<n;k++){this.at.forEach((q,m)=>{
     let fx=0,fy=0;for(let i=0;i<pairs;i++){const o=m*pairs+i,[X,Y]=this.place(i),dx=X-q.x,dy=Y-q.y,r2=dx*dx+dy*dy+.03,r3=r2*sqrt(r2);angle[o]+=w[o]*h;const c=cos(angle[o]),d=sin(angle[o]),a=3*(c*dx+d*dy)/r2;w[o]+=p2*s*(dy*c-dx*d)/r3*h;fx+=s*(a*dx-c)/r3;fy+=s*(a*dy-d)/r3}
-    q.u+=this.give*fx*h;q.v+=this.give*fy*h;q.x+=q.u*h;q.y+=q.v*h;const t=this.trails[m],l=t.at(-1);if(hypot(q.x-l[0],q.y-l[1])>.12)t.push([q.x,q.y])});this.time+=h}
+    q.u+=this.give*fx*h;q.v+=this.give*fy*h;q.x+=q.u*h;q.y+=q.v*h;const t=this.trails[m],l=t.at(-1);if(!this.left({x:l[0],y:l[1]})&&hypot(q.x-l[0],q.y-l[1])>.12){t.push([q.x,q.y]);if(t.length>500)this.trails[m]=t.filter((_,i)=>i%2===0||i===t.length-1)}});this.time+=h}
    return this
   }
   /** How far to the side the charges are by now, on average */

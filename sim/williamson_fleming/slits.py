@@ -223,7 +223,7 @@ def check(data):
     names = [k for k in cases() if not k.startswith("jiggle")]+["jiggle"]
     need(isinstance(data, dict) and set(data) == {"runs", "leave", "astray", "set"} and set(data["runs"]) == set(names), "a run is missing")
     need(data["set"] == dict(source=FROM, screen=TO, pulse=PULSE, ring=RING, fan=FAN, deep=DEEP, core=CORE, edge=EDGE, bins=BINS, sides=list(SIDES)), "they were made in another room")
-    need(len(data["leave"]) == 101 and all(map(number, data["leave"])) and all(b >= a for a, b in zip(data["leave"], data["leave"][1:])), "when they leave is missing")
+    need(len(data["leave"]) == 101 and all(map(number, data["leave"])) and data["leave"][0] >= 0 and data["leave"][-1] <= 6*PULSE+4 and all(b >= a for a, b in zip(data["leave"], data["leave"][1:])), "when they leave is missing")
     runs = data["runs"]
     for name, q in runs.items():
         half = cases().get(name, {}).get("half", 9.)

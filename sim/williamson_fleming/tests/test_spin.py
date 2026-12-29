@@ -43,6 +43,9 @@ class SpinTests(unittest.TestCase):
             self.assertTrue(np.isfinite(got).all())
             self.assertLess(np.abs(got[-1]).max(), 1e-6)
 
+    def test_a_spin_that_never_changes_is_not_said_to_be_forgotten_at_once(self):
+        self.assertIsNone(s.run(s.Case(light="dark", charge=0, start=2, time=10, many=128))["keeps"])
+
     def test_how_often_each_spin_should_come_up(self):
         edges = np.linspace(0, 20, 2001)
         for flat, mean, square in ((False, 1, 1.5), (True, .5, .5)):
@@ -93,6 +96,7 @@ class SpinTests(unittest.TestCase):
         damage(lambda q: run(q).__setitem__("sure", 0.))
         damage(lambda q: run(q).__setitem__("keeps", 0.))
         damage(lambda q: run(q).__setitem__("keeps", 99999.))
+        damage(lambda q: run(q).__setitem__("keeps", None))
         damage(lambda q: q["runs"].__setitem__("start", copy.deepcopy(run(q))))
         damage(lambda q: run(q, "warm/1").__setitem__("square", 3.9))
         damage(lambda q: run(q, "near/takes").__setitem__("sure", -2))

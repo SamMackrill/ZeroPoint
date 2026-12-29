@@ -610,7 +610,7 @@ def inspect(data):
     need(set(n) == set(KINDS) and all(whole(v) and v["most"] == 0 and abs(v["end"]/E["two" if k == "double" else k]-1) < .01 and abs(v["linked"]-times[k]) < .03*times[k] for k, v in n.items()) and n["double"]["rounds"] == [[1], [1]], "every knot but the double loop should come back if we slide its halves apart")
     t = data["topple"]
     def swung(v):
-        return set(v) == {"apart", "spin", "energy", "fell"} and all(len(v[k]) == len(v["apart"]) and all(number(x) for x in v[k]) for k in v if k != "fell") and max(v["energy"])/min(v["energy"]) < 1.002
+        return set(v) == {"apart", "spin", "energy", "fell"} and all(len(v[k]) == len(v["apart"]) and all(number(x) for x in v[k]) for k in v if k != "fell") and count(v["fell"]) and v["fell"] in (0, len(v["apart"])) and max(v["energy"])/min(v["energy"]) < 1.002
     need([[h, w] for h, w, _ in t] == [list(v) for v in TOPPLE] and all(swung(v) and number(v["fell"], 15, 60) and v["apart"][-1] > .4 for *_, v in t), "the double loop should fall over, whatever the grid and the box")
     need(max(v["fell"] for _, w, v in t if w > 12) < min(v["fell"] for _, w, v in t if w == 12), "it should fall over sooner in a bigger box")
     n = data["spun"]

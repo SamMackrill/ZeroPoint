@@ -150,7 +150,7 @@ class KnotTests(unittest.TestCase):
                 d[at[-1]] = to
         for at, to in ((("rest", "two"), None), (("rest", "two", "energy"), None), (("rest", "double", "energy"), 1.9), (("rest", "one", "sky"), -.6), (("fine", "one", "linked"), .5), (("shape", "double", "core"), -1.3),
                        (("shape", "double", "loops", 3, 1, 2), [[1, 19., 1]]), (("shape", "seven", "loops", 9, 1, 0, 0, 2), 1), (("shape", "seven", "loops", 0), None), (("bare", "one", "time"), math.nan), (("shaken", 0), None),
-                       (("shaken", 0, 2, "linked"), -7.), (("shaken", 1, 2, "end"), 2.), (("shaken", 1, 2, "most"), 2), (("nudged", "double", "rounds"), [[2], [2]]), (("nudged", "one"), None), (("topple", 0, 2, "fell"), 0), (("topple", 1, 2, "energy", 3), 3.), (("spun", "one", "spin", 10), 2.), (("spun", "double"), None), (("shaken", 1, 2, "last"), 3.), (("turning", "one", "speed"), .5),
+                       (("shaken", 0, 2, "linked"), -7.), (("shaken", 1, 2, "end"), 2.), (("shaken", 1, 2, "most"), 2), (("nudged", "double", "rounds"), [[2], [2]]), (("nudged", "one"), None), (("topple", 0, 2, "fell"), 0), (("topple", 1, 2, "fell"), 16), (("topple", 1, 2, "energy", 3), 3.), (("spun", "one", "spin", 10), 2.), (("spun", "double"), None), (("shaken", 1, 2, "last"), 3.), (("turning", "one", "speed"), .5),
                        (("above", 0, 1, "rounds"), [[1], [1]]), (("set", "above"), 5.), (("roomy",), None)):
             d = copy.deepcopy(self.data)
             spoil(d, *at, to=to)
