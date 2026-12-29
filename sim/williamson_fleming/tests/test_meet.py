@@ -47,6 +47,30 @@ class MeetTests(unittest.TestCase):
             q, x = s.charges()
             self.assertEqual([int(v) for v in q[x[0].argsort()]], [1, other.get("q", 1)])
 
+    def test_looking_where_they_are_changes_nothing_and_needs_no_wait(self):
+        s = self.two(dict(), dict())
+        self.assertAlmostEqual(float(s.places()[1][0]-s.places()[0][0]), 16, delta=.2)
+        s.go(16)                                                  # `follow` last looked eight steps before the end
+        kept = s.looks, s.last, [(one["x"].clone(), one["v"].clone()) for one in s.ones]
+        now = s.places()
+        q = (1-(s.p*s.p).sum(0)).clamp(0)**2*s.sides()[1]
+        q = q*(q > 1e-3)
+        self.assertAlmostEqual(float(now[1][0]), float((s.x[0]*q).sum()/q.sum()), delta=1e-9)
+        self.assertGreater(float(now[1][0]), float(s.ones[1]["x"][0]))
+        self.assertEqual(kept[:2], (s.looks, s.last))
+        self.assertTrue(all(torch.equal(a, one["x"]) and torch.equal(b_, one["v"]) for (a, b_), one in zip(kept[2], s.ones)))
+
+    def test_a_closed_box_keeps_its_waves(self):
+        """With `open` off no wave is slowed down at the walls, also if there is a graphics card, whose steps always do that"""
+        s = self.two(dict(), dict(), apart=12, size=(32, 24, 24))
+        seen, step = [], s.step
+        s.step = lambda dt, slow: (seen.append(float(slow.min())), step(dt, slow))
+        for open_, card in ((True, None), (False, None), (False, object())):
+            s.card = card                                         # an object without any steps, so it must not be used
+            s.go(.5, open=open_)
+        self.assertLess(max(seen[:2]), 1)
+        self.assertEqual(seen[2:], [1]*4)
+
     def test_two_alike_push_and_a_plus_and_a_minus_vanish(self):
         s = self.two(dict(), dict())
         count = s.spin()[2]

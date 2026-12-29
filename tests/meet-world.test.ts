@@ -23,6 +23,12 @@ test("written with all pairs pointing up far away, one of them is still the same
   expect(w.field([9,0,0])[0]!*81*q).toBeGreaterThan(.8);for(const i of [(n/2*n+n/2)*n+n/2+2,((n/2+2)*n+n/2)*n+n/2-1])expect(w.much(i)/plain.much(i)).toBeCloseTo(1,2)
  }
 },60_000);
+test("each has to stand a whole number of steps from the middle, so that its field is where we say",()=>{
+ expect(()=>made([{q:1,x:-8.5},{q:1,x:8.5}])).toThrow(/whole number/);
+ // Where the pairs agree least is where the charge is said to be, before the first step
+ const w=made([{q:1,x:-9},{q:1,x:9}],[52,32,32],"middle"),o=[[0,0],[0,0]];for(let i=0;i<w.sites;i++){const l=1-w.p[3*i]!**2-w.p[3*i+1]!**2-w.p[3*i+2]!**2,k=l>.05?l*l:0,x=w.place(i)[0]!,t=o[x<0?0:1]!;t[0]!+=k;t[1]!+=k*x}
+ expect(Math.abs(o[0]![1]!/o[0]![0]!+9)).toBeLessThan(.2);expect(Math.abs(o[1]![1]!/o[1]![0]!-9)).toBeLessThan(.2)
+},60_000);
 test("two far enough from each other begin with the energy of each by itself, and Coulomb's share on top",()=>{
  const alone=made([{q:1,x:8}]).energy(),alike=made([{q:1,x:-8},{q:1,x:8}]).energy()-2*alone,other=made([{q:1,x:-8},{q:-1,x:8,turns:-1}]).energy()-2*alone;expect(alike-other).toBeGreaterThan(.2);expect(alike-other).toBeLessThan(2*4*Math.PI/16);expect(Math.abs(alike+other)/2/alone).toBeLessThan(.02)
 },60_000);
