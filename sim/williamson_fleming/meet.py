@@ -221,19 +221,25 @@ class Two(Space):
         q = self.apart_weight()
         return (self.x*q).sum((1, 2, 3))/q.sum() if float(q.sum()) > 1 else torch.zeros(3, dtype=F)
 
+    def places(self):
+        """Where each of them is now, from where the pairs agree least on its side. If hardly anything is left there, where it was last."""
+        q, out = self.apart_weight(), []
+        for one, side in zip(self.ones, self.sides()):
+            k = q*side
+            out.append((self.x*k).sum((1, 2, 3))/k.sum() if float(k.sum()) >= 1 else one["x"])
+        return out
+
     def follow(self):
-        """See where they are now, from where the pairs agree least on each side, and move the grid along if both of them have gone off"""
+        """See where they are now, and move the grid along if both of them have gone off"""
         was = list(self.slid)
         super().follow()
         moved = torch.tensor([b-a for a, b in zip(was, self.slid)], dtype=F)
-        q, gap = self.apart_weight(), self.time-(self.time if self.last is None else self.last)
-        halves = self.sides()
-        for one, side in zip(self.ones, halves):
+        gap = self.time-(self.time if self.last is None else self.last)
+        for one in self.ones:
             one["x"] = one["x"]-moved
-            k = q*side
-            if float(k.sum()) < 1:
+        for one, new in zip(self.ones, self.places()):
+            if new is one["x"]:
                 continue
-            new = (self.x*k).sum((1, 2, 3))/k.sum()
             if gap:
                 one["v"] = (one["v"]+min(1., gap*self.m/4)*((new-one["x"])/gap-one["v"])).clamp(-.9, .9)
             one["x"] = new
@@ -270,8 +276,8 @@ class Two(Space):
         return total[tuple(some.T)], self.x[(slice(None), *some.T)]+.5
 
     def go(self, time, dt=.25, open=True):
-        if not self.card:
-            return super().go(time, dt)
+        if not (self.card and open):
+            return super().go(time, dt, open)
         left = round(time/dt)
         self.card.load(self)
         while left:
@@ -361,7 +367,7 @@ def ride(name, look):
     s.rate, tick = r["rate"]*m/2, max(1, round((FRAMES if name in FILMS else OTHERS)/m/dt/8))*8*dt
     while True:
         ss, slid = square(s.s), torch.tensor(s.slid, dtype=F)
-        rows.append([s.time*m, s.energy()/m, s.spin()[2], *(m*v for one in s.ones for v in (one["x"]+slid).tolist()), *(float((ss*side).sum()) for side in s.sides()), s.share, *(m*slid[:2]).tolist()])
+        rows.append([s.time*m, s.energy()/m, s.spin()[2], *(m*v for x in s.places() for v in (x+slid).tolist()), *(float((ss*side).sum()) for side in s.sides()), s.share, *(m*slid[:2]).tolist()])
         if name in FILMS:
             film.append(shot(s, full))
         if len(rows) % (30 if name in FILMS else 5) == 1:

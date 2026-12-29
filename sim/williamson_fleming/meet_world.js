@@ -8,9 +8,10 @@ export const MeetWorld=(()=>{
  // Not quite upright, so that no place is just above another
  const K=hypot(.0123,.0317,1),UP=[.0123/K,.0317/K,1/K],SIDE=hypot(UP[0],UP[2]),OVER=[0,UP[2]/SIDE,0,-UP[0]/SIDE];
  class World extends BothWorld.World{
-  /** Put in several of what both.py found, along x. For each, q is 1 for a plus and -1 for a minus, `turns` which way its pairs turn (1 or -1), and `round` how far it has been turned round its own axis to begin with, in whole turns of a pair.
+  /** Put in several of what both.py found, along x. For each, q is 1 for a plus and -1 for a minus, `turns` which way its pairs turn (1 or -1), and `round` how far it has been turned round its own axis to begin with, in whole turns of a pair. Each has to stand a whole number of steps from the middle, or its field would not be where we say it is.
    * We write each so that all pairs point up. Then, away from the other one, the wheels turn about up only, and what the two do simply adds up. */
   bring(state,charges){
+   if(!charges.every(c=>Number.isInteger(c.x)))throw new Error("A charge has to stand a whole number of steps from the middle");
    const {size,sites,off,has,u,e,p,w,s,v}=this,N=state.size[0],ones=charges.map(({q,x,turns=1,round=0})=>{
     const one=new BothWorld.World({size:[N,size[1],size[2]],m:this.m,h:this.h,hold:this.hold}).load(state),spun=[cos(PI*round),0,0,sin(PI*round)];
     /** Which way the pair at d from the middle points before that, and what it takes to turn it up */

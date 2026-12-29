@@ -2,13 +2,13 @@
 const meetData=/*MEET*/;
 const couple=(()=>{
  const D=meetData,{World}=MeetWorld,TAU=2*Math.PI,{sin,cos,sqrt,min,max,abs,round,floor,ceil,hypot,PI}=Math,clamp=(v,a,b)=>max(a,min(b,v));
- const PLUS="#ff9e5c",MINUS="#5cb0ff",SIZE={small:[44,28,28],middle:[52,32,32]},LEAN=.5,LOOK=.22,PAIRS={vanish:[[1,1],[-1,-1]],apart:[[1,1],[1,1]],stay:[[1,1],[-1,1]]},NEAR={small:[6,11],middle:[9,14]},LONG={vanish:{small:62,middle:190},apart:{small:33,middle:80},stay:{small:62,middle:190}};
+ const PLUS="#ff9e5c",MINUS="#5cb0ff",SIZE={small:[44,28,28],middle:[52,32,32]},LEAN=.5,LOOK=.22,PAIRS={vanish:[[1,1],[-1,-1]],apart:[[1,1],[1,1]],stay:[[1,1],[-1,1]]},NEAR={small:[6,11,1],middle:[9.6,14.4,1.2]},LONG={vanish:{small:62,middle:190},apart:{small:33,middle:80},stay:{small:62,middle:190}};
  let kind="vanish",which="small",far=8,same=false,s=null,rate=1,places=[],yaw=LOOK,tilt=LEAN,owed=0,job=0,busy=false,goal=0,trace=[],told=0,begun=1,most=1,wide=2,met=0,look=null,drawn={count:-9,paths:[]};
  const put=(k,v)=>{const e=$("Meet"+k);if(e.textContent!==v)e.textContent=v},value=k=>$("Meet"+k).value,weak=()=>kind==="weak",how=()=>kind==="vanish"&&same?"stay":kind;
 
  // --- What goes on ----------------------------------------------------------------------------------
  function begin(){
-  ++job;busy=false;owed=goal=told=met=0;trace=[];if(weak()){film.begin();return}const q=halves.state(which);rate=q.rate;s=new World({size:SIZE[which],m:q.m,h:q.h,hold:q.hold,dt:min(.3,.6/q.rate,.24/q.m)}).bring(q,PAIRS[how()].map(([c,turns],i)=>({q:c,turns,x:(i-.5)*round(far/q.m)})));
+  ++job;busy=false;owed=goal=told=met=0;trace=[];if(weak()){film.begin();return}const q=halves.state(which);rate=q.rate;s=new World({size:SIZE[which],m:q.m,h:q.h,hold:q.hold,dt:min(.3,.6/q.rate,.24/q.m)}).bring(q,PAIRS[how()].map(([c,turns],i)=>({q:c,turns,x:(i-.5)*2*round(far/q.m/2)})));
   wide=q.wave;most=0;for(let i=0;i<s.sites;i++)most=max(most,s.much(i));begun=s.energy();drawn.count=-9;note()
  }
  /** Where the two are: the middle of where the pairs don't agree, on each side. Once a plus and a minus have met, there is nothing left to find. */
@@ -134,7 +134,7 @@ const couple=(()=>{
  const BUTTONS={vanish:"Vanish",apart:"Apart",weak:"Weak"};
  function controls(){
   for(const [k,b] of Object.entries(BUTTONS))$("Meet"+b+"Show").setAttribute("aria-pressed",String(k===kind));$("MeetLiveBar").hidden=weak();$("MeetWeakBar").hidden=!weak();$("MeetLine").setAttribute("aria-label",(weak()?"":"How far apart they are, and ")+(weak()?"How":"how")+" much of their energy is still here, over time");$("MeetStage").setAttribute("aria-label",weak()?"A film, seen from above, of "+film.TOLD[film.name()][1]+", each with a wave in it, drawn as clouds of light. Slide Go to, or press Play.":STAGE);$("MeetWho").value=film.name();$("MeetCharge").value=which;$("MeetSame").checked=same;$("MeetSame").closest("label").hidden=kind!=="vanish";
-  const [lo,hi]=NEAR[which],e=$("MeetFar");e.min=String(lo);e.max=String(hi);far=clamp(far,lo,hi);e.value=String(far);put("FarOut",`${num(far,0)} units apart`);
+  const [lo,hi,by]=NEAR[which],e=$("MeetFar");e.min=String(lo);e.max=String(hi);e.step=String(by);far=clamp(far,lo,hi);e.value=String(far);put("FarOut",`${num(far,which==="small"?0:1)} units apart`);
   put("Note",weak()?"A film of one of our long runs, seen from above. Blue and pink are the waves in the two. The colour says which way their pairs turn. Gold and lilac are the magnetic field up and down through the plane. Near the two it is their own, and further out it is light.":"Drag to turn the picture. Blue and pink clouds are the two waves. The colour says which way their pairs turn. Gold and lilac are the magnetic field up and down through the plane. Near the charges it is their own, and further out it is light.")
  }
  function first(){begin();controls();if(calm()&&!weak())ahead();if(calm()&&weak())film.to(name_()==="alike"?60:100)}
@@ -142,7 +142,7 @@ const couple=(()=>{
  const looks={vanish(){kind="vanish";go()},apart(){kind="apart";go()},weak(){kind="weak";go()},alike(){film.pick("alike");looks.weak()},wiped(){film.pick("vanish");looks.weak()},stay(){film.pick("stay");looks.weak()}};
  function setup(){numbers();
   for(const [k,b] of Object.entries(BUTTONS))$("Meet"+b+"Show").onclick=looks[k];$("MeetAgain").onclick=go;$("MeetFar").oninput=()=>{far=+value("Far");controls()};$("MeetFar").onchange=go;
-  $("MeetCharge").onchange=()=>{which=value("Charge");far=which==="small"?8:10;go()};$("MeetSame").onchange=()=>{same=$("MeetSame").checked;go()};
+  $("MeetCharge").onchange=()=>{which=value("Charge");far=which==="small"?8:9.6;go()};$("MeetSame").onchange=()=>{same=$("MeetSame").checked;go()};
   for(const [k,[,l]] of Object.entries(film.TOLD)){const o=document.createElement("option");o.value=k;o.textContent=l;o.selected=k===film.name();$("MeetWho").append(o)}$("MeetWho").onchange=()=>{film.pick(value("Who"));go()};
   $("MeetFilm").oninput=()=>{if(playing)pause();film.seek(+value("Film")/1000);picture()};
   const c=$("MeetStage");let from=null;c.onpointerdown=e=>{if(weak())return;from=[e.clientX,e.clientY,yaw,tilt];c.setPointerCapture(e.pointerId)};c.onpointermove=e=>{if(!from)return;yaw=from[2]+(e.clientX-from[0])*.008;tilt=clamp(from[3]+(e.clientY-from[1])*.006,-.2,1.5);if(!playing)picture()};c.onpointerup=c.onpointercancel=()=>{from=null};
