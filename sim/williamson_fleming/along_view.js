@@ -141,7 +141,7 @@ const sledge=(()=>{
  }
  function tables(){
   const all=Object.values(D.runs).flatMap(r=>r.lots),share=r=>r.start_energy/r.start_rate/r.spin;
-  put("Far",num(max(...E.lots.map(l=>l.far))/E.start_wide,0));put("Lost",percent(max(...all.map(l=>abs(1-l.last/l.first)))));put("Off",num(abs(E.start_off)*PM,1));{const [,far,tip]=D.tipped.at(-1);put("Tip",num(tip,0)+"°");put("TipFar",num(far*PM,0))}put("More",percent(share(E)-1));{const others=bothData.rules.map(r=>r.energy/r.rate/bothData.set.electron-1);put("Less",percent(min(...others)));put("Most",percent(max(...others)))}
+  put("Far",num(max(...E.lots.map(l=>l.far))/E.start_size,0));put("Lost",percent(max(...all.map(l=>abs(1-l.last/l.first)))));put("Off",num(abs(E.start_off)*PM,1));{const [,far,tip]=D.tipped.at(-1);put("Tip",num(tip,0)+"°");put("TipFar",num(far*PM,0))}put("More",percent(share(E)-1));{const others=bothData.rules.map(r=>r.energy/r.rate/bothData.set.electron-1);put("Less",percent(min(...others)));put("Most",percent(max(...others)))}
   for(const l of LOTS)fill("AlongRows",[percent(l.v)+" of light speed",num(stripe(l)*PM,1)+" pm",num(TAU*D.set.compton/l.v/gamma(l.v),1)+" pm"])
  }
  function show(part){(looks[part]??looks.push)()}
