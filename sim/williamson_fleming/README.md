@@ -16,7 +16,7 @@ of its energy for 400 T₀ on two grids. It is a single round patch with photon-
 double loop. See [the study](trapped_light.md) or [the standalone page](output/trapped_light.html).
 Rebuild it with `python -m sim.williamson_fleming.vortex_lab --ball-only`.
 
-**What we've found** is the tab's first view. It puts nineteen questions, each with a short answer, a small drawing and a link to the runs behind it. It also sets Williamson and van der Mark's electron beside the light that a charge holds here.
+**What we've found** is the tab's first view. It starts with Williamson and van der Mark's electron and lists what an electron has to do, with how far the pairs get at each and a link to its lab. Below are all our questions, each with a short answer, a small drawing and a link to the runs behind it. Those on matter, gravity, the aether and quantum puzzles are background, and folded away. At the end their electron is set beside the light that a charge holds here.
 
 **Try it live** is not a recording. The browser works out a flat world of pairs as you watch (`flat_light.js`, checked against `flat_light.py`), so you can drag a charge about, make it jump, bring up a second one or let opposite charges meet.
 

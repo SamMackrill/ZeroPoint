@@ -141,6 +141,14 @@ body:has(#ballLab:not([hidden])){background:var(--background,light-dark(#fff,#12
 #ballLab #blMoveWith{background:var(--sea)}#ballLab #blMoveElse{background:var(--amber)}
 #ballLab #blMoveVerdict{min-height:4.5em}
 #ballLab #blCards h2{font-size:21px;margin:26px 0 2px}#ballLab .blGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:16px;margin:12px 0 20px}
+#ballLab .blGoal{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:18px;align-items:center;margin:4px 0 0}#ballLab .blGoal canvas{display:block;width:100%;height:clamp(210px,34vw,320px);border-radius:var(--r)}#ballLab .blGoal p{margin:0}
+#ballLab .blNeeds{list-style:none;margin:10px 0 14px;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,430px),1fr));gap:10px}
+#ballLab .blNeeds a{display:grid;grid-template-columns:30px minmax(0,1fr);grid-template-rows:auto 1fr;gap:3px 12px;height:100%;padding:12px 14px;border:1px solid var(--line);border-radius:var(--r);color:inherit;text-decoration:none}
+#ballLab .blNeeds a:hover,#ballLab .blNeeds a:focus-visible{border-color:var(--sea);box-shadow:0 2px 14px #0003}
+#ballLab .blNeeds h3{margin:3px 0 0;font-size:16px}#ballLab .blNeeds .blChip{display:inline-block;margin:5px 0 4px}#ballLab .blNeeds p{grid-column:2;margin:0;font-size:14px;line-height:1.5}
+#ballLab .blMark{grid-row:1/3;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:16px;color:#fff;background:#146963}#ballLab .blMark.part{background:#8a5300}#ballLab .blMark.no{background:#5b4a86}
+#ballLab .blBack{border-top:1px solid var(--line);padding:10px 0}#ballLab .blBack summary{cursor:pointer;padding:4px 0}#ballLab .blBack summary h2{display:inline;margin:0}#ballLab .blBack summary+p{margin-top:4px}
+@media(max-width:760px){#ballLab .blGoal{grid-template-columns:minmax(0,1fr);gap:10px}}
 #ballLab .blCard{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:var(--r);overflow:hidden;color:inherit;text-decoration:none;padding-bottom:10px}
 #ballLab .blCard:hover,#ballLab .blCard:focus-visible{border-color:var(--sea);box-shadow:0 2px 14px #0003}
 #ballLab .blCard canvas{display:block;width:100%;height:160px}
@@ -156,10 +164,16 @@ body:has(#ballLab:not([hidden])){background:var(--background,light-dark(#fff,#12
 <div id="blMode" role="group" aria-label="Trapped light view"><div class="seg" id="blChapters"><button data-k="story">What we’ve found</button></div><div class="seg" id="blLabs" role="group" aria-label="Labs in this chapter"><button data-k="live">Try it live</button><button data-k="pairs">Pairs only</button><button data-k="move">On the move</button><button data-k="slow">Slow light</button><button data-k="make">Light makes charge</button><button data-k="williamson">Williamson’s loop</button><button data-k="knots">Knots of pairs</button><button data-k="keep">A ring that turns</button><button data-k="free">No charge</button><button data-k="charge">Softened pocket</button><button data-k="rings">Free rings</button><button data-k="inside">Inside the patch</button><button data-k="hold">Does it last?</button><button data-k="band">Which light?</button><button data-k="pulses">From pulses</button><button data-k="push">Push a charge</button><button data-k="atom">Electron and nucleus</button><button data-k="two">Two atoms</button><button data-k="glass">Light in glass</button><button data-k="nuclei">Protons as knots</button><button data-k="casimir">Casimir’s push</button><button data-k="fall">Slow light and gravity</button><button data-k="shade">Fatio’s push</button><button data-k="kinds">Two kinds of pairs</button><button data-k="pass">Speed of gravity</button><button data-k="drop">Falling alike</button><button data-k="spin">Spinning pairs</button><button data-k="belt">Two whole turns</button><button data-k="current">Magnetism</button><button data-k="twist">Charge as a twist</button><button data-k="hedgehog">Charge in real space</button><button data-k="turn">Which way?</button><button data-k="wind">Aether wind</button><button data-k="drag">Aether drag</button><button data-k="slits">Two slits</button><button data-k="twins">Twin photons</button></div></div></div>
 
 <div id="blView_story" hidden>
- <div class="blBar"><button id="blStoryPlay">▶ Play</button><a class="blGo" href="#ball/live">Try it live →</a><span class="note">These are drawings to show the idea. Each one opens the lab with the runs behind it.</span></div>
+ <div class="blGoal"><canvas id="blGoal" role="img" aria-label="Williamson and van der Mark’s electron. A spot of light runs along a path that goes twice round a ring before it closes. All round, dipole pairs point at the ring."></canvas><p class="t"><strong>What we want to make.</strong> One wavelength of light goes twice round a loop. Its electric field always points inward, so from outside it looks like a charge (<a href="https://fondationlouisdebroglie.org/AFLB-222/MARK.TEX2.pdf"><cite>Is the electron a photon with toroidal topology?</cite></a>).</p></div>
+ <div class="blBar"><button id="blStoryPlay">▶ Play</button><a class="blGo" href="#ball/live">Play with light and charges →</a></div>
+ <h2>What an electron has to do</h2>
+ <p class="t"><strong id="blCount"></strong> Pick one to see it in its lab.</p>
+ <ol id="blNeeds" class="blNeeds"></ol>
+ <p class="t" id="blNext"></p>
+ <p class="t note">The small pictures below are drawings to show the idea. Each one opens the lab with the runs behind it.</p>
  <div id="blCards"></div>
- <h2>Where is Williamson’s electron in this?</h2>
- <p class="t">In 1997 John Williamson and Martin van der Mark proposed that an electron is one wavelength of light going twice round a loop (<a href="https://fondationlouisdebroglie.org/AFLB-222/MARK.TEX2.pdf"><cite>Is the electron a photon with toroidal topology?</cite></a>). That is the electron this lab set out to build, and we haven’t built it. Light held by a charge is as near as we have come.</p>
+ <h2>How does our best light compare with theirs?</h2>
+ <p class="t">Light held by a charge lasts, but we have to put in the charge.</p>
  <div class="scroll"><table class="blWords"><thead><tr><th></th><th>Their electron</th><th>Light held by a charge, here</th></tr></thead><tbody id="blWilliamson"></tbody></table></div>
  <p class="t">In our main equations charge can move, but it can never appear where there was none. So light can’t make its own charge there, as theirs has to. If pairs may come apart when they are turned too far, <a href="#ball/make">light does leave charge behind</a>, but always as much positive as negative. Here λ is the wavelength the light would have in empty space. <a href="#ball/williamson">Watch their loop let go of its light</a>, or <a href="double_loop.html">see the path by itself</a>.</p>
  <h2>What is Fleming’s, and what is ours?</h2>
@@ -1801,13 +1815,15 @@ const ballLab=(()=>{
  const cpt=M.w0/(2*Math.PI),f0=cpt*M.edges[0],f1=cpt*M.edges[1];
  const names=["inside","hold","band","pulses","charge","rings","pairs","free","turn","move","story","live","williamson","slow","make","push","atom","two","glass","fall","shade","kinds","pass","drop","wind","drag","spin","casimir","slits","twins","current","belt","twist","hedgehog","knots","keep","nuclei"];
  // The labs in chapters, in the order of their buttons. The overview puts its questions in the same ones.
+ // `back` is for those that aren't about the electron itself.
  const CHAPTERS=[
+  {name:"The electron",ask:"Can the pairs do what Williamson’s electron would have to do?",labs:["williamson","knots","keep","belt","hedgehog","twist","push","turn"]},
   {name:"Light and charge",ask:"Can a charge hold light, and can light make a charge?",labs:["live","pairs","move","slow","make"]},
-  {name:"Light by itself",ask:"Can light hold itself together, as it would have to in Williamson’s electron?",labs:["williamson","knots","keep","free","charge","rings","inside","hold","band","pulses"]},
-  {name:"Matter",ask:"What do pairs and random light do to charges, atoms, glass and nuclei?",labs:["push","atom","two","glass","nuclei","casimir"]},
-  {name:"Gravity",ask:"What makes things fall, and how fast does the news of it travel?",labs:["fall","shade","kinds","pass","drop"]},
-  {name:"The aether",ask:"What do the pairs do, and would we notice if we rushed through them?",labs:["spin","belt","current","twist","hedgehog","turn","wind","drag"]},
-  {name:"Quantum puzzles",ask:"Can waves of pairs do what photons do?",labs:["slits","twins"]}];
+  {name:"Light by itself",ask:"Can light hold itself together without a charge?",labs:["free","charge","rings","inside","hold","band","pulses"]},
+  {name:"Matter",back:true,ask:"What do pairs and random waves do to atoms, glass and nuclei?",labs:["atom","two","glass","nuclei","casimir"]},
+  {name:"Gravity",back:true,ask:"What makes things fall, and how fast does the news of it travel?",labs:["fall","shade","kinds","pass","drop"]},
+  {name:"The aether",back:true,ask:"What do the pairs do, and would we notice if we rushed through them?",labs:["spin","current","wind","drag"]},
+  {name:"Quantum puzzles",back:true,ask:"Can waves of pairs do what photons do?",labs:["slits","twins"]}];
  const chapterOf=view=>CHAPTERS.find(c=>c.labs.includes(view));
  const pct=(v,d=1)=>(100*v).toFixed(d).replace(/^-(?=0\.?0*$)/,"").replace("-","−")+"%",num=(v,d=2)=>v.toFixed(d).replace("-","−");
  // Canvas can't parse light-dark(), so let the browser resolve each token.
@@ -2033,7 +2049,7 @@ const ballLab=(()=>{
   shade:["Fatio’s push","Could a push from all sides be gravity?","Fleming doesn’t think that bodies pull on each other. Something streams through space from all sides, he says, and each body keeps some of it off the other, so they are pushed together. Here random waves run through the aether from all sides, and two bodies stand in their way. The aether is between the bodies as well, but fewer waves get there. <strong>If they keep the energy of the waves that they stop, they are pushed together just as gravity would do it, and they heat up. If they give back what they take, they stay cool, and the push is gone.</strong>"],
   kinds:["Two kinds of pairs","Do two kinds of pairs push further than one?","Pushes that come from jitter fade far too fast with distance to be gravity. Fleming knows that, and hopes that space filled with two kinds of pairs, like electrons and like protons, can do better. When their electric charges pull, their matter charges push, and he takes that push for gravity. <strong>Here are both forces, between every two ends. Each push comes with a pull that is just as strong, so nothing is left to reach far.</strong>"],
   pass:["Speed of gravity","Does gravity have to be faster than light?","Fleming says that gravity must be at least 20 thousand million times as fast as light. Otherwise, he says, planets would be pulled to where things were some time ago, and fly off. <strong>Here each new pair only takes over from its neighbours, at light speed. That is enough: the pull points to where a star is now, or very nearly, it goes down with distance as gravity does, and orbits last.</strong>"],
-  story:["Light, charges and pairs","What have we found so far?","We are trying to build an electron out of light, in an aether close to Fleming’s: space full of dipole pairs that carry the whole field. Light is only energy that runs through them as waves. When we say random light, we mean waves that run through the aether every way. <strong>Light can be held. But we don’t have an electron yet.</strong> We also ask what the same pairs would mean for atoms, gravity, magnetism and photons. Pick a question to see the runs behind the answer."],
+  story:["Williamson’s electron in Fleming’s aether","How close are we to an electron?","In 1997 John Williamson and Martin van der Mark asked whether an electron could be light that goes twice round a small loop. Ray Fleming says that space is an aether full of dipole pairs. Light is only energy that runs through them as waves. We try to make the one out of the other. <strong>We can make several parts of an electron, but never all of them in one thing.</strong>"],
   turn:["Fleming’s electron · how would it start to spin?","Do the pairs all turn one way?","Fleming says an electron’s spin isn’t in the electron. Pairs form round its charge pointing at random, swing into line and vanish, over and over. Neighbours find it easier to turn the same way, so in his picture they “preferentially rotate in one direction” (<cite>Particle Spin</cite>, p. 3). <strong>We let them try, and they don’t.</strong> At any moment about as many turn one way as the other."],
   drop:["Falling alike","Do all things fall alike?","Mirrors held the light in “Slow light and gravity”. These patches of light hold themselves together. Let go where light and pairs are slower further down, they fall, though we add no pull. <strong>But they only fall alike, and like a stone, if each pair hands its swing on to its neighbours at light speed. If pairs keep their swing to themselves, a strong patch beats a weak one, and both beat the stone.</strong>"],
   wind:["Aether wind","Could we feel the aether rush by?","Fleming’s aether stays put, and light goes at light speed next to it. So a room that rushes along has an aether wind blowing through it. We put mirrors round a lamp, and let it flash. <strong>If the room keeps its shape, light comes back late and blurred, and the wind shows. If we make it shorter, by the rule that our patches of light came close to by themselves, nothing shows.</strong>"],
@@ -2810,6 +2826,27 @@ const ballLab=(()=>{
    {q:"So is it an electron?",chip:"Not yet",tone:"no",to:"pairs/electron",
     text:()=>"One quantum of light held this way, going round at the electron’s rate, has about a third of its energy and twice its spin. The charge is put in by hand, and nothing here explains it.",
     draw(g,W,H,s){const rise=Math.min(1,s/1.2);for(const [y,name,v,shown] of [[.24,"energy",1/Math.PI,"about a third"],[.6,"spin",2,"twice"]]){const x=W*.24,w=W*.3;label(g,name,x-10,H*y+13,"right");g.fillStyle="#35566b";g.fillRect(x,H*y-6,w,11);g.fillStyle="#4ddac8";g.fillRect(x,H*y+8,w*v*rise,11);label(g,shown,x+w*v+8,H*y+18,"left")}label(g,"dark: a real electron",W*.24,H*.95,"left")}}];
+  // What an electron has to do, and how far we are. The first thing on the page, so keep each to two or three lines.
+  const ringsKeep=()=>Object.values(keepData.most).map(v=>2*v/keepData.set.hbar).sort((a,b)=>a-b).map(v=>pct(v,0)).join(" or ");
+  const NEEDS=[
+   {q:"Go round for ever",chip:"A single ring does",tone:"part",to:"keep/held",text:()=>"Light on Williamson’s double loop leaks away. A double loop made of the pairs themselves falls over into a single ring. That ring does go on turning, if each pair has a swing of its own."},
+   {q:"Fit together after two rounds, not one",chip:"Yes",tone:"yes",to:"belt/two",text:()=>"Pairs that hold on to their neighbours do that. Turn a ball among them once and they are twisted. Turn it twice and they come free."},
+   {q:"Have a charge",chip:"Yes, but not on a ring",tone:"part",to:"hedgehog/meet",text:()=>"A place that all pairs point away from acts as a charge, if there is something like Maxwell’s wheels between the pairs. But it isn’t a loop, and our rings have no charge."},
+   {q:"Have its spin",chip:"Only a small part",tone:"part",to:"keep/fast",text:()=>`A ring of pairs keeps ${ringsKeep()} of an electron’s spin, in the two cases we tried. A knot of pairs that can be turned in every way can keep all of a proton’s.`},
+   {q:"Be a small magnet",chip:"Not tried yet",tone:"no",mark:"?",to:"current/wheels",text:()=>"An electron is a magnet, twice as strong as its spin alone would explain. We have only looked at charges that move past, and there the magnetism can come out right."},
+   {q:"Go on when nobody pushes",chip:"Yes",tone:"yes",to:"push/go",text:()=>"A charge is handed on from place to place, and the pairs that it sets turning carry it along. Near light speed it gets harder and harder to push."},
+   {q:"Have the right weight and size",chip:"No",tone:"no",to:"hedgehog/lead",text:()=>"We can’t work out its weight. If all of it came from our charge, the charge would have to be wider than a proton, and experiments see nothing that big."},
+   {q:"Do all of that at once",chip:"No",tone:"no",to:"pairs/electron",text:()=>"Each of these is a study of its own, some with different rules. This is what is missing most."}];
+  // Williamson and van der Mark's electron: a path that goes twice round before it closes, light that runs along it, and pairs that point at it
+  function goal(g,W,H,s){
+   const S=Math.min(W*.26,H*.5),yaw=.25*Math.sin(s*.12),tip=.62+.12*Math.sin(s*.17),c=Math.cos(yaw),q=Math.sin(yaw),C=Math.cos(tip),Q=Math.sin(tip),eye=([x,y,z])=>{const u=c*x-q*y,v=q*x+c*y;return [W/2+S*u,H*.5-S*(z*C+v*Q),v*C-z*Q]};
+   const path=a=>{const r=1+.34*Math.cos(a/2);return [r*Math.cos(a),r*Math.sin(a),.34*Math.sin(a/2)]},items=[],n=200,now=s*1.5%(2*TAU);
+   for(let i=0;i<n;i++){const a=2*TAU*i/n,p=eye(path(a)),r=eye(path(a+2*TAU/n)),lag=((now-a)%(2*TAU)+2*TAU)%(2*TAU),lit=Math.max(0,1-lag/5.5);items.push([p[2]+.02,()=>{g.lineCap="round";g.lineWidth=S*(.05+.07*lit);g.strokeStyle=`rgb(${Math.round(70+185*lit)},${Math.round(120+98*lit)},${Math.round(150-50*lit)})`;g.beginPath();g.moveTo(p[0],p[1]);g.lineTo(r[0],r[1]);g.stroke()}])}
+   // Each pair lies along the line to the nearest part of the ring, with its plus end inward, as at a minus charge
+   for(const [R,z,m] of [[1.95,0,16],[1.7,.62,14],[1.7,-.62,14],[.75,1.05,8],[.75,-1.05,8],[2.6,.35,18],[2.6,-.35,18]])for(let i=0;i<m;i++){const a=TAU*(i+(z>0?.5:0))/m,x=[R*Math.cos(a),R*Math.sin(a),z],d=[Math.cos(a)-x[0],Math.sin(a)-x[1],-z],l=Math.hypot(...d),e=d.map(v=>v/l*.13),P=eye(x.map((v,k)=>v+e[k])),N=eye(x.map((v,k)=>v-e[k])),M=eye(x);
+    items.push([M[2],()=>{g.globalAlpha=Math.max(.25,Math.min(1,.75-.22*M[2]))*(R>2.4?.55:1);for(const [E,color] of [[P,"#ff9e5c"],[N,"#5cb0ff"]]){g.strokeStyle=g.fillStyle=color;g.lineWidth=S*.03;g.beginPath();g.moveTo(M[0],M[1]);g.lineTo(E[0],E[1]);g.stroke();g.beginPath();g.arc(E[0],E[1],S*.032,0,TAU);g.fill()}g.globalAlpha=1}])}
+   items.sort((a,b)=>b[0]-a[0]).forEach(i=>i[1]());const h=eye(path(now)),G=g.createRadialGradient(h[0],h[1],0,h[0],h[1],S*.32);G.addColorStop(0,"rgba(255,244,205,.95)");G.addColorStop(.3,"rgba(255,215,120,.5)");G.addColorStop(1,"rgba(255,205,95,0)");g.fillStyle=G;g.beginPath();g.arc(h[0],h[1],S*.32,0,TAU);g.fill()
+  }
   let time=0;
   const canvases=[];
   function paint(){canvases.forEach(([canvas,card])=>{const box=canvas.getBoundingClientRect();if(!box.width||box.bottom<-50||box.top>innerHeight+50)return;
@@ -2821,8 +2858,21 @@ const ballLab=(()=>{
     ["What keeps it in","They take it as given. In 2015 Williamson added an extra field, the pivot","Pairs near the charge are lined up, so they swing faster than any wave outside"],
     ["Its charge","Comes from the twist, which keeps the electric field pointing in","Put in by hand"],
     ["Its spin","½ ħ","ħ, for one quantum of light"]]){const tr=document.createElement("tr");row.forEach((x,i)=>{const c=document.createElement(i?"td":"th");c.textContent=x;tr.append(c)});$("Williamson").append(tr)}
+   canvases.push([$("Goal"),{draw:goal}]);
+   for(const need of NEEDS){
+    const li=document.createElement("li"),a=document.createElement("a"),mark=document.createElement("span"),h=document.createElement("h3"),chip=document.createElement("strong"),p=document.createElement("p");
+    a.href="#ball/"+need.to;mark.className="blMark "+need.tone;mark.textContent=need.mark??{yes:"✓",part:"½",no:"✗"}[need.tone];mark.setAttribute("aria-hidden","true");h.textContent=need.q;chip.textContent=need.chip;chip.className="blChip "+need.tone;p.textContent=need.text();
+    const head=document.createElement("div");head.append(h,chip);a.append(mark,head,p);li.append(a);$("Needs").append(li)}
+   const tally=tone=>NEEDS.filter(need=>need.tone===tone).length;
+   $("Count").textContent=`${tally("yes")} done, ${tally("part")} partly, ${tally("no")} still to do.`;
+   $("Next").innerHTML="<strong>What we try next.</strong> A charge that turns. In the middle of our charge the pairs don’t agree, so a wave may be able to hide there. If it counts how far pairs have turned, and not just where they end up, it only fits together after two rounds, just as in their drawing. Then one thing would have both charge and spin, and it should be a small magnet too. We’ll see how strong.";
+   // The rest is there for those who want it, but folded away
+   let back=false;
    for(const chapter of CHAPTERS){const h=document.createElement("h2"),p=document.createElement("p"),grid=document.createElement("div");
-    h.textContent=chapter.name;p.className="t";p.textContent=chapter.ask;grid.className="blGrid";$("Cards").append(h,p,grid);chapter.grid=grid}
+    h.textContent=chapter.name;p.className="t";p.textContent=chapter.ask;grid.className="blGrid";chapter.grid=grid;
+    if(!chapter.back){$("Cards").append(h,p,grid);continue}
+    if(!back){back=true;const h=document.createElement("h2"),p=document.createElement("p");h.textContent="Background: what else would the same pairs do?";p.className="t";p.textContent="These try Fleming’s aether on other things. They show which rules the pairs can and can’t have, but they don’t bring the electron nearer by themselves.";$("Cards").append(h,p)}
+    const fold=document.createElement("details"),summary=document.createElement("summary");fold.className="blBack";summary.append(h);fold.append(summary,p,grid);fold.ontoggle=()=>paint();$("Cards").append(fold)}
    for(const card of CARDS){
     const a=document.createElement("a"),canvas=document.createElement("canvas"),h=document.createElement("h3"),chip=document.createElement("strong"),p=document.createElement("p");
     a.href="#ball/"+card.to;a.className="blCard";canvas.setAttribute("aria-hidden","true");h.textContent=card.q;chip.textContent=card.chip;chip.className="blChip "+card.tone;p.className="t";p.textContent=card.text();

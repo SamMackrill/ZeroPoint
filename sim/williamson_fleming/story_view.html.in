@@ -1,8 +1,14 @@
 <div id="blView_story" hidden>
- <div class="blBar"><button id="blStoryPlay">▶ Play</button><a class="blGo" href="#ball/live">Try it live →</a><span class="note">These are drawings to show the idea. Each one opens the lab with the runs behind it.</span></div>
+ <div class="blGoal"><canvas id="blGoal" role="img" aria-label="Williamson and van der Mark’s electron. A spot of light runs along a path that goes twice round a ring before it closes. All round, dipole pairs point at the ring."></canvas><p class="t"><strong>What we want to make.</strong> One wavelength of light goes twice round a loop. Its electric field always points inward, so from outside it looks like a charge (<a href="https://fondationlouisdebroglie.org/AFLB-222/MARK.TEX2.pdf"><cite>Is the electron a photon with toroidal topology?</cite></a>).</p></div>
+ <div class="blBar"><button id="blStoryPlay">▶ Play</button><a class="blGo" href="#ball/live">Play with light and charges →</a></div>
+ <h2>What an electron has to do</h2>
+ <p class="t"><strong id="blCount"></strong> Pick one to see it in its lab.</p>
+ <ol id="blNeeds" class="blNeeds"></ol>
+ <p class="t" id="blNext"></p>
+ <p class="t note">The small pictures below are drawings to show the idea. Each one opens the lab with the runs behind it.</p>
  <div id="blCards"></div>
- <h2>Where is Williamson’s electron in this?</h2>
- <p class="t">In 1997 John Williamson and Martin van der Mark proposed that an electron is one wavelength of light going twice round a loop (<a href="https://fondationlouisdebroglie.org/AFLB-222/MARK.TEX2.pdf"><cite>Is the electron a photon with toroidal topology?</cite></a>). That is the electron this lab set out to build, and we haven’t built it. Light held by a charge is as near as we have come.</p>
+ <h2>How does our best light compare with theirs?</h2>
+ <p class="t">Light held by a charge lasts, but we have to put in the charge.</p>
  <div class="scroll"><table class="blWords"><thead><tr><th></th><th>Their electron</th><th>Light held by a charge, here</th></tr></thead><tbody id="blWilliamson"></tbody></table></div>
  <p class="t">In our main equations charge can move, but it can never appear where there was none. So light can’t make its own charge there, as theirs has to. If pairs may come apart when they are turned too far, <a href="#ball/make">light does leave charge behind</a>, but always as much positive as negative. Here λ is the wavelength the light would have in empty space. <a href="#ball/williamson">Watch their loop let go of its light</a>, or <a href="double_loop.html">see the path by itself</a>.</p>
  <h2>What is Fleming’s, and what is ours?</h2>
