@@ -304,16 +304,16 @@ RUNS = {
     "alike/coarse": (dict(), 15, BOX, 250, .5),
     "far/alike": (dict(), 28, WIDE, 300, .5),
     "far/vanish": (dict(q=-1, turns=-1), 28, WIDE, 300, .5),
-}
+} | {f"near/{apart}": (dict(), apart, BOX, 100, .5) for apart in range(18, 25)} | {"near/vanish": (dict(q=-1, turns=-1), 20, BOX, 100, .5)}
 FILMS, FRAMES, OTHERS = ("vanish", "alike", "stay"), .8, 4.8   # we look that often
 WHAT = "time energy count x0 y0 z0 x1 y1 z1 wave0 wave1 share grid_x grid_y".split()
 AT = {k: i for i, k in enumerate(WHAT)}
 MOST = .03                                                     # as strong a field as the films can show, in 1/step² (as in the live picture)
 
 
-def ready(name):
-    """One with an electron's charge and spin, at rest and settled, on a round grid that reaches from there to the far corners of the box"""
-    _, apart, (wide, deep, _), _, m = RUNS[name]
+def ready(box, m):
+    """One with an electron's charge and spin, at rest and settled, on a round grid that reaches from there to the far corners of the box, for all runs in such a box and on such a grid"""
+    apart, (wide, deep, _) = max(q[1] for q in RUNS.values() if (q[2], q[4]) == (box, m)), box
     t = Thing(math.ceil(math.hypot((wide+apart)/2, deep/2)/m)+6, m, m, HOLD*m).mix(1, 6).settle(HBAR/2, tol=2e-5).centred(tol=2e-5)
     return t.report() | dict(poles=poles(t)), seen(t)
 
@@ -372,12 +372,12 @@ def ride(name, look):
 def run(raw):
     """All of the runs, one after another. Each is written to the file `raw` once it has ended, so that one can stop and go on."""
     done, looks = json.loads(raw.read_text()) if raw.exists() else {}, {}
-    for name, (_, *how) in RUNS.items():
+    for name, (_, _, box, _, m) in RUNS.items():
         if name in done:
             continue
-        key = str(how)
+        key = box, m
         if key not in looks:
-            looks[key] = ready(name)
+            looks[key] = ready(box, m)
         done[name] = ride(name, looks[key])
         raw.write_text(json.dumps(done))
     return done
