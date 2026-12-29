@@ -134,7 +134,7 @@ class BothTests(unittest.TestCase):
     def test_a_damaged_file_stops_the_build(self):
         b.check(self.data)
         for spoil in (lambda d: d.pop("last"), lambda d: d["spins"].pop(), lambda d: d["spins"][0].update(g=math.nan), lambda d: d["spins"][-1].update(off=0.), lambda d: d["even"].pop(), lambda d: d["states"]["small"].pop("off"), lambda d: d["states"]["small"]["rows"].pop("p"),
-                      lambda d: d["last"]["small/0/alone"]["rows"][0].__setitem__(6, 1.), lambda d: d["states"]["small"]["rows"]["s"].update(v="AAAA")):
+                      lambda d: d["last"]["small/0/alone"]["rows"][0].__setitem__(6, 1.), lambda d: d["states"]["small"]["rows"]["s"].update(v="AAAA"), lambda d: d["states"]["small"]["magnet"].__setitem__(2, "bad")):
             d = copy.deepcopy(self.data)
             spoil(d)
             with self.assertRaises(ValueError):
