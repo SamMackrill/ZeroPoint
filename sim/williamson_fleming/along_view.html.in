@@ -34,7 +34,7 @@
  </div>
  <h2>What is wrong with it?</h2>
  <div class="blPair">
-  <div><p class="t"><strong>With so weak a charge it is lopsided.</strong> The wave needs a lot of room then, and the charge doesn’t sit in the middle of it. Its electric field seems to come from a place about <span id="blAlongOff"></span> pm off, at one end of the line about which it spins. Push it across that line, and it slowly turns over until that end goes last or first.</p></div>
+  <div><p class="t"><strong>With so weak a charge it is lopsided.</strong> The wave needs a lot of room then, and the charge doesn’t sit in the middle of it. Its electric field seems to come from a place about <span id="blAlongOff"></span> pm off, at one end of the line about which it spins. So a field from the side turns it like a leaning top: that line slowly swings round the way of the push. In our run it had swung by <span id="blAlongTip"></span> after <span id="blAlongTipFar"></span> pm.</p></div>
   <div><p class="t"><strong>A real electron doesn’t do that.</strong> People have looked very hard. If its charge is off to one side, then by less than <a href="https://arxiv.org/abs/2212.11841">about 4 × 10⁻²⁰ pm</a>. So this can’t be right as it stands. Ours only does it for weak charges. From about three times an electron’s charge on it sits in the middle.</p></div>
  </div>
  <h2>What did we put in?</h2>
@@ -42,5 +42,5 @@
   <div><p class="t"><strong>The same rules as in <a href="#ball/both">Charge and spin in one</a>, and the plates.</strong> Those rules have one speed in them, that of light, and no other way to tell rest from motion. That is why Einstein’s curves come out.</p></div>
   <div><p class="t"><strong>What we didn’t know beforehand</strong> is that it holds together while it is pushed, that it goes on with hardly any loss although the pairs stay where they are, and how near its stripes come to de Broglie’s.</p></div>
  </div>
- <p class="note" id="blAlongFine">The live picture runs the same rules as the long runs, on a coarser grid, and only for strong charges, since the electron-sized one is far heavier and takes hours to push. For that one we show cuts from the long runs. A grid holds things back a little, more so at high speed. Above about 55% the wave gets lost in ripples as short as the grid’s own steps. That is why the live one stops at 40% of light speed.</p>
+ <p class="note" id="blAlongFine">The live picture runs the same rules as the long runs, on a coarser grid, and only for strong charges, since the electron-sized one is far heavier and takes too long to push in a page. For that one we show cuts from the long runs. A grid holds things back a little, more so at high speed. Above about 55% the wave gets lost in ripples as short as the grid’s own steps. That is why the live one stops at 40% of light speed.</p>
 </div>

@@ -12,7 +12,7 @@ import numpy as np
 import torch
 
 from . import gpu_both
-from .both import COMPTON, F, HBAR, HOLD, Space, Thing, cross, cut, seen, square, tidy, times, turn, undo
+from .both import COMPTON, F, HBAR, HOLD, Space, Thing, cross, cut, seen, square, tidy, turn, undo
 
 OUT = Path(__file__).with_name("output")/"along.json"
 
@@ -116,7 +116,7 @@ class Moving(Space):
 
     # --- What it is like -----------------------------------------------------------------------
     def clock(self):
-        """How the pairs in the wave stand now: one turn for all of them (a 3 by 3 table), and how much further they have turned for each step along x, y and z. We look at the pairs as the wave has turned them, so the wheels don't matter. At rest they then point away from the middle, all turned by the same."""
+        """How the pairs in the wave stand now: one turn for all of them (a 3 by 3 table), and how much further they have turned for each step along x, y and z. We look at the pairs as the wave has turned them, so the wheels don't matter. At rest they then point away from the middle, all turned by nearly the same. That is near enough to count the turns. How much further they have turned we take from pictures, next to one at rest (`stripes`)."""
         x = self.x-self.middle()[:, None, None, None]
         weight = square(self.s)*(torch.sqrt(square(x)) < self.n/2-6)*torch.sqrt(square(self.p))
         some = torch.nonzero(weight.flatten() > 1e-4*weight.max())[:, 0]                      # the rest hardly counts
@@ -142,22 +142,14 @@ class Moving(Space):
         self.lag = lag
         return way, lag.tolist(), float((want*back*weight).sum()/weight.sum())
 
-    def steps(self, a):
-        """How much further the wave is in its swing at each place than at the one before it along a, and how much of it there is. The wheels say how to compare the two. The wave counts turns by halves, so it swings once while its pairs turn twice."""
-        here, there = cut(self.s, a, 3), times(self.u[a], cut(self.s, a, 3, 1))
-        q = times(undo(here), there)
-        return torch.atan2(q[3], q[0]), torch.sqrt(square(here)*square(there))
-
-    def behind(self):
-        """How much further behind in its swing the wave is for each step along x, y and z, on average"""
-        return [-float((f*w).sum()/w.sum()) for f, w in map(self.steps, range(3))]
-
     def slice(self, a):
-        """What the plane through the middle is like, with the way that it goes along x or z (a) and the other of the two: how much of the wave there is, where it is in its swing, and how well the pairs agree"""
+        """What the plane through the middle is like, with the way that it goes along x or z (a) and the other of the two: how much of the wave there is, how far its pairs have turned, and how well the pairs agree"""
         k = self.n//2
-        much, agree = square(self.s)[:, k], torch.sqrt(square(self.p))[:, k]
-        (f, v), (g, w) = ((q[:, k].numpy() for q in self.steps(b)) for b in (0, 2))
-        return tuple(q if a == 0 else q.T for q in (much, torch.tensor(swing(f, v, g, w)), agree))
+        p, s, there = (f[:, :, k, :] for f in (self.p, self.s, self.from_there(self.x-self.middle()[:, None, None, None])))
+        much = square(s)
+        q = turn(undo(s)/torch.sqrt(much).clamp(1e-12), p)
+        turned = torch.atan2(there[0]*q[1]-there[1]*q[0], there[0]*q[0]+there[1]*q[1])
+        return tuple(f if a == 0 else f.T for f in (much, turned, torch.sqrt(square(p))))
 
     def widths(self):
         """How far the wave is from its own middle, along x, y and z: the root of the average square"""
@@ -212,8 +204,7 @@ class Ride:
     def look(self, pushed):
         s, m = self.s, self.m
         along, round_ = s.runs()
-        now, _, sure = s.clock()
-        lag = s.behind()
+        now, lag, sure = s.clock()
         k, gone = now@self.last[1].T, s.time-self.last[0]
         more = math.atan2(float(k[0, 1]-k[1, 0]), float(k[0, 0]+k[1, 1]))
         more += math.tau*round((self.pace*gone-more)/math.tau)   # whole turns that we didn't see
@@ -292,7 +283,7 @@ def slope(t, x):
 
 
 def coasts(r, way, m):
-    """What it did while nobody pushed it, at each speed, next to how it was at rest. `lag` is how much further behind the wave is in its swing for each unit of length. `given` is what the plates gave it to get there, and `flow` how much energy goes along: the same thing, if the walls take nothing."""
+    """What it did while nobody pushed it, at each speed, next to how it was at rest. `lag` is how much further behind the wave is in its swing for each unit of length. The wave swings once while its pairs turn twice. `given` is what the plates gave it to get there, and `flow` how much energy goes along: the same thing, if the walls take nothing."""
     rows, (rest, *marks), out = np.array(r["rows"]), r["marks"], []
     col = lambda part, k: part[:, AT[k]]
     a, still, pictures = "xyz"[way], rows[1:rest], [[np.array(f) for f in q] for q in r["slices"]]
@@ -303,58 +294,66 @@ def coasts(r, way, m):
         half = len(q)//2
         v = slope(t, x)
         others = [b for b in "xyz" if b != a]
-        lag = float(col(q, "lag_"+a).mean())
+        lag, sure = stripes(pictures[1+i//2], pictures[0], v, m)
         out.append(dict(v=v, first=slope(t[:half], x[:half]), last=slope(t[half:], x[half:]), far=float(x[-1]-x[0]), time=float(t[-1]-t[0]), given=float(4*math.pi*col(q, "given")[-1]/m),
-                        aside=float(max(np.ptp(col(q, b)) for b in others)), pace=slope(t, col(q, "turned"))/pace, lag=lag, sure=sure(pictures[1+i//2], lag, m),
+                        aside=float(max(np.ptp(col(q, b)) for b in others)), pace=slope(t, col(q, "turned"))/pace, lag=lag/2, sure=sure,
                         long=float((col(q, "wide_"+a)/col(still, "wide_"+a).mean()).mean()), wide=[float((col(q, "wide_"+b)/col(still, "wide_"+b).mean()).mean()) for b in others],
                         energy=float(col(q, "energy").mean()/energy), flow=float(col(q, "p"+a).mean()), spin=float(col(q, "spin").mean()/col(still, "spin").mean())))
     return dict(rate=pace, energy=float(energy), lots=out)
 
 
-def swing(f, v, g, w):
-    """Where the wave is in its swing at each place of a cut, from how much further it is from one place to the next, along the first way (f) and the second (g). We take what fits those best, and most where there is most of the wave (v and w)."""
-    least = 1e-6*max(v.max(), w.max())
-    v, w = v+least, w+least
-
-    def ends(a, b):
-        out = np.zeros((len(f)+1, len(f)+1))
-        out[1:] += a
-        out[:-1] -= a
-        out[:, 1:] += b
-        out[:, :-1] -= b
-        return out
-    much = np.pad(v, ((1, 0), (0, 0)))+np.pad(v, ((0, 1), (0, 0)))+np.pad(w, ((0, 0), (1, 0)))+np.pad(w, ((0, 0), (0, 1)))
-    x, left = np.zeros_like(much), ends(v*f, w*g)
-    z = left/much
-    way, was = z, (left*z).sum()
-    for _ in range(4000):
-        q = ends(v*np.diff(way, axis=0), w*np.diff(way, axis=1))
-        k = was/(way*q).sum()
-        x, left = x+k*way, left-k*q
-        z = left/much
-        now = (left*z).sum()
-        if now < 1e-20*much.max():
-            break
-        way, was = z+now/was*way, now
-    return x-x[len(f)//2, len(f)//2]
+def heart(agree):
+    """The middle of the place where pairs don't agree, in a picture"""
+    w, c = np.clip(1-agree**2, 0, 1)**2, np.arange(len(agree))
+    return [float((w.sum(1-k)*c).sum()/w.sum()) for k in (0, 1)]
 
 
-def sure(cut_, lag, m):
-    """How well the stripes that go with this lag fit a picture: 1 if the wave everywhere is where they say"""
-    much, where, _ = cut_
-    d = much*np.exp(1j*(where+lag*m*np.arange(len(much))[:, None]))
-    return float(abs(d.sum())/much.sum())
+def since(now, rest, v):
+    """How much further the pairs have turned at each place than those at the same place of the one at rest. It is shorter now, so stretch it again to find that place. Then how well we can tell: only where there are both some of the wave and pairs that agree."""
+    much, turned, agree = now
+    mid, still = heart(agree), heart(rest[2])
+    x, y = np.meshgrid(*[np.arange(len(much), dtype=float)]*2, indexing="ij")
+    x, y = still[0]+(x-mid[0])/math.sqrt(1-v*v), still[1]+y-mid[1]
+    a, b = (np.clip(np.floor(q).astype(int), 0, len(much)-2) for q in (x, y))
+    f, g = np.clip(x-a, 0, 1), np.clip(y-b, 0, 1)
+    was = np.exp(1j*rest[1])*rest[0]*rest[2]
+    was = (1-f)*(1-g)*was[a, b]+f*(1-g)*was[a+1, b]+(1-f)*g*was[a, b+1]+f*g*was[a+1, b+1]
+    return np.exp(1j*turned)*much*agree*np.conj(was), np.arange(len(much))[:, None]-mid[0]
 
 
-def picture(cut_, m):
-    """One of the pictures, cut to size, in whole numbers of 8 bits: how much of the wave there is (its root), where it is in its swing, and how well the pairs agree"""
-    much, where, agree = cut_
-    w, c = np.clip(1-agree**2, 0, 1)**2, np.arange(len(much))
-    mid = [float((w.sum(1-k)*c).sum()/w.sum()) for k in (0, 1)]
+def stripes(now, rest, v, m):
+    """How much further behind the pairs are for each step along the way it goes, in 1/m, and how surely: 1 if they are just where that says. We try every lag up to one that would turn them once in 2/m, and then look closer round the best."""
+    d, x = since(now, rest, v)
+    fit = lambda lags: [abs((d*np.exp(-1j*q*m*x)).sum()) for q in lags]
+    if v == 0:
+        return 0., 1.
+    lags = np.linspace(0, math.pi, 400)
+    for _ in range(4):
+        best = lags[int(np.argmax(fit(lags)))]
+        lags = np.linspace(best-2*(lags[1]-lags[0]), best+2*(lags[1]-lags[0]), 41)
+    return float(best), float(fit([best])[0]/abs(d).sum())
+
+
+def picture(now, rest, v, m):
+    """One of the pictures, cut to size, in whole numbers of 8 bits: how much of the wave there is (its root), where it is in its swing, next to the one at rest, and how well the pairs agree (its root). Each row goes along the way that it goes. In the middle there are hardly any pairs to tell the swing by. There we draw stripes that fit the rest."""
+    much, _, agree = now
+    d, x = since(now, rest, v)
+    lag, mid = stripes(now, rest, v, m)[0], heart(agree)
+    d = d*np.exp(-1j*lag*m*x)
+    d = d*np.conj(d.sum())
+    for _ in range(3):                                         # where the pairs hardly agree we ask those next to them
+        for b in (0, 1):
+            d = .5*d+.25*(np.roll(d, 1, b)+np.roll(d, -1, b))
+    where = -(lag*m*x+np.angle(d)*clear(agree))/2
     k = [max(0, round(q-REACH/m)) for q in mid]
     far = min(round(2*REACH/m)+1, len(much)-max(k))
-    show = lambda f: base64.b64encode(np.floor(f[k[0]:k[0]+far, k[1]:k[1]+far]).astype("u1").tobytes()).decode()
-    return dict(n=far, step=m, middle=[mid[0]-k[0], mid[1]-k[1]], much=show(255*np.sqrt(much/much.max())), swing=show(256*(where/math.tau % 1) % 256), agree=show(255*np.clip(agree, 0, 1)))
+    show = lambda f: base64.b64encode(np.floor(f[k[0]:k[0]+far, k[1]:k[1]+far].T).astype("u1").tobytes()).decode()
+    return dict(n=far, step=m, middle=[mid[0]-k[0], mid[1]-k[1]], much=show(255*np.sqrt(much/much.max())), swing=show(256*(where/math.tau % 1) % 256), agree=show(255*np.sqrt(np.clip(agree, 0, 1))))
+
+
+def clear(agree):
+    """How well the pairs show where the wave is in its swing: hardly at all if they agree by less than a thousandth, and well from a hundredth on"""
+    return np.clip(np.log(np.maximum(agree, 1e-9)/.0005)/np.log(20), 0, 1)
 
 
 def pack(raw):
@@ -364,7 +363,7 @@ def pack(raw):
         r, way = raw[name], 0 if job[7] == ACROSS else 2
         out["runs"][name] = dict(spin=job[0], m=job[2], h=job[3], hold=job[4], way=way, **{"start_"+k: r["start"][k] for k in ("energy", "rate", "wide", "off", "size")}, **coasts(r, way, job[2]))
     shown = [[np.array(f) for f in q] for q in [*raw["electron"]["slices"], raw["electron/fast"]["slices"][1]]]
-    out["cuts"] = [dict(v=v, **picture(q, RUNS["electron"][2])) for v, q in zip([0, *(l["v"] for k in FULL for l in out["runs"][k]["lots"])], shown)]
+    out["cuts"] = [dict(v=v, **picture(q, shown[0], v, RUNS["electron"][2])) for v, q in zip([0, *(l["v"] for k in FULL for l in out["runs"][k]["lots"])], shown)]
     out["tipped"] = [[q[AT["time"]], q[AT["x"]], math.degrees(math.acos(max(-1, min(1, q[AT["up_z"]])))), q[AT["up_x"]], q[AT["spin"]]] for q in raw["tipped"]["rows"][::6]]
     return tidy(out)
 
@@ -396,7 +395,7 @@ def inspect(data):
             g = 1/math.sqrt(1-l["v"]**2)
             need(abs(l["v"]-want) < .04 and l["last"] > .97*l["first"], "it should go on at the speed that we gave it")
             need(abs(l["pace"]*g-1) < .02 and abs(l["energy"]/g-1) < .03 and abs(l["long"]*g-1) < .09, "it should do what Einstein says")
-            need(l["spin"] > .99 and l["sure"] > .95, "it should keep its spin, and its wave should have stripes")
+            need(l["spin"] > .99 and l["sure"] > .6, "it should keep its spin, and its wave should have stripes")
     cuts = data["cuts"]
     need(len(cuts) == 4 and cuts[0]["v"] == 0 and [c["v"] for c in cuts[1:]] == [l["v"] for k in FULL for l in data["runs"][k]["lots"]], "a picture is missing")
     for c in cuts:
