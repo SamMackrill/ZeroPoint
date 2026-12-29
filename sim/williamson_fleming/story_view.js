@@ -230,6 +230,11 @@
     text:()=>"Here pairs don’t point at a charge. They only want to stand as their neighbours do, and a charge is a place round which they make a whole turn. That one rule gives light, charges that push and pull, and magnetism that can tell plus from minus. Two strong beams of light can even make new charges. But in real space such a twist runs along a line, not round a point.",
     draw(g,W,H,s){if(!this.w||s<this.then||s-this.then>8){this.w=new TwistWorld.World({size:[72,46]}).put(1,0,0);this.then=s}
      const t=this.w.time;this.w.hands=[[7*Math.sin(.09*t),0]];this.w.go(Math.min(.12,s-this.then)*9);this.then=s;larmor.scene(g,W,H,this.w,"all",[52,24],4.6);g.fillStyle="rgba(5,15,26,.75)";g.fillRect(0,H*.875,W,H*.125);label(g,"lead a charge about, and its lines bend",W/2,H*.95)}},
+   {q:"Can a charge be nothing but the way that the pairs point?",chip:"Yes, with wheels, but too big",tone:"part",to:"hedgehog/lead",
+    text:()=>"In real space, all pairs round a place can point away from it or towards it. If there are wheels between them, as Maxwell drew in 1861, such a place acts as a charge. Its field falls to a quarter when the distance doubles, it pulls and pushes, and it turns the wheels as a magnetic field should. Light that hits light makes new ones. But an electron made like this would be wider than a proton, and real ones show no size.",
+    draw(g,W,H,s){if(!this.w){const w=this.w=new HedgehogWorld.World({size:[30,24,22]}).fill([{q:1,x:[-5,0,0]},{q:-1,x:[5,0,0]}]);w.drag=.3;w.hands=w.charges.map(c=>[...c.x])}
+     // It settles while you look, and then only the picture turns
+     for(let i=0;i<2&&this.w.count<90;i++)this.w.step();hogs.scene(g,W,H*.92,this.w,{turn:.45+.12*s,lean:.6,many:4});g.fillStyle="rgba(5,15,26,.75)";g.fillRect(0,H*.875,W,H*.125);label(g,"pairs point away from plus and towards minus",W/2,H*.95)}},
    {q:"Does a bare charge set the pairs round it turning one way?",chip:"No",tone:"no",to:"turn",
     text:()=>"Fleming says they come to turn one way, and that this is the electron’s spin. In this model, at any moment about as many turn one way as the other.",
     draw(g,W,H,s){for(let i=0;i<22;i++){const a=TAU*i/22,life=(s/3+i*.618)%1,way=i*7%22<11?1:-1,R=H*.36,swing=way*(1-life)*2.6;

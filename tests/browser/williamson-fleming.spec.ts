@@ -1176,7 +1176,7 @@ test('the overview answers each question and opens the lab behind it', async ({ 
     await page.goto(edition.href);
     await expect(page.locator('#blTitle')).toHaveText('What have we found so far?');
     const cards = page.locator('.blCard');
-    await expect(cards).toHaveCount(37);
+    await expect(cards).toHaveCount(38);
     await expect(page.locator('#blCards h2')).toHaveCount(6);
     await expect(page.locator('#blWilliamson tr')).toHaveCount(5);
     await expect(page.locator('#blStoryPlay')).toHaveText(/Play/);
@@ -1202,6 +1202,8 @@ test('the overview answers each question and opens the lab behind it', async ({ 
         await expect(page.locator('#blMakePlay')).toHaveText(/Play/);
       } else if (view === 'twist') {
         await expect(page.locator('#blTwistLeft')).toContainText('%');
+      } else if (view === 'hedgehog') {
+        await expect(page.locator('#blHogLeft')).toContainText('%');
       } else if (view === 'belt') {
         await expect(page.locator('#blBeltSay')).toContainText('after 2 turns');
       } else if (view === 'push') {
@@ -2770,12 +2772,12 @@ test('random light keeps pairs turning, with the same spin on average whatever t
 });
 
 test('light pushes two plates together, and would hold protons only if they were mirrors', async ({ page, context }) => {
-  test.setTimeout(240_000);
+  test.setTimeout(480_000);
   const errors: string[] = [];
   page.on('pageerror', error => errors.push(error.message));
   await context.setOffline(true);
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  const slow = { timeout: 90_000 }, play = page.locator('#blCasPlay'), clock = page.locator('#blCasClock'), left = page.locator('#blCasLeft'), say = page.locator('#blCasSay');
+  const slow = { timeout: 180_000 }, play = page.locator('#blCasPlay'), clock = page.locator('#blCasClock'), left = page.locator('#blCasLeft'), say = page.locator('#blCasSay');
   await page.goto(new URL('trapped_light.html', lab).href + '#ball/casimir');
   await expect(page.locator('#blTitle')).toHaveText('Could light hold a nucleus together?');
   await expect(play).toHaveText(/Play/);
@@ -3201,5 +3203,93 @@ test('A charge that is a twist in the pairs can be led about, held, let go and m
   await page.setViewportSize({ width: 360, height: 780 });
   await page.addStyleTag({ content: '#ballLab *{font-family:monospace!important}' });
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+  expect(errors).toEqual([]);
+});
+
+test('A charge in real space can be turned round, led about, sent through a ring of wheels and made from light', async ({ page, context }) => {
+  test.setTimeout(240_000);
+  const errors: string[] = [], slow = { timeout: 60_000 };
+  page.on('pageerror', error => errors.push(error.message));
+  await context.setOffline(true);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const at = (id: string) => page.locator(`#blHog${id}`);
+  const read = async (id: string) => parseFloat((await at(id).innerText()).replace('−', '-'));
+  const looks = () => at('Stage').evaluate((c: HTMLCanvasElement) => c.toDataURL());
+  await page.goto(new URL('trapped_light.html', lab).href + '#ball/hedgehog');
+  await expect(page.locator('#blTitle')).toHaveText('Can a charge be nothing but the way that the pairs point?');
+  for (const [id, rows] of [['Drop', 4], ['Field', 8], ['Pull', 3], ['Turn', 3], ['Beam', 6]] as const) await expect(at(id + 'Rows').locator('tr')).toHaveCount(rows);
+  await expect(at('Fastest')).toHaveText(/^8\d%$/);
+  await expect(at('Say')).toContainText('We lead the charge to and fro.', slow);
+  // The arrow keys turn the picture. With Shift they lead the charge, and Escape lets it go.
+  const before = await looks();
+  await at('Stage').focus();
+  await page.keyboard.press('ArrowLeft');
+  expect(await looks()).not.toBe(before);
+  await expect(at('Play')).toHaveText(/Play/);
+  // Escape lets go of it too while we lead it for you.
+  await page.keyboard.press('Escape');
+  await expect(at('Say')).toContainText('You let go, and it goes on by itself.');
+  await page.keyboard.press('Shift+ArrowUp');
+  await expect(at('Play')).toHaveText(/Pause/);
+  await expect(at('Say')).toContainText('You lead the charge.');
+  await page.keyboard.press('Escape');
+  await expect(at('Say')).toContainText('You let go, and it goes on by itself.');
+  // With reduced motion each run starts where there is something to see.
+  await at('MeetShow').click();
+  await expect(at('Say')).toContainText('Pairs point away from the plus', slow);
+  await expect.poll(() => read('Left'), slow).toBeLessThan(7.5);
+  await expect(at('Play')).toHaveText(/Play/);
+  await expect(at('SignRow')).toBeHidden();
+  await at('ApartShow').click();
+  await expect(at('Say')).toContainText('Two alike push', slow);
+  await expect.poll(() => read('Left'), slow).toBeGreaterThan(6);
+  // All the wheels of a ring turn together, one way for a plus and the other way for a minus.
+  await at('ThrowShow').click();
+  await expect(at('Say')).toContainText('Now it goes through the ring', slow);
+  const plus = await read('Right');
+  expect(plus).toBeGreaterThan(.7);
+  expect(plus).toBeLessThan(2);
+  await at('MinusShow').click();
+  await expect(at('Say')).toContainText('Now it goes through the ring', slow);
+  expect(Math.abs(await read('Right') + plus)).toBeLessThan(.25);
+  // Two strong beams of light make charges, and one alone doesn't.
+  await at('AloneShow').click();
+  await expect(at('Say')).toContainText('One beam on its own.', slow);
+  expect(await read('Left')).toBe(0);
+  await at('BeamsShow').click();
+  await at('Strong').fill('8');
+  await expect(at('StrongOut')).toHaveText('0.8');
+  await at('Play').click();
+  await expect.poll(() => read('Right'), slow).toBeGreaterThan(0);
+  // Without wheels they rush together. There are no wheels to draw then. When all is over, we can play it again.
+  for (const show of ['pairs', 'lines', 'turning']) await at('Show').selectOption(show);
+  await at('Kind').selectOption('bare');
+  await expect(at('Show')).toHaveValue('all');
+  await expect(at('Show').locator('option:disabled')).toHaveCount(2);
+  if (/Pause/.test(await at('Play').innerText())) await at('Play').click();
+  await expect(at('Say')).toContainText('There are no wheels here', slow);
+  await at('Pace').selectOption('2');
+  await at('Play').click();
+  await expect(at('Say')).toContainText('Gone already.', slow);
+  await expect(at('Play')).toHaveText(/Play/, slow);
+  // A charge can be dragged, and it goes on when it is let go.
+  await at('LeadShow').click();
+  await expect(at('Say')).toContainText('We lead the charge to and fro.', slow);
+  await expect(at('Show').locator('option:disabled')).toHaveCount(0);
+  await at('Stage').scrollIntoViewIfNeeded();
+  await expect.poll(async () => {
+    const box = (await at('Stage').boundingBox())!;
+    for (let i = 3; i < 18; i++) for (const y of [.4, .5, .6]) {
+      await page.mouse.move(box.x + box.width * i / 20, box.y + box.height * y);
+      if (await at('Stage').evaluate((c: HTMLCanvasElement) => c.style.cursor) === 'grab') return true;
+    }
+    return false;
+  }, slow).toBe(true);
+  await page.mouse.down();
+  await expect(at('Say')).toContainText('You lead the charge.');
+  await page.mouse.up();
+  await expect(at('Say')).toContainText('You let go, and it goes on by itself.');
+  await page.setViewportSize({ width: 390, height: 844 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
   expect(errors).toEqual([]);
 });

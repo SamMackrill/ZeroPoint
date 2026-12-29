@@ -125,7 +125,7 @@ One beam of this shape made none by itself. But a narrow beam of long waves did:
 
 ## Where it falls short
 
-- **It is flat.** In real space a twist like this runs along a line, like the eye of a whirlwind. So something else would have to make a charge there. A knot that pairs can't undo is one idea. We haven't tried it here.
+- **It is flat.** In real space a twist like this runs along a line, like the eye of a whirlwind. So something else would have to make a charge there. [Pairs that point, with wheels between them](hedgehog.md), can do it in real space.
 - **It doesn't say why.** All charges come out with the same size, but nothing sets that size next to anything else. A plus and a minus are mirror images, so there is no proton that is heavier than an electron. Nothing here comes in quanta but the charge.
 - **It isn't quite Fleming's aether.** His pairs point at charges, because their ends are pushed and pulled. That was also the rule in our other labs. Here the ends play no part.
 - **Each place stands for many pairs at once.** When we tried it with single pairs on a grid, the charges got stuck between the pairs.
