@@ -66,6 +66,16 @@ class ApartTests(unittest.TestCase):
             gap[t] = float(x[1][0]-x[0][0])
         self.assertGreater(gap[1], gap[-1]+.3)
 
+    def test_the_field_is_not_torn_when_the_grid_moves(self):
+        s = self.two(dict())
+        s.x_ = s.x_+80*s.r_                                       # as after a long time: x_ and t are large, and only their differences count
+        s.t = [t-80*(b.cut(s.r_, k, 3)-b.cut(s.r_, k, 3, 1)) for k, t in enumerate(s.t)]
+        before = s.second()
+        for a_, ahead in ((2, True), (0, False), (1, True)):
+            k = a_+1
+            s.move_more(lambda f: torch.cat([f.narrow(k, 1, f.shape[k]-1), f.narrow(k, f.shape[k]-1, 1)] if ahead else [f.narrow(k, 0, 1), f.narrow(k, 0, f.shape[k]-1)], k), a_, ahead)
+            self.assertAlmostEqual(s.second()/before, 1, delta=.01)
+
     def test_a_knock_sends_them_towards_each_other(self):
         gap = []
         for push in (0, .3):

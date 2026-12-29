@@ -171,9 +171,16 @@ class Apart(Two):
         self.r = [cut(self.r_, a, 3)-cut(self.r_, a, 3, 1) for a in range(3)]
         self.look = None
 
-    def move_more(self, move):
-        self.x_, self.r_, *more = (move(f[None])[0] for f in (self.x_, self.r_, *self.t, *self.r))
-        self.t, self.r = more[:3], more[3:]
+    def move_more(self, move, a, ahead):
+        """The new places at the edge go on as the last ones did, or the field would be torn there. (x_ and t get large with time. Only their differences count.)"""
+        def on(f, b=None):
+            f = move(f[None])[0]
+            if a != b:
+                new, last, before = (f.select(a, -k if ahead else k-1) for k in (1, 2, 3))
+                new.copy_(2*last-before)
+            return f
+        self.x_, self.r_ = on(self.x_), on(self.r_)
+        self.t, self.r = ([on(f, b) for b, f in enumerate(q)] for q in (self.t, self.r))
 
     def lay_field(self, one, a):
         x, y = (cut(q, a, 3)+(.5 if a == b else 0) for b, q in enumerate((self.x[0]-float(one["x"][0]), self.x[1])))
@@ -293,12 +300,14 @@ REACH, STRENGTHS, PUSHES = 10, [1, 200, 400, 1400], [.05, .1, .2, .3]     # for 
 WHO = {"electron": dict(), "positron": dict(q=-1, turns=-1), "proton": dict(q=-1)}     # what the other one is. Our proton weighs as much as our electron.
 BEGIN, LONG, BOX, FINE, SHOWN, EVERY = 13, 200, (76, 40, 40), .5, (52, 28), 2      # pm, zeptoseconds, and then in 1/m
 FILMS = [("electron", s, p) for s in STRENGTHS for p in PUSHES]+[(who, s, .1) for who in ("positron", "proton") for s in (1, 1400)]
+LATER = {("electron", 1400, .3): (760, (72, 46, 46))}         # these two melt, and come apart again only much later. Until when, and in which box?
 ROUGH, REACHES, MANY = .8, [2.5, 5, 10, 20], [100, 200, 400, 700, 1000, 1400, 2000, 2800, 4000]     # for the map: how hard two may be pushed before they melt
 MAP = [(s, r) for r in REACHES for s in MANY]+[(1, max(REACHES))]
 STEPS = [0, .0125, .025, .05, .075, .1, .15, .2, .25, .3, .4, .5]
 WHAT = "time energy count x0 y0 z0 x1 y1 z1 wave0 wave1 share grid_x grid_y second between".split()
 AT = {k: i for i, k in enumerate(WHAT)}
 BURST = 10                                                     # one that is larger than this, in 1/m, has blown itself up. The others stay below 7.5.
+JOINED = .03                                                   # two touch if more than this part of their waves is `between` them
 TOP = 1.6                                                      # as strong a field of the second charge as the films can show, in m
 LIGHT = 299.792458                                             # pm in a thousand zeptoseconds
 
@@ -312,13 +321,19 @@ def pm(r):
     return COMPTON*r["energy"]/HBAR
 
 
+def room(reach):
+    """How large a box the runs for the map need"""
+    return (60, 40, 40) if reach < 15 else (84, 60, 60)
+
+
 def settled(strong, reach, m):
     """One with an electron's charge and spin, settled: what it is like, and what `looks` gives. On the coarse grid we begin from two uneven ones and keep the one with less energy."""
     file = RAW/f"one_{strong:g}_{reach:g}_{m:g}.pt"
     if file.exists():
         return torch.load(file)
     torch.set_num_threads(1)
-    n, found = math.ceil(math.hypot(*((60+24, 40) if m == ROUGH else (BOX[0]+34, BOX[1])))/2/m)+6, []
+    long, wide, _ = room(reach) if m == ROUGH else BOX
+    n, found = math.ceil(math.sqrt((long/2+14)**2+wide**2/2)/m)+6, []          # so far that it reaches from one of the two to the furthest corner
     for seed in ((1, 2) if m == ROUGH else (1,)):
         t = Matter(n, m, m, HOLD*m, strong=strong*ELECTRIC, reach=reach/m).mix(seed, 6).settle(HBAR/2, tol=2e-5).centred(tol=2e-5)
         found.append((t.report() | dict(poles=poles(t), strong=strong, reach=reach, m=m), looks(t)))
@@ -353,7 +368,7 @@ SET = dict(compton=COMPTON, spin=HBAR/2, rows=WHAT, reach=REACH, strengths=STREN
 
 
 def ride(strong, reach, m, other, apart, push, long, box=BOX, every=EVERY, top=None, stop=False):
-    """Two at rest, `apart` from each other, each then pushed towards the other until it has `push` times as much motion as it weighs. What becomes of them until `long`, or with `stop` until they part? With `top`, a film as well."""
+    """Two at rest, `apart` from each other, each then pushed towards the other until it has `push` times as much motion as it weighs. What becomes of them until `long`, or with `stop` until they part or touch? With `top`, a film as well."""
     torch.set_num_threads(int(os.environ.get("APART_THREADS", 2)))
     r, look = settled(strong, reach, m)
     s = Apart(look, [2*round(b/m/2) for b in box], m, m, HOLD*m, [dict(), other], round(apart/m), magnet=r["magnet"]/m, off=r["off"]/m, strong=strong*ELECTRIC, reach=reach/m, weighs=r["energy"])
@@ -365,7 +380,7 @@ def ride(strong, reach, m, other, apart, push, long, box=BOX, every=EVERY, top=N
         rows.append([s.time*m, s.energy()/m, float(s.count().sum()), *(m*v for x in s.places() for v in (x+slid).tolist()), *(float((ss*side).sum()) for side in s.sides()), s.share, *(m*slid[:2]).tolist(), s.second()/m, between(s)])
         if top:
             shots.append(shot(s, full, top*m))
-        if s.time*m >= long-1e-6 or stop and parted(rows):
+        if s.time*m >= long-1e-6 or stop and ending(rows):
             break
         for _ in range(round(tick/dt/8)):
             if left:
@@ -376,30 +391,30 @@ def ride(strong, reach, m, other, apart, push, long, box=BOX, every=EVERY, top=N
     return dict(start={k: r[k] for k in ("energy", "rate", "wide", "off", "size", "g", "poles")}, rows=rows, film=shots)
 
 
-def parted(rows):
-    """Did they come apart again?"""
-    gap = [q[AT["x1"]]-q[AT["x0"]] for q in rows]
-    low = min(gap)
-    return max(gap[gap.index(low):]) > low+3 or gap[-1] > gap[0]+1
+def ending(rows):
+    """How does it end? They "part" without having touched, or they "melt", or they do and come apart again "later". None if that isn't clear yet."""
+    gap, last = [q[AT["x1"]]-q[AT["x0"]] for q in rows], rows[-1][AT["between"]]
+    touched, apart = max(q[AT["between"]] for q in rows) > JOINED, last < JOINED and gap[-1] > min(min(gap)+3, gap[0]+1)
+    return ("later" if apart else "melt") if touched else "part" if apart else None
 
 
 def film(job):
     """One of the films: `who` meets an electron, how strong the second charge is, and how hard they are pushed"""
     who, strong, push = job
-    one = pm(settled(strong, REACH, FINE)[0])
-    return ride(strong, REACH, FINE, WHO[who], BEGIN/one, push, LONG/1000*LIGHT/one, top=TOP)
+    one, (long, box) = pm(settled(strong, REACH, FINE)[0]), LATER.get(job, (LONG, BOX))
+    return ride(strong, REACH, FINE, WHO[who], BEGIN/one, push, long/1000*LIGHT/one, box, top=TOP)
 
 
 def hardest(strong, reach):
-    """How hard may two electrons be pushed together before they melt into one? They begin 24/m apart. From there they always part if nobody pushes them. That is on a coarse grid. For each push that we tried: did they part? If the second charge has blown each of them up already, there is nothing to try."""
+    """How hard may two electrons be pushed together before they get so near that they touch? They begin 24/m apart. From there they always part if nobody pushes them. That is on a coarse grid. For each push that we tried: did they part without touching? If the second charge has blown each of them up already, there is nothing to try."""
     if settled(strong, reach, ROUGH)[0]["size"] > BURST:
         return {}
-    box, tried = (60, 40, 40) if reach < 15 else (84, 60, 60), {0: True}
+    box, tried = room(reach), {0: True}
     low, high = 0, len(STEPS)
     while high-low > 1:
         k = (low+high)//2
         push = STEPS[k]
-        tried[push] = parted(ride(strong, reach, ROUGH, dict(), 24, push, 110+6/push, box, 4.8, stop=True)["rows"])
+        tried[push] = ending(ride(strong, reach, ROUGH, dict(), 24, push, 200+6/push, box, 4.8, stop=True)["rows"]) == "part"
         low, high = (k, high) if tried[push] else (low, k)
     return tried
 
@@ -469,11 +484,12 @@ def inspect(data):
     need(isinstance(data, dict) and set(data) == {"set", "films", "map"}, "something is missing")
     need(data["set"] == tidy(SET), "they were made in another world")
     need(set(data["films"]) == {called(q) for q in FILMS}, "a film is missing")
-    for name, r in data["films"].items():
+    for job in FILMS:
+        r, (long, _) = data["films"][called(job)], LATER.get(job, (LONG, BOX))
         rows, one = r["rows"], pm(r["start"])
         whole(r["start"])
         need(all(len(q) == len(WHAT) and all(number(v) for v in q) for q in rows), "part of a run is missing")
-        need(all(q[0] > p[0] for p, q in zip(rows, rows[1:])) and 0 <= rows[-1][0]*one/LIGHT*1000-LONG < 5, "a run stops too soon")
+        need(all(q[0] > p[0] for p, q in zip(rows, rows[1:])) and 0 <= rows[-1][0]*one/LIGHT*1000-long < 5, "a run stops too soon")
         need(abs((rows[0][AT["x1"]]-rows[0][AT["x0"]])*one-BEGIN) < .5, "two don't begin where they should")
         need(len(r["sheets"]) == 3, "part of a film is missing")
         for text in r["sheets"]:

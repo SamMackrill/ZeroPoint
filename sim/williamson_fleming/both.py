@@ -434,10 +434,10 @@ class Space:
                 return torch.cat([f.narrow(k, 1, n-1), f.narrow(k, n-1, 1)] if ahead else [f.narrow(k, 0, 1), f.narrow(k, 0, n-1)], k)
             self.p, self.w, self.s, self.v = (move(f) for f in (self.p, self.w, self.s, self.v))
             self.u, self.e = [move(f) for f in self.u], [move(f) for f in self.e]
-            self.move_more(move)
+            self.move_more(move, a, ahead)
             self.slid[a] += 1 if ahead else -1
 
-    def move_more(self, move):
+    def move_more(self, move, a, ahead):
         """What else goes along with the grid (apart.py)"""
 
     def middle(self):

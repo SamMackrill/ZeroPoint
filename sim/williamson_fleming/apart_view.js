@@ -10,8 +10,9 @@ const rivals=(()=>{
  const pm=r=>D.set.compton*r.start.energy/2/D.set.spin,kev=r=>510.99895/r.start.energy,zs=r=>pm(r)/299.792458*1e3,gap=(r,q)=>hypot(...["x","y","z"].map(a=>q[AT[a+1]]-q[AT[a+0]]))*pm(r);
  const fast=p=>510.99895*(sqrt(1+p*p)-1),last=(r=run())=>r.rows.at(-1)[AT.time]*zs(r),over=()=>t>=last()-1e-6;
  const row=(r=run(),u=t)=>{const {rows}=r,i=clamp(u/zs(r)/rows[1][AT.time],0,rows.length-1),a=min(rows.length-2,floor(i)),f=i-a;return rows[a].map((v,j)=>v+f*(rows[a+1][j]-v))};
- /** Did they come apart again, by the end or on the way there? */
- function parted(r){const g=r.rows.map(q=>gap(r,q)),low=min(...g);return max(...g.slice(g.indexOf(low)))>low+3*pm(r)||g.at(-1)>g[0]+pm(r)}
+ /** How they end: they "part" without touching, they "melt", or they do and come apart again "later" */
+ const JOINED=.03,ENDS={part:["part","blOk","they turn round and part"],melt:["melt","blNo","they melt into one"],later:["part later","blMid","they melt into one, and come apart again later"]};
+ function ending(r){const g=r.rows.map(q=>gap(r,q)),end=r.rows.at(-1)[AT.between]<JOINED&&g.at(-1)>min(min(...g)+3*pm(r),g[0]+pm(r));return max(...r.rows.map(q=>q[AT.between]))>JOINED?end?"later":"melt":"part"}
  const waves=q=>q[AT.wave0]+q[AT.wave1],left=r=>r.rows.at(-1)[AT.energy]/r.rows[0][AT.energy],times=s=>s===1?"as strong as the electric one":`${s} times as strong as the electric one`;
 
  // --- The film ---------------------------------------------------------------------------------------
@@ -48,18 +49,19 @@ const rivals=(()=>{
  // --- What it says -----------------------------------------------------------------------------------
  const percent=v=>num(100*v,0)+"%";
  function words(){
-  const r=run(),q=row(),d=gap(r,q),low=min(...r.rows.filter(p=>p[AT.time]*zs(r)<=t+1e-6).map(p=>gap(r,p))),ends=parted(r),early=t<16*zs(r),gone=q[AT.share]<.5;
+  const r=run(),q=row(),d=gap(r,q),low=min(...r.rows.filter(p=>p[AT.time]*zs(r)<=t+1e-6).map(p=>gap(r,p))),ends=ending(r),one=r.rows.filter(p=>p[AT.between]>JOINED).map(p=>p[AT.time]*zs(r)),early=t<16*zs(r),gone=q[AT.share]<.5;
   put("Left",gone?"together":num(d,1));put("LeftSay",gone?"and their charges have cancelled":"pm apart");put("Right",num(t,0));put("RightSay","zeptoseconds have gone by");
   const same=who!=="positron",field=strong===1?"The second charge is there, but far too weak to see.":same?"The gold haze is the field of the second charge. It piles up between the two and pushes them back.":"Gold is the field of the second charge round matter, lilac round antimatter. Between the two they pull.";
   put("Say",early?`We push ${who==="electron"?"both electrons":"each"} towards the other. ${field}`:
    who==="positron"?(waves(q)/waves(r.rows[0])>.2?"They pull each other in with both charges, and their counts cancel.":`They wipe each other out. By the end of the film ${percent(1-waves(r.rows.at(-1))/waves(r.rows[0]))} of their waves are gone, and ${percent(1-left(r))} of the energy has left as light and other waves.`):
-   ends?(d>low+.4?`They came as near as ${num(low,1)} pm, turned round, and part again.`:"They slow down. The nearer they get, the harder the second charge pushes them back."):
+   ends==="later"?(t<one[0]?"They come nearer and nearer. This time they are too fast for the second charge.":t<one.at(-1)?"They have got through, and melted into one. But as one they weigh more than two that are apart.":"They have come apart again. With so strong a second charge, two would rather be two."):
+   ends==="part"?(d>low+.4?`They came as near as ${num(low,1)} pm, turned round, and part again.`:"They slow down. The nearer they get, the harder the second charge pushes them back."):
    d>9&&t<.5*last()?"They come nearer and nearer. The second charge isn’t strong enough to stop them.":
    who==="proton"?"They melt into one lump, and their electric charges cancel.":"They have melted into one, like two drops of water. Real electrons never do that.");
   put("FilmOut",num(t,0)+" zs");$("ApartFilm").value=String(round(1000*t/last()));graph()
  }
  function graph(){
-  const [g,W,H]=fit($("ApartLine")),r=run(),top=26,a=axes(g,W,H,{x0:0,x1:D.set.long,y0:0,y1:top,yt:[0,5,10,15,20,25],yf:v=>num(v,0),xt:[0,50,100,150,200],xf:v=>num(v,0),xl:"Time, zeptoseconds"}),path=(q,upto=1e9)=>q.rows.filter(p=>p[AT.time]*zs(q)<=upto&&p[AT.share]>.5).map(p=>[a.x(min(D.set.long,p[AT.time]*zs(q))),a.y(min(top,gap(q,p)))]);
+  const [g,W,H]=fit($("ApartLine")),r=run(),top=26,until=max(D.set.long,last(r)),a=axes(g,W,H,{x0:0,x1:until,y0:0,y1:top,yt:[0,5,10,15,20,25],yf:v=>num(v,0),xt:until>300?[0,200,400,600]:[0,50,100,150,200],xf:v=>num(v,0),xl:"Time, zeptoseconds"}),path=(q,upto=1e9)=>q.rows.filter(p=>p[AT.time]*zs(q)<=upto&&p[AT.share]>.5).map(p=>[a.x(min(until,p[AT.time]*zs(q))),a.y(min(top,gap(q,p)))]);
   for(const s of D.set.strengths){const q=D.films[name(who,s)];if(q&&q!==r)line(g,path(q),css("--line"),2)}
   line(g,path(r),css("--line"),2);line(g,path(r,t),css("--sea"),3);$("ApartKey").innerHTML='<span>how far apart they are, pm:</span><span style="color:var(--sea)">this film</span><span>grey: the same push with a second charge that is weaker or stronger</span>'
  }
@@ -67,7 +69,7 @@ const rivals=(()=>{
  function table(){
   const box=$("ApartTable");if(!box.childElementCount){
    const head=document.createElement("tr");head.innerHTML="<th scope=\"col\">Second charge</th>"+D.set.pushes.map(p=>`<th scope="col">${num(fast(p),fast(p)<1?1:0)} keV</th>`).join("");box.append(head);
-   for(const s of D.set.strengths){const tr=document.createElement("tr"),th=document.createElement("th");th.scope="row";th.textContent=s===1?"as Fleming’s":s+" times";tr.append(th);for(const p of D.set.pushes){const td=document.createElement("td"),b=document.createElement("button"),ok=parted(D.films[name("electron",s,p)]);b.dataset.strong=s;b.dataset.push=p;b.textContent=ok?"part":"melt";b.className=ok?"blOk":"blNo";b.setAttribute("aria-label",`Second charge ${times(s)}, each with ${num(fast(p),1)} keV: they ${ok?"part again":"melt into one"}`);b.onclick=()=>{who="electron";strong=s;push=p;go()};td.append(b);tr.append(td)}box.append(tr)}
+   for(const s of D.set.strengths){const tr=document.createElement("tr"),th=document.createElement("th");th.scope="row";th.textContent=s===1?"as Fleming’s":s+" times";tr.append(th);for(const p of D.set.pushes){const td=document.createElement("td"),b=document.createElement("button"),[text,look,end]=ENDS[ending(D.films[name("electron",s,p)])];b.dataset.strong=s;b.dataset.push=p;b.textContent=text;b.className=look;b.setAttribute("aria-label",`Second charge ${times(s)}, each with ${num(fast(p),1)} keV: ${end}`);b.onclick=()=>{who="electron";strong=s;push=p;go()};td.append(b);tr.append(td)}box.append(tr)}
   }
   for(const b of box.querySelectorAll("button"))b.setAttribute("aria-pressed",String(who==="electron"&&+b.dataset.strong===strong&&+b.dataset.push===push))
  }
@@ -78,7 +80,7 @@ const rivals=(()=>{
  }
  function picture(){const [g,W,H]=fit($("ApartStage"));scene(g,W,H);words()}
  const go=()=>{if(playing)pause();t=calm()?last():0;controls();picture();if(!calm())toggle()};
- function forward(dt){if(reel(name()).ready)t=min(last(),t+dt*18*+value("Pace"))}
+ function forward(dt){if(reel(name()).ready)t=min(last(),t+dt*max(18,last()/15)*+value("Pace"))}
 
  // --- The charts --------------------------------------------------------------------------------------
  /** What the map says: for each reach and strength, how much energy two may bring and still part, and how little makes them melt. In keV, for both together. */
@@ -103,7 +105,7 @@ const rivals=(()=>{
   keep("One",`<strong>So strong that two would rather be two.</strong> Ours melt because one hole in the aether costs less than two. As one, two of them weigh ${num(100*(1-plain.doubled),0)}% less than apart. A second charge makes it dearer to be in one hole, and from about ${enough.strong} times the electric charge on, as one they weigh more. That is with a push that is felt out to about ${num(reach(D.set.reach),0)} pm. If it reaches further, less will do.`);
   keep("Needs",`<strong>The more energy they bring, the stronger it has to be.</strong> Each dot is the most that two can bring with them and still part. If the second charge is only as strong as the electric one, they melt even with ${num(plain.tried.find(q=>!q[1])[2],1)} keV. ${usual.strong} times as strong, it can turn back ${num(usual.bears,0)} keV, and ${strongest.strong} times as strong ${num(strongest.bears,0)} keV. The most that any of these turned back was ${num(best.bears,0)} keV. Two that bring more get through and melt.`);
   keep("Cost",`<strong>The push works inside each electron too.</strong> Each part of its wave pushes the rest away. So an electron with a second charge ${last.strong} times as strong is ${num(wide(last),1)} pm in radius, and not ${num(wide(plain),1)}. At ${burst.strong} times it bursts: the wave leaves the charge, and spreads out to ${num(wide(burst),0)} pm. So there is only a narrow range in between, where two would rather be two and each stays whole.`);
-  keep("Real",`<strong>And real electrons don’t show such a push.</strong> Let two real electrons set off like ours, ${D.set.begin} pm apart and with ${num(fast(.2),0)} keV each, and they come within ${num(1.44/2/fast(.2),2)} pm before their electric charges turn them round. With a second charge ${strongest.strong} times as strong, ours turn round at ${num(nearest("electron/1400/0.2"),0)} pm. At ${D.set.begin} pm it already pushes ${some(harder(strongest,D.set.begin))} times as hard as their electric charges do. Fleming says that we don’t notice his second charge, as it is already counted in with the electric one. But one like this couldn’t hide there. In 1954 Arthur Ashkin and two others shot electrons at electrons, and positrons at electrons, with about a million electronvolts. Both bounced off as they should with nothing but their electric charges, to within about 8%.`);
+  keep("Real",`<strong>And real electrons don’t show such a push.</strong> Let two real electrons set off like ours, ${D.set.begin} pm apart and with ${num(fast(.2),0)} keV each, and they come within ${num(1.44/2/fast(.2),2)} pm before their electric charges turn them round. With a second charge ${strongest.strong} times as strong, ours turn round at ${num(nearest("electron/1400/0.2"),0)} pm. At ${D.set.begin} pm it already pushes ${some(harder(strongest,D.set.begin))} times as hard as their electric charges do. Fleming says that we don’t notice his second charge, as it is already counted in with the electric one. But one like this couldn’t hide there. In 1954 Arthur Ashkin and two others shot electrons at electrons, and positrons at electrons, with about a million electronvolts. Both bounced off as quantum theory says for their electric charges and nothing else, to within 10%.`);
   keep("Learned",`<strong>What we learned.</strong> A push like Fleming’s could do the job in ours, but only one that is about a thousand times stronger than he says in his book. Real electrons must have another reason to stay two. In quantum mechanics it is a rule and not a push: no two of them can be in the same state. Our sums are smooth waves, and have no rule like that.`);
   $("ApartFine").textContent=`The films are from a grid with ${num(D.set.m*pm(D.films["electron/1/0.1"]),2)} pm between places, in a box of ${D.set.size.length} … `;
  }
