@@ -21,6 +21,7 @@ import os
 import time
 from pathlib import Path
 
+import numpy as np
 import torch
 
 from . import gpu_both
@@ -69,22 +70,29 @@ class Matter(Thing):
         with torch.no_grad():
             p, s, H, *u, _ = x
             m2, pp, ss, hh, r, A, ax = self.m**2, square(p), square(s), square(H), self.site, self.a, axis(s)
+            inv_r = getattr(self, "_inv_r", None)
+            if inv_r is None:
+                inv_r = self._inv_r = TAU/self.r
+            es = getattr(self, "_edge_s", None)
+            if es is None:
+                es = self._edge_s = [self.edge[c]/self.strong for c in (0, 1)]
+            back = [undo(q) for q in u]
             size, other = r*(.7*m2*pp+.25*ss)+.7*TAU/self.r*hh, r*(.25*ss+1/self.reach**2/self.strong)
             for c in (0, 1):
                 for end in (0, 1):
                     cut(size, c, 2, end).add_(self.edge[c])
-                    cut(other, c, 2, end).add_(self.edge[c]/self.strong)
+                    cut(other, c, 2, end).add_(es[c])
             size = torch.stack([size, size, size, other])
 
             def rule(A):
                 a, b = A[:3], A[3]
-                out = r*(m2*(pp*a-(p*a).sum(0)*p)+.25*ss*a+.25*b*ax)+TAU/self.r*(hh*a-(H*a).sum(0)*H)
+                out = r*(m2*(pp*a-(p*a).sum(0)*p)+.25*ss*a+.25*b*ax)+inv_r*(hh*a-(H*a).sum(0)*H)
                 last = r*(.25*((a*ax).sum(0)+ss*b)+b/self.reach**2/self.strong)
                 for c in (0, 1):
                     d = self.edge[c]*(cut(a, c, 2)-turn(u[c], cut(a, c, 2, 1)))
                     cut(out, c, 2).add_(d)
-                    cut(out, c, 2, 1).sub_(turn(undo(u[c]), d))
-                    d = self.edge[c]/self.strong*(cut(b, c, 2)-cut(b, c, 2, 1))
+                    cut(out, c, 2, 1).sub_(turn(back[c], d))
+                    d = es[c]*(cut(b, c, 2)-cut(b, c, 2, 1))
                     cut(last, c, 2).add_(d)
                     cut(last, c, 2, 1).sub_(d)
                 return torch.cat([out, last[None]])
@@ -104,7 +112,10 @@ class Matter(Thing):
             self.a = A
 
     def eases(self, x):
-        return [*super().eases(x), 1/(TAU/self.r*(square(x[1])/4+(1/self.reach**2+1)/self.strong))]
+        inv_r = getattr(self, "_inv_r", None)
+        if inv_r is None:
+            inv_r = self._inv_r = TAU/self.r
+        return [*super().eases(x), 1/(inv_r*(square(x[1])/4+(1/self.reach**2+1)/self.strong))]
 
 
 def looks(t):
@@ -142,9 +153,16 @@ class SecondSteps(gpu_both.Steps):
         super().load(space)
         self.push.set_f32(18, 1/space.reach)
         self.push.set_f32(19, space.strong)
+        if self.context.has_fp64:
+            self._init_diag()["meas"].set_f64(15, 1/space.reach)
         for k, edges, places in (("t", space.t, space.x_), ("r", space.r, space.r_)):
-            out = torch.stack([*(torch.nn.functional.pad(f, [0, 0]*(2-a)+[0, 1]) for a, f in enumerate(edges)), places], -1)
-            self.write(k, out.numpy().reshape(-1, 4).astype("f4"))
+            out = np.zeros((*self.size, 4), np.float32)
+            for a, f in enumerate(edges):
+                sl = [slice(None)]*3
+                sl[a] = slice(0, self.size[a]-1)
+                out[(*sl, a)] = f.numpy()
+            out[..., 3] = places.numpy()
+            self.write(k, out)
 
     def save(self, space):
         super().save(space)
@@ -220,6 +238,11 @@ class Apart(Two):
                 cut(out, a, 3).add_(d)
                 cut(out, a, 3, 1).sub_(d)
             return out
+        context = gpu_both.card()
+        if context and context.has_fp64:
+            goal = tol*float((want*(want/size)).sum())
+            return gpu_both.laplace(context, want, torch.full_like(want, size), goal, 1000,
+                                    wall=wall, reach2=self.reach**2)
         x, left = torch.zeros_like(want), want
         z = left/size
         d, old = z.clone(), (left*z).sum()
@@ -237,6 +260,9 @@ class Apart(Two):
 
     def press(self, much):
         """Give each one a knock towards the other. That turns its wave further, the further out it is. `much` is how much motion it gets, over what it weighs."""
+        if self._card_loaded:
+            self.card.press_two(self, much)
+            return
         mass = self.weighs*self.m
         for side, sign in zip(self.sides(), (-1, 1)):
             ways = float((self.count()*side).sum())
@@ -350,14 +376,24 @@ def between(s):
     return float((ss*(s.x[0].abs()*s.m < 1)).sum()/ss.sum())
 
 
+def _encode_shot(much, count, r_, full, rate, top):
+    show = lambda f: base64.b64encode(torch.floor(255.99*f.clamp(0, 1)).T.numpy().astype("u1").tobytes()).decode()
+    return [show(torch.sqrt(much/full)), show(.5+.5*torch.sign(count)*torch.sqrt(count.abs()/full/rate)), show(.5-.5*r_/top)]
+
+
 def shot(s, full, top):
     """What the plane is like in which the two stand, seen from above, in 8 bits: how much of the waves there is (the root of its share of `full`), how much of it turns one way or the other, and how strong the field of the second charge is there, over `top`"""
-    k, (nx, ny) = s.x.shape[3]//2, shown(s.m)
+    sz = shown(s.m)
+    if getattr(s, "_card_loaded", False):
+        if s.card.can_shot(sz):
+            much, count, r_ = s.card.shot_slice(sz)
+            return _encode_shot(much, count, r_, full, s.rate, top)
+        s.card.save(s)
+    k, (nx, ny) = s.x.shape[3]//2, sz
     a, b = (s.x.shape[1]-nx)//2, (s.x.shape[2]-ny)//2
     at = slice(a, a+nx), slice(b, b+ny)
-    much, count = square(s.s[:, *at, k]), s.count()[(*at, k)]
-    show = lambda f: base64.b64encode(torch.floor(255.99*f.clamp(0, 1)).T.numpy().astype("u1").tobytes()).decode()
-    return [show(torch.sqrt(much/full)), show(.5+.5*torch.sign(count)*torch.sqrt(count.abs()/full/s.rate)), show(.5-.5*s.r_[(*at, k)]/top)]
+    much, count = square(s.s[:, *at, k]), times(undo(s.s[:, *at, k]), s.v[:, *at, k])[3]
+    return _encode_shot(much, count, s.r_[(*at, k)], full, s.rate, top)
 
 
 def shown(m):
@@ -375,18 +411,28 @@ def ride(strong, reach, m, other, apart, push, long, box=BOX, every=EVERY, top=N
     dt, rows, shots, full, begun = min(.25, .75/HOLD/m), [], [], float(square(s.s).max()), time.time()
     s.rate, tick = r["rate"]*m/2, max(1, round(every/m/dt/8))*8*dt
     left = knocks = round(16/m/dt/8) if push else 0
-    while True:
-        ss, slid = square(s.s), torch.tensor(s.slid, dtype=F)
-        rows.append([s.time*m, s.energy()/m, float(s.count().sum()), *(m*v for x in s.places() for v in (x+slid).tolist()), *(float((ss*side).sum()) for side in s.sides()), s.share, *(m*slid[:2]).tolist(), s.second()/m, between(s)])
+
+    def record():
+        slid = torch.tensor(s.slid, dtype=F)
+        if s._card_loaded:
+            e, cnt, pl, waves, sec, btw = s.card.measure_row(s)
+            rows.append([s.time*m, e/m, cnt, *(m*v for x in pl for v in (x+slid).tolist()), *waves, s.share, *(m*slid[:2]).tolist(), sec/m, btw])
+        else:
+            ss = square(s.s)
+            rows.append([s.time*m, s.energy()/m, float(s.count().sum()), *(m*v for x in s.places() for v in (x+slid).tolist()), *(float((ss*side).sum()) for side in s.sides()), s.share, *(m*slid[:2]).tolist(), s.second()/m, between(s)])
         if top:
             shots.append(shot(s, full, top*m))
-        if s.time*m >= long-1e-6 or stop and ending(rows):
-            break
-        for _ in range(round(tick/dt/8)):
-            if left:
-                s.press(push/knocks)
-                left -= 1
-            s.go(8*dt, dt)
+
+    with s.resident(save=False):
+        while True:
+            record()
+            if s.time*m >= long-1e-6 or stop and ending(rows):
+                break
+            for _ in range(round(tick/dt/8)):
+                if left:
+                    s.press(push/knocks)
+                    left -= 1
+                s.go(8*dt, dt)
     print(f"{time.time()-begun:5.0f} s", strong, reach, m, other, apart, push, "gap", [round(q[AT["x1"]]-q[AT["x0"]], 1) for q in rows[::max(1, len(rows)//6)]], "between", round(rows[-1][AT["between"]], 3), "energy", round(rows[0][1]), round(rows[-1][1]), flush=True)
     return dict(start={k: r[k] for k in ("energy", "rate", "wide", "off", "size", "g", "poles")}, rows=rows, film=shots)
 

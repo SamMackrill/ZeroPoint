@@ -2,6 +2,7 @@ import copy
 import json
 import math
 import unittest
+from unittest.mock import patch
 
 import torch
 
@@ -21,6 +22,86 @@ class MeetTests(unittest.TestCase):
         s = a.Two(self.look, size, .5, .5, .5*b.HOLD, ones, apart, magnet=self.r["magnet"]/.5, off=self.r["off"]/.5)
         s.card = None
         return s
+
+    def test_mend_on_card_matches_torch(self):
+        context = a.gpu_both.card()
+        if not context or not context.has_fp64:
+            self.skipTest("needs a card with doubles")
+        # Unequal lengths and a partial final workgroup exercise all six boundaries.
+        args = dict(size=(38, 26, 30))
+        with patch.object(a.gpu_both, "card", return_value=None):
+            cpu = self.two({}, dict(q=-1, turns=-1), **args)
+        gpu = self.two({}, dict(q=-1, turns=-1), **args)
+        for x, y in zip([cpu.v, cpu.w, *cpu.e], [gpu.v, gpu.w, *gpu.e]):
+            torch.testing.assert_close(x, y, rtol=1e-9, atol=1e-11)
+
+    def test_card_diagnostics_walls_charges_and_slide(self):
+        context = a.gpu_both.card()
+        if not context or not context.has_fp64:
+            self.skipTest("needs a card with doubles")
+        # Asymmetric opposite-charge pair on a non-cubic grid with nonzero velocity and over=True
+        s = a.Two(self.look, (44, 30, 28), .5, .5, .5*b.HOLD, [dict(), dict(q=-1, turns=-1, over=True)], 14,
+                  magnet=self.r["magnet"]/.5, off=self.r["off"]/.5)
+        s.rate = self.r["rate"]*.5/2
+        s.ones[0]["v"] = torch.tensor([.12, -.05, .03], dtype=b.F)
+        s.ones[1]["v"] = torch.tensor([-.09, .04, -.02], dtype=b.F)
+        s.card.load(s)
+        # Round-trip through card so both paths evaluate the exact same float32-quantized fields
+        s.card.save(s)
+        s.card.load(s)
+        e, cnt, pl, waves, sec, _ = s.card.measure_row(s)
+        self.assertAlmostEqual(e, s.energy(), delta=1e-6*abs(e))
+        self.assertAlmostEqual(cnt/2, s.spin()[2], delta=1e-6)
+        self.assertEqual(sec, 0.)
+        for gp, cp in zip(pl, s.places()):
+            torch.testing.assert_close(gp, cp, rtol=1e-10, atol=1e-10)
+        ss = b.square(s.s)
+        for gw, side in zip(waves, s.sides()):
+            self.assertAlmostEqual(gw, float((ss*side).sum()), delta=1e-7*gw)
+        # Charges left of middle
+        q_c, x_c = s.charges()
+        mid_x = float(s.middle()[0])
+        self.assertEqual(s.card.charges_left(mid_x), float(((x_c[0] < mid_x)*q_c).sum()))
+        # Walls and wind on GPU vs CPU beyond()+walls()
+        s.beyond()
+        s.card.walls(s)
+        w_cpu = s.card.read("wall", four=True).clone()
+        v_cpu = s.card.read("wind", four=True).clone()
+        s.card.walls_two(s)
+        torch.testing.assert_close(s.card.read("wall", four=True), w_cpu, rtol=1e-5, atol=1e-6)
+        torch.testing.assert_close(s.card.read("wind", four=True), v_cpu, rtol=1e-5, atol=1e-6)
+        # Shot slice bit-identical (and bounds check rejects slices larger than the grid)
+        self.assertFalse(s.card.can_shot((s.card.size[0]+2, 8)))
+        full = float(ss.max())
+        with patch.object(a, "SHOWN", (12, 8)):
+            cpu_shot = a.shot(s, full)
+            s._card_loaded = True
+            try:
+                gpu_shot = a.shot(s, full)
+            finally:
+                s._card_loaded = False
+        self.assertEqual(gpu_shot, cpu_shot)
+        # Grid slide: first block uses unrounded CPU follow, second exercises resident card slide
+        for name in ("p", "w", "s", "v"):
+            setattr(s, name, torch.roll(getattr(s, name), 2, 2))
+        for k in "ue":
+            setattr(s, k, [torch.roll(f, 2, 2) for f in getattr(s, k)])
+        with s.resident(save=True):
+            s.go(4., .25)
+        self.assertEqual(s.slid[1], 2)
+
+    def test_screened_field_on_card_matches_torch(self):
+        from sim.williamson_fleming.apart import Apart
+        context = a.gpu_both.card()
+        if not context or not context.has_fp64:
+            self.skipTest("needs a card with doubles")
+        box = Apart.__new__(Apart)
+        box.reach = 5.
+        want = torch.arange(9*10*11, dtype=b.F).reshape(9, 10, 11).sin()
+        for outside in (None, {(0, 1): want[0], (1, 0): want[:, 0]}):
+            with patch.object(a.gpu_both, "card", return_value=None):
+                cpu = box.fits(want, 1e-12, outside)
+            torch.testing.assert_close(box.fits(want, 1e-12, outside), cpu, rtol=1e-9, atol=1e-11)
 
     def outside(self, q, apart, half):
         """How much energy the field of two points holds outside a box, in units of m"""

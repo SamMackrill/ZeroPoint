@@ -172,17 +172,21 @@ class Thing:
         with torch.no_grad():
             p, s, H, *u = x
             m2, pp, ss, hh, r, a = self.m**2, square(p), square(s), square(H), self.site, self.a
+            inv_r = getattr(self, "_inv_r", None)
+            if inv_r is None:
+                inv_r = self._inv_r = TAU/self.r
+            back = [undo(q) for q in u]
             size = r*(.7*m2*pp+.25*ss)+.7*TAU/self.r*hh
             for b in (0, 1):
                 cut(size, b, 2).add_(self.edge[b])
                 cut(size, b, 2, 1).add_(self.edge[b])
 
             def rule(a):
-                out = r*(m2*(pp*a-(p*a).sum(0)*p)+.25*ss*a)+TAU/self.r*(hh*a-(H*a).sum(0)*H)
+                out = r*(m2*(pp*a-(p*a).sum(0)*p)+.25*ss*a)+inv_r*(hh*a-(H*a).sum(0)*H)
                 for b in (0, 1):
                     d = self.edge[b]*(cut(a, b, 2)-turn(u[b], cut(a, b, 2, 1)))
                     cut(out, b, 2).add_(d)
-                    cut(out, b, 2, 1).sub_(turn(undo(u[b]), d))
+                    cut(out, b, 2, 1).sub_(turn(back[b], d))
                 return out
             want = .25*r*axis(s)
             left = want-rule(a)
@@ -202,8 +206,10 @@ class Thing:
     def eases(self, x):
         """How far each may go in one step"""
         r = self.site
-        return [1/r/(self.m**2+self.hold**2*square(x[1])/6), 1/r/(1+self.hold**2*square(x[0])/6),      # shorter steps where the wave and the pairs push each other hard
-                self.r/TAU, .25/(TAU*(cut(self.r, 0, 2)+.5)), .25/cut(r, 1, 2)]
+        static = getattr(self, "_static_ease", None)
+        if static is None:
+            static = self._static_ease = (self.r/TAU, .25/(TAU*(cut(self.r, 0, 2)+.5)), .25/cut(r, 1, 2))
+        return [1/r/(self.m**2+self.hold**2*square(x[1])/6), 1/r/(1+self.hold**2*square(x[0])/6), *static]
 
     def take(self, x):
         self.p, self.s, self.H, *self.u = x
@@ -234,7 +240,8 @@ class Thing:
                 size = lambda y: math.sqrt(sum(float((q*q/c).sum()) for q, c in zip(y, ease)))
                 self.push = size(f)
                 if sum(float((q*w/c).sum()) for q, w, c in zip(f, v, ease)) >= 0:
-                    v = [(1-mix)*w+mix*size(v)/max(self.push, 1e-30)*q for w, q in zip(v, f)]
+                    scale = mix*size(v)/max(self.push, 1e-30)
+                    v = [(1-mix)*w+scale*q for w, q in zip(v, f)]
                     good += 1
                     if good > 5:
                         dt, mix = min(1.1*dt, 3*first), .99*mix
@@ -401,12 +408,13 @@ class Space:
         """What `seen` gives at (x, y), turned round to there"""
         first = look["p"].shape[2]//2-self.x.shape[3]//2
         f = look[name][:, :, first:first+rows]
+        # Each (x, y) selects a whole column along z with the same cubic weights.
+        x, y = x[..., 0], y[..., 0]
         r = torch.sqrt(x*x+y*y).clamp(1e-9)
-        c, s = x/r, y/r
+        c, s = (x/r)[..., None], (y/r)[..., None]
         low = r.long().clamp(max=f.shape[1]-4)
-        k = r-low
-        z = torch.arange(rows).expand_as(low)
-        g = sum(f[:, low+i, z]*w for i, w in enumerate((-k*(k-1)*(k-2)/6, (k*k-1)*(k-2)/2, -k*(k+1)*(k-2)/2, k*(k*k-1)/6)))
+        k = (r-low)[..., None]
+        g = sum(f[:, low+i, :]*w for i, w in enumerate((-k*(k-1)*(k-2)/6, (k*k-1)*(k-2)/2, -k*(k+1)*(k-2)/2, k*(k*k-1)/6)))
         if len(g) == 4:
             return torch.stack([g[0], c*g[1]-s*g[2], s*g[1]+c*g[2], g[3]]), c, s
         return torch.stack([c*g[0]-s*g[1], s*g[0]+c*g[1], g[2]]), c, s
