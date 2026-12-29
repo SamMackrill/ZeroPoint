@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import base64
+import contextlib
 import io
 import json
 import math
@@ -107,6 +108,7 @@ class Two(Space):
         self.edge = torch.nonzero(self.rim.flatten() > 0)[:, 0]
         card = gpu_both.card()
         self.card = card and self.on_card(card, tuple(size))
+        self._on_card = False
         self.last, self.looks, self.share = None, 0, 1.
         self.beyond()
 
@@ -280,10 +282,64 @@ class Two(Space):
         some = torch.nonzero(total)
         return total[tuple(some.T)], self.x[(slice(None), *some.T)]+.5
 
+    @contextlib.contextmanager
+    def resident(self, save=True):
+        """Keep state on the graphics card across blocks, reading only small summaries."""
+        if not (self.card and getattr(self.card, "context", None) and self.card.context.has_fp64):
+            yield
+            return
+        self.card.load(self)
+        self._on_card = True
+        try:
+            yield
+        finally:
+            self._on_card = False
+            if save:
+                self.card.save(self)
+
+    def _follow_on_card(self):
+        _, mid_x, middle = self.card.track_middle()
+        if float(middle.abs().max()) >= .7:
+            self.card.save(self)
+            self._on_card = False
+            try:
+                self.follow()
+            finally:
+                self.card.load(self)
+                self._on_card = True
+            return
+        gap = self.time-(self.time if self.last is None else self.last)
+        places, _, _ = self.card.sides_stats(self, mid_x, need_sv=False)
+        for one, new in zip(self.ones, places):
+            if new is one["x"]:
+                continue
+            if gap:
+                one["v"] = (one["v"]+min(1., gap*self.m/4)*((new-one["x"])/gap-one["v"])).clamp(-.9, .9)
+            one["x"] = new
+        self.last = self.time
+        if self.ones[0]["q"] != self.ones[1]["q"] and self.looks % 2 == 0 and self.share:
+            left = self.card.charges_left(float(middle[0]))*self.ones[0]["q"]
+            self.share += min(1., gap*self.m/4)*(max(0., min(1., left))-self.share)
+            if self.share < .05:
+                self.share = 0.
+        self.looks += 1
+
     def go(self, time, dt=.25, open=True):
         if not (self.card and open):
             return super().go(time, dt, open)
+        if not self._on_card and getattr(self.card, "context", None) and self.card.context.has_fp64:
+            with self.resident(save=True):
+                return self.go(time, dt, open)
         left = round(time/dt)
+        if self._on_card:
+            while left:
+                self._follow_on_card()
+                self.card.walls_two(self)
+                step = min(left, 8)
+                self.card.go(step, dt, finish=False)
+                self.time += step*dt
+                left -= step
+            return self
         self.card.load(self)
         while left:
             if float(self.middle().abs().max()) >= .7:       # only then does the grid have to move
@@ -350,17 +406,24 @@ def seen_size(m):
     return [2*round(b/m/2) for b in SHOWN]
 
 
+def _encode_shot(much, count, field, full, rate):
+    show = lambda f: base64.b64encode(torch.floor(255.99*f.clamp(0, 1)).T.numpy().astype("u1").tobytes()).decode()
+    root = lambda f: .5+.5*torch.sign(f)*torch.sqrt(f.abs())
+    return [show(torch.sqrt(much/full)), show(root(count/full/rate)), show(root(field/MOST))]
+
+
 def shot(s, full):
     """What the plane is like in which the two stand, seen from above, in 8 bits: how much of the waves there is (the root of its share of `full`), how much of it turns one way or the other, and the magnetic field that goes up or down through the plane"""
+    if getattr(s, "_on_card", False):
+        much, count, field = s.card.shot_slice(seen_size(s.m))
+        return _encode_shot(much, count, field, full, s.rate)
     k, (nx, ny) = s.x.shape[3]//2, seen_size(s.m)
     a, b = (s.x.shape[1]-nx)//2, (s.x.shape[2]-ny)//2
     at = slice(a, a+nx), slice(b, b+ny)
     p, e = s.p[:, *at, k], (s.e[2][:, *at, k]+s.e[2][:, *at, k-1])/2
     much, count = square(s.s[:, *at, k]), times(undo(s.s[:, *at, k]), s.v[:, *at, k])[3]
     field = (e*p).sum(0)/torch.sqrt(square(p)).clamp(.05)
-    show = lambda f: base64.b64encode(torch.floor(255.99*f.clamp(0, 1)).T.numpy().astype("u1").tobytes()).decode()
-    root = lambda f: .5+.5*torch.sign(f)*torch.sqrt(f.abs())
-    return [show(torch.sqrt(much/full)), show(root(count/full/s.rate)), show(root(field/MOST))]
+    return _encode_shot(much, count, field, full, s.rate)
 
 
 def ride(name, look):
@@ -370,16 +433,29 @@ def ride(name, look):
     s = Two(look, [2*round(b/m/2) for b in box], m, m, HOLD*m, [dict(), one], round(apart/m), magnet=r["magnet"]/m, off=r["off"]/m)
     dt, rows, film, full = min(.25, .75/HOLD/m), [], [], float(square(s.s).max())
     s.rate, tick = r["rate"]*m/2, max(1, round((FRAMES if name in FILMS else OTHERS)/m/dt/8))*8*dt
-    while True:
-        ss, slid = square(s.s), torch.tensor(s.slid, dtype=F)
-        rows.append([s.time*m, s.energy()/m, s.spin()[2], *(m*v for x in s.places() for v in (x+slid).tolist()), *(float((ss*side).sum()) for side in s.sides()), s.share, *(m*slid[:2]).tolist()])
+
+    def record():
+        slid = torch.tensor(s.slid, dtype=F)
+        if s._on_card:
+            e, cnt, pl, waves, _, _ = s.card.measure_row(s)
+            rows.append([s.time*m, e/m, cnt/2, *(m*v for x in pl for v in (x+slid).tolist()), *waves, s.share, *(m*slid[:2]).tolist()])
+        else:
+            ss = square(s.s)
+            rows.append([s.time*m, s.energy()/m, s.spin()[2], *(m*v for x in s.places() for v in (x+slid).tolist()), *(float((ss*side).sum()) for side in s.sides()), s.share, *(m*slid[:2]).tolist()])
         if name in FILMS:
             film.append(shot(s, full))
         if len(rows) % (30 if name in FILMS else 5) == 1:
             print(f"{time.time()-begun:6.0f} s {name}", [round(q, 3) for q in rows[-1]], flush=True)
-        if s.time*m >= long-1e-6:
-            return dict(start={k: r[k] for k in ("energy", "rate", "wide", "off", "size", "poles")}, size=seen_size(m), rows=rows, film=film)
-        s.go(tick, dt)
+
+    record()
+    if s.time*m < long-1e-6:
+        with s.resident(save=False):
+            while True:
+                s.go(tick, dt)
+                record()
+                if s.time*m >= long-1e-6:
+                    break
+    return dict(start={k: r[k] for k in ("energy", "rate", "wide", "off", "size", "poles")}, size=seen_size(m), rows=rows, film=film)
 
 
 def run(raw):

@@ -3,6 +3,8 @@ import json
 import math
 import unittest
 
+from unittest.mock import patch
+
 import torch
 
 from sim.williamson_fleming import apart as a
@@ -97,6 +99,53 @@ class ApartTests(unittest.TestCase):
                 a.check(broken)
         with self.assertRaises(ValueError):
             a.check([])
+
+
+class ApartCardTests(unittest.TestCase):
+    REACH, STRONG = 5, 8
+
+    def test_second_card_diagnostics_press_and_shot(self):
+        context = a.gpu_both.card()
+        if not context or not context.has_fp64:
+            self.skipTest("needs a card with doubles")
+        torch.set_num_threads(2)
+        one = a.Matter(32, .5, strong=self.STRONG, reach=self.REACH).mix(1, 2.5).settle(2, tol=1e-4)
+        r, look = one.report(), a.looks(one)
+        s = a.Apart(look, (36, 26, 24), .5, .5, .5*b.HOLD, [dict(), dict(over=True)], 12,
+                    magnet=r["magnet"]/.5, off=r["off"]/.5, strong=self.STRONG, reach=self.REACH, weighs=r["energy"])
+        s.rate = r["rate"]*.5/2
+        # Give non-zero t and x_ so second() exercises all terms
+        s.x_ = s.x_+2.5*s.r_
+        s.t = [t-2.5*(b.cut(s.r_, k, 3)-b.cut(s.r_, k, 3, 1)) for k, t in enumerate(s.t)]
+        s.card.load(s)
+        s.card.save(s)
+        s.card.load(s)
+        e, cnt, pl, waves, sec, btw = s.card.measure_row(s)
+        self.assertAlmostEqual(e, s.energy(), delta=1e-6*abs(e))
+        self.assertAlmostEqual(sec, s.second(), delta=1e-6*max(1., abs(sec)))
+        self.assertAlmostEqual(cnt, float(s.count().sum()), delta=1e-6*max(1., abs(cnt)))
+        self.assertAlmostEqual(btw, a.between(s), delta=1e-7)
+        for gp, cp in zip(pl, s.places()):
+            torch.testing.assert_close(gp, cp, rtol=1e-10, atol=1e-10)
+        # GPU shot matches CPU shot
+        full = float(b.square(s.s).max())
+        with patch.object(a, "SHOWN", (12, 8)):
+            cpu_shot = a.shot(s, full, a.TOP*.5)
+            s._on_card = True
+            try:
+                gpu_shot = a.shot(s, full, a.TOP*.5)
+            finally:
+                s._on_card = False
+        self.assertEqual(gpu_shot, cpu_shot)
+        # GPU press matches CPU press
+        s_ref = s.s.clone(), s.v.clone()
+        s.press(.15)
+        cpu_s, cpu_v = s.s.clone(), s.v.clone()
+        s.s, s.v = s_ref
+        with s.resident(save=True):
+            s.press(.15)
+        torch.testing.assert_close(s.s, cpu_s, rtol=1e-5, atol=1e-6)
+        torch.testing.assert_close(s.v, cpu_v, rtol=1e-5, atol=1e-6)
 
 
 if __name__ == "__main__":

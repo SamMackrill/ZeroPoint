@@ -35,6 +35,60 @@ class MeetTests(unittest.TestCase):
         for x, y in zip([cpu.v, cpu.w, *cpu.e], [gpu.v, gpu.w, *gpu.e]):
             torch.testing.assert_close(x, y, rtol=1e-9, atol=1e-11)
 
+    def test_card_diagnostics_walls_charges_and_slide(self):
+        context = a.gpu_both.card()
+        if not context or not context.has_fp64:
+            self.skipTest("needs a card with doubles")
+        # Asymmetric opposite-charge pair on a non-cubic grid with nonzero velocity and over=True
+        s = a.Two(self.look, (44, 30, 28), .5, .5, .5*b.HOLD, [dict(), dict(q=-1, turns=-1, over=True)], 14,
+                  magnet=self.r["magnet"]/.5, off=self.r["off"]/.5)
+        s.rate = self.r["rate"]*.5/2
+        s.ones[0]["v"] = torch.tensor([.12, -.05, .03], dtype=b.F)
+        s.ones[1]["v"] = torch.tensor([-.09, .04, -.02], dtype=b.F)
+        s.card.load(s)
+        # Round-trip through card so both paths evaluate the exact same float32-quantized fields
+        s.card.save(s)
+        s.card.load(s)
+        e, cnt, pl, waves, sec, _ = s.card.measure_row(s)
+        self.assertAlmostEqual(e, s.energy(), delta=1e-6*abs(e))
+        self.assertAlmostEqual(cnt/2, s.spin()[2], delta=1e-6)
+        self.assertEqual(sec, 0.)
+        for gp, cp in zip(pl, s.places()):
+            torch.testing.assert_close(gp, cp, rtol=1e-10, atol=1e-10)
+        ss = b.square(s.s)
+        for gw, side in zip(waves, s.sides()):
+            self.assertAlmostEqual(gw, float((ss*side).sum()), delta=1e-7*gw)
+        # Charges left of middle
+        q_c, x_c = s.charges()
+        mid_x = float(s.middle()[0])
+        self.assertEqual(s.card.charges_left(mid_x), float(((x_c[0] < mid_x)*q_c).sum()))
+        # Walls and wind on GPU vs CPU beyond()+walls()
+        s.beyond()
+        s.card.walls(s)
+        w_cpu = s.card.read("wall", four=True).clone()
+        v_cpu = s.card.read("wind", four=True).clone()
+        s.card.walls_two(s)
+        torch.testing.assert_close(s.card.read("wall", four=True), w_cpu, rtol=1e-5, atol=1e-6)
+        torch.testing.assert_close(s.card.read("wind", four=True), v_cpu, rtol=1e-5, atol=1e-6)
+        # Shot slice bit-identical
+        full = float(ss.max())
+        with patch.object(a, "SHOWN", (12, 8)):
+            cpu_shot = a.shot(s, full)
+            s._on_card = True
+            try:
+                gpu_shot = a.shot(s, full)
+            finally:
+                s._on_card = False
+        self.assertEqual(gpu_shot, cpu_shot)
+        # Grid slide inside resident mode
+        for name in ("p", "w", "s", "v"):
+            setattr(s, name, torch.roll(getattr(s, name), 2, 2))
+        for k in "ue":
+            setattr(s, k, [torch.roll(f, 2, 2) for f in getattr(s, k)])
+        with s.resident(save=True):
+            s.go(2., .25)
+        self.assertEqual(s.slid[1], 1)
+
     def outside(self, q, apart, half):
         """How much energy the field of two points holds outside a box, in units of m"""
         z = (torch.arange(1000, dtype=torch.float64)+.5)/500-1
