@@ -1607,8 +1607,8 @@ test('a charge with no mass can be pushed, and carries on by itself', async ({ p
       await pace.selectOption('2');
       await expect(say).toContainText('Nobody is pushing now, and it carries on', { timeout: 60_000 });
       // Its speed ripples by up to 8% as it goes, so take the average over a few T₀. A busy machine looks at uneven times, so each look counts for as long as it stands for.
-      const now = await time(), looks: [number, number][] = [];
-      await expect.poll(async () => { looks.push([await time(), await speed()]); return time(); }, { timeout: 60_000, intervals: [100] }).toBeGreaterThan(now + 6);
+      const now = await time(), looks: [number, number][] = [[now, await speed()]];
+      await expect.poll(async () => { const t = await time(); looks.push([t, await speed()]); return t; }, { timeout: 60_000, intervals: [100] }).toBeGreaterThan(now + 6);
       await play.click();
       const went = looks.slice(1).reduce((sum, [t, v], i) => sum + (t - looks[i]![0]) * (v + looks[i]![1]) / 2, 0), average = went / (looks.at(-1)![0] - looks[0]![0]);
       expect(Math.abs(average / data.runs[same].speed - 1)).toBeLessThan(.08);

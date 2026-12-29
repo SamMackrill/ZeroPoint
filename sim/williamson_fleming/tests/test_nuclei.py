@@ -124,7 +124,7 @@ class NucleiTests(unittest.TestCase):
                 del d[at[-1]]
             else:
                 d[at[-1]] = to
-        for at, to in ((("wipe",), None), (("rest", "0.2/4"), None), (("rest", "0.2/4", "holes"), 5), (("rest", "0.12/2", "energy"), 3.), (("spun", "0.7/0.3", "spin", 9), "much"), (("spun", "0.7/0.3", "spin", -1), .01), (("spun", "0.7/0.3", "spin", 0), 0),
+        for at, to in ((("wipe",), None), (("rest", "0.2/4"), None), (("rest", "0.2/4", "holes"), 5), (("rest", "0.12/2", "energy"), 3.), (("spun", "0.7/0.3", "spin", 9), "much"), (("spun", "0.7/0.3", "spin", 9), [.1, .2]), (("hit", "across/0.2/0", "spread", 3), [1., 2.]), (("alone", "scale", "fm"), 0), (("alone", "scale", "mev"), 0), (("alone", "scale", "rate"), 0), (("spun", "0.7/0.3", "spin", -1), .01), (("spun", "0.7/0.3", "spin", 0), 0),
                        (("pull", "across", 2), .1), (("pull", "same"), []), (("hit", "across/0.2/0", "spread", -1), [3., .5, .5]), (("wipe", "both", -1), 1.5), (("bare",), []), (("four", "1", "energy"), 5.2),
                        (("shaken", "4/0.5/1", "holes"), 4), (("join", "across", "holes"), 0), (("set", "hold"), 1.), (("alone", "scale", "radius"), 2.), (("rest",), 3)):
             with self.subTest(at=at):
