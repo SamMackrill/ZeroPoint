@@ -50,7 +50,7 @@ const hogs=(()=>{
  function forward(dt,most=22){owed+=dt;const t=performance.now();while(owed>=s.dt||settling>0){if(performance.now()-t>most){owed=min(owed,s.dt);return}const was=settling>0;step();if(!was)owed-=s.dt}}
  function tick(dt){if(!s||over)begin();++job;busy=false;goal=null;const n=s.count;forward(clamp(dt,0,.05)*QUICK[kind]*+value("Pace"));if(s.count!==n||look)draw();return !over}
  /** Work ahead a little at a time, so that the page doesn't stop: until all is settled, and then until `goal` says that it is enough. If the view is hidden, wait until it is drawn again. */
- function ahead(){const mine=++job,on=()=>settling>0||goal&&!goal();busy=true;const go=()=>{if(mine!==job)return;if($("View_hedgehog").hidden){busy=false;return}const t=performance.now();while(on()&&performance.now()-t<30)step();if(on())setTimeout(go,0);else{goal=null;busy=false;draw()}};setTimeout(go,0)}
+ function ahead(){const mine=++job,on=()=>settling>0||goal&&!goal();busy=true;const go=()=>{if(mine!==job)return;if(root.hidden||$("View_hedgehog").hidden){busy=false;return}const t=performance.now();while(on()&&performance.now()-t<30)step();if(on())setTimeout(go,0);else{goal=null;busy=false;draw()}};setTimeout(go,0)}
 
  // --- The picture ------------------------------------------------------------------------------------
  const write=(g,t,x,y,c="#cfe0ea",px=12,side="center")=>{g.font=`600 ${px}px system-ui,sans-serif`;g.textAlign=side;g.lineWidth=3;g.strokeStyle="rgba(5,15,26,.85)";g.strokeText(t,x,y);g.fillStyle=c;g.fillText(t,x,y)};

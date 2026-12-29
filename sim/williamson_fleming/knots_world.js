@@ -105,7 +105,7 @@ export const KnotsWorld=(()=>{
    for(let x=1;x<nx-2;x+=2)for(let y=1;y<ny-2;y++)for(let z=1;z<nz-2;z++){
     const i=(x*ny+y)*nz+z,o=3*i;if(p[o]*way[0]+p[o+1]*way[1]+p[o+2]*way[2]<.3)continue;
     let a=1,b=-1,c=1,d=-1;for(let k=0;k<8;k++){const n=o+3*((k&1?off[0]:0)+(k&2?off[1]:0)+(k&4?1:0)),u=s[0]*p[n]+s[1]*p[n+1]+s[2]*p[n+2],v=t[0]*p[n]+t[1]*p[n+1]+t[2]*p[n+2];if(u<a)a=u;if(u>b)b=u;if(v<c)c=v;if(v>d)d=v}if(a>0||b<0||c>0||d<0)continue;
-    const q=[x+.5,y+.5,z+.5];if(out.some(l=>close(l,q,2))||tried.some(t=>hypot(t[0]-q[0],t[1]-q[1],t[2]-q[2])<3))continue;if(tried.length>40)break;tried.push([...q]);let path=trace(q);if(path?.open){if(!open)continue;const more=trace(path.slice(0,3),-1),all=[];for(let i=more.length-3;i>0;i-=3)all.push(more[i],more[i+1],more[i+2]);all.push(...path);if(all.length<24)continue;path=all;path.open=true}if(path&&!out.some(l=>close(l,path.slice(0,3),.8)))out.push(path)
+    const q=[x+.5,y+.5,z+.5];if(out.some(l=>close(l,q,2))||tried.some(t=>hypot(t[0]-q[0],t[1]-q[1],t[2]-q[2])<3))continue;if(tried.length>40)break;tried.push([...q]);let path=trace(q);if(path?.open){if(!open)continue;const more=trace(path.slice(0,3),-1)??[],all=[];for(let i=more.length-3;i>0;i-=3)all.push(more[i],more[i+1],more[i+2]);all.push(...path);if(all.length<24)continue;path=all;path.open=true}if(path&&!out.some(l=>close(l,path.slice(0,3),.8)))out.push(path)
    }
    return out.map(path=>Object.assign(path.map((v,i)=>(v-half[i%3])*h),{open:!!path.open}))
   }

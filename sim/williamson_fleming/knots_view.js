@@ -27,7 +27,7 @@ const knotted=(()=>{
  }
  function tick(dt){if(!s)begin();++job;busy=false;goal=0;const n=steps;dt=clamp(dt,0,.05);forward(dt);if(!turned&&!look)yaw+=.16*dt;if(steps!==n||!turned||look)picture();return true}
  /** Work ahead a little at a time, so that the page doesn't stop. If the view is hidden, wait until it is drawn again. */
- function ahead(n){goal=steps+n;const mine=++job;busy=true;const go=()=>{if(mine!==job)return;if($("View_knots").hidden){busy=false;return}const t=performance.now();while(steps<goal&&!calmed&&performance.now()-t<30)step();if(steps<goal&&!calmed)setTimeout(go,0);else{goal=0;busy=false;draw()}};setTimeout(go,0)}
+ function ahead(n){goal=steps+n;const mine=++job;busy=true;const go=()=>{if(mine!==job)return;if(root.hidden||$("View_knots").hidden){busy=false;return}const t=performance.now();while(steps<goal&&!calmed&&performance.now()-t<30)step();if(steps<goal&&!calmed)setTimeout(go,0);else{goal=0;busy=false;draw()}};setTimeout(go,0)}
 
  // --- The picture ------------------------------------------------------------------------------------
  const write=(g,t,x,y,c="#cfe0ea",px=12,side="center")=>{g.font=`600 ${px}px system-ui,sans-serif`;g.textAlign=side;g.lineWidth=3;g.strokeStyle="rgba(5,15,26,.85)";g.strokeText(t,x,y);g.fillStyle=c;g.fillText(t,x,y)};

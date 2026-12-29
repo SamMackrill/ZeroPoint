@@ -380,7 +380,7 @@ body:has(#ballLab:not([hidden])){background:var(--background,light-dark(#fff,#12
    <div class="blKey"><span><i style="background:var(--sea)"></i>The electric and magnetic constants both rise</span><span><i style="background:var(--amber)"></i>Only the electric one rises</span></div></div>
  </div>
  <p class="t">Our lined-up pairs do the opposite. They make long waves like these go faster. Where pairs are 90% lined up it is 1.3 to 2.3 times faster, depending on which way the wave’s field points. Fleming expects light to be slowed: “the speed of light is reduced near matter” (<cite>The Zero-Point Universe</cite>, ch. 23), because matter adds to the torque. So here our rule may be at odds with his. <a href="#ball/slow">See what a charge can hold if light slows near it</a>.</p>
- <p class="t">Or need the loop be light at all? Pairs can make a double loop of their own, by the way that they point. <a href="#ball/knots">That one leaks nothing</a>, but it falls over after a while, and it has no charge.</p>
+ <p class="t">Or need the loop be light at all? <a href="#ball/knots">Pairs can make a double loop of their own</a>, by the way that they point. But it falls over after a while, and it has no charge.</p>
  <h2>Where does its spin come from?</h2>
  <p class="t" id="blLoopSpin"></p>
  <p class="t">The start is our reading of <cite>Is the electron a photon with toroidal topology?</cite>, which doesn’t give the field at every place. The light is a soft tube along the path. Its electric field turns once on the way round, and its magnetic field is as strong and square to it. The paper takes it as given that the light stays in, so letting it go is our test, not theirs. In 2015 Williamson added an extra field, the pivot, to hold it. We tried that <a href="pivot_lab.html">in empty space</a>, but not here.</p>
@@ -9606,7 +9606,7 @@ const hogs=(()=>{
  function forward(dt,most=22){owed+=dt;const t=performance.now();while(owed>=s.dt||settling>0){if(performance.now()-t>most){owed=min(owed,s.dt);return}const was=settling>0;step();if(!was)owed-=s.dt}}
  function tick(dt){if(!s||over)begin();++job;busy=false;goal=null;const n=s.count;forward(clamp(dt,0,.05)*QUICK[kind]*+value("Pace"));if(s.count!==n||look)draw();return !over}
  /** Work ahead a little at a time, so that the page doesn't stop: until all is settled, and then until `goal` says that it is enough. If the view is hidden, wait until it is drawn again. */
- function ahead(){const mine=++job,on=()=>settling>0||goal&&!goal();busy=true;const go=()=>{if(mine!==job)return;if($("View_hedgehog").hidden){busy=false;return}const t=performance.now();while(on()&&performance.now()-t<30)step();if(on())setTimeout(go,0);else{goal=null;busy=false;draw()}};setTimeout(go,0)}
+ function ahead(){const mine=++job,on=()=>settling>0||goal&&!goal();busy=true;const go=()=>{if(mine!==job)return;if(root.hidden||$("View_hedgehog").hidden){busy=false;return}const t=performance.now();while(on()&&performance.now()-t<30)step();if(on())setTimeout(go,0);else{goal=null;busy=false;draw()}};setTimeout(go,0)}
 
  // --- The picture ------------------------------------------------------------------------------------
  const write=(g,t,x,y,c="#cfe0ea",px=12,side="center")=>{g.font=`600 ${px}px system-ui,sans-serif`;g.textAlign=side;g.lineWidth=3;g.strokeStyle="rgba(5,15,26,.85)";g.strokeText(t,x,y);g.fillStyle=c;g.fillText(t,x,y)};
@@ -9862,7 +9862,7 @@ const KnotsWorld=(()=>{
    for(let x=1;x<nx-2;x+=2)for(let y=1;y<ny-2;y++)for(let z=1;z<nz-2;z++){
     const i=(x*ny+y)*nz+z,o=3*i;if(p[o]*way[0]+p[o+1]*way[1]+p[o+2]*way[2]<.3)continue;
     let a=1,b=-1,c=1,d=-1;for(let k=0;k<8;k++){const n=o+3*((k&1?off[0]:0)+(k&2?off[1]:0)+(k&4?1:0)),u=s[0]*p[n]+s[1]*p[n+1]+s[2]*p[n+2],v=t[0]*p[n]+t[1]*p[n+1]+t[2]*p[n+2];if(u<a)a=u;if(u>b)b=u;if(v<c)c=v;if(v>d)d=v}if(a>0||b<0||c>0||d<0)continue;
-    const q=[x+.5,y+.5,z+.5];if(out.some(l=>close(l,q,2))||tried.some(t=>hypot(t[0]-q[0],t[1]-q[1],t[2]-q[2])<3))continue;if(tried.length>40)break;tried.push([...q]);let path=trace(q);if(path?.open){if(!open)continue;const more=trace(path.slice(0,3),-1),all=[];for(let i=more.length-3;i>0;i-=3)all.push(more[i],more[i+1],more[i+2]);all.push(...path);if(all.length<24)continue;path=all;path.open=true}if(path&&!out.some(l=>close(l,path.slice(0,3),.8)))out.push(path)
+    const q=[x+.5,y+.5,z+.5];if(out.some(l=>close(l,q,2))||tried.some(t=>hypot(t[0]-q[0],t[1]-q[1],t[2]-q[2])<3))continue;if(tried.length>40)break;tried.push([...q]);let path=trace(q);if(path?.open){if(!open)continue;const more=trace(path.slice(0,3),-1)??[],all=[];for(let i=more.length-3;i>0;i-=3)all.push(more[i],more[i+1],more[i+2]);all.push(...path);if(all.length<24)continue;path=all;path.open=true}if(path&&!out.some(l=>close(l,path.slice(0,3),.8)))out.push(path)
    }
    return out.map(path=>Object.assign(path.map((v,i)=>(v-half[i%3])*h),{open:!!path.open}))
   }
@@ -9914,7 +9914,7 @@ const knotted=(()=>{
  }
  function tick(dt){if(!s)begin();++job;busy=false;goal=0;const n=steps;dt=clamp(dt,0,.05);forward(dt);if(!turned&&!look)yaw+=.16*dt;if(steps!==n||!turned||look)picture();return true}
  /** Work ahead a little at a time, so that the page doesn't stop. If the view is hidden, wait until it is drawn again. */
- function ahead(n){goal=steps+n;const mine=++job;busy=true;const go=()=>{if(mine!==job)return;if($("View_knots").hidden){busy=false;return}const t=performance.now();while(steps<goal&&!calmed&&performance.now()-t<30)step();if(steps<goal&&!calmed)setTimeout(go,0);else{goal=0;busy=false;draw()}};setTimeout(go,0)}
+ function ahead(n){goal=steps+n;const mine=++job;busy=true;const go=()=>{if(mine!==job)return;if(root.hidden||$("View_knots").hidden){busy=false;return}const t=performance.now();while(steps<goal&&!calmed&&performance.now()-t<30)step();if(steps<goal&&!calmed)setTimeout(go,0);else{goal=0;busy=false;draw()}};setTimeout(go,0)}
 
  // --- The picture ------------------------------------------------------------------------------------
  const write=(g,t,x,y,c="#cfe0ea",px=12,side="center")=>{g.font=`600 ${px}px system-ui,sans-serif`;g.textAlign=side;g.lineWidth=3;g.strokeStyle="rgba(5,15,26,.85)";g.strokeText(t,x,y);g.fillStyle=c;g.fillText(t,x,y)};
