@@ -30,7 +30,7 @@ const couple=(()=>{
 
  // --- The picture ------------------------------------------------------------------------------------
  const glow=c=>{const e=document.createElement("canvas");e.width=e.height=64;const g=e.getContext("2d"),q=g.createRadialGradient(32,32,0,32,32,32);q.addColorStop(0,`rgba(${c},.95)`);q.addColorStop(.45,`rgba(${c},.38)`);q.addColorStop(1,`rgba(${c},0)`);g.fillStyle=q;g.fillRect(0,0,64,64);return e},GLOWS=[glow("80,205,255"),glow("255,120,200")];
- const sheet=document.createElement("canvas");
+ const sheet=document.createElement("canvas"),STAGE=$("MeetStage").getAttribute("aria-label");
  /** The magnetic field that goes up or down through the plane in which they stand. Near a charge that is its own magnet. Further out it is light. */
  function light(g,v){
   const [nx,ny,nz]=s.size,k=nz/2-1;sheet.width=nx;sheet.height=ny;const q=sheet.getContext("2d"),d=q.createImageData(nx,ny);
@@ -133,14 +133,14 @@ const couple=(()=>{
  // --- Controls --------------------------------------------------------------------------------------
  const BUTTONS={vanish:"Vanish",apart:"Apart",weak:"Weak"};
  function controls(){
-  for(const [k,b] of Object.entries(BUTTONS))$("Meet"+b+"Show").setAttribute("aria-pressed",String(k===kind));$("MeetLiveBar").hidden=weak();$("MeetWeakBar").hidden=!weak();$("MeetWho").value=film.name();$("MeetCharge").value=which;$("MeetSame").checked=same;$("MeetSame").closest("label").hidden=kind!=="vanish";
+  for(const [k,b] of Object.entries(BUTTONS))$("Meet"+b+"Show").setAttribute("aria-pressed",String(k===kind));$("MeetLiveBar").hidden=weak();$("MeetWeakBar").hidden=!weak();$("MeetLine").setAttribute("aria-label",(weak()?"":"How far apart they are, and ")+(weak()?"How":"how")+" much of their energy is still here, over time");$("MeetStage").setAttribute("aria-label",weak()?"A film, seen from above, of "+film.TOLD[film.name()][1]+", each with a wave in it, drawn as clouds of light. Slide Go to, or press Play.":STAGE);$("MeetWho").value=film.name();$("MeetCharge").value=which;$("MeetSame").checked=same;$("MeetSame").closest("label").hidden=kind!=="vanish";
   const [lo,hi]=NEAR[which],e=$("MeetFar");e.min=String(lo);e.max=String(hi);far=clamp(far,lo,hi);e.value=String(far);put("FarOut",`${num(far,0)} units`);
   put("Note",weak()?"A film of one of our long runs, seen from above. Blue and pink are the waves in the two. The colour says which way their pairs turn. Gold and lilac are the magnetic field up and down through the plane. Near the two it is their own, and further out it is light.":"Drag to turn the picture. Blue and pink clouds are the two waves. The colour says which way their pairs turn. Gold and lilac are the magnetic field up and down through the plane. Near the charges it is their own, and further out it is light.")
  }
  function first(){begin();controls();if(calm()&&!weak())ahead();if(calm()&&weak())film.to(name_()==="alike"?60:100)}
  const name_=()=>film.name(),go=()=>{if(calm()&&playing)pause();first();draw();if(!playing&&!calm())toggle()};
  const looks={vanish(){kind="vanish";go()},apart(){kind="apart";go()},weak(){kind="weak";go()},alike(){film.pick("alike");looks.weak()},wiped(){film.pick("vanish");looks.weak()},stay(){film.pick("stay");looks.weak()}};
- function setup(){
+ function setup(){numbers();
   for(const [k,b] of Object.entries(BUTTONS))$("Meet"+b+"Show").onclick=looks[k];$("MeetAgain").onclick=go;$("MeetFar").oninput=()=>{far=+value("Far");controls()};$("MeetFar").onchange=go;
   $("MeetCharge").onchange=()=>{which=value("Charge");far=which==="small"?8:10;go()};$("MeetSame").onchange=()=>{same=$("MeetSame").checked;go()};
   for(const [k,[,l]] of Object.entries(film.TOLD)){const o=document.createElement("option");o.value=k;o.textContent=l;o.selected=k===film.name();$("MeetWho").append(o)}$("MeetWho").onchange=()=>{film.pick(value("Who"));go()};
@@ -148,11 +148,24 @@ const couple=(()=>{
   const c=$("MeetStage");let from=null;c.onpointerdown=e=>{if(weak())return;from=[e.clientX,e.clientY,yaw,tilt];c.setPointerCapture(e.pointerId)};c.onpointermove=e=>{if(!from)return;yaw=from[2]+(e.clientX-from[0])*.008;tilt=clamp(from[3]+(e.clientY-from[1])*.006,-.2,1.5);if(!playing)picture()};c.onpointerup=c.onpointercancel=()=>{from=null};
   c.onkeydown=e=>{const d={ArrowLeft:[-.1,0],ArrowRight:[.1,0],ArrowUp:[0,.1],ArrowDown:[0,-.1]}[e.key];if(!d||weak())return;e.preventDefault();yaw+=d[0];tilt=clamp(tilt+d[1],-.2,1.5);if(!playing)picture()}
  }
- /** How the distance between two electron-sized ones changes if they begin far apart, and what Coulomb's law says. The charge is 4π of our units, and each weighs what its energy says. */
+ /** How the distance between two of our long runs changes, in 1/m */
+ const apart=k=>{const {AT}=film,{rows}=D.runs[k],gap=q=>hypot(...[0,1,2].map(a=>q[AT["xyz"[a]+1]]-q[AT["xyz"[a]+0]]));return rows.map(q=>[q[AT.time],gap(q)])};
+ /** What Coulomb's law says of that. The charge is 4π of our units, each weighs what its energy says, and `poles` says how lopsided its field is. Both begin at rest. */
+ function coulomb(k,way){const {start:{energy,poles:[off,long]},rows}=D.runs[k],out=[],d0=apart(k)[0][1];let d=d0,v=0;for(let t=0;t<=rows.at(-1)[film.AT.time];t++){out.push([t,d]);v+=way*8*PI/energy/d/d*(1+3*(off*off-long)/d/d);d+=v}return out}
+ const FAR=[["far/alike","--sea",1],["far/vanish","--amber",-1]],NEARS=Object.keys(D.runs).filter(k=>/^near\/\d+$/.test(k));
+ const plot=(id,o)=>{const ZS=film.PM/299.792458*1e3,[g,W,H]=fit($(id));return [g,axes(g,W,H,{x0:0,x1:o.t*ZS,xt:[0,20,40,60,80,100,120,150,200,250,300,350,400].filter(v=>v<=o.t*ZS&&(o.t*ZS<150||v%100===0||v%50===0&&o.t*ZS<250)),xf:v=>num(v,0),xl:"Time, zeptoseconds",...o}),ZS]};
  function chart(){
-  const {PM,AT}=film,ZS=PM/299.792458*1e3,[g,W,H]=fit($("MeetPush")),runs=[["far/alike","--sea",1],["far/vanish","--amber",-1]].map(([k,c,way])=>{const {rows,start:{energy}}=D.runs[k],gap=q=>hypot(...["x","y","z"].map(a=>q[AT[a+1]]-q[AT[a+0]])),d0=gap(rows[0]),p=[[0,0]];let d=d0,v=0;for(let t=0;t<rows.at(-1)[AT.time];t++){v+=way*8*PI/energy/d/d;d+=v;p.push([t+1,d-d0])}return {c,p,q:rows.map(q=>[q[AT.time],gap(q)-d0])}}),top=1.15*max(...runs.flatMap(r=>[...r.p,...r.q].map(q=>abs(q[1])))),t1=runs[0].q.at(-1)[0],step=[.05,.1,.2,.5,1].find(s=>top*PM/s<3.5)??2,a=axes(g,W,H,{x0:0,x1:t1*ZS,y0:-top*PM,y1:top*PM,yt:[-3,-2,-1,0,1,2,3].map(i=>i*step).filter(v=>abs(v)<=top*PM),yf:v=>num(v,step<.1?2:1),xt:[0,50,100,150,200,250,300,350,400].filter(v=>v<=t1*ZS),xf:v=>num(v,0),xl:"Time, zeptoseconds"});
-  for(const {c,p,q} of runs){line(g,p.map(([x,y])=>[a.x(x*ZS),a.y(y*PM)]),css("--sub"),1.6,[5,5]);line(g,q.map(([x,y])=>[a.x(x*ZS),a.y(y*PM)]),css(c),2.6)}
-  $("MeetPushKey").innerHTML='<span>how much further apart they are than at first, pm:</span><span style="color:var(--sea)">two alike</span><span style="color:var(--amber)">a plus and a minus</span><span>dashed: Coulomb’s law</span>'
+  const {PM}=film,runs=FAR.map(([k,c,way])=>({c,p:coulomb(k,way),q:apart(k)})),d0=runs[0].q[0][1],top=1.15*PM*max(...runs.flatMap(r=>[...r.p,...r.q].map(q=>abs(q[1]-d0)))),step=[.05,.1,.2,.5,1].find(s=>top/s<3.5)??2;
+  {const [g,a,ZS]=plot("MeetPush",{t:runs[0].q.at(-1)[0],y0:-top,y1:top,yt:[-3,-2,-1,0,1,2,3].map(i=>i*step).filter(v=>abs(v)<=top),yf:v=>num(v,step<.1?2:1)});for(const {c,p,q} of runs){line(g,q.map(([x,y])=>[a.x(x*ZS),a.y((y-d0)*PM)]),css(c),2.8);line(g,p.map(([x,y])=>[a.x(x*ZS),a.y((y-d0)*PM)]),css("--ink"),1.4,[5,5])}}
+  $("MeetPushKey").innerHTML='<span>how much further apart they are than at first, pm:</span><span style="color:var(--sea)">two alike</span><span style="color:var(--amber)">a plus and a minus</span><span>dashed: Coulomb’s law</span>';
+  const near=NEARS.map(apart),hi=PM*max(...near.flatMap(q=>q.map(v=>v[1])))*1.06;
+  {const [g,a,ZS]=plot("MeetNear",{t:near[0].at(-1)[0],y0:0,y1:hi,yt:[0,2,4,6,8,10,12].filter(v=>v<=hi),yf:v=>num(v,0)});near.forEach(q=>line(g,q.map(([x,y])=>[a.x(x*ZS),a.y(y*PM)]),css(q.at(-1)[1]<q[0][1]?"--amber":"--sea"),2.4))}
+  $("MeetNearKey").innerHTML='<span>how far apart two alike are, pm:</span><span style="color:var(--amber)">they pull each other in</span><span style="color:var(--sea)">they push each other away</span>'
+ }
+ /** The numbers in the text */
+ function numbers(){
+  const {PM,AT}=film,left=k=>{const {rows}=D.runs[k];return rows.at(-1)[AT.energy]/rows[0][AT.energy]},ends=NEARS.map(apart).map(q=>[q[0][1],q.at(-1)[1]<q[0][1]]),turn=(max(...ends.filter(q=>q[1]).map(q=>q[0]))+min(...ends.filter(q=>!q[1]).map(q=>q[0])))/2;
+  put("Gone",percent(1-left("vanish")));put("Stays",percent(left("alike")));put("Turn",num(turn*PM,0));put("From",num(apart("far/alike")[0][1]*PM,0));put("Within",percent(max(...FAR.map(([k,,way])=>{const q=apart(k),p=coulomb(k,way);return abs((q.at(-1)[1]-q[0][1])/(p.at(-1)[1]-p[0][1])-1)}))));const {start:{poles:[off,long]}}=D.runs["far/alike"],d=apart("far/alike")[0][1];put("Harder",percent(3*(off*off-long)/d/d))
  }
  function show(part){if(looks[part])looks[part]();else looks.vanish()}
  return {draw,tick,start(){if(!s&&!weak())first();if(over())begin()},setup,show,film}

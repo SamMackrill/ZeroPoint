@@ -70,6 +70,12 @@ class MeetTests(unittest.TestCase):
         self.assertLess(left["vanish"], .12)
         for k in ("alike", "alike/round", "alike/over", "alike/coarse"):
             self.assertGreater(left[k], .75, k)
+        for k, way in (("far/alike", 1), ("far/vanish", -1)):     # from far off, as Coulomb's law says
+            should, did = a.says(self.data["runs"][k], way)
+            self.assertAlmostEqual(did/should, 1, delta=.12, msg=k)
+        in_, out = [[a.RUNS[k][1] for k, q in rows.items() if k.startswith("near/2") and (a.gaps(q)[1][-1] < a.gaps(q)[1][0]) == way] for way in (True, False)]
+        self.assertLess(max(in_), min(out))                       # nearer than this, two alike pull each other in
+        self.assertEqual(round((max(in_)+min(out))/2*b.COMPTON*self.data["runs"]["far/alike"]["start"]["energy"]/b.HBAR), 9)
 
     def test_a_damaged_file_stops_the_build(self):
         a.check(self.data)

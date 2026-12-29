@@ -1183,7 +1183,7 @@ test('the overview answers each question and opens the lab behind it', async ({ 
     const needs = page.locator('#blNeeds a');
     await expect(needs).toHaveCount(13);
     await expect(page.locator('#blCount')).toHaveText('5 done, 5 partly, 3 still to do.');
-    for (let i = 0; i < 11; i++) {
+    for (let i = 0; i < 13; i++) {
       await page.goto(edition.href + '#ball/story');
       const [view, part] = (await needs.nth(i).getAttribute('href'))!.slice('#ball/'.length).split('/');
       await needs.nth(i).click();
@@ -3444,6 +3444,63 @@ test('a charge with a wave in it goes on when nobody pushes, its clock runs slow
   // Each part has a link of its own
   await page.goto(new URL('trapped_light.html', lab).href + '#ball/along/stop');
   await expect(at('StopShow')).toHaveAttribute('aria-pressed', 'true');
+  await page.setViewportSize({ width: 390, height: 844 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  expect(errors).toEqual([]);
+});
+
+test('a plus and a minus with a wave in each vanish in light, two strong ones push, and two electrons melt into one, offline', async ({ page, context }) => {
+  test.setTimeout(300_000);
+  const slow = { timeout: 120_000 };
+  const { runs } = JSON.parse(await readFile(new URL('meet.json', lab), 'utf8'));
+  const errors: string[] = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await context.setOffline(true);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const at = (id: string) => page.locator(`#blMeet${id}`);
+  const read = async (id: string) => parseFloat(await at(id).innerText());
+  const looks = () => at('Stage').evaluate((c: HTMLCanvasElement) => c.toDataURL());
+  await page.goto(new URL('trapped_light.html', lab).href + '#ball/meet');
+  await expect(page.locator('#blTitle')).toHaveText('Do two of our electrons do what two real ones do?');
+  // With reduced motion it is worked out to the end: they have met, and most of their energy has gone.
+  await expect(at('Left')).toHaveText('together', slow);
+  await expect.poll(() => read('Right'), slow).toBeLessThan(35);
+  // If their counts add up, they meet as well.
+  await at('Same').check();
+  await expect(at('Say')).toContainText('The counts added up', slow);
+  // Two alike go off from each other, and keep their energy.
+  await at('ApartShow').click();
+  await expect(at('Same')).toBeHidden();
+  await expect(at('Say')).toContainText('They push each other apart', slow);
+  await expect.poll(() => read('Left'), slow).toBeGreaterThan(9);
+  expect(await read('Right')).toBeGreaterThan(90);
+  // The films of the long runs tell the same as their numbers.
+  await at('WeakShow').click();
+  await expect(at('LiveBar')).toBeHidden();
+  const energy = runs.vanish.rows.map((r: number[]) => r[1]);
+  await at('Film').fill('1000');
+  await expect(at('Say')).toContainText('Nearly all of their energy has gone off');
+  expect(await read('Right')).toBeCloseTo(100 * energy.at(-1) / energy[0], -.5);
+  await expect(at('Gone')).toHaveText(`${(100 - 100 * energy.at(-1) / energy[0]).toFixed(0)}%`);
+  await at('Who').selectOption('alike');
+  const before = await looks();
+  await at('Film').fill('700');
+  await expect(at('Say')).toContainText('They have melted into one');
+  expect(await looks()).not.toBe(before);
+  expect(await read('Right')).toBeGreaterThan(90);
+  await at('Who').selectOption('stay');
+  await at('Film').fill('700');
+  await expect(at('Say')).toContainText('A lump without a charge stays');
+  // From far off they do as Coulomb's law says, and nearer than about 9 pm two alike pull each other in.
+  expect(await read('Within')).toBeLessThan(12);
+  await expect(at('Turn')).toHaveText('9');
+  const still = await looks();
+  await at('Play').click();
+  await expect.poll(looks, slow).not.toBe(still);
+  await at('Play').click();
+  // Each part has a link of its own
+  await page.goto(new URL('trapped_light.html', lab).href + '#ball/meet/alike');
+  await expect(at('Who')).toHaveValue('alike');
   await page.setViewportSize({ width: 390, height: 844 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
   expect(errors).toEqual([]);

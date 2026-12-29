@@ -396,19 +396,25 @@ def sheets(film, size):
             y, x = i//COLS*ny, i % COLS*nx
             big[y:y+ny, x:x+nx] = np.frombuffer(base64.b64decode(q[k]), "u1").reshape(ny, nx)
         file = io.BytesIO()
-        Image.fromarray(big).save(file, "WEBP", quality=60, method=6)
+        Image.fromarray(big).save(file, "WEBP", quality=30, method=6)
         out.append(base64.b64encode(file.getvalue()).decode())
     return out
 
 
-def pushed(rows):
-    """How fast they speed up away from each other while they are far apart, next to what Coulomb's law says of two such charges. Both begin at rest."""
+def gaps(rows):
+    """Over time, how far apart the two are"""
     q = np.array(rows)
-    t, d = q[:, AT["time"]], q[:, AT["x1"]]-q[:, AT["x0"]]
-    d = np.hypot(d, np.hypot(q[:, AT["y1"]]-q[:, AT["y0"]], q[:, AT["z1"]]-q[:, AT["z0"]]))
-    ok = t >= 20                                               # by then they have got used to each other
-    fit = np.polyfit(t[ok], d[ok], 2)
-    return 2*float(fit[0])
+    return q[:, AT["time"]], np.sqrt(sum((q[:, AT[a+"1"]]-q[:, AT[a+"0"]])**2 for a in "xyz"))
+
+
+def says(run, way):
+    """How far apart they should be at the end by Coulomb's law, if they push (`way` 1) or pull (-1) each other and begin at rest. Each weighs what its energy says."""
+    t, d = gaps(run["rows"])
+    apart, fast, step = d[0], 0., .5
+    for _ in range(round(t[-1]/step)):
+        fast += step*way*8*math.pi/run["start"]["energy"]/apart**2*coulomb(apart, *run["start"]["poles"])
+        apart += step*fast
+    return float(apart-d[0]), float(d[-1]-d[0])
 
 
 def pack(raw):
@@ -453,6 +459,13 @@ def inspect(data):
     need(left["stay"] > .4 and count["stay"] > .4, "if their counts add up, a lump should stay")
     for k in ("alike", "alike/round", "alike/over", "alike/coarse"):
         need(left[k] > .6, "two alike should melt into one that stays")
+    for k, way in (("far/alike", 1), ("far/vanish", -1)):
+        r = data["runs"][k]
+        need(len(r["start"]["poles"]) == 2 and all(number(v) for v in r["start"]["poles"]), "how lopsided one is, is missing")
+        should, did = says(r, way)
+        need(.85 < did/should < 1.15, "from far off they should push and pull as Coulomb's law says")
+    near = {RUNS[k][1]: gaps(r["rows"])[1] for k, r in data["runs"].items() if k.startswith("near/") and k != "near/vanish"}
+    need(near[18][-1] < near[18][0] and near[24][-1] > near[24][0], "two alike should pull each other in from near by, and push from further off")
     for name, q in data["films"].items():
         need(q["size"] == seen_size(q["m"]) and q["cols"] == COLS and q["count"] > 200 and number(q["step"]) and len(q["sheets"]) == 3, "part of a film is missing")
         for text in q["sheets"]:
