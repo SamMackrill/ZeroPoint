@@ -25,17 +25,17 @@
  <h2>What is the second charge?</h2>
  <div class="blPair">
   <div><p class="t"><strong>One that tells matter from antimatter.</strong> An electron and a proton have opposite electric charges, but both are matter. Fleming thinks that this is a charge too. Matter pushes matter away, and matter and antimatter pull each other in. He sees a sign of it in Wolfgang Pauli’s rule, that two electrons can’t be in the same place in the same state. The rule doesn’t say what keeps them apart, and Fleming wants a force that does.</p></div>
-  <div><p class="t"><strong>How strong is it?</strong> He says two different things. In <em>The Zero-Point Universe</em> it follows the same rules as the electric charge and is just as strong. In a later paper, “The Matter–Antimatter Dipole”, it is a push that is only felt near by, and there it is much stronger than the electric one. So we tried it from as strong as the electric charge up to 4000 times that, and with fields that reach more or less far.</p></div>
+  <div><p class="t"><strong>How strong is it?</strong> He says two different things. In <em>The Zero-Point Universe</em> it follows the same rules as the electric charge and is just as strong. In his paper “The Matter–Antimatter Dipole” it is a push that is only felt near by, and there it is stronger than the electric one. So we tried it from as strong as the electric charge up to 4000 times that, and with fields that reach more or less far.</p></div>
  </div>
  <h2>How strong does it have to be?</h2>
  <div class="blPair">
+  <div><p class="t" id="blApartOne"></p><canvas id="blApartOnePlot" class="blPlot" role="img" aria-label="What two electrons weigh as one, next to what they weigh apart, for second charges of different strength and reach. It goes up with the strength, and for the ones that reach far enough it gets past one."></canvas><p class="blKey" id="blApartOneKey"></p></div>
   <div><p class="t" id="blApartNeeds"></p><canvas id="blApartHold" class="blPlot" role="img" aria-label="How much energy two electrons may bring with them and still part again, for second charges of different strength and reach. The stronger it is and the further it reaches, the more they may bring."></canvas><p class="blKey" id="blApartHoldKey"></p></div>
-  <div><p class="t" id="blApartCost"></p><canvas id="blApartSize" class="blPlot" role="img" aria-label="How big an electron with a second charge gets. The stronger the charge, the bigger it is."></canvas><p class="blKey" id="blApartSizeKey"></p></div>
  </div>
- <h2>So does this keep real electrons apart?</h2>
+ <h2>Can’t it be stronger still?</h2>
  <div class="blPair">
-  <div><p class="t" id="blApartReal"></p></div>
-  <div><p class="t"><strong>What we learned about ours.</strong> <span id="blApartLearned"></span></p></div>
+  <div><p class="t" id="blApartCost"></p><canvas id="blApartSize" class="blPlot" role="img" aria-label="How big an electron with a second charge gets. The stronger the charge, the bigger it is, until it bursts."></canvas><p class="blKey" id="blApartSizeKey"></p></div>
+  <div><p class="t" id="blApartReal"></p><p class="t" id="blApartLearned"></p></div>
  </div>
  <h2>What did we put in?</h2>
  <div class="blPair">

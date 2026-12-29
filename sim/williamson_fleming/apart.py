@@ -411,10 +411,18 @@ def brings(strong, reach, push):
     return 2*510.99895*(math.sqrt(1+push**2)-1)+one*(4*math.pi+strong*ELECTRIC*whole_push(look, ROUGH/reach)**2*math.exp(-d/reach)/4/math.pi)/d
 
 
+def doubled(strong, reach):
+    """What a charge with two electrons' worth of wave in it weighs, next to two electrons that are far apart. If that is less than 1, two would rather be one."""
+    one = settled(strong, reach, ROUGH)[0]
+    if one["size"] > BURST:
+        return None
+    return min(Matter(60, ROUGH, ROUGH, HOLD*ROUGH, strong=strong*ELECTRIC, reach=reach/ROUGH).mix(seed, 7.5).settle(HBAR, tol=2e-5).report()["energy"] for seed in (1, 2))/2/one["energy"]
+
+
 def run(raw):
     """All of the runs, one after another. Each is written to the file `raw` once it has ended, so that one can stop and go on."""
-    done = json.loads(raw.read_text()) if raw.exists() else dict(films={}, map={})
-    for part, jobs, act in (("films", FILMS, film), ("map", MAP, lambda q: list(hardest(*q).items()))):
+    done = json.loads(raw.read_text()) if raw.exists() else dict(films={}, map={}, doubled={})
+    for part, jobs, act in (("films", FILMS, film), ("map", MAP, lambda q: list(hardest(*q).items())), ("doubled", MAP, lambda q: doubled(*q))):
         for job in jobs:
             name = called(job)
             if name not in done[part]:
@@ -430,12 +438,12 @@ def pack(raw):
     about = lambda r: {k: r[k] for k in ("energy", "rate", "wide", "size", "off", "g")}
     out = dict(set=SET, films={}, map=[])
     for name, r in raw["films"].items():
-        out["films"][name] = dict(start=about(r["start"]), rows=r["rows"], sheets=sheets(r["film"], shown(FINE)))
+        out["films"][name] = dict(start=about(r["start"]), rows=r["rows"], sheets=sheets(r["film"], shown(FINE), (60, 45, 92)))
     for name, tried in raw["map"].items():
         strong, reach = (float(q) for q in name.split("/"))
         r, look = settled(strong, reach, ROUGH)
         tried = sorted([float(p), bool(ok), brings(strong, reach, float(p))] for p, ok in tried)
-        out["map"].append(dict(strong=strong, reach=reach, start=about(r), felt=whole_push(look, ROUGH/reach), tried=tried, bears=max((q[2] for q in tried if q[1]), default=None)))
+        out["map"].append(dict(strong=strong, reach=reach, start=about(r), felt=whole_push(look, ROUGH/reach), doubled=raw["doubled"][name], tried=tried, bears=max((q[2] for q in tried if q[1]), default=None)))
     out["map"].sort(key=lambda q: (q["reach"], q["strong"]))
     return tidy(out)
 
@@ -479,9 +487,9 @@ def inspect(data):
         whole(q["start"])
         need(number(q["felt"]) and (len(q["tried"]) > 1) == (q["start"]["size"] < BURST), "part of the map is missing")
         if not q["tried"]:
-            need(q["bears"] is None, "one that has blown itself up can't bear anything")
+            need(q["bears"] is None and q["doubled"] is None, "one that has blown itself up can't bear anything")
             continue
-        need(all(number(p) and isinstance(ok, bool) and number(e) for p, ok, e in q["tried"]), "part of the map is missing")
+        need(number(q["doubled"]) and .8 < q["doubled"] < 2 and all(number(p) and isinstance(ok, bool) and number(e) for p, ok, e in q["tried"]), "part of the map is missing")
         need(q["tried"] == sorted(q["tried"], key=lambda v: (not v[1], v[0])) and not q["tried"][-1][1], "those that are pushed harder should be the ones that melt")
         need(q["bears"] == max(v[2] for v in q["tried"] if v[1]), "how much energy they bear is wrong")
 

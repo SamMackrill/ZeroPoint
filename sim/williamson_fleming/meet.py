@@ -394,8 +394,8 @@ def run(raw):
 COLS = 16
 
 
-def sheets(film, size):
-    """All the pictures of a film side by side, as three big ones (WebP): for each of the three things that `shot` gives"""
+def sheets(film, size, fine=(45, 45, 45)):
+    """All the pictures of a film side by side, as three big ones (WebP): for each of the three things that `shot` gives, and how `fine` each has to be"""
     from PIL import Image
     (nx, ny), rows, out = size, -(-len(film)//COLS), []
     for k in range(3):
@@ -404,7 +404,7 @@ def sheets(film, size):
             y, x = i//COLS*ny, i % COLS*nx
             big[y:y+ny, x:x+nx] = np.frombuffer(base64.b64decode(q[k]), "u1").reshape(ny, nx)
         file = io.BytesIO()
-        Image.fromarray(big).save(file, "WEBP", quality=45, method=6)
+        Image.fromarray(big).save(file, "WEBP", quality=fine[k], method=6)
         out.append(base64.b64encode(file.getvalue()).decode())
     return out
 

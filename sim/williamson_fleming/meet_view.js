@@ -1,6 +1,6 @@
 // --- When two meet ---
 /** A film comes as big pictures with all of its frames side by side, one picture for each thing that it shows. Turn them into numbers, and say when that is `done`. */
-const unroll=(q,done)=>{const r={...q,ready:false,sheets:[]};Promise.all(q.sheets.map(async(b,i)=>{const e=new Image();e.src="data:image/webp;base64,"+b;await e.decode();const c=document.createElement("canvas");c.width=e.width;c.height=e.height;const g=c.getContext("2d",{willReadFrequently:true});g.drawImage(e,0,0);const d=g.getImageData(0,0,c.width,c.height).data,o=new Uint8Array(c.width*c.height);for(let j=0;j<o.length;j++)o[j]=d[4*j];r.sheets[i]=o;r.wide=c.width})).then(()=>{r.ready=true;done()});return r};
+const unroll=(q,done)=>{const r={...q,ready:false,sheets:[]};Promise.all(q.sheets.map(async(b,i)=>{const e=new Image();e.src="data:image/webp;base64,"+b;await e.decode();const c=document.createElement("canvas");c.width=e.width;c.height=e.height;const g=c.getContext("2d",{willReadFrequently:true});g.drawImage(e,0,0);const d=g.getImageData(0,0,c.width,c.height).data,o=new Uint8Array(c.width*c.height);for(let j=0;j<o.length;j++)o[j]=d[4*j];r.sheets[i]=o;r.wide=c.width})).then(()=>{r.ready=true;done(r)});return r};
 const meetData=/*MEET*/;
 const couple=(()=>{
  const D=meetData,{World}=MeetWorld,TAU=2*Math.PI,{sin,cos,sqrt,min,max,abs,round,floor,ceil,hypot,PI}=Math,clamp=(v,a,b)=>max(a,min(b,v));
