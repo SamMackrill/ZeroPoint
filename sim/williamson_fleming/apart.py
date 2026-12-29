@@ -534,7 +534,7 @@ def inspect(data):
         r, (long, _) = data["films"][called(job)], LATER.get(job, (LONG, BOX))
         rows, one = r["rows"], pm(r["start"])
         whole(r["start"])
-        need(all(len(q) == len(WHAT) and all(number(v) for v in q) for q in rows), "part of a run is missing")
+        need(len(rows) > 1 and all(len(q) == len(WHAT) and all(number(v) for v in q) for q in rows), "part of a run is missing")
         need(all(q[0] > p[0] for p, q in zip(rows, rows[1:])) and 0 <= rows[-1][0]*one/LIGHT*1000-long < 5, "a run stops too soon")
         need(abs((rows[0][AT["x1"]]-rows[0][AT["x0"]])*one-BEGIN) < .5, "two don't begin where they should")
         nx, ny = data["set"]["size"]
