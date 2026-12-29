@@ -151,6 +151,10 @@ class ApartCardTests(unittest.TestCase):
         s.card.save(s)
         torch.testing.assert_close(s.s, cpu_s, rtol=1e-5, atol=1e-6)
         torch.testing.assert_close(s.v, cpu_v, rtol=1e-5, atol=1e-6)
+        # Like-charge resident stepping exercises GPU _follow_on_card and walls_two
+        with s.resident(save=True):
+            s.go(4., .25)
+        self.assertEqual(s.looks, 2)
 
 
 if __name__ == "__main__":

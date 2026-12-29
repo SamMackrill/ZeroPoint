@@ -551,13 +551,21 @@ class Steps:
 
     def walls(self, space):
         """What comes in from outside"""
-        out, wind = np.zeros((*self.size, 4), np.float32), np.zeros((self.items, 4), np.float32)
+        if not hasattr(self, "_wall_host"):
+            self._wall_host = np.zeros((*self.size, 4), np.float32)
+            self._wind_host = np.zeros((self.items, 4), np.float32)
+        out, wind = self._wall_host, self._wind_host
+        out.fill(0)
+        wind.fill(0)
         for a, f in enumerate(space.push):
             cut = [slice(None)]*3
             cut[a] = slice(0, self.size[a]-1)
             out[(*cut, a)] = f.numpy()
+        edge = getattr(space, "_edge_np", None)
+        if edge is None:
+            edge = space._edge_np = space.edge.numpy()
         for a, f in enumerate(space.wind):
-            wind[space.edge.numpy(), a] = f.numpy()
+            wind[edge, a] = f.numpy()
         self.write("wall", out)
         self.write("wind", wind)
 

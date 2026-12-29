@@ -172,17 +172,21 @@ class Thing:
         with torch.no_grad():
             p, s, H, *u = x
             m2, pp, ss, hh, r, a = self.m**2, square(p), square(s), square(H), self.site, self.a
-            size = r*(.7*m2*pp+.25*ss)+.7*TAU/self.r*hh
+            inv_r = getattr(self, "_inv_r", None)
+            if inv_r is None:
+                inv_r = self._inv_r = TAU/self.r
+            back = [undo(q) for q in u]
+            size = r*(.7*m2*pp+.25*ss)+.7*inv_r*hh
             for b in (0, 1):
                 cut(size, b, 2).add_(self.edge[b])
                 cut(size, b, 2, 1).add_(self.edge[b])
 
             def rule(a):
-                out = r*(m2*(pp*a-(p*a).sum(0)*p)+.25*ss*a)+TAU/self.r*(hh*a-(H*a).sum(0)*H)
+                out = r*(m2*(pp*a-(p*a).sum(0)*p)+.25*ss*a)+inv_r*(hh*a-(H*a).sum(0)*H)
                 for b in (0, 1):
                     d = self.edge[b]*(cut(a, b, 2)-turn(u[b], cut(a, b, 2, 1)))
                     cut(out, b, 2).add_(d)
-                    cut(out, b, 2, 1).sub_(turn(undo(u[b]), d))
+                    cut(out, b, 2, 1).sub_(turn(back[b], d))
                 return out
             want = .25*r*axis(s)
             left = want-rule(a)
@@ -202,8 +206,10 @@ class Thing:
     def eases(self, x):
         """How far each may go in one step"""
         r = self.site
-        return [1/r/(self.m**2+self.hold**2*square(x[1])/6), 1/r/(1+self.hold**2*square(x[0])/6),      # shorter steps where the wave and the pairs push each other hard
-                self.r/TAU, .25/(TAU*(cut(self.r, 0, 2)+.5)), .25/cut(r, 1, 2)]
+        static = getattr(self, "_static_ease", None)
+        if static is None:
+            static = self._static_ease = (self.r/TAU, .25/(TAU*(cut(self.r, 0, 2)+.5)), .25/cut(r, 1, 2))
+        return [1/r/(self.m**2+self.hold**2*square(x[1])/6), 1/r/(1+self.hold**2*square(x[0])/6), *static]
 
     def take(self, x):
         self.p, self.s, self.H, *self.u = x

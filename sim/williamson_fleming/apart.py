@@ -70,22 +70,30 @@ class Matter(Thing):
         with torch.no_grad():
             p, s, H, *u, _ = x
             m2, pp, ss, hh, r, A, ax = self.m**2, square(p), square(s), square(H), self.site, self.a, axis(s)
-            size, other = r*(.7*m2*pp+.25*ss)+.7*TAU/self.r*hh, r*(.25*ss+1/self.reach**2/self.strong)
+            inv_r = getattr(self, "_inv_r", None)
+            if inv_r is None:
+                inv_r = self._inv_r = TAU/self.r
+            es = getattr(self, "_edge_s", None)
+            if es is None:
+                es = self._edge_s = [self.edge[c]/self.strong for c in (0, 1)]
+            back = [undo(q) for q in u]
+            over_rs = 1/self.reach**2/self.strong
+            size, other = r*(.7*m2*pp+.25*ss)+.7*inv_r*hh, r*(.25*ss+over_rs)
             for c in (0, 1):
                 for end in (0, 1):
                     cut(size, c, 2, end).add_(self.edge[c])
-                    cut(other, c, 2, end).add_(self.edge[c]/self.strong)
+                    cut(other, c, 2, end).add_(es[c])
             size = torch.stack([size, size, size, other])
 
             def rule(A):
                 a, b = A[:3], A[3]
-                out = r*(m2*(pp*a-(p*a).sum(0)*p)+.25*ss*a+.25*b*ax)+TAU/self.r*(hh*a-(H*a).sum(0)*H)
-                last = r*(.25*((a*ax).sum(0)+ss*b)+b/self.reach**2/self.strong)
+                out = r*(m2*(pp*a-(p*a).sum(0)*p)+.25*ss*a+.25*b*ax)+inv_r*(hh*a-(H*a).sum(0)*H)
+                last = r*(.25*((a*ax).sum(0)+ss*b)+b*over_rs)
                 for c in (0, 1):
                     d = self.edge[c]*(cut(a, c, 2)-turn(u[c], cut(a, c, 2, 1)))
                     cut(out, c, 2).add_(d)
-                    cut(out, c, 2, 1).sub_(turn(undo(u[c]), d))
-                    d = self.edge[c]/self.strong*(cut(b, c, 2)-cut(b, c, 2, 1))
+                    cut(out, c, 2, 1).sub_(turn(back[c], d))
+                    d = es[c]*(cut(b, c, 2)-cut(b, c, 2, 1))
                     cut(last, c, 2).add_(d)
                     cut(last, c, 2, 1).sub_(d)
                 return torch.cat([out, last[None]])
@@ -105,7 +113,10 @@ class Matter(Thing):
             self.a = A
 
     def eases(self, x):
-        return [*super().eases(x), 1/(TAU/self.r*(square(x[1])/4+(1/self.reach**2+1)/self.strong))]
+        inv_r = getattr(self, "_inv_r", None)
+        if inv_r is None:
+            inv_r = self._inv_r = TAU/self.r
+        return [*super().eases(x), 1/(inv_r*(square(x[1])/4+(1/self.reach**2+1)/self.strong))]
 
 
 def looks(t):

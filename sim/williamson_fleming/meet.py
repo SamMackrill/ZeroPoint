@@ -110,6 +110,7 @@ class Two(Space):
         self.e = [a+b for a, b in zip(*e)]
         self.mend()
         self.edge = torch.nonzero(self.rim.flatten() > 0)[:, 0]
+        self._edge_x = self.x.reshape(3, -1)[:, self.edge].contiguous()
         card = gpu_both.card()
         self.card = card and self.on_card(card, tuple(size))
         self._on_card = False
@@ -193,7 +194,9 @@ class Two(Space):
         super().beyond()
         if not hasattr(self, "edge"):
             return
-        x = self.x.reshape(3, -1)[:, self.edge]
+        x = getattr(self, "_edge_x", None)
+        if x is None:
+            x = self.x.reshape(3, -1)[:, self.edge]
         self.wind = [torch.zeros_like(x[0]) for _ in range(3)]
         for one, (much, from_) in zip(self.ones, self.sources()):
             v = one["v"]
@@ -305,6 +308,42 @@ class Two(Space):
                 self.card.save(self)
 
     def _follow_on_card(self):
+        if self.ones[0]["q"] != self.ones[1]["q"]:
+            # Opposite charges cancel in total spin: match CPU reduction order for places/middle,
+            # while still counting exact integer charges on the card (no u readback).
+            self.p = self.card.read("p")
+            q = self.apart_weight()
+            q_sum = float(q.sum())
+            middle = (self.x*q).sum((1, 2, 3))/q.sum() if q_sum > 1 else torch.zeros(3, dtype=F)
+            if float(middle.abs().max()) >= .7:
+                self.card.save(self)
+                self._on_card = False
+                self._card_loaded = False
+                try:
+                    self.follow()
+                finally:
+                    self.card.load(self)
+                    self._on_card = True
+                    self._card_loaded = True
+                return
+            gap = self.time-(self.time if self.last is None else self.last)
+            mid = float((self.x[0]*q).sum()/q.sum().clamp(1e-12))
+            for one, side in zip(self.ones, (self.x[0] < mid, self.x[0] >= mid)):
+                k = q*side
+                if float(k.sum()) < 1:
+                    continue
+                new = (self.x*k).sum((1, 2, 3))/k.sum()
+                if gap:
+                    one["v"] = (one["v"]+min(1., gap*self.m/4)*((new-one["x"])/gap-one["v"])).clamp(-.9, .9)
+                one["x"] = new
+            self.last = self.time
+            if self.looks % 2 == 0 and self.share:
+                left = self.card.charges_left(float(middle[0]))*self.ones[0]["q"]
+                self.share += min(1., gap*self.m/4)*(max(0., min(1., left))-self.share)
+                if self.share < .05:
+                    self.share = 0.
+            self.looks += 1
+            return
         _, mid_x, middle = self.card.track_middle()
         if float(middle.abs().max()) >= .7:
             self.card.save(self)
@@ -326,11 +365,6 @@ class Two(Space):
                 one["v"] = (one["v"]+min(1., gap*self.m/4)*((new-one["x"])/gap-one["v"])).clamp(-.9, .9)
             one["x"] = new
         self.last = self.time
-        if self.ones[0]["q"] != self.ones[1]["q"] and self.looks % 2 == 0 and self.share:
-            left = self.card.charges_left(float(middle[0]))*self.ones[0]["q"]
-            self.share += min(1., gap*self.m/4)*(max(0., min(1., left))-self.share)
-            if self.share < .05:
-                self.share = 0.
         self.looks += 1
 
     def go(self, time, dt=.25, open=True):
@@ -341,6 +375,7 @@ class Two(Space):
                 return self.go(time, dt, open)
         left = round(time/dt)
         if self._on_card:
+            unlike = self.ones[0]["q"] != self.ones[1]["q"]
             while left:
                 if not self._card_loaded:
                     # First follow uses original unrounded float64 fields, matching legacy go().
@@ -349,7 +384,11 @@ class Two(Space):
                     self._card_loaded = True
                 else:
                     self._follow_on_card()
-                self.card.walls_two(self)
+                if unlike:
+                    self.beyond()
+                    self.card.walls(self)
+                else:
+                    self.card.walls_two(self)
                 step = min(left, 8)
                 self.card.go(step, dt, finish=False)
                 self.time += step*dt
