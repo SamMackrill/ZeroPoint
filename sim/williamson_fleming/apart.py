@@ -332,7 +332,7 @@ MAP = [(s, r) for r in REACHES for s in MANY]+[(1, max(REACHES))]
 STEPS = [0, .0125, .025, .05, .075, .1, .15, .2, .25, .3, .4, .5]
 WHAT = "time energy count x0 y0 z0 x1 y1 z1 wave0 wave1 share grid_x grid_y second between".split()
 AT = {k: i for i, k in enumerate(WHAT)}
-BURST = 10                                                     # one that is larger than this, in 1/m, has blown itself up. The others stay below 7.5.
+BURST = 9                                                      # one that is larger than this, in 1/m, has burst: its own push has torn it into lumps, or into a ring. The others stay below 7.5.
 JOINED = .03                                                   # two touch if more than this part of their waves is `between` them
 TOP = 1.6                                                      # as strong a field of the second charge as the films can show, in m
 LIGHT = 299.792458                                             # pm in a thousand zeptoseconds
@@ -400,7 +400,7 @@ def shown(m):
     return [2*round(b/m/2) for b in SHOWN]
 
 
-SET = dict(compton=COMPTON, spin=HBAR/2, rows=WHAT, reach=REACH, strengths=STRENGTHS, pushes=PUSHES, begin=BEGIN, long=LONG, m=FINE, size=shown(FINE), cols=COLS, reaches=REACHES)
+SET = dict(compton=COMPTON, spin=HBAR/2, rows=WHAT, reach=REACH, strengths=STRENGTHS, pushes=PUSHES, begin=BEGIN, long=LONG, m=FINE, rough=ROUGH, size=shown(FINE), cols=COLS, reaches=REACHES)
 
 
 def ride(strong, reach, m, other, apart, push, long, box=BOX, every=EVERY, top=None, stop=False):
@@ -452,7 +452,7 @@ def film(job):
 
 
 def hardest(strong, reach):
-    """How hard may two electrons be pushed together before they get so near that they touch? They begin 24/m apart. From there they always part if nobody pushes them. That is on a coarse grid. For each push that we tried: did they part without touching? If the second charge has blown each of them up already, there is nothing to try."""
+    """How hard may two electrons be pushed together before they get so near that they touch? They begin 24/m apart. If nobody pushes them, from there they part (one pair just hung where it was). That is on a coarse grid. For each push that we tried: did they part without touching? If each of them has burst already, there is nothing to try."""
     if settled(strong, reach, ROUGH)[0]["size"] > BURST:
         return {}
     box, tried = room(reach), {0: True}
@@ -549,7 +549,7 @@ def inspect(data):
         whole(q["start"])
         need(number(q["felt"]) and (len(q["tried"]) > 1) == (q["start"]["size"] < BURST), "part of the map is missing")
         if not q["tried"]:
-            need(q["bears"] is None and q["doubled"] is None, "one that has blown itself up can't bear anything")
+            need(q["bears"] is None and q["doubled"] is None, "one that has burst can't bear anything")
             continue
         need(number(q["doubled"]) and .8 < q["doubled"] < 2 and all(number(p) and isinstance(ok, bool) and number(e) for p, ok, e in q["tried"]), "part of the map is missing")
         need(q["tried"] == sorted(q["tried"], key=lambda v: (not v[1], v[0])) and not q["tried"][-1][1], "those that are pushed harder should be the ones that melt")
