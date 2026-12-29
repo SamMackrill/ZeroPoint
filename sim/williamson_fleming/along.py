@@ -172,7 +172,6 @@ RUNS = {
     "electron": (ELECTRON, 100, .4, 1, HOLD, 6, .05, UP, (.2, .4), 200),
     "electron/fast": (ELECTRON, 100, .4, 1, HOLD, 6, .05, UP, (.5,), 100),
     "electron/coarse": (ELECTRON, 80, .5, 1, HOLD, 6, .05, UP, (.2, .4), 200),
-    "electron/right": (ELECTRON, 100, .28, 6, 8., 2.5, .05, UP, (.2, .4), 100),
     "middle/across": (40, 72, .4, 1, HOLD, 4, .03, ACROSS, (.2, .4), 200),
     "middle/up": (40, 72, .4, 1, HOLD, 4, .03, UP, (.2, .4), 200),
     "small/across": (2, 64, .3, 1, HOLD, 2.5, .02, ACROSS, (.2, .4), 200),
@@ -196,7 +195,9 @@ class Ride:
         spin, n, self.m, h, hold, width, push, way, *_ = job
         self.r, self.s = ready(spin, n, self.m, h, hold, width)
         m, self.begun = self.m, begun
-        self.weight, self.push, self.way, self.dt = self.r["energy"]*m, push*m*m, torch.tensor(way, dtype=F), min(.25, .75/hold/m)
+        self.weight, self.push, self.way = self.r["energy"]*m, push*m*m, torch.tensor(way, dtype=F)
+        stiff = 12+(h*m)**2+hold**2*float(square(self.s.s).max())     # how fast the fastest ripples can swing, squared
+        self.dt = min(.25, .75/hold/m, 1.6/math.sqrt(stiff))
         self.rows, self.had, self.turned, self.pace, self.last = [], 0., 0., self.r["rate"]*m, (0., self.s.clock()[0])
         self.tick = round(5/m/self.dt/8)*8*self.dt           # we look that often
         self.look(0.)

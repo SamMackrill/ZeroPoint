@@ -123,7 +123,7 @@ const sledge=(()=>{
  const KINDS=[["electron","--amber","an electron’s charge"],["middle","--sea","4.6 times as much"],["small","--lilac","21 times as much"]];
  function charts(){
   for(const [id,f,says,y0,y1,yt,yf] of [["AlongHeavy",l=>l.energy,v=>gamma(v),.98,1.2,[1,1.05,1.1,1.15],v=>num(v,2)],["AlongClock",l=>l.pace,v=>1/gamma(v),.82,1.02,[.85,.9,.95,1],v=>percent(v)],["AlongShort",l=>l.long,v=>1/gamma(v),.82,1.02,[.85,.9,.95,1],v=>percent(v)]]){
-   const [g,W,H]=fit($(id)),a=axes(g,W,H,{x0:0,x1:.56,y0,y1,yt:yt.filter(v=>v>=y0),yf,xt:[0,.2,.4,.6],xf:v=>num(100*v,0)+"%",xl:"Its speed"}),p=[];for(let i=0;i<=56;i++)p.push([a.x(i/100),a.y(says(i/100))]);line(g,p,css("--sub"),1.6);
+   const [g,W,H]=fit($(id)),a=axes(g,W,H,{x0:0,x1:.56,y0,y1,yt:yt.filter(v=>v>=y0),yf,xt:[0,.2,.4],xf:v=>num(100*v,0)+"%",xl:"Its speed"}),p=[];for(let i=0;i<=56;i++)p.push([a.x(i/100),a.y(says(i/100))]);line(g,p,css("--sub"),1.6);
    for(const [k,c] of KINDS)for(const [n,r] of Object.entries(D.runs)){if(n.split("/")[0]!==k||n==="electron/coarse")continue;for(const l of [{v:0,energy:1,pace:1,long:1},...r.lots]){const x=a.x(l.v),y=a.y(f(l));g.strokeStyle=g.fillStyle=css(c);g.lineWidth=2;g.beginPath();g.arc(x,y,4.2,0,TAU);if(r.way)g.fill();else g.stroke()}}
   }
   $("AlongRunsKey").innerHTML="<span>line: Einstein</span>"+KINDS.map(([,c,l])=>`<span style="color:var(${c})">${l}</span>`).join("")+"<span>full dots: pushed along the spin</span><span>rings: pushed across it</span>"
