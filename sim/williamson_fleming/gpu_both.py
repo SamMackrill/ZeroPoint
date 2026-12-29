@@ -712,13 +712,13 @@ kernel void scalar_rule(global const double *d, global double *q, global const d
     int i = get_global_id(0), n = nx*ny*nz;
     double value = 0;
     if (i < n) {
-        double v = d[i], out = reach2 ? v/reach2 + wall[i]*v : 0;
+        double v = d[i], out = reach2 != 0 ? v/reach2 + wall[i]*v : 0;
         int stride = ny*nz;
         for (int a = 0; a < 3; ++a) {
             int length = a == 0 ? nx : a == 1 ? ny : nz;
             int x = (i/stride)%length;
-            if (x+1 < length) out += (reach2 ? 1 : edge[a*n+i])*(v-d[i+stride]);
-            if (x) out -= (reach2 ? 1 : edge[a*n+i-stride])*(d[i-stride]-v);
+            if (x+1 < length) out += (reach2 != 0 ? 1 : edge[a*n+i])*(v-d[i+stride]);
+            if (x) out -= (reach2 != 0 ? 1 : edge[a*n+i-stride])*(d[i-stride]-v);
             stride = a == 0 ? nz : 1;
         }
         q[i] = out;
