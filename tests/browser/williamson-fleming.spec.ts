@@ -3226,6 +3226,9 @@ test('A charge in real space can be turned round, led about, sent through a ring
   await page.keyboard.press('ArrowLeft');
   expect(await looks()).not.toBe(before);
   await expect(at('Play')).toHaveText(/Play/);
+  // Escape lets go of it too while we lead it for you.
+  await page.keyboard.press('Escape');
+  await expect(at('Say')).toContainText('You let go, and it goes on by itself.');
   await page.keyboard.press('Shift+ArrowUp');
   await expect(at('Play')).toHaveText(/Pause/);
   await expect(at('Say')).toContainText('You lead the charge.');

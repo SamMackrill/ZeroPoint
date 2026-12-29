@@ -7780,7 +7780,7 @@ const hogs=(()=>{
   c.onpointermove=e=>{if(grip===e.pointerId)aim=place(e);else if(look?.[0]===e.pointerId){yaw=look[3]-(e.clientX-look[1])*.008;tilt=clamp(look[4]+(e.clientY-look[2])*.006,.12,PI/2);if(!playing)draw()}else if(e.pointerType==="mouse")c.style.cursor=take(e)?"grab":"move"};
   c.onpointerup=c.onpointercancel=c.onlostpointercapture=e=>{if(grip===e.pointerId)letGo();if(look?.[0]===e.pointerId)look=null};
   c.onkeydown=e=>{
-   if(["Escape","Enter"," "].includes(e.key)&&hand&&aim){e.preventDefault();letGo();return}
+   if(hand&&(e.key==="Escape"||aim&&["Enter"," "].includes(e.key))){e.preventDefault();if(kind!=="lead")meddled=true;letGo();return}
    const d={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,1],ArrowDown:[0,-1]}[e.key];if(!d)return;e.preventDefault();
    if(e.shiftKey&&s?.charges.length&&!settling&&kind!=="bare"&&kind!=="beams"){const q=s.charges[0],r=reach();if(!hand||!aim)grab(q);const [x,y]=aim??hand.at;aim=[clamp(x+2*d[0],-r[0],r[0]),clamp(y+2*d[1],-r[1],r[1])];if(!playing)toggle();return}
    yaw-=.1*d[0];tilt=clamp(tilt-.08*d[1],.12,PI/2);if(!playing)draw()
