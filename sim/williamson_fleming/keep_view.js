@@ -21,7 +21,7 @@ const carousel=(()=>{
  function forward(dt){owed+=dt*3*value("Pace")/s.dt;const t=performance.now();while((resting>0||owed>=1)&&!over()){if(performance.now()-t>26){owed=min(owed,1);break}step();if(!resting)owed--}}
  function tick(dt){if(!s)begin();++job;busy=false;goal=0;forward(clamp(dt,0,.05));picture();return !over()}
  /** Work ahead a little at a time, so that the page doesn't stop. If the view is hidden, wait until it is drawn again. */
- function ahead(to){goal=to;const mine=++job;busy=true;const go=()=>{if(mine!==job)return;if($("View_keep").hidden){busy=false;return}const t=performance.now();while((resting>0||s.time<goal)&&performance.now()-t<30)step();if(resting>0||s.time<goal)setTimeout(go,0);else{goal=0;busy=false;draw()}};setTimeout(go,0)}
+ function ahead(to){goal=to;const mine=++job;busy=true;const go=()=>{if(mine!==job)return;if(root.hidden||$("View_keep").hidden){busy=false;return}const t=performance.now();while((resting>0||s.time<goal)&&performance.now()-t<30)step();if(resting>0||s.time<goal)setTimeout(go,0);else{goal=0;busy=false;draw()}};setTimeout(go,0)}
 
  // --- The picture ------------------------------------------------------------------------------------
  let sheet=null;
