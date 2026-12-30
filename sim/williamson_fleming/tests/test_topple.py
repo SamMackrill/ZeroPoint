@@ -193,7 +193,7 @@ class RunTests(unittest.TestCase):
         t.check(self.data)
         for spoil in (lambda d: d.pop("slow"), lambda d: d["films"].pop("rubbed"), lambda d: d["films"]["hard"]["rows"][3].pop(), lambda d: d["films"]["hard"]["rows"].pop(),
                       lambda d: d["films"]["light"]["sheets"].__setitem__(0, "AAAA"), lambda d: d["knocks"].pop(), lambda d: d["knocks"][2].__setitem__("left", math.nan), lambda d: d["charges"][0].pop("lies"),
-                      lambda d: d["checks"][-2].__setitem__("slips", None), lambda d: d["slow"][4].__setitem__(1, None), lambda d: d["set"].__setitem__("places", 3)):
+                      lambda d: d["checks"][-2].__setitem__("slips", None), lambda d: d["slow"]["rows"][4].__setitem__(1, None), lambda d: d["knocks"][1].pop("m"), lambda d: d["set"].__setitem__("places", 3)):
             broken = copy.deepcopy(self.data)
             spoil(broken)
             with self.assertRaises(ValueError):
@@ -221,7 +221,7 @@ class RunTests(unittest.TestCase):
         hard, rubbed = (self.data["films"][k]["rows"][-1][t.AT["energy"]]/self.data["films"][k]["before"][t.AT["energy"]] for k in ("hard", "rubbed"))
         self.assertLess(hard, .995)
         self.assertLess(rubbed, hard)
-        self.assertLess(self.data["slow"][-1][1], .15)
+        self.assertLess(self.data["slow"]["rows"][-1][1], .15)
 
     def test_the_finer_the_grid_the_less_spin_it_loses(self):
         by = {q["name"]: q for q in self.data["checks"]}

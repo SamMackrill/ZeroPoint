@@ -3554,12 +3554,19 @@ test('an electron stays upright after a light knock, tumbles after a hard one, a
   await at('Stage').focus();
   await page.keyboard.press('ArrowLeft');
   expect(await looks()).not.toBe(front);
-  await at('Again').click();
-  const still = await looks();
+  // The film goes on, and not just the specks in it
   await at('Film').fill('0');
+  const time = async () => parseFloat(await at('Right').innerText());
+  expect(await time()).toBe(0);
   await at('Play').click();
-  await expect.poll(looks, slow).not.toBe(still);
+  await expect.poll(time, slow).toBeGreaterThan(20);
   await at('Play').click();
+  // Everything that the charts draw on is in the file that one can save
+  await page.locator('details', { has: page.locator('#blCSV') }).evaluate((details: HTMLDetailsElement) => { details.open = true; });
+  const [saved] = await Promise.all([page.waitForEvent('download'), page.locator('#blCSV').click()]);
+  const lines = (await readFile(await saved.path(), 'utf8')).split(/\r?\n/), over = lines.filter(line => line.startsWith('spin_over_time,'));
+  for (const run of ['knock_0.6', 'slow_rubbing', 'grid_coarse', 'grid_finest']) expect(over.filter(line => line.split(',')[1] === run).length).toBeGreaterThan(5);
+  expect(new Set(lines.filter(line => line.startsWith('spin_after_a_knock,rules,')).map(line => line.split(',').slice(4, 6).join('/')))).toEqual(new Set(['2.5/3', '1/8', '6/8']));
   // One line in the chart for each grid, and the texts have their numbers.
   await expect(at('GridsKey').locator('span')).toHaveCount(checks.length - 1);
   for (const id of ['Why', 'Gone', 'Who', 'Fine']) await expect(at(id)).toContainText(/\d/);

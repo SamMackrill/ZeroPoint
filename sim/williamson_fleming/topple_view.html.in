@@ -20,7 +20,7 @@
  <h2>Why does it fall over?</h2>
  <div class="blPair">
   <div><p class="t"><strong>Because it is easier to tumble.</strong> For the same amount of spin, a thing needs the least energy when it goes round the way that it is widest. In 1958 the first American satellite, Explorer 1, found that out. It was long and thin, and was made to spin about its length, like a rifle bullet. Soon it was tumbling end over end. Our electron has a long side too, with its charge at one end. After a light knock it only wobbles. A hard one brings it over the edge, and it doesn’t come back up.</p><p class="t" id="blToppleWhy"></p></div>
-  <div><canvas id="blToppleWeight" class="blPlot" role="img" aria-label="What the electron weighs, against how much spin it has. The upright one with all of its spin sits at the top right. The toppled one goes down to the left, to one without spin, which is a little lighter."></canvas><p class="blKey" id="blToppleWeightKey"></p></div>
+  <div><canvas id="blToppleWeight" class="blPlot" role="img" aria-label="What the electron weighs, against how much spin it has. The upright one with all of its spin sits at the top right. The toppled one goes down to the left, to one with hardly any spin, which is a little lighter."></canvas><p class="blKey" id="blToppleWeightKey"></p></div>
  </div>
  <h2>Does it lose its spin by itself?</h2>
  <div class="blPair">

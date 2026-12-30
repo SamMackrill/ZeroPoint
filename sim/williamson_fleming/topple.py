@@ -339,7 +339,7 @@ def run(raw):
 
 
 # --- For the browser -------------------------------------------------------------------------------
-SET = dict(compton=COMPTON, electron=HBAR/2, rows=WHAT, places=PLACES, step=STEP, fast=FAST)
+SET = dict(hold=HOLD, compton=COMPTON, electron=HBAR/2, rows=WHAT, places=PLACES, step=STEP, fast=FAST)
 ELECTRON = 510.99895                                           # keV
 
 
@@ -412,13 +412,13 @@ def longer(r, last=5):
 
 def pack(runs):
     """What the lab needs"""
-    about = lambda r: dict(start={k: r["start"][k] for k in ("energy", "size", "off")}, spin=r["spin"], strong=strong(r), calm=r["calm"], before=r["before"], brings=brings(r))
+    about = lambda r: dict(start={k: r["start"][k] for k in ("energy", "size", "off")}, n=r["n"], m=r["m"], spin=r["spin"], strong=strong(r), calm=r["calm"], before=r["before"], brings=brings(r))
     ends = lambda r: dict(**about(r), left=left(r), weighs=weighs(r), lies=lies(r), longer=longer(r))
     group = lambda name: [r for k, r in runs.items() if k.startswith(name+"/")]
     few = lambda r: [[q[AT["time"]], turns(q)/turns(r["before"]), q[AT["energy"]]/r["before"][AT["energy"]]] for q in r["rows"]]
     return tidy(dict(set=SET, films={k.split("/")[1]: dict(**about(r), rows=r["rows"], pace=pace(r), weighs=weighs(r), sheets=sheets(r["film"])) for k, r in runs.items() if k.startswith("film/")},
                      knocks=[dict(**ends(r), knock=r["knock"], rows=few(r)) for r in group("knock")],
-                     slow=few(runs["weight/slow"]), charges=[ends(r) for r in group("charge")], rules=[dict(**ends(r), h=r["h"], hold=r["hold"]) for r in group("rule")],
+                     slow=dict(n=runs["weight/slow"]["n"], m=runs["weight/slow"]["m"], rows=few(runs["weight/slow"])), charges=[ends(r) for r in group("charge")], rules=[dict(**ends(r), h=r["h"], hold=r["hold"]) for r in group("rule")],
                      checks=[dict(name=k.split("/")[1], n=r["n"], m=r["m"], slips=slips(r), rows=few(r)) for k, r in runs.items() if k.startswith("check/")]))
 
 
@@ -439,7 +439,7 @@ def inspect(data):
         return isinstance(x, (int, float)) and not isinstance(x, bool) and math.isfinite(x) and least <= x <= most
 
     def about(r):
-        need(all(number(r["start"][k], 0) for k in ("energy", "size")) and number(r["start"]["off"]) and number(r["spin"], 1) and number(r["strong"], .9) and number(r["brings"], -1), "what one is like is missing")
+        need(number(r["n"], 8) and number(r["m"], .01, 1) and all(number(r["start"][k], 0) for k in ("energy", "size")) and number(r["start"]["off"]) and number(r["spin"], 1) and number(r["strong"], .9) and number(r["brings"], -1), "what one is like is missing")
         need(len(r["before"]) == len(WHAT) and all(map(number, r["before"])) and .9 < turns(r["before"]) < 1.05, "what one was like before its knock is missing")
 
     def over_time(rows, wide=3):
@@ -465,7 +465,8 @@ def inspect(data):
     need([q["knock"] for q in data["knocks"]] == [q["knock"] for q in named("knock").values()], "a knock is missing")
     for q in data["knocks"]:
         over_time(q["rows"])
-    over_time(data["slow"])
+    need((data["slow"]["n"], data["slow"]["m"]) == (RUNS["weight/slow"]["n"], RUNS["weight/slow"]["m"]), "the slow one is another run")
+    over_time(data["slow"]["rows"])
     need({q["name"]: (q["n"], q["m"]) for q in data["checks"]} == {k: (q["n"], q["m"]) for k, q in named("check").items()}, "a check is missing")
     for q in data["checks"]:
         need(q["name"] == "coarse" and q["slips"] is None or number(q["slips"], 0, 1), "how fast one loses its spin is missing")

@@ -89,13 +89,13 @@ const topples=(()=>{
  function chart(){
   const dots=(g,p,c,r=4)=>{g.fillStyle=c;for(const [x,y] of p){g.beginPath();g.arc(x,y,r,0,TAU);g.fill()}};
   {const [g,W,H]=fit($("ToppleWeight")),a=axes(g,W,H,{x0:0,x1:1.05,y0:98.5,y1:100.6,yt:[98.5,99,99.5,100,100.5],yf:v=>num(v,1)+"%",xt:[0,.25,.5,.75,1],xf:v=>percent(v),xl:"How much spin it has"}),at=q=>[a.x(q[0]),a.y(100*q[1])];
-   dots(g,D.slow.map(q=>[q[1],q[2]]).filter(q=>q[1]<1).map(at),css("--sea"),2.6);dots(g,[[a.x(1),a.y(100)]],css("--amber"),7)}
+   dots(g,D.slow.rows.map(q=>[q[1],q[2]]).filter(q=>q[1]<1).map(at),css("--sea"),2.6);dots(g,[[a.x(1),a.y(100)]],css("--amber"),7)}
   $("ToppleWeightKey").innerHTML='<span style="color:var(--amber)">upright</span><span style="color:var(--sea)">toppled, as something takes its spin</span>';
   {const r=D.films.hard,z=zs(r),end=max(...GRIDS.map(q=>q.rows.at(-1)[0]))*z,[g,W,H]=fit($("ToppleGrids")),a=axes(g,W,H,{x0:0,x1:end,y0:0,y1:1.1,yt:[0,.25,.5,.75,1],yf:v=>percent(v),xt:[0,2000,4000,6000,8000].filter(v=>v<=end),xf:v=>num(v,0),xl:"Time, zeptoseconds"});
    GRIDS.forEach((q,i)=>line(g,q.rows.map(p=>[a.x(p[0]*z),a.y(min(1.1,p[1]))]),css(SHADES[i]),i===GRIDS.length-1?3.2:2))}
   $("ToppleGridsKey").innerHTML=GRIDS.map((q,i)=>`<span style="color:var(${SHADES[i]})">${num(q.m*pm(D.films.hard),2)} pm apart</span>`).join("")
  }
- const mean=a=>a.reduce((s,v)=>s+v)/a.length,lighter=1-mean(D.slow.slice(-5).map(q=>q[2]));
+ const mean=a=>a.reduce((s,v)=>s+v)/a.length,lighter=1-mean(D.slow.rows.slice(-5).map(q=>q[2]));
  const falls_over=q=>q.lies>45&&q.longer>1.05,some=a=>a.length<2?a.join(""):a.slice(0,-1).join(", ")+" or "+a.at(-1);
  function numbers(){
   const r=D.films.hard,end=r.rows.at(-1),kev=knocks.filter(falls_over).map(q=>q.brings),stay=knocks.filter(q=>!falls_over(q)).map(q=>q.brings);

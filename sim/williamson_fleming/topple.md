@@ -42,9 +42,9 @@ Our electron is about a sixth longer than it is wide once it has toppled. It the
 
 Then we let the pairs near the middle rub as they turn. We don't claim that the aether does so. It is only a way to take its spin and see what happens.
 
-It gives up as much spin as we ask for. At the end it has 9% of it left. Its charge is the same, and its pairs turn as much as ever: the count, which our rules keep, says how much they turn, but not how they turn together. It is 1.2% lighter than at first. So this is the state with the least energy, and it has no spin at all.
+It gives up nearly all of it. When we stopped, it had 9% of its spin left. Its charge is the same, and its pairs turn as much as ever: the count, which our rules keep, says how much they turn, but not how they turn together. It is 1.2% lighter than at first. The less spin it has, the less it weighs, and we saw nothing that would stop it on the way down. So we think that the state with the least energy has no spin at all. But we didn't follow it all the way there.
 
-That is new. Before, we had said that one quantum of our wave has a spin of ½. That holds for the round one. In general it can have any spin from ½ down to nothing.
+That is new. Before, we had said that one quantum of our wave has a spin of ½. That holds for the round one. In general it can have any spin from ½ down to a twentieth of that, and we think down to nothing.
 
 ## Does it lose its spin by itself?
 
