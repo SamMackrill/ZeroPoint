@@ -103,6 +103,9 @@ With an electron's charge and weight it is about 2 pm in radius, not far from wh
 **Push it along** does to that thing what you would do to an electron: push it with an electric field and let it go. It goes on by itself, although no pair goes along with it. Each place hands it on to the next. The faster it goes, the more energy it has, the slower its clock runs and the shorter it gets, as Einstein says. Its clock is the wave.
 And as it moves, its wave has stripes, as Louis de Broglie said in 1924 that an electron's must, and as Williamson and van der Mark expected of theirs. With our usual rules they are about 13% too wide (`along.py`, and `along_world.js` in the browser, [study](along.md)).
 
+**Does its spin last?** gives our electron a knock and waits. After a light one it wobbles, but stays upright and keeps nearly all of its spin. A hard one topples it, and from then on it tumbles end over end, as the first American satellite did. The knock has then taken a quarter of its spin or more, for good. If something rubs, it gives up all of it, and is only about 1% lighter without.
+A real electron can't do any of that, because its spin comes in steps, and nothing in our rules makes such steps (`topple.py`, [study](topple.md)).
+
 **When two meet** puts two of them next to each other and lets go. A plus and a minus pull each other, meet and wipe each other out, and nearly all of their energy goes off as light and other waves, as when an electron meets a positron. That takes pairs that turn opposite ways. If they turn the same way, a lump without a charge stays. Two strong charges that are alike push each other off.
 From far off, two with a charge as weak as an electron's do so as well, as hard as Coulomb's law says. But if they come within about 9 pm of each other, they pull each other in and melt into one, and real electrons never do that (`meet.py`, and `meet_world.js` in the browser, [study](meet.md)).
 
@@ -389,7 +392,7 @@ its dipole planes too with `python -m sim.williamson_fleming.run_neighbours --st
 ### GPU Acceleration
 - `gpu_backend.py` — Zero-dependency `ctypes` OpenCL 2.0 runtime with automatic best-GPU discovery, in-process FP32/FP64 kernel caching, and `WF_DEVICE=auto|gpu|cpu` fallback.
 - `gpu_solver3d.py`, `gpu_trap.py`, `gpu_ensemble.py` — Fused 3D Yee–Lorentz, softening, absorber, energy-reduction, probe-gathering, and renewal kernels for Phases 2, 2b/2c, and 2d.
-- **`gpu_both.py`**: the 3D electron runs (`both.py`, `along.py`, `meet.py`, `apart.py`). When two meet, everything stays on the card for the whole run, and only the rows and the pictures come back. A film of two electrons takes seconds now, where it took minutes. An electron and a positron still use the processor for part of each step, so that their counts cancel as exactly as before, and take a minute or two.
+- **`gpu_both.py`**: the 3D electron runs (`both.py`, `along.py`, `topple.py`, `meet.py`, `apart.py`). When two meet, everything stays on the card for the whole run, and only the rows and the pictures come back. A film of two electrons takes seconds now, where it took minutes. An electron and a positron still use the processor for part of each step, so that their counts cancel as exactly as before, and take a minute or two.
 
 ### Phase 1 (Calibration, Geometry & 1D/2D Solvers)
 - `geometry.py` — `(2σ, η)` torus reference curve, uniform arc-length sampler, minimal-rotation Bishop frame, exact Călugăreanu–White–Fuller ribbon invariants `(Lk, Tw, Wr)` for `k ∈ {+1, 0, +2, −1}`, and Rañada's `(2, 1)` divergence-free knotted null Maxwell benchmark.

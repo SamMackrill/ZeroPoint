@@ -1177,12 +1177,12 @@ test('the overview answers each question and opens the lab behind it', async ({ 
     await page.goto(edition.href);
     await expect(page.locator('#blTitle')).toHaveText('How close are we to an electron?');
     const cards = page.locator('.blCard');
-    await expect(cards).toHaveCount(45);
+    await expect(cards).toHaveCount(46);
     await expect(page.locator('#blCards h2')).toHaveCount(8);
     // What an electron has to do comes first, and each line opens its lab
     const needs = page.locator('#blNeeds a');
     await expect(needs).toHaveCount(13);
-    await expect(page.locator('#blCount')).toHaveText('5 done, 5 partly, 3 still to do.');
+    await expect(page.locator('#blCount')).toHaveText('4 done, 6 partly, 3 still to do.');
     for (let i = 0; i < 13; i++) {
       await page.goto(edition.href + '#ball/story');
       const [view, part] = (await needs.nth(i).getAttribute('href'))!.slice('#ball/'.length).split('/');
@@ -1254,6 +1254,8 @@ test('the overview answers each question and opens the lab behind it', async ({ 
         await expect(page.locator('#blMeetTurn')).toHaveText('9');
       } else if (view === 'apart') {
         await expect(page.locator('#blApartSay')).toContainText('part again');
+      } else if (view === 'topple') {
+        await expect(page.locator('#blToppleSay')).toContainText('still tumbling');
       } else if (view === 'nuclei') {
         await expect(page.locator('#blNucFastOut')).toHaveText('25% of light speed');
       } else if (view === 'belt') {
@@ -3508,6 +3510,61 @@ test('a plus and a minus with a wave in each vanish in light, two strong ones pu
   // Each part has a link of its own
   await page.goto(new URL('trapped_light.html', lab).href + '#ball/meet/alike');
   await expect(at('Who')).toHaveValue('alike');
+  await page.setViewportSize({ width: 390, height: 844 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  expect(errors).toEqual([]);
+});
+
+test('an electron stays upright after a light knock, tumbles after a hard one, and gives up its spin if it rubs, offline', async ({ page, context }) => {
+  test.setTimeout(300_000);
+  const slow = { timeout: 120_000 };
+  const { set, films, checks } = JSON.parse(await readFile(new URL('topple.json', lab), 'utf8'));
+  const errors: string[] = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await context.setOffline(true);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const at = (id: string) => page.locator(`#blTopple${id}`);
+  const looks = () => at('Stage').evaluate((c: HTMLCanvasElement) => c.toDataURL());
+  const spin = (row: number[]) => Math.hypot(...['jx', 'jy', 'jz'].map(k => row[set.rows.indexOf(k)]));
+  const left = (name: string) => (100 * spin(films[name].rows.at(-1)) / spin(films[name].before)).toFixed(0) + '%';
+  await page.goto(new URL('trapped_light.html', lab).href + '#ball/topple/hard');
+  await expect(page.locator('#blTitle')).toHaveText('Can our electron lose its spin?');
+  // With reduced motion each film stands at its end. This one has fallen over, and goes on turning.
+  await expect(at('Say')).toContainText('It is still tumbling');
+  await expect(at('Left')).toHaveText(left('hard'));
+  const hard = await looks();
+  await at('Film').fill('0');
+  await expect(at('Left')).toHaveText('100%');
+  await expect(at('Say')).toContainText('Its charge sits at one end');
+  await expect.poll(looks, slow).not.toBe(hard);
+  await at('LightShow').click();
+  await expect(at('Say')).toContainText('it is upright, and has kept');
+  await expect(at('Left')).toHaveText(left('light'));
+  // If it rubs, hardly any of its spin is left.
+  await at('RubbedShow').click();
+  await expect(at('Top')).toContainText('something that takes its spin');
+  await expect(at('Say')).toContainText('lighter');
+  await expect(at('Left')).toHaveText(left('rubbed'));
+  expect(parseFloat(left('rubbed'))).toBeLessThan(parseFloat(left('hard')) / 2);
+  await at('StrongShow').click();
+  await expect(at('Top')).toContainText('4.6 times as strong');
+  await expect(at('Say')).toContainText('It hasn’t toppled');
+  // The picture turns under the arrow keys, and moves when we press Play.
+  const front = await looks();
+  await at('Stage').focus();
+  await page.keyboard.press('ArrowLeft');
+  expect(await looks()).not.toBe(front);
+  await at('Again').click();
+  const still = await looks();
+  await at('Film').fill('0');
+  await at('Play').click();
+  await expect.poll(looks, slow).not.toBe(still);
+  await at('Play').click();
+  // One line in the chart for each grid, and the texts have their numbers.
+  await expect(at('GridsKey').locator('span')).toHaveCount(checks.length - 1);
+  for (const id of ['Why', 'Gone', 'Who', 'Fine']) await expect(at(id)).toContainText(/\d/);
+  await page.goto(new URL('trapped_light.html', lab).href + '#ball/topple/light');
+  await expect(at('LightShow')).toHaveAttribute('aria-pressed', 'true');
   await page.setViewportSize({ width: 390, height: 844 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
   expect(errors).toEqual([]);

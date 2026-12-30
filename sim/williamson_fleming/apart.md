@@ -138,7 +138,7 @@ We don't know how to get it from the pairs. In quantum mechanics it isn't a push
 - **It is a guess on top of a guess.** Nothing in Fleming's texts says that the count of our wave is his second charge.
 - **We chose how strong it is and how far it is felt.** Nothing in the rules tells us.
 - **It needs a strength that real electrons don't show.**
-- **Ours aren't quite at rest.** In the films each one is round about its axis, as we let it settle. If it gets a knock to the side and comes to rest again, it weighs up to 0.9% less. Its electric charge then doesn't stay at one end but keeps going round, nearer to the middle. The weights above allow for that, the films and the limits don't. We look into it next.
+- **Ours aren't quite at rest.** In the films each one is round about its axis, as we let it settle. If it gets a knock to the side and comes to rest again, it weighs up to 0.9% less. That is because the rubbing that lets it come to rest takes its spin as well ([Does its spin last?](topple.md)). The weights above allow for that, the films and the limits don't.
 - All that is wrong with a single one ([there](both.md#where-it-falls-short)) is wrong here too.
 
 ## Sources

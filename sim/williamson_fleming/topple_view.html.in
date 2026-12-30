@@ -1,0 +1,41 @@
+<style>
+#ballLab .blStage canvas#blToppleStage{height:clamp(340px,48vw,600px);cursor:grab;touch-action:pan-y}#ballLab #blToppleStage:active{cursor:grabbing}
+#ballLab #blToppleSay{min-height:6em}#ballLab #blToppleLine{height:190px}
+</style>
+<div id="blView_topple" hidden>
+ <div class="blBar"><button id="blToppleLightShow">▶ A light knock</button><button id="blToppleHardShow">▶ A hard knock</button><button id="blToppleRubbedShow">▶ A hard knock, and it rubs</button><button id="blToppleStrongShow">▶ A hard knock with a stronger charge</button></div>
+ <div class="blPair blStage">
+  <div><div class="blBox"><canvas id="blToppleStage" tabindex="0" role="img" aria-label="A film of an electron that gets a knock. Drag to turn the picture, or use the arrow keys."></canvas></div>
+   <div class="blBar"><button id="blTopplePlay">▶ Play</button><button id="blToppleAgain">Start again</button><label for="blTopplePace">Show it</label><select id="blTopplePace"><option value="0.4">slowly</option><option value="1" selected>as usual</option><option value="3">fast</option></select></div>
+   <div class="blBar"><label for="blToppleFilm">Go to</label><input id="blToppleFilm" type="range" min="0" max="1000" step="1" value="0"><output id="blToppleFilmOut" class="blClock" for="blToppleFilm"></output></div>
+   <p class="note">Films of our long runs. Drag to turn the picture. The blue cloud is the wave, and the gold specks go along with its energy. The white arrow is the spin, as long as there is much of it. The lilac rod lies along the longest side of the wave. The red spot is where the charge seems to be, seen from far off.</p>
+  </div>
+  <div>
+   <div class="eyebrow" id="blToppleTop"></div><div class="blBoth"><div><span>Of its spin there is</span><div class="big" id="blToppleLeft"></div><span id="blToppleLeftSay"></span></div><div class="amber"><span>Time</span><div class="big" id="blToppleRight"></div><span id="blToppleRightSay"></span></div></div>
+   <p class="t" id="blToppleSay" aria-live="polite"></p>
+   <canvas id="blToppleLine" class="blPlot" role="img" aria-label="How much spin the electron has over time, for this film and for knocks of other strengths"></canvas>
+   <p class="blKey" id="blToppleKey"></p>
+  </div>
+ </div>
+ <h2>Why does it fall over?</h2>
+ <div class="blPair">
+  <div><p class="t"><strong>Because it is easier to tumble.</strong> For the same amount of spin, a thing needs the least energy when it goes round the way that it is widest. In 1958 the first American satellite, Explorer 1, found that out. It was long and thin, and was made to spin about its length, like a rifle bullet. Soon it was tumbling end over end. Our electron has a long side too, with its charge at one end. After a light knock it only wobbles. A hard one brings it over the edge, and it doesn’t come back up.</p><p class="t" id="blToppleWhy"></p></div>
+  <div><canvas id="blToppleWeight" class="blPlot" role="img" aria-label="What the electron weighs, against how much spin it has. The upright one with all of its spin sits at the top right. The toppled one goes down to the left, to one without spin, which is a little lighter."></canvas><p class="blKey" id="blToppleWeightKey"></p></div>
+ </div>
+ <h2>Does it lose its spin by itself?</h2>
+ <div class="blPair">
+  <div><p class="t" id="blToppleGone"></p><p class="t" id="blToppleWho"></p></div>
+  <div><canvas id="blToppleGrids" class="blPlot" role="img" aria-label="How much spin is left after a hard knock, over time, in four sums whose places lie closer and closer together. The closer they lie, the more spin is left."></canvas><p class="blKey" id="blToppleGridsKey"></p></div>
+ </div>
+ <h2>Why can’t a real electron do this?</h2>
+ <div class="blPair">
+  <div><p class="t"><strong>Because spin comes in steps.</strong> In quantum mechanics a thing like ours, with one quantum of the wave round one charge, has a spin of ½, or 1½, or 2½, and never less than ½. Light carries off a whole unit of spin at a time. So a real electron can’t lose its spin bit by bit. All that light can do is turn it over. That happens: in large storage rings, where magnets bend their paths, electrons turn over one by one and give off light. And a thing with a spin of ½ looks equally round from all sides, so it has no long side to fall over on.</p></div>
+  <div><p class="t"><strong>Our pairs have no steps.</strong> Our wave is smooth, and so it can take or give away as little spin as it likes. We told it how much its pairs turn, but nothing tells it that spin comes in steps too. We think that the same is behind two other things that are wrong with our electron. Two of them melt into one, where quantum mechanics forbids that two are in the same state. And its charge sits at one end, where a quantum wave could be at both ends at once. So we may not need three new rules. We need to know what makes steps in the aether.</p></div>
+ </div>
+ <h2>What did we put in?</h2>
+ <div class="blPair">
+  <div><p class="t"><strong>The same electron as before.</strong> It is the one from <a href="#ball/both/electron">Charge and spin in one</a>. Nothing in its rules is new. There we made it to look the same all round its axis, and let it go for a short time only. Here we wait more than a hundred times as long, and nothing keeps it round.</p></div>
+  <div><p class="t"><strong>The knock.</strong> We put more of the wave on one side than on the other, but leave as much of it in all, and as much charge. A knock brings energy with it. Most of that runs off as waves in the first few hundred zeptoseconds. In one of the films the pairs in the middle also rub as they turn. That rule is there only to take its spin, so that we can see what is left.</p></div>
+ </div>
+ <p class="note" id="blToppleFine"></p>
+</div>
