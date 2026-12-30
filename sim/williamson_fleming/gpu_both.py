@@ -22,6 +22,8 @@ __kernel void push(__global const float4* p, __global const float4* s, __global 
                    __global const float* rim, __global const float4* wall, __global const float4* wind, const int nx, const int ny, const int nz, const float m, const float h, const float hold, const float dt
 #ifdef SECOND                                                // the field of the second charge (apart.py): along each edge, and in the fourth place that of the place itself
                    , __global const float4* t, __global float4* r, const float reach, const float strong, __global float4* mean, __global float4* soaked, const float lag, const float rub
+#else
+                   , const float rub
 #endif
                    ) {
     const int i=get_global_id(0); if (i>=nx*ny*nz) return;
@@ -77,8 +79,8 @@ __kernel void push(__global const float4* p, __global const float4* s, __global 
     }
     w[i]=(float4)((w[i].xyz-dt*g/m2)*slow,0);
     v[i]=(v[i]-dt*k)*slow;
-#ifdef SECOND
     w[i].xyz-=rub*dt*dot(w[i].xyz,way)*way;
+#ifdef SECOND
     r[i]+=dt*pull;
     mean[i]+=dt/lag*(r[i]-mean[i]);                          // near the walls what swings is soaked up, and the field that the two have there anyway stays
     soaked[i]=(float4)((mean[i].xyz-r[i].xyz)*(1-slow),0);
@@ -105,6 +107,23 @@ __kernel void move(__global float4* p, __global float4* s, __global float4* u, _
         const float3 half_=e[3*i+a].xyz*dt/2; const float z=length(half_);
         u[3*i+a]=normalize(times((float4)((z>1e-6f?sin(z)/z:1.f)*half_,cos(z)),u[3*i+a]));
     }
+}
+
+// The grid moves by one place along `a` (`Loose.follow` in topple.py), a line of places at a time
+__kernel void slide(__global float4* p, __global float4* s, __global float4* u, __global float4* w, __global float4* v, __global float4* e, const int nx, const int ny, const int nz, const int a, const int ahead) {
+    const int size[3]={nx, ny, nz}, off[3]={ny*nz, nz, 1}, b=(a+1)%3, c=(a+2)%3, line=get_global_id(0), n=size[a], one=off[a];
+    if (line>=size[b]*size[c]) return;
+    const int first=line/size[c]*off[b]+line%size[c]*off[c], end=first+(ahead?n-2:0)*one, step=ahead?one:-one;
+    const float4 last_u=u[3*end+a], last_e=e[3*end+a];
+    int i=ahead?first:first+(n-1)*one;
+    for (int k=1; k<n; k++, i+=step) {
+        const int j=i+step;
+        p[i]=p[j]; s[i]=s[j]; w[i]=w[j]; v[i]=v[j];
+        for (int q=0; q<3; q++) { u[3*i+q]=u[3*j+q]; e[3*i+q]=e[3*j+q]; }
+    }
+    const int beyond=first+(n-1)*one; const float4 still=(float4)(0,0,0,1);       // no edge begins at the last place
+    u[3*end+a]=still; e[3*end+a]=ahead?(float4)(turn(undo(last_u),last_e.xyz),0):last_e;
+    u[3*beyond+a]=still; e[3*beyond+a]=0;
 }
 """
 
@@ -359,8 +378,8 @@ __kernel void walls_two(__global const float* rim, __global float4* wall, __glob
                     if ((side == 0 && at[b] != 0) || (side == 1 && at[b] != last[b])) continue;
                     double f = 0.0;
                     for (int k = 0; k < nsrc; k++) {
-                        const double much = src[k * 11];
-                        const double3 from_ = (double3)(src[k * 11 + 4], src[k * 11 + 5], src[k * 11 + 6]);
+                        const double much = src[k * 13];
+                        const double3 from_ = (double3)(src[k * 13 + 4], src[k * 13 + 5], src[k * 13 + 6]);
                         const double3 p0 = X - from_ - (side ? (double3)(0.0) : over);
                         f += much * (sky_d(p0, p0 + along, p0 + along + over) + sky_d(p0, p0 + along + over, p0 + over));
                     }
@@ -375,11 +394,11 @@ __kernel void walls_two(__global const float* rim, __global float4* wall, __glob
     if (nsrc > 0 && rim[i] > 0.0f) {
         double wv[3] = {0.0, 0.0, 0.0};
         for (int k = 0; k < nsrc; k++) {
-            const double much = src[k * 11];
-            const double3 xk = (double3)(src[k * 11 + 1], src[k * 11 + 2], src[k * 11 + 3]);
-            const double3 fk = (double3)(src[k * 11 + 4], src[k * 11 + 5], src[k * 11 + 6]);
-            const double3 vk = (double3)(src[k * 11 + 7], src[k * 11 + 8], src[k * 11 + 9]);
-            const double magz = src[k * 11 + 10];
+            const double much = src[k * 13];
+            const double3 xk = (double3)(src[k * 13 + 1], src[k * 13 + 2], src[k * 13 + 3]);
+            const double3 fk = (double3)(src[k * 13 + 4], src[k * 13 + 5], src[k * 13 + 6]);
+            const double3 vk = (double3)(src[k * 13 + 7], src[k * 13 + 8], src[k * 13 + 9]);
+            const double3 mag = (double3)(src[k * 13 + 10], src[k * 13 + 11], src[k * 13 + 12]);
             for (int a = 0; a < 3; a++) {
                 double3 q = X - xk, d = X - fk;
                 if (a == 0) { q.x += 0.5; d.x += 0.5; }
@@ -390,14 +409,134 @@ __kernel void walls_two(__global const float* rim, __global float4* wall, __glob
                 const double3 cvd = cross(vk, d);
                 const double cvda = (a == 0) ? cvd.x : (a == 1 ? cvd.y : cvd.z);
                 const double qa = (a == 0) ? q.x : (a == 1 ? q.y : q.z);
-                const double maga = (a == 2) ? magz : 0.0;
-                wv[a] += -much * cvda / (far2 * far) - (3.0 * magz * q.z * qa / near2 - maga) / (near2 * near * FOUR_PI_D);
+                const double maga = (a == 0) ? mag.x : (a == 1 ? mag.y : mag.z);
+                wv[a] += -much * cvda / (far2 * far) - (3.0 * dot(mag, q) * qa / near2 - maga) / (near2 * near * FOUR_PI_D);
             }
         }
         wind[i] = (float4)((float)wv[0], (float)wv[1], (float)wv[2], 0.0f);
     } else {
         wind[i] = (float4)(0.0f);
     }
+}
+
+// For one that may turn any way (topple.py): the middle of its charge, and the field at places far out. `where` says for each place which site (times 6), which way (times 2), and whether we want the electric field through the square there or the magnetic one along the edge.
+__kernel void track_one(__global const float4* p, __global double* sums, const int nx, const int ny, const int nz) {
+    local double loc[256];
+    const int i = get_global_id(0);
+    double4 q = (double4)(0.0);
+    if (i < nx * ny * nz) {
+        const double3 P = (double3)(p[i].x, p[i].y, p[i].z);
+        const double less = fmax(1.0 - dot(P, P), 0.0), much = less * less > 1e-4 ? less * less : 0.0;
+        q = much * (double4)(1.0, i / (ny * nz) - 0.5 * (nx - 1), (i / nz) % ny - 0.5 * (ny - 1), i % nz - 0.5 * (nz - 1));
+    }
+    reduce_slot(q.x, loc, sums, 4, 0);
+    reduce_slot(q.y, loc, sums, 4, 1);
+    reduce_slot(q.z, loc, sums, 4, 2);
+    reduce_slot(q.w, loc, sums, 4, 3);
+}
+
+__kernel void field_at(__global const float4* p, __global const float4* u, __global const float4* e, __global const int* where, __global double* out,
+                       const int many, const int ny, const int nz) {
+    const int n = get_global_id(0);
+    if (n >= many) return;
+    const int i = where[n] / 6, a = where[n] / 2 % 3, off[3] = {ny * nz, nz, 1};
+    if (where[n] % 2) {
+        const double3 there = turn_d(convert_double4(u[3 * i + a]), convert_double3(p[i + off[a]].xyz));
+        out[n] = 0.5 * dot(convert_double3(e[3 * i + a].xyz), convert_double3(p[i].xyz) + there);
+        return;
+    }
+    const int b = (a + 1) % 3, c = (a + 2) % 3, j = i + off[b], k = i + off[c];
+    const double4 B = convert_double4(u[3 * i + b]), C = convert_double4(u[3 * i + c]);
+    const double4 one = times_d(B, convert_double4(u[3 * j + c])), two = times_d(C, convert_double4(u[3 * k + b]));
+    const double4 turned = times_d(one, (double4)(-two.xyz, two.w));
+    const double3 pairs = convert_double3(p[i].xyz) + turn_d(B, convert_double3(p[j].xyz)) + turn_d(C, convert_double3(p[k].xyz)) + turn_d(one, convert_double3(p[j + off[c]].xyz));
+    out[n] = -0.5 * sign(turned.w) * dot(turned.xyz, pairs);
+}
+
+static inline double4 unit_d(float4 a) { const double4 q = convert_double4(a); return q / length(q); }
+static inline double4 undo_d(double4 a) { return (double4)(-a.xyz, a.w); }
+
+// Which way the energy runs at a place, as `Space.flow` has it in both.py, and in the fourth number how much energy there is (`Loose.thick` in topple.py)
+static inline double4 runs_d(__global const float4* p, __global const float4* s, __global const float4* u, __global const float4* w, __global const float4* v, __global const float4* e,
+                             const int i, const int nx, const int ny, const int nz, const double m, const double h, const double hold) {
+    const int at[3] = {i / (ny * nz), (i / nz) % ny, i % nz}, off[3] = {ny * nz, nz, 1}, last[3] = {nx - 1, ny - 1, nz - 1};
+    const double3 P = convert_double3(p[i].xyz), W = convert_double3(w[i].xyz);
+    const double4 S = convert_double4(s[i]), V = convert_double4(v[i]);
+    const double m2 = m * m, pp = dot(P, P);
+    double much = 0.5 * m2 * dot(W, W) + 0.5 * dot(V, V) + m2 * h * h / 8 * (pp - 1) * (pp - 1) + 0.5 * hold * hold * pp * dot(S, S);
+    double3 dp[3], field[3], swirl[3];
+    double4 ds[3];
+    for (int a = 0; a < 3; a++) {
+        dp[a] = field[a] = 0; ds[a] = 0;
+        for (int back = 0; back < 2; back++) {               // the edge that begins here, and the one that ends here
+            if (back ? !at[a] : at[a] == last[a]) continue;
+            const int k = back ? i - off[a] : i, j = back ? k : i + off[a];
+            const double4 there = unit_d(u[3 * k + a]), U = back ? undo_d(there) : there;
+            const double3 E = convert_double3(e[3 * k + a].xyz), step = turn_d(U, convert_double3(p[j].xyz)) - P;
+            const double4 more = times_d(U, convert_double4(s[j])) - S;
+            const double way = back ? -0.5 : 0.5;
+            dp[a] += way * step; ds[a] += way * more; field[a] += 0.5 * (back ? turn_d(U, E) : E);
+            much += 0.25 * (m2 * dot(step, step) + dot(more, more) + dot(E, E));
+        }
+    }
+    for (int c = 0; c < 3; c++) {                            // the squares round here, brought to this corner
+        const int a = (c + 1) % 3, b = (c + 2) % 3;
+        double3 all = 0;
+        int over = 0;
+        for (int q = 0; q < 4; q++) {
+            const int x = q / 2, y = q % 2;
+            if (at[a] < x || at[a] - x >= last[a] || at[b] < y || at[b] - y >= last[b]) continue;
+            const int k = i - x * off[a] - y * off[b];
+            const double4 A = unit_d(u[3 * k + a]), B = unit_d(u[3 * k + b]), C = unit_d(u[3 * (k + off[a]) + b]), D = unit_d(u[3 * (k + off[b]) + a]);
+            const double4 one = times_d(A, C), two = times_d(B, D);
+            double3 f = 2 * times_d(one, undo_d(two)).xyz;
+            if (x) f = turn_d(undo_d(A), f);
+            if (y) f = turn_d(undo_d(x ? C : B), f);
+            all += f; over++; much += 1 - dot(one, two);
+        }
+        swirl[c] = all / max(over, 1);
+    }
+    double run[3];
+    for (int a = 0; a < 3; a++) {
+        const int b = (a + 1) % 3, c = (a + 2) % 3;
+        run[a] = -dot(V, ds[a]) - m2 * dot(W, dp[a]) - dot(field[b], swirl[c]) + dot(field[c], swirl[b]);
+    }
+    return (double4)(run[0], run[1], run[2], much);
+}
+
+// All that `Loose.row` wants to know: energy, count, how much wave, its middle and its shape, how much goes along and how much round
+__kernel void measure_one(__global const float4* p, __global const float4* s, __global const float4* u, __global const float4* w, __global const float4* v, __global const float4* e,
+                          __global double* sums, const int nx, const int ny, const int nz, const double m, const double h, const double hold) {
+    local double loc[256];
+    const int i = get_global_id(0);
+    double all[18] = {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
+    if (i < nx * ny * nz) {
+        const double4 run = runs_d(p, s, u, w, v, e, i, nx, ny, nz, m, h, hold), S = convert_double4(s[i]);
+        const double3 x = (double3)(i / (ny * nz) - 0.5 * (nx - 1), (i / nz) % ny - 0.5 * (ny - 1), i % nz - 0.5 * (nz - 1)), round = cross(x, run.xyz);
+        const double q = dot(S, S);
+        all[0] = run.w; all[1] = count_d(S, convert_double4(v[i])); all[2] = q;
+        all[3] = q * x.x; all[4] = q * x.y; all[5] = q * x.z;
+        all[6] = q * x.x * x.x; all[7] = q * x.y * x.y; all[8] = q * x.z * x.z; all[9] = q * x.x * x.y; all[10] = q * x.y * x.z; all[11] = q * x.z * x.x;
+        all[12] = run.x; all[13] = run.y; all[14] = run.z; all[15] = round.x; all[16] = round.y; all[17] = round.z;
+    }
+    for (int k = 0; k < 18; k++) reduce_slot(all[k], loc, sums, 18, k);
+}
+
+// The picture that `shot` in topple.py takes, at places between those of the grid
+__kernel void shot_one(__global const float4* p, __global const float4* s, __global const float4* u, __global const float4* w, __global const float4* v, __global const float4* e,
+                       __global const double* where, __global float4* out, const int many, const int nx, const int ny, const int nz, const double m, const double h, const double hold, const double full, const double least) {
+    const int n = get_global_id(0);
+    if (n >= many) return;
+    const double3 x = vload3(n, where);
+    const int a = (int)floor(x.x), b = (int)floor(x.y), c = (int)floor(x.z);
+    if (a < 0 || b < 0 || c < 0 || a > nx - 2 || b > ny - 2 || c > nz - 2) { out[n] = (float4)(0.5f, 0.5f, 0.5f, 0); return; }
+    double4 all = 0;
+    for (int k = 0; k < 8; k++) {
+        const int q = k / 4, r = k / 2 % 2, t = k % 2, i = ((a + q) * ny + b + r) * nz + c + t;
+        const double4 run = runs_d(p, s, u, w, v, e, i, nx, ny, nz, m, h, hold), S = convert_double4(s[i]);
+        all += (q ? x.x - a : 1 - x.x + a) * (r ? x.y - b : 1 - x.y + b) * (t ? x.z - c : 1 - x.z + c) * (double4)(run.xyz / (run.w + least), sqrt(dot(S, S) / full));
+    }
+    out[n] = convert_float4(all);
 }
 
 __kernel void press_two(__global float4* s, __global float4* v, const int nx, const int ny, const int nz,
@@ -458,7 +597,7 @@ class Steps:
         for i, n in enumerate(size, 9):
             self.push.set_i32(i, n)
         self.move.set_i32(6, self.items)
-        self._diag = None
+        self.program, self._slide, self._diag = program, None, None
 
     def _init_diag(self):
         if self._diag is not None:
@@ -467,7 +606,7 @@ class Steps:
         prog = ctx.get_program("second_diag" if self.second else "both_diag", "#define SECOND\n"*self.second+DIAG, "float64")
         groups = (self.items + 255) // 256
         sums = ctx.empty(groups * 12 * 8)
-        src_buf = ctx.empty(22 * 8)
+        src_buf = ctx.empty(26 * 8)
         k_mid = ctx.kernel(prog, "track_middle")
         k_mid.set_buf(0, self.buffers["p"]); k_mid.set_buf(1, sums)
         for i, n in enumerate(size, 2): k_mid.set_i32(i, n)
@@ -537,6 +676,8 @@ class Steps:
         self.write("rim", space.rim.numpy().astype(np.float32).reshape(-1))
         for i, x in enumerate((space.m, space.h, space.hold), 12):
             self.push.set_f32(i, x)
+        if not self.second:
+            self.push.set_f32(16, getattr(space, "rub", 0.))
         if self.context.has_fp64:
             d = self._init_diag()
             d["meas"].set_f64(10, float(space.m))
@@ -580,17 +721,15 @@ class Steps:
 
     def walls_two(self, space):
         """Compute Two.beyond() wall and wind fields directly on the card in double precision."""
+        up = float(space.magnet)
+        self.walls_of([(float(much), one["x"], from_, one["v"], torch.tensor([0., 0., much*(-up if one["over"] else up)])) for one, (much, from_) in zip(space.ones, space.sources())])
+
+    def walls_of(self, sources):
+        """The same for up to two sources: how much charge, where it is, where its field seems to come from, how fast it goes, and its magnet"""
         d = self._init_diag()
-        sources = space.sources()
-        nsrc = len(sources)
-        data = np.zeros(22, np.float64)
-        for k, (one, (much, from_)) in enumerate(zip(space.ones, sources)):
-            off = k * 11
-            data[off] = float(much)
-            data[off+1:off+4] = one["x"].numpy()
-            data[off+4:off+7] = from_.numpy()
-            data[off+7:off+10] = one["v"].numpy()
-            data[off+10] = float(much) * (-1. if one["over"] else 1.) * float(space.magnet)
+        nsrc, data = len(sources), np.zeros(26, np.float64)
+        for k, (much, *vectors) in enumerate(sources):
+            data[13*k], data[13*k+1:13*k+13] = much, torch.cat(vectors).numpy()
         if nsrc:
             d["src"].write(self.queue, data, blocking=True)
         d["walls"].set_i32(4, nsrc)
@@ -605,6 +744,63 @@ class Steps:
         mid_x = float(qx / max(q, 1e-12))
         middle = torch.tensor([qx/q, qy/q, qz/q], dtype=torch.float64) if q > 1. else torch.zeros(3, dtype=torch.float64)
         return float(q), mid_x, middle
+
+    def middle(self):
+        """The middle of one charge, as `Space.middle` has it"""
+        d = self._init_diag()
+        if "one" not in d:
+            d["one"] = self.context.kernel(d["prog"], "track_one")
+            d["one"].set_buf(0, self.buffers["p"]); d["one"].set_buf(1, d["sums"])
+            for i, n in enumerate(self.size, 2): d["one"].set_i32(i, n)
+        d["one"].launch_1d(self.queue, self.items)
+        d["sums"].read(self.queue, d["parts4"], d["parts4"].nbytes)
+        q, *x = d["parts4"].sum(axis=0)
+        return torch.tensor(x, dtype=torch.float64)/q
+
+    def measure_one(self, space):
+        """The sums that the kernel of this name takes"""
+        d = self._init_diag()
+        if "whole" not in d:
+            kernel, out = self.context.kernel(d["prog"], "measure_one"), self.context.empty(d["groups"]*18*8)
+            for i, k in enumerate("psuwve"): kernel.set_buf(i, self.buffers[k])
+            kernel.set_buf(6, out)
+            for i, n in enumerate(self.size, 7): kernel.set_i32(i, n)
+            d["whole"] = kernel, out
+        kernel, out = d["whole"]
+        for i, x in enumerate((space.m, space.h, space.hold), 10): kernel.set_f64(i, float(x))
+        kernel.launch_1d(self.queue, self.items)
+        return out.read(self.queue, np.empty((d["groups"], 18), np.float64)).sum(0)
+
+    def shot_one(self, space, where, full, least):
+        """How fast the energy runs along x, y and z, and how much wave there is, at places given in steps of the grid from its corner"""
+        d, many = self._init_diag(), len(where)
+        kernel, spots, out = self.context.kernel(d["prog"], "shot_one"), self.context.from_numpy(np.ascontiguousarray(where, np.float64)), self.context.empty(many*16)
+        for i, b in enumerate((*(self.buffers[k] for k in "psuwve"), spots, out)): kernel.set_buf(i, b)
+        for i, n in enumerate((many, *self.size), 8): kernel.set_i32(i, n)
+        for i, x in enumerate((space.m, space.h, space.hold, full, least), 12): kernel.set_f64(i, float(x))
+        kernel.launch_1d(self.queue, many)
+        return out.read(self.queue, np.empty((many, 4), np.float32))
+
+    def slide(self, a, ahead):
+        """Move the grid by one place along `a`, ahead or back"""
+        if self._slide is None:
+            self._slide = self.context.kernel(self.program, "slide")
+            for i, k in enumerate("psuwve"): self._slide.set_buf(i, self.buffers[k])
+            for i, n in enumerate(self.size, 6): self._slide.set_i32(i, n)
+        self._slide.set_i32(9, a); self._slide.set_i32(10, int(ahead))
+        self._slide.launch_1d(self.queue, self.items//self.size[a])
+
+    def field_at(self, where):
+        """The electric or magnetic field at places far out, given as in the kernel"""
+        d = self._init_diag()
+        if "field" not in d or d["field"][1] is not where:
+            kernel, spots, out = self.context.kernel(d["prog"], "field_at"), self.context.from_numpy(where), self.context.empty(len(where)*8)
+            for i, b in enumerate((self.buffers["p"], self.buffers["u"], self.buffers["e"], spots, out)): kernel.set_buf(i, b)
+            for i, n in enumerate((len(where), *self.size[1:]), 5): kernel.set_i32(i, n)
+            d["field"] = kernel, where, out, spots
+        kernel, _, out, _ = d["field"]
+        kernel.launch_1d(self.queue, len(where))
+        return torch.from_numpy(out.read(self.queue, np.empty(len(where), np.float64)))
 
     def sides_stats(self, space, mid_x, need_sv=True):
         """Return (places, waves, ways) for left/right of mid_x on the card."""
