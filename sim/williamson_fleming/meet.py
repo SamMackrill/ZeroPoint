@@ -296,6 +296,11 @@ class Two(Space):
         if not (self.card and getattr(self.card, "context", None) and self.card.context.has_fp64):
             yield
             return
+        if self._on_card:                                        # one inside another: the outer one keeps what is on the card
+            yield
+            if save and self._card_loaded:
+                self.card.save(self)
+            return
         self._on_card = True
         self._card_loaded = False
         try:

@@ -316,7 +316,9 @@ class Apart(Two):
         left, found = ss > least*ss.max(), []
         whole, inside = ss[left].sum(), self.rim == 0
         while left.any():
-            piece, size = (ss*left == (ss*left).max())[None, None].float(), 0
+            piece, size = torch.zeros_like(ss), 0
+            piece.view(-1)[(ss*left).argmax()] = 1                 # begin at one place only, as two pieces can be equally strong
+            piece = piece[None, None].float()
             while size < float(piece.sum()):
                 size = float(piece.sum())
                 for _ in range(8):
@@ -384,6 +386,7 @@ class Apart(Two):
 # --- The runs ------------------------------------------------------------------------------------
 # The solver works in units of 1/m and m, as in meet.py. How strong the second charge is, we say in times as strong as the electric one, and how far it reaches in 1/m. An electron with a stronger one is bigger for the same weight, so 1/m is more pm (`pm`).
 RAW = Path(os.environ.get("APART_RAW", OUT.with_name("apart_raw")))
+RULES = 2                                                      # goes up if the runs would come out differently, so that old and new ones don't get mixed. (1 had other walls.)
 REACH, STRENGTHS, PUSHES = 10, [1, 200, 400, 1400], [.05, .1, .2, .3]     # for the films. A push is how much motion each gets, over what it weighs.
 WHO = {"electron": dict(), "positron": dict(q=-1, turns=-1), "proton": dict(q=-1)}     # what the other one is. Our proton weighs as much as our electron.
 BEGIN, LONG, BOX, FINE, SHOWN, EVERY = 13, 200, (76, 40, 40), .5, (52, 28), 2      # pm, zeptoseconds, and then in 1/m
@@ -596,7 +599,9 @@ def melted(strong, reach, push=.5):
 
 def run(raw):
     """All of the runs, one after another. Each is written to the file `raw` once it has ended, so that one can stop and go on."""
-    done = json.loads(raw.read_text()) if raw.exists() else dict(films={}, map={}, melted={})
+    done = json.loads(raw.read_text()) if raw.exists() else dict(rules=RULES, films={}, map={}, melted={})
+    if done.get("rules") != RULES:
+        raise ValueError(f"The runs in {raw} were made by older rules. Leave them, and set APART_RAW to a new folder.")
     for part, jobs, act in (("films", FILMS, film), ("map", MAP, lambda q: list(hardest(*q).items())), ("melted", MAP, lambda q: melted(*q))):
         for job in jobs:
             name = called(job)
@@ -662,6 +667,7 @@ def inspect(data):
             continue
         lump = q["melted"]
         need(.8 < lump["weighs"] < 2 and .95 < lump["one"] < 1.01 and number(lump["time"]) and .9 < lump["count"] < 1.01, "what two weigh as one is missing")
+        need(all(number(q) and 0 < q <= 1 for q in lump["shares"]) and lump["shares"] == sorted(lump["shares"], reverse=True) and all(number(q) for q in lump["charges"]), "what has become of two that melted makes no sense")
         need(.95 < sum(lump["shares"]) < 1.001 and len(lump["charges"]) == len(lump["shares"]) and abs(sum(lump["charges"])-2) < .25, "what has become of two that melted is missing")
         need(all(number(p) and isinstance(ok, bool) and number(e) for p, ok, e in q["tried"]), "part of the map is missing")
         need(q["tried"] == sorted(q["tried"], key=lambda v: (not v[1], v[0])) and not q["tried"][-1][1], "those that are pushed harder should be the ones that melt")

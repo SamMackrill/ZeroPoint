@@ -1,8 +1,10 @@
 import copy
 import json
 import math
+import tempfile
 import unittest
 
+from pathlib import Path
 from unittest.mock import patch
 
 import torch
@@ -140,6 +142,10 @@ class ApartTests(unittest.TestCase):
                 self.assertAlmostEqual(p, q/sum(shares), delta=1e-6)
             for p, q in zip(much, charges, strict=True):
                 self.assertAlmostEqual(p, q, delta=.05)
+        s.s[1, 14:30, 14, 14], s.s[0, 10:14, 12:16, 12:16] = 0, 1          # two that are equally strong are still two
+        found, much = s.pieces()
+        self.assertEqual([round(p, 6) for p in found], [round(q/112, 6) for q in (64, 48)])
+        self.assertEqual([round(q, 1) for q in much], [1, 1])
 
     def test_a_knock_sends_them_towards_each_other(self):
         gap = []
@@ -155,7 +161,7 @@ class ApartTests(unittest.TestCase):
     def test_the_lab_has_everything(self):
         a.check(self.data)
         for spoil in (lambda d: d.pop("map"), lambda d: d["films"].pop("electron/1/0.1"), lambda d: d["films"]["electron/1400/0.1"]["rows"][3].pop(), lambda d: d["map"][0].pop("tried"),
-                      lambda d: d["map"][0].pop("melted"), lambda d: d["map"][0]["melted"].__setitem__("weighs", math.nan),
+                      lambda d: d["map"][0].pop("melted"), lambda d: d["map"][0]["melted"].__setitem__("weighs", math.nan), lambda d: d["map"][0]["melted"].update(shares=[2, -1], charges=[1, 1]),
                       lambda d: d["films"]["electron/1400/0.1"]["sheets"].__setitem__(0, "AAAA"), lambda d: d["set"].__setitem__("reach", 3)):
             broken = copy.deepcopy(self.data)
             spoil(broken)
@@ -163,6 +169,13 @@ class ApartTests(unittest.TestCase):
                 a.check(broken)
         with self.assertRaises(ValueError):
             a.check([])
+
+    def test_runs_by_older_rules_are_not_mixed_in(self):
+        with tempfile.TemporaryDirectory() as folder:
+            raw = Path(folder)/"runs.json"
+            raw.write_text(json.dumps(dict(films={}, map={}, doubled={})))
+            with self.assertRaisesRegex(ValueError, "older rules"):
+                a.run(raw)
 
 
 class ApartCardTests(unittest.TestCase):
@@ -250,6 +263,8 @@ class ApartCardTests(unittest.TestCase):
             with mixed.resident(save=True):
                 for s in (mixed, whole):
                     s.go(2)
+                    with s.resident(save=True):                   # one inside another mustn't lose it either
+                        pass
                     s.go(2, open=False)
                     s.go(2)
             self.assertLess(float((mixed.r_-whole.r_).abs().max()/whole.r_.abs().max()), 1e-3)
