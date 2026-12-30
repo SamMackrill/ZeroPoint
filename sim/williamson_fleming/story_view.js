@@ -48,7 +48,7 @@
     text:()=>"A plus and a minus pull each other, meet and vanish, and nearly all of their energy goes off as light and other waves. An electron and its opposite, a positron, do that too. Two strong charges that are alike push each other away. But two with a charge as weak as an electron’s melt into one if they come near, and real electrons never do that.",
     draw(g,W,H,s){const {film}=couple;film.when(()=>{if(mode===10&&!playing)story.draw()});film.scene(g,W,H,"vanish",(s*9)%150,true);label(g,"a plus and a minus wipe each other out",W/2,H*.95)}},
    {q:"What could keep two electrons apart?",chip:"Not a push alone",tone:"no",to:"apart/part",
-    text:()=>`Fleming says that there is a second charge: matter pushes matter away. We gave ours one. As strong as the electric charge, it changes nothing, and they still melt into one. It takes about a thousand times as much until two would rather stay two. Not much more than that, and it tears each electron apart from inside. And real electrons don’t show such a push.`,
+    text:()=>`Fleming says that there is a second charge: matter pushes matter away. We gave ours one. As strong as the electric charge, it changes nothing, and they still melt into one. It takes about a thousand times as much until two weigh less apart than as one. At two to three times that, it tears each electron apart from inside. And real electrons don’t show such a push.`,
     draw(g,W,H,s){rivals.scene(g,W,H,"electron/1400/0.2",(s*14)%190,true);label(g,"a second charge pushes them back",W/2,H*.95)}},
    {q:"Can a charge hold light?",chip:"Yes, if it is weak",tone:"yes",to:"pairs",
     text:()=>`Pairs near a charge are lined up, so they are stiffer and swing faster. Light at their rate can’t travel in the open space beyond. Pushed at random, ${pct(pairs.runs["push/96"].rows.at(-1)[PC.wave]/pairs.runs["push/96"].rows[0][PC.wave],0)} of the trapped wave was left after 400 T₀.`,
@@ -333,7 +333,7 @@
     const head=document.createElement("div");head.append(h,chip);a.append(mark,head,p);li.append(a);$("Needs").append(li)}
    const tally=tone=>NEEDS.filter(need=>need.tone===tone).length;
    $("Count").textContent=`${tally("yes")} done, ${tally("part")} partly, ${tally("no")} still to do.`;
-   $("Next").innerHTML="<strong>What we try next.</strong> Find out why two waves can’t share one place. A push alone doesn’t keep two electrons apart: if it is weak they melt into one, and if it is strong enough each of them bursts. Then find out what would keep a weak charge in the middle. And look for a reason behind the numbers that we now choose: how hard the wave is held, how strong the charge is, and how much it all weighs.";
+   $("Next").innerHTML="<strong>What we try next.</strong> Find out why two waves can’t share one place. A push can keep two electrons apart, but only if it is about a thousand times stronger than the electric one. If it is much weaker they melt into one, if it is a few times stronger still each of them bursts, and real electrons don’t show such a push at all. Then find out what would keep a weak charge in the middle. And look for a reason behind the numbers that we now choose: how hard the wave is held, how strong the charge is, and how much it all weighs.";
    // The rest is there for those who want it, but folded away
    let back=false;
    for(const chapter of CHAPTERS){const h=document.createElement("h2"),p=document.createElement("p"),grid=document.createElement("div");

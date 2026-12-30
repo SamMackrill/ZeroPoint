@@ -78,6 +78,69 @@ class ApartTests(unittest.TestCase):
             s.move_more(lambda f: torch.cat([f.narrow(k, 1, f.shape[k]-1), f.narrow(k, f.shape[k]-1, 1)] if ahead else [f.narrow(k, 0, 1), f.narrow(k, 0, f.shape[k]-1)], k), a_, ahead)
             self.assertAlmostEqual(s.second()/before, 1, delta=.01)
 
+    def test_the_edge_soaks_up_waves_but_not_the_field_of_the_two(self):
+        s, large = (self.two(dict(), apart=12, size=size) for size in ((36, 26, 24), (56, 46, 44)))
+        edge, waved = s.rim > .1, copy.deepcopy(s)
+        waved.r_ = waved.r_+float(s.r_[edge].abs().mean())*torch.cos(2*s.x[1])*edge
+        ripple = []
+        for time in (0, 24):
+            for one in (s, waved):
+                one.go(time)
+            d = copy.deepcopy(s)
+            d.x_, d.r_, d.t, d.r = waved.x_-s.x_, waved.r_-s.r_, [p-q for p, q in zip(waved.t, s.t)], [p-q for p, q in zip(waved.r, s.r)]
+            ripple.append(d.second())
+        self.assertLess(ripple[1], .2*ripple[0])
+        self.assertLess(float(s.off_count()[2:-2, 2:-2, 2:-2].sum().abs()), .01*self.STRONG*float(s.count().sum()))       # and no charge is left there, but for the little of the waves that gets that far
+        large.go(24)                                              # its walls are ten steps further out
+        self.assertAlmostEqual(float(s.r_[edge].sum()/large.r_[10:-10, 10:-10, 10:-10][edge].sum()), 1, delta=.05)
+
+    def test_the_field_beyond_the_walls_is_counted_in(self):
+        inside, all_of_it = [], []
+        for size in ((32, 20, 20), (48, 36, 36)):
+            s = self.two(dict(), apart=10, size=size)
+            inside.append(s.second())
+            all_of_it.append(s.second()+s.outside())
+        self.assertGreater(inside[1]-inside[0], 4*abs(all_of_it[1]-all_of_it[0]))
+        self.assertAlmostEqual(all_of_it[0]/all_of_it[1], 1, delta=.02)
+
+    def test_a_knock_to_the_side_keeps_the_count(self):
+        with patch.object(a, "settled", lambda *_: (self.r, self.look)), patch.object(a, "ROUGH", .5), patch.object(a, "HBAR", 4):
+            s, _ = a.lopsided(self.STRONG/a.ELECTRIC, self.REACH*.5, 8, (22, 14, 14))
+        self.assertAlmostEqual(float(s.count().sum()), 8, delta=.01)
+        self.assertLess(float(s.off_count()[2:-2, 2:-2, 2:-2].abs().max()), 1e-6)
+        ss = b.square(s.s)
+        self.assertGreater(float((s.x[1]*ss).sum()/ss.sum()), .3)
+
+    def test_rubbing_takes_energy_and_nothing_else(self):
+        free, rubs = (self.two(dict(), apart=12, size=(36, 28, 28)) for _ in range(2))
+        rubs.rub, before = .3, rubs.off_count()
+        for s in (free, rubs):
+            s.w = s.w+.02*s.p                                     # the holes begin to breathe
+            s.go(8)
+        self.assertLess(rubs.energy(), free.energy()*(1-1e-4))
+        self.assertAlmostEqual(float(rubs.count().sum()/free.count().sum()), 1, delta=1e-3)
+        self.assertLess(float((rubs.off_count()-before)[8:-8, 8:-8, 8:-8].abs().max()), 1e-6)
+
+    def test_where_the_electric_charge_is(self):
+        for q in (1, -1):
+            s = self.two(dict(q=q, turns=q))
+            for side, one in zip(s.sides(), (1, q)):
+                here = s.electric()*side[:-1, :-1, :-1]*(s.rim == 0)[:-1, :-1, :-1]
+                self.assertAlmostEqual(float(here.sum()), one, delta=.03)
+
+    def test_the_pieces_of_a_wave(self):
+        s = self.two(dict())
+        s.s = torch.zeros_like(s.s)
+        s.s[0, 10:14, 12:16, 12:16], s.s[3, 30:33, 12:16, 12:16] = .9, 1       # two blocks, one of 64 places round the left charge, and one of 48 round the right one
+        for bridge, shares, charges in ((0, [64*.81, 48], [1, 1]), (.5, [64*.81+48+16*.25], [2]), (.1, [64*.81, 48], [1, 1])):       # none, a thin one, and one that is hardly there
+            s.s[1, 14:30, 14, 14] = bridge
+            found, much = s.pieces()
+            self.assertEqual(len(found), len(shares))
+            for p, q in zip(found, shares):
+                self.assertAlmostEqual(p, q/sum(shares), delta=1e-6)
+            for p, q in zip(much, charges, strict=True):
+                self.assertAlmostEqual(p, q, delta=.05)
+
     def test_a_knock_sends_them_towards_each_other(self):
         gap = []
         for push in (0, .3):
@@ -92,6 +155,7 @@ class ApartTests(unittest.TestCase):
     def test_the_lab_has_everything(self):
         a.check(self.data)
         for spoil in (lambda d: d.pop("map"), lambda d: d["films"].pop("electron/1/0.1"), lambda d: d["films"]["electron/1400/0.1"]["rows"][3].pop(), lambda d: d["map"][0].pop("tried"),
+                      lambda d: d["map"][0].pop("melted"), lambda d: d["map"][0]["melted"].__setitem__("weighs", math.nan),
                       lambda d: d["films"]["electron/1400/0.1"]["sheets"].__setitem__(0, "AAAA"), lambda d: d["set"].__setitem__("reach", 3)):
             broken = copy.deepcopy(self.data)
             spoil(broken)
@@ -155,6 +219,41 @@ class ApartCardTests(unittest.TestCase):
         with s.resident(save=True):
             s.go(4., .25)
         self.assertEqual(s.looks, 2)
+
+    def test_a_card_does_the_same_as_the_processor(self):
+        context = a.gpu_both.card()
+        if not context or not context.has_fp64:
+            self.skipTest("needs a card with doubles")
+        torch.set_num_threads(2)
+        one = a.Matter(32, .5, strong=self.STRONG, reach=self.REACH).mix(1, 2.5).settle(2, tol=1e-4)
+        r, look = one.report(), a.looks(one)
+        for other in (dict(), dict(q=-1, turns=-1)):              # two alike keep it all on the card, two unlike don't
+            card, plain, mixed = (a.Apart(look, (36, 26, 24), .5, .5, .5*b.HOLD, [dict(), other], 12, magnet=r["magnet"]/.5, off=r["off"]/.5, strong=self.STRONG, reach=self.REACH, weighs=r["energy"]) for _ in range(3))
+            plain.card = None
+            edge = plain.rim > .1
+            for s in (card, plain):
+                s.r_ = s.r_+.1*float(s.r_.abs().max())*torch.cos(2*s.x[1])*edge       # and a ripple at the edge
+                s.go(8)
+            size = float(plain.r_[edge].abs().max())
+            self.assertGreater(size, 0)
+            self.assertLess(float((card.r_-plain.r_)[edge].abs().max())/size, 1e-3)
+            for p, q in zip((*card.r, *card.t, card.x_), (*plain.r, *plain.t, plain.x_)):
+                self.assertLess(float((p-q).abs().max()/q.abs().max()), 1e-3)
+            for s in (card, plain):                               # and the walls of their holes rub
+                s.rub = .3
+                s.go(8)
+            for p, q in ((card.p, plain.p), (card.w, plain.w), (card.s, plain.s)):
+                self.assertLess(float((p-q).abs().max()/q.abs().max()), 1e-3)
+            # Open and closed boxes in one go: what is on the card must not get lost
+            whole = copy.copy(mixed)
+            whole.card, whole.ones = None, copy.deepcopy(mixed.ones)
+            with mixed.resident(save=True):
+                for s in (mixed, whole):
+                    s.go(2)
+                    s.go(2, open=False)
+                    s.go(2)
+            self.assertLess(float((mixed.r_-whole.r_).abs().max()/whole.r_.abs().max()), 1e-3)
+            self.assertLess(float((mixed.s-whole.s).abs().max()), 1e-3)
 
 
 if __name__ == "__main__":

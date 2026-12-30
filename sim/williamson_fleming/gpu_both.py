@@ -21,7 +21,7 @@ static inline float3 turn(float4 u, float3 v) { float3 t=2*cross(u.xyz,v); retur
 __kernel void push(__global const float4* p, __global const float4* s, __global const float4* u, __global float4* w, __global float4* v, __global float4* e,
                    __global const float* rim, __global const float4* wall, __global const float4* wind, const int nx, const int ny, const int nz, const float m, const float h, const float hold, const float dt
 #ifdef SECOND                                                // the field of the second charge (apart.py): along each edge, and in the fourth place that of the place itself
-                   , __global const float4* t, __global float4* r, const float reach, const float strong
+                   , __global const float4* t, __global float4* r, const float reach, const float strong, __global float4* mean, __global float4* soaked, const float lag, const float rub
 #endif
                    ) {
     const int i=get_global_id(0); if (i>=nx*ny*nz) return;
@@ -78,18 +78,27 @@ __kernel void push(__global const float4* p, __global const float4* s, __global 
     w[i]=(float4)((w[i].xyz-dt*g/m2)*slow,0);
     v[i]=(v[i]-dt*k)*slow;
 #ifdef SECOND
+    w[i].xyz-=rub*dt*dot(w[i].xyz,way)*way;
     r[i]+=dt*pull;
+    mean[i]+=dt/lag*(r[i]-mean[i]);                          // near the walls what swings is soaked up, and the field that the two have there anyway stays
+    soaked[i]=(float4)((mean[i].xyz-r[i].xyz)*(1-slow),0);
 #endif
 }
 
 __kernel void move(__global float4* p, __global float4* s, __global float4* u, __global const float4* w, __global const float4* v, __global const float4* e, const int all, const float dt
 #ifdef SECOND
-                   , __global float4* t, __global const float4* r
+                   , __global float4* t, __global float4* r, __global const float4* soaked, const float reach, const int nx, const int ny, const int nz
 #endif
                    ) {
     const int i=get_global_id(0); if (i>=all) return;
     p[i]+=dt*w[i]; s[i]+=dt*v[i];
 #ifdef SECOND
+    const float4 d=soaked[i];                                // what the walls take from the edges changes the places too, or the field would no longer fit to the count
+    float gone=d.x+d.y+d.z;
+    if (i/(ny*nz)) gone-=soaked[i-ny*nz].x;
+    if (i/nz%ny) gone-=soaked[i-nz].y;
+    if (i%nz) gone-=soaked[i-1].z;
+    r[i]+=(float4)(d.xyz,-gone/(reach*reach));
     t[i]+=dt*r[i];
 #endif
     for (int a=0; a<3; a++) {

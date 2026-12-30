@@ -351,6 +351,9 @@ class Two(Space):
 
     def go(self, time, dt=.25, open=True):
         if not (self.card and open):
+            if self._card_loaded:                                # what is on the card is newer. Next time it takes over what comes out here.
+                self.card.save(self)
+                self._card_loaded = False
             return super().go(time, dt, open)
         if not self._on_card and getattr(self.card, "context", None) and self.card.context.has_fp64:
             with self.resident(save=True):

@@ -314,7 +314,7 @@ class Thing:
         size = float((self.site*ss*far).sum()/(self.site*ss).sum())
         off = self.off() if self.charge else 0.
         # The spin as momentum that goes round: in the wave, in the pairs, and in the crossed fields of the charge and the magnet
-        turns, u = times(pure(a), self.s)-times(self.s, self.k), self.u
+        turns, u = times(pure(a), self.s)-self.counting(self.s), self.u
         wave = .25*float((self.site*(turns*self.round(self.H, self.s)).sum(0)).sum())
         some = self.m**2*float((self.site*(cross(a, self.p)*cross(self.H, self.p)).sum(0)).sum())
         cross_ = sum(float((self.edge[b]*((cut(a, b, 2)-turn(u[b], cut(a, b, 2, 1)))*(cut(self.H, b, 2)-turn(u[b], cut(self.H, b, 2, 1)))).sum(0)).sum()) for b in (0, 1))

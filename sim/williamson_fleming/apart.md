@@ -2,11 +2,11 @@
 
 In [When two meet](meet.md) two of our electrons melt into one as soon as they touch, and real electrons never do that. Ray Fleming says that there is a second charge besides the electric one: matter pushes matter away, and pulls antimatter in. Here we give our electrons one, and see whether it helps.
 
-**It can, but only if it is about a thousand times as strong as the electric charge. If it is only as strong, as Fleming says in his book, two electrons melt just as before. If it is a few hundred times stronger, slow ones turn round before they touch, but fast ones get through and melt. From about a thousand times on, two of ours weigh more as one than apart, so they gain nothing by melting. But not far above that, the same push tears each electron apart from inside.**
+**It can, but only if it is about a thousand times as strong as the electric charge. If it is only as strong, as Fleming says in his book, two electrons melt just as before. If it is a few hundred times stronger, slow ones turn round before they touch, but fast ones get through and melt. Only from about a thousand times on do two of ours weigh more as one than apart, so that they gain nothing by melting. And at two to three times that, the same push tears each electron apart from inside.**
 
 **And real electrons don't show such a push. So this isn't what keeps them apart, and we still don't have what does.**
 
-Run it with `python -m sim.williamson_fleming.apart`. Most of the time goes on letting each electron settle, which takes some hours. The films and the map then take a few minutes on a graphics card. The lab's "Keeping two apart" tab shows films of these runs.
+Run it with `python -m sim.williamson_fleming.apart`. Most of the time goes on letting each electron settle, which takes some hours. The films then take a few minutes on a graphics card, and the map an hour or two. The lab's "Keeping two apart" tab shows films of these runs.
 
 ## What Fleming says
 
@@ -37,7 +37,7 @@ The second charge fades beyond about 4 to 5 pm here. We watched for 200 zeptosec
 | as Fleming's | melt | melt | melt | melt |
 | 200 times | part | melt | melt | melt |
 | 400 times | part | part | melt | melt |
-| 1400 times | part | part | part | melt, and part again later |
+| 1400 times | part | part | part | melt into a long tube |
 
 An electron and a positron pull each other in with both charges, whether the second one is weak or strong, and most of their waves wipe each other out. In our films 79% of their waves are gone after 200 zs if it is weak, and 95% if it is strong.
 
@@ -45,25 +45,30 @@ An electron and our "proton" melt into a lump without an electric charge if the 
 
 ## Would two rather be one?
 
-Ours melt because one hole in the aether costs less than two ([When two meet](meet.md)). So we put twice the wave into one charge, let it settle, and compared what it weighs with two electrons far apart. Below 100% two gain by melting. Above it they don't.
+Ours melt because one hole in the aether costs less than two ([When two meet](meet.md)). So how much do two weigh as one? We pushed two into each other. Once they had melted, we made the walls of their hole rub, so that all that swings dies down, and waited until nothing changed any more. That takes energy out of the lump, but no wave. We did the same with two that stay far apart, and compared the two weights. All of them got a knock to the side first, so that nothing stands up only because it is even on all sides. Below 100% two gain by melting. Above it they don't.
 
 | Second charge | fades beyond 1.1 pm | 2.3 pm | 5 pm | 11 pm |
 |---:|---:|---:|---:|---:|
-| 100 times | 93.1% | 93.5% | 94.2% | 95.1% |
-| 200 times | 93.3% | 94.0% | 95.3% | 96.8% |
-| 400 times | 93.5% | 94.8% | 97.0% | 99.6% |
-| 700 times | 93.8% | 95.7% | 98.8% | 102.5% |
-| 1000 times | 94.0% | 96.3% | 100.0% | 101.4% |
-| 1400 times | 94.3% | 97.0% | 101.0% | 101.9% |
-| 2000 times | 94.7% | 97.7% | 100.8% | bursts |
-| 2800 times | 95.0% | 98.4% | bursts | bursts |
-| 4000 times | 95.5% | 99.1% | bursts | bursts |
+| 100 times | 93.4% | 93.8% | 94.5% | 95.3% |
+| 200 times | 93.5% | 94.3% | 95.6% | 96.9% |
+| 400 times | 93.8% | 95.1% | 97.3% | 99.5% |
+| 700 times | 94.1% | 95.9% | 99.0% | 101.8% |
+| 1000 times | 94.3% | 96.6% | 100.2% | two again |
+| 1400 times | 94.6% | 97.2% | 100.8% | 102.2% |
+| 2000 times | 94.9% | 98.0% | 100.6% | bursts |
+| 2800 times | 95.3% | 98.6% | bursts | bursts |
+| 4000 times | 95.7% | 99.3% | bursts | bursts |
 
-"bursts" means that even a single one doesn't hold together (see below). The two in the middle of a melted pair also have two electric charges and not one. That adds only about 0.3% to these numbers.
+"bursts" means that even a single one doesn't hold together (see below). "two again" means that the lump came apart as it settled, into two electrons. They weigh 100.3%, as they should: they still push each other a little.
 
-So with a push that is felt out to about 5 pm, two would rather stay two from about 1000 times on. If it is felt out to 11 pm, a little over 400 times will do.
+So if the push is felt out to about 5 pm, two weigh the same either way at about 1000 times. If it is felt out to 11 pm, somewhere between 400 and 700 times will do. If it fades sooner, even 4000 times isn't enough.
 
-**What becomes of two that have melted?** Ours fits with the table. At 1400 times, the two with 22 keV each run into each other after about 50 zeptoseconds and swing about in one lump. After some 630 they come apart again, and at 760 they are 17 pm apart and on their way. We followed more of them for as long, on a coarser grid. At 400, 700 and 1000 times they were still touching at the end. At 1400 and 2000 times they had come apart, after 400 to 600 zeptoseconds.
+**Do two that have melted come apart again?** That hangs on how far the push is felt. We let some of them go on for 1500 zeptoseconds without any rubbing.
+
+- **If it fades beyond about 5 pm, they don't.** At 1400 times, the two with 22 keV each run into each other after about 50 zeptoseconds and swing about in one lump. After some 700 the lump gets longer and longer. At 1100 the middles of its two halves are 18 pm from each other, but the wave still goes all the way through. It is one long tube, and the two electric charges wander about in it. At 400, 700 and 1000 times they stay a lump. At 2000 times the lump breaks, but not into two electrons: one piece has two thirds of the wave and both electric charges, and the other has no charge.
+- **If it fades beyond about 11 pm, they do.** At 700 and at 1000 times the lump also gets longer and longer. But after 600 to 900 zeptoseconds it comes apart in the middle, and each half has half of the wave and one electric charge. They are two electrons again, and move off. At 1400 times it breaks into four pieces, and one of them has both charges.
+
+An earlier version of this page said that two come apart again with a push of 5 pm too. That was wrong. We had only looked at how far apart the two halves of the lump were, and not at what was between them.
 
 ## How much can they bring?
 
@@ -74,7 +79,7 @@ Two that bring enough energy get through all the same. We set two off from 10 to
 | 100 times | under 0.2 | 0.4 | 1.9 | 5.9 |
 | 200 times | under 0.2 | 0.6 | 4.3 | 11.6 |
 | 400 times | under 0.2 | 1.2 | 8.5 | 21.3 |
-| 700 times | under 0.3 | 1.8 | 14.4 | 46.3 |
+| 700 times | under 0.3 | 1.8 | 14.4 | 37.5 |
 | 1000 times | under 0.3 | 3.3 | 24.1 | 54.8 |
 | 1400 times | under 0.3 | 4.0 | 37.0 | 89.6 |
 | 2000 times | under 0.4 | 6.7 | 53.9 | bursts |
@@ -101,7 +106,7 @@ Because each electron feels its own push. Each part of its wave pushes the other
 
 Without a second charge it is 2.1 pm. Where the numbers jump, the electron has burst. If the push is felt out to about 5 pm, it is drawn out into a tube some 30 pm long with half of the wave at each end, or at 4000 times into a ring. If it is felt further out, it breaks into two or three lumps. Only one of them has the electric charge, and the others are nothing but wave in a hole of its own.
 
-So if the push is felt out to about 5 pm there is a window, from about 1000 to somewhat over 2000 times the electric charge, where two would rather be two and each still holds together.
+So if the push is felt out to about 5 pm there is a window, from about 1000 to somewhat over 2000 times the electric charge, where two weigh less apart than as one and each still holds together.
 
 One thing it doesn't cure: the electric charge still sits at one end of the wave, as in [Charge and spin in one](both.md#its-charge-sits-at-one-end).
 
@@ -119,18 +124,21 @@ We don't know how to get it from the pairs. In quantum mechanics it isn't a push
 
 ## How sure are we of the numbers?
 
-- **The grid.** We took the pair at 1400 times with 10 keV each, and made the steps of the grid smaller (0.7 times) and larger (1.6 times). The two turned round 10.4 pm from each other every time, and also in a box with three times the volume. So the tables don't hang on the grid that we used for them.
-- **What must not change.** In the films in which two electrons part, the energy stays the same to within 0.5% once the push is over, and the count to within 0.1%. When they melt, waves fly off and take up to 4% of the energy out of the box.
+- **The grid.** We took the pair at 1400 times with 10 keV each, and made the steps of the grid smaller (0.7 times) and larger (1.6 times). The two turned round 10.3 to 10.4 pm from each other every time, and also in a box with three times the volume. So the tables don't hang on the grid that we used for them.
+- **What must not change.** In the films in which two electrons part, the energy stays the same to within 0.5% once the push is over, and the count to within 0.1%. When they melt, waves fly off and take up to about 4% of the energy out of the box.
+- **The edge of the box.** Waves have to get out there, but the field that the two have at rest has to stay. So we soak up only what differs from the mean of what was there lately. And whatever the edge takes, the field must still fit to the count, or it is as if a charge stood there. Our first version for the graphics card let no waves of the second field out at all, and the one for the processor ate up the field at rest. We mended both and made all of the runs again. In the map, one limit moved by a step: the pair at 700 times whose push is felt furthest bears 37.5 keV, and not 46.3. All films ended as before. In a box with nearly eight times the volume of that for the films, two that melt at 1000, 1400 and 2000 times do the same whether the edge soaks up anything or not.
+- **Weighing a lump.** A little of the wave gets lost at the edge of the box while a lump comes to rest, and we make up for that. The second field goes on outside the box, and we add what is out there. On a grid with steps 0.6 times as long, the weights at 1000 and 1400 times came out the same to within 0.04% (for a push that is felt out to 5 pm). The last number in the last column is less sure: that lump got so long that it touched the edge of the box.
 - **Nobody pushes.** The map takes it for granted that two that start 10 to 14 pm apart don't melt if nobody pushes them. We tried it for each entry. All of them moved apart, but one pair hung where it was.
 - **How one settles.** On the coarser grid each electron had to settle from two different uneven starts. Those that don't burst came out the same to within 0.1% in energy.
-- **A slip that we mended.** At first the field of the second charge tore a little each time that the grid moved along with the two, and that showed in the energy of long runs. All of the runs here were made after that, and there is a test for it now.
-- **The faster way.** The last of the runs were made with a version that keeps everything on the graphics card. For the pair above it gives the same film as before: the energy to within one part in a million, and the places to within a millionth of a picometre.
+- **When the grid moves.** At first the field of the second charge tore a little each time that the grid moved along with the two, and that showed in the energy of long runs. All of the runs here were made after that, and there is a test for it now.
+- **The faster way.** The runs keep everything on the graphics card. A test lets it go side by side with the plain version, with a ripple at the edge, and the two have to agree to within 0.1%.
 
 ## What is wrong with it?
 
 - **It is a guess on top of a guess.** Nothing in Fleming's texts says that the count of our wave is his second charge.
 - **We chose how strong it is and how far it is felt.** Nothing in the rules tells us.
 - **It needs a strength that real electrons don't show.**
+- **Ours aren't quite at rest.** In the films each one is round about its axis, as we let it settle. If it gets a knock to the side and comes to rest again, it weighs up to 0.9% less. Its electric charge then doesn't stay at one end but keeps going round, nearer to the middle. The weights above allow for that, the films and the limits don't. We look into it next.
 - All that is wrong with a single one ([there](both.md#where-it-falls-short)) is wrong here too.
 
 ## Sources

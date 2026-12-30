@@ -29,6 +29,7 @@ from .both import COMPTON, F, HBAR, HOLD, TAU, Thing, axis, cross, cut, pure, se
 from .meet import COLS, Two, filed, poles, sheets
 
 OUT = Path(__file__).with_name("output")/"apart.json"
+LAG = 1                                                        # near the walls we take the mean of the second field over this long, times how far it reaches
 ELECTRIC = (4*math.pi)**2/HBAR**2                              # as strong as this, two electrons push each other as hard as their electric charges do
 
 
@@ -148,14 +149,23 @@ class SecondSteps(gpu_both.Steps):
         for kernel, (i, j) in ((self.push, (16, 17)), (self.move, (8, 9))):
             kernel.set_buf(i, self.buffers["t"])
             kernel.set_buf(j, self.buffers["r"])
+        self.buffers["mean"], self.soaked = context.empty(self.items*16), context.empty(self.items*16)
+        self.push.set_buf(20, self.buffers["mean"])
+        self.push.set_buf(21, self.soaked)
+        self.move.set_buf(10, self.soaked)
+        for i, n in enumerate(size, 12):
+            self.move.set_i32(i, n)
 
     def load(self, space):
         super().load(space)
         self.push.set_f32(18, 1/space.reach)
+        self.move.set_f32(11, 1/space.reach)
         self.push.set_f32(19, space.strong)
+        self.push.set_f32(22, LAG*space.reach)
+        self.push.set_f32(23, space.rub)
         if self.context.has_fp64:
             self._init_diag()["meas"].set_f64(15, 1/space.reach)
-        for k, edges, places in (("t", space.t, space.x_), ("r", space.r, space.r_)):
+        for k, edges, places in (("t", space.t, space.x_), ("r", space.r, space.r_), ("mean", space.mean, torch.zeros_like(space.r_))):
             out = np.zeros((*self.size, 4), np.float32)
             for a, f in enumerate(edges):
                 sl = [slice(None)]*3
@@ -166,15 +176,16 @@ class SecondSteps(gpu_both.Steps):
 
     def save(self, space):
         super().save(space)
-        for k, (edges, places) in (("t", ("t", "x_")), ("r", ("r", "r_"))):
+        for k, edges, places in (("t", "t", "x_"), ("r", "r", "r_"), ("mean", "mean", None)):
             f = self.read(k, four=True)
             setattr(space, edges, [cut(f[..., a], a, 3).contiguous() for a in range(3)])
-            setattr(space, places, f[..., 3].contiguous())
+            if places:
+                setattr(space, places, f[..., 3].contiguous())
 
 
 class Apart(Two):
-    """Two on one grid, with the second charge. t and x_ are its field, r and r_ how fast they change."""
-    on_card = SecondSteps
+    """Two on one grid, with the second charge. t and x_ are its field, r and r_ how fast they change. If `rub` is more than 0, what they do dies down: it slows how pairs get longer and shorter, and so the walls of a hole. That takes energy away, but no count, and all fields still fit to what makes them."""
+    on_card, rub = SecondSteps, 0.
 
     def __init__(self, look, *some, strong, reach, weighs=1., **more):
         self.weighs, self.strong, self.reach, self.look = weighs, strong, reach, look
@@ -187,6 +198,7 @@ class Apart(Two):
         super().mend(tol)
         self.r_ = self.fits(-self.strong*self.count(), tol, self.open_space())
         self.r = [cut(self.r_, a, 3)-cut(self.r_, a, 3, 1) for a in range(3)]
+        self.mean = [r.clone() for r in self.r]
         self.look = None
 
     def move_more(self, move, a, ahead):
@@ -198,7 +210,7 @@ class Apart(Two):
                 new.copy_(2*last-before)
             return f
         self.x_, self.r_ = on(self.x_), on(self.r_)
-        self.t, self.r = ([on(f, b) for b, f in enumerate(q)] for q in (self.t, self.r))
+        self.t, self.r, self.mean = ([on(f, b) for b, f in enumerate(q)] for q in (self.t, self.r, self.mean))
 
     def lay_field(self, one, a):
         x, y = (cut(q, a, 3)+(.5 if a == b else 0) for b, q in enumerate((self.x[0]-float(one["x"][0]), self.x[1])))
@@ -278,6 +290,47 @@ class Apart(Two):
             cut(f, a, 3, 1).sub_(self.r[a])
         return f
 
+    def outside(self):
+        """The energy that the second field has beyond the walls. What is missing in Gauss's law at the outermost places is what goes on out there."""
+        off, wall = self.off_count(), torch.zeros_like(self.r_, dtype=torch.bool)
+        for a in range(3):
+            for end in (0, -1):
+                wall.select(a, end).fill_(True)
+        return -.5/self.strong*float((off*self.r_)[wall].sum())
+
+    def electric(self):
+        """How much electric charge there is in each unit cube of the grid, from the electric field lines that begin there. Each of the two has 1 or -1 in all, spread over the space where the pairs don't agree."""
+        field = []
+        for a in range(3):
+            b, c = (a+1) % 3, (a+2) % 3                           # the field along a goes through a square with sides along b and c
+            one, two = times(cut(self.u[b], c, 3), cut(self.u[c], b, 3, 1)), times(cut(self.u[c], b, 3), cut(self.u[b], c, 3, 1))
+            turned = times(one, undo(two))
+            low, high = cut(self.p, c, 3), cut(self.p, c, 3, 1)   # the pairs at its corners, each brought to the first one
+            pairs = cut(low, b, 3)+turn(cut(self.u[b], c, 3), cut(low, b, 3, 1))+turn(cut(self.u[c], b, 3), cut(high, b, 3))+turn(one, cut(high, b, 3, 1))
+            field.append(-2*torch.sign(turned[0])*(turned[1:]*pairs/4).sum(0))
+        return sum(cut(f, a, 3, 1)-cut(f, a, 3) for a, f in enumerate(field))/4/math.pi
+
+    def pieces(self, least=.1):
+        """The waves can break into pieces, with next to nothing between them (less than `least` of what there is where there is most). How much of them is in each, the largest first, and how much electric charge is nearest to each?"""
+        ss = square(self.s)
+        left, found = ss > least*ss.max(), []
+        whole, inside = ss[left].sum(), self.rim == 0
+        while left.any():
+            piece, size = (ss*left == (ss*left).max())[None, None].float(), 0
+            while size < float(piece.sum()):
+                size = float(piece.sum())
+                for _ in range(8):
+                    piece = torch.nn.functional.max_pool3d(piece, 3, 1, 1)*left
+            piece = piece[0, 0] > 0
+            found.append((float(ss[piece].sum()/whole), self.x[:, piece]))
+            left = left & ~piece
+        found = sorted((q for q in found if q[0] > .005), key=lambda q: -q[0])
+        charge = self.electric()*inside[:-1, :-1, :-1]*inside[1:, 1:, 1:]
+        some = charge.abs() > 1e-5                                 # (the rest is next to nothing, even all of it together)
+        where, much = self.x[:, :-1, :-1, :-1][:, some]+.5, charge[some]
+        near = torch.stack([torch.cat([torch.cdist(part.T, places.T).amin(1) for part in where.split(4096, 1)]) for _, places in found]).argmin(0)
+        return [q[0] for q in found], [float(much[near == i].sum()) for i in range(len(found))]
+
     def along(self, u, s, a):
         s, zero = super().along(u, s, a), torch.zeros_like(self.t[a])
         return times(s, torch.stack([torch.cos(self.t[a]), zero, zero, torch.sin(self.t[a])]))
@@ -312,10 +365,19 @@ class Apart(Two):
             cut(push[a], b, 3, 1).add_(q)
             cut(push[b], a, 3, 1).sub_(q)
             cut(push[b], a, 3).add_(q)
+        way = self.p/torch.sqrt(square(self.p)).clamp(1e-9)
         super().step(dt, slow)
-        slow = slow if torch.is_tensor(slow) else torch.full_like(self.x_, slow)
-        self.r = [(r+dt*f)*cut(slow, a, 3) for a, (r, f) in enumerate(zip(self.r, push))]
-        self.r_ = (self.r_+dt*middle)*slow
+        if self.rub:                                              # (the places have gone their step already)
+            less = self.rub*dt*(self.w*way).sum(0)*way
+            self.w, self.p = self.w-less, self.p-dt*less
+        # Near the walls what swings is soaked up, and the field that the two have there anyway stays: that is the `mean` of what was there lately. (No wave of this field takes longer than 2π·reach to swing once.) What is taken from the edges changes the places too, or the field would no longer fit to the count (`off_count`), as if a charge stood there.
+        self.r, self.r_ = [r+dt*f for r, f in zip(self.r, push)], self.r_+dt*middle
+        for a, (r, mean) in enumerate(zip(self.r, self.mean)):
+            mean = self.mean[a] = mean+dt/LAG/self.reach*(r-mean)
+            soaked = (mean-r)*(1-cut(slow, a, 3))
+            r.add_(soaked)
+            cut(self.r_, a, 3).sub_(self.reach**2*soaked)
+            cut(self.r_, a, 3, 1).add_(self.reach**2*soaked)
         self.t, self.x_ = [t+dt*r for t, r in zip(self.t, self.r)], self.x_+dt*self.r_
 
 
@@ -326,7 +388,7 @@ REACH, STRENGTHS, PUSHES = 10, [1, 200, 400, 1400], [.05, .1, .2, .3]     # for 
 WHO = {"electron": dict(), "positron": dict(q=-1, turns=-1), "proton": dict(q=-1)}     # what the other one is. Our proton weighs as much as our electron.
 BEGIN, LONG, BOX, FINE, SHOWN, EVERY = 13, 200, (76, 40, 40), .5, (52, 28), 2      # pm, zeptoseconds, and then in 1/m
 FILMS = [("electron", s, p) for s in STRENGTHS for p in PUSHES]+[(who, s, .1) for who in ("positron", "proton") for s in (1, 1400)]
-LATER = {("electron", 1, .05): (300, BOX), ("electron", 200, .05): (300, BOX), ("electron", 1400, .3): (760, (72, 46, 46))}         # these take longer. Until when, and in which box?
+LATER = {("electron", 1, .05): (300, BOX, EVERY), ("electron", 200, .05): (300, BOX, EVERY), ("electron", 1400, .3): (1100, (84, 60, 60), 3)}         # these take longer. Until when, in which box, and how often do we look?
 ROUGH, REACHES, MANY = .8, [2.5, 5, 10, 20], [100, 200, 400, 700, 1000, 1400, 2000, 2800, 4000]     # for the map: how hard two may be pushed before they melt
 MAP = [(s, r) for r in REACHES for s in MANY]+[(1, max(REACHES))]
 STEPS = [0, .0125, .025, .05, .075, .1, .15, .2, .25, .3, .4, .5]
@@ -403,11 +465,16 @@ def shown(m):
 SET = dict(compton=COMPTON, spin=HBAR/2, rows=WHAT, reach=REACH, strengths=STRENGTHS, pushes=PUSHES, begin=BEGIN, long=LONG, m=FINE, rough=ROUGH, size=shown(FINE), cols=COLS, reaches=REACHES)
 
 
+def pair(strong, reach, m, other, apart, box):
+    """Two on a grid, at rest, and what one of them is like"""
+    r, look = settled(strong, reach, m)
+    return Apart(look, [2*round(b/m/2) for b in box], m, m, HOLD*m, [dict(), other], round(apart/m), magnet=r["magnet"]/m, off=r["off"]/m, strong=strong*ELECTRIC, reach=reach/m, weighs=r["energy"]), r
+
+
 def ride(strong, reach, m, other, apart, push, long, box=BOX, every=EVERY, top=None, stop=False):
     """Two at rest, `apart` from each other, each then pushed towards the other until it has `push` times as much motion as it weighs. What becomes of them until `long`, or with `stop` until they part or touch? With `top`, a film as well."""
     torch.set_num_threads(int(os.environ.get("APART_THREADS", 2)))
-    r, look = settled(strong, reach, m)
-    s = Apart(look, [2*round(b/m/2) for b in box], m, m, HOLD*m, [dict(), other], round(apart/m), magnet=r["magnet"]/m, off=r["off"]/m, strong=strong*ELECTRIC, reach=reach/m, weighs=r["energy"])
+    s, r = pair(strong, reach, m, other, apart, box)
     dt, rows, shots, full, begun = min(.25, .75/HOLD/m), [], [], float(square(s.s).max()), time.time()
     s.rate, tick = r["rate"]*m/2, max(1, round(every/m/dt/8))*8*dt
     left = knocks = round(16/m/dt/8) if push else 0
@@ -438,17 +505,16 @@ def ride(strong, reach, m, other, apart, push, long, box=BOX, every=EVERY, top=N
 
 
 def ending(rows):
-    """How does it end? They "part" without having touched, or they "melt", or they do and come apart again "later". None if that isn't clear yet."""
-    gap, last = [q[AT["x1"]]-q[AT["x0"]] for q in rows], rows[-1][AT["between"]]
-    touched, apart = max(q[AT["between"]] for q in rows) > JOINED, last < JOINED and gap[-1] > min(min(gap)+3, gap[0]+1)
-    return ("later" if apart else "melt") if touched else "part" if apart else None
+    """How does it end? They "melt" if they touch, or they "part" without that. None if that isn't clear yet. (The lump can get so long that little of it is `between` the two. That doesn't mean that they have come apart again.)"""
+    gap = [q[AT["x1"]]-q[AT["x0"]] for q in rows]
+    return "melt" if max(q[AT["between"]] for q in rows) > JOINED else "part" if gap[-1] > min(min(gap)+3, gap[0]+1) else None
 
 
 def film(job):
     """One of the films: `who` meets an electron, how strong the second charge is, and how hard they are pushed"""
     who, strong, push = job
-    one, (long, box) = pm(settled(strong, REACH, FINE)[0]), LATER.get(job, (LONG, BOX))
-    return ride(strong, REACH, FINE, WHO[who], BEGIN/one, push, long/1000*LIGHT/one, box, top=TOP)
+    one, (long, box, every) = pm(settled(strong, REACH, FINE)[0]), LATER.get(job, (LONG, BOX, EVERY))
+    return ride(strong, REACH, FINE, WHO[who], BEGIN/one, push, long/1000*LIGHT/one, box, every, TOP)
 
 
 def hardest(strong, reach):
@@ -467,23 +533,71 @@ def hardest(strong, reach):
 
 def brings(strong, reach, push):
     """How much energy the two bring with them, in keV: that of their motion, and what it took to bring them to where they begin"""
-    r, look = settled(strong, reach, ROUGH)
-    one, d = 510.99895/r["energy"], round(24/ROUGH)*ROUGH
-    return 2*510.99895*(math.sqrt(1+push**2)-1)+one*(4*math.pi+strong*ELECTRIC*whole_push(look, ROUGH/reach)**2*math.exp(-d/reach)/4/math.pi)/d
+    return 2*510.99895*(math.sqrt(1+push**2)-1)+510.99895/settled(strong, reach, ROUGH)[0]["energy"]*law(strong, reach)
 
 
-def doubled(strong, reach):
-    """What a charge with two electrons' worth of wave in it weighs, next to two electrons that are far apart. If that is less than 1, two would rather be one."""
-    one = settled(strong, reach, ROUGH)[0]
-    if one["size"] > BURST:
+def law(strong, reach, d=round(24/ROUGH)*ROUGH):
+    """The energy that it takes to bring two from far away to `d` (in 1/m) from each other. If we don't say, that is where they begin on the coarse grid."""
+    return (4*math.pi+strong*ELECTRIC*whole_push(settled(strong, reach, ROUGH)[1], ROUGH/reach)**2*math.exp(-d/reach)/4/math.pi)/d
+
+
+def lopsided(strong, reach, apart, box, much=.8):
+    """Two on the coarse grid whose waves have been knocked to one side, but with as much count as before. `settled` only knows round ones, and two that meet head on are just as even on all sides. Nothing would ever tell them which way to fall. (A knock half as hard isn't enough: a single one then stays nearly round for a long time.)"""
+    s, r = pair(strong, reach, ROUGH, dict(), apart, box)
+    more = 1+much*torch.tanh(ROUGH*s.x[1]/2)+much/2*torch.tanh(ROUGH*s.x[2]/2)
+    s.s, s.v = s.s*more, s.v*more
+    for _ in range(25):                                           # the fields must fit to the waves again, and that changes the count a little
+        less = math.sqrt(2*HBAR/float(s.count().sum()))
+        s.s, s.v, s.look = s.s*less, s.v*less, settled(strong, reach, ROUGH)[1]
+        s.mend()
+        if abs(float(s.count().sum())/2/HBAR-1) < 1e-3:
+            break
+    return s, r
+
+
+def at_rest(s, r, dt=.25):
+    """Let the walls of the holes rub until nothing changes any more. What do the two weigh then, with all that is beyond the walls? A little of the waves gets lost there, and that must count too. (Not longer than 4000/m: two that don't push each other drift about, and in the end one runs into a wall.)"""
+    s.rub, weights = .2, []
+    while len(weights) < 12 or s.time*s.m < 4000 and max(weights[-6:])/min(weights[-6:]) > 1+2e-5:
+        s.go(200*dt, dt)
+        weights.append((s.energy()+s.outside())/s.m+(2*HBAR-float(s.count().sum()))*r["rate"]/2)
+    return weights
+
+
+def alone(strong, reach):
+    """What one weighs at rest: half of what two weigh that are far apart, less their push"""
+    s, r = lopsided(strong, reach, 40, (80, 48, 48) if reach < 15 else (100, 64, 64))
+    weights = at_rest(s, r)
+    a, b = s.places()
+    return (weights[-1]-law(strong, reach, ROUGH*float(torch.sqrt(square(a-b)))))/2
+
+
+def melted(strong, reach, push=.5):
+    """What do two weigh as one, next to two that are far apart? If that is less than 1, two would rather be one. We push them into each other and wait until they are at rest. Also what one weighs next to a round one, how much of the waves is in each of the `pieces` in the end, and how much electric charge."""
+    torch.set_num_threads(int(os.environ.get("APART_THREADS", 2)))
+    if settled(strong, reach, ROUGH)[0]["size"] > BURST:
         return None
-    return min(Matter(60, ROUGH, ROUGH, HOLD*ROUGH, strong=strong*ELECTRIC, reach=reach/ROUGH).mix(seed, 7.5).settle(HBAR, tol=2e-5).report()["energy"] for seed in (1, 2))/2/one["energy"]
+    begun, dt = time.time(), .25
+    one = alone(strong, reach)
+    s, r = lopsided(strong, reach, 24, (84, 60, 60) if reach < 15 else (110, 84, 84))
+    for _ in range(10):
+        s.press(push/10)
+        s.go(8*dt, dt)
+    while between(s) < JOINED:
+        if s.time*ROUGH > 200:
+            raise RuntimeError(f"Two with a second charge of {strong:g}, felt to {reach:g}/m, didn't melt")
+        s.go(8*dt, dt)
+    weights = at_rest(s, r, dt)
+    shares, charges = s.pieces()
+    out = dict(weighs=weights[-1]/2/one, one=one/r["energy"], shares=shares, charges=charges, count=float(s.count().sum())/2/HBAR, time=s.time*ROUGH)
+    print(f"{time.time()-begun:5.0f} s", strong, reach, push, out, [round(w/2/one, 4) for w in weights[::max(1, len(weights)//8)]], flush=True)
+    return out
 
 
 def run(raw):
     """All of the runs, one after another. Each is written to the file `raw` once it has ended, so that one can stop and go on."""
-    done = json.loads(raw.read_text()) if raw.exists() else dict(films={}, map={}, doubled={})
-    for part, jobs, act in (("films", FILMS, film), ("map", MAP, lambda q: list(hardest(*q).items())), ("doubled", MAP, lambda q: doubled(*q))):
+    done = json.loads(raw.read_text()) if raw.exists() else dict(films={}, map={}, melted={})
+    for part, jobs, act in (("films", FILMS, film), ("map", MAP, lambda q: list(hardest(*q).items())), ("melted", MAP, lambda q: melted(*q))):
         for job in jobs:
             name = called(job)
             if name not in done[part]:
@@ -504,7 +618,7 @@ def pack(raw):
         strong, reach = (float(q) for q in name.split("/"))
         r, look = settled(strong, reach, ROUGH)
         tried = sorted([float(p), bool(ok), brings(strong, reach, float(p))] for p, ok in tried)
-        out["map"].append(dict(strong=strong, reach=reach, start=about(r), felt=whole_push(look, ROUGH/reach), doubled=raw["doubled"][name], tried=tried, bears=max((q[2] for q in tried if q[1]), default=None)))
+        out["map"].append(dict(strong=strong, reach=reach, start=about(r), felt=whole_push(look, ROUGH/reach), melted=raw["melted"][name], tried=tried, bears=max((q[2] for q in tried if q[1]), default=None)))
     out["map"].sort(key=lambda q: (q["reach"], q["strong"]))
     return tidy(out)
 
@@ -531,7 +645,7 @@ def inspect(data):
     need(data["set"] == tidy(SET), "they were made in another world")
     need(set(data["films"]) == {called(q) for q in FILMS}, "a film is missing")
     for job in FILMS:
-        r, (long, _) = data["films"][called(job)], LATER.get(job, (LONG, BOX))
+        r, long = data["films"][called(job)], LATER.get(job, (LONG,))[0]
         rows, one = r["rows"], pm(r["start"])
         whole(r["start"])
         need(len(rows) > 1 and all(len(q) == len(WHAT) and all(number(v) for v in q) for q in rows), "part of a run is missing")
@@ -544,9 +658,12 @@ def inspect(data):
         whole(q["start"])
         need(number(q["felt"]) and (len(q["tried"]) > 1) == (q["start"]["size"] < BURST), "part of the map is missing")
         if not q["tried"]:
-            need(q["bears"] is None and q["doubled"] is None, "one that has burst can't bear anything")
+            need(q["bears"] is None and q["melted"] is None, "one that has burst can't bear anything")
             continue
-        need(number(q["doubled"]) and .8 < q["doubled"] < 2 and all(number(p) and isinstance(ok, bool) and number(e) for p, ok, e in q["tried"]), "part of the map is missing")
+        lump = q["melted"]
+        need(.8 < lump["weighs"] < 2 and .95 < lump["one"] < 1.01 and number(lump["time"]) and .9 < lump["count"] < 1.01, "what two weigh as one is missing")
+        need(.95 < sum(lump["shares"]) < 1.001 and len(lump["charges"]) == len(lump["shares"]) and abs(sum(lump["charges"])-2) < .25, "what has become of two that melted is missing")
+        need(all(number(p) and isinstance(ok, bool) and number(e) for p, ok, e in q["tried"]), "part of the map is missing")
         need(q["tried"] == sorted(q["tried"], key=lambda v: (not v[1], v[0])) and not q["tried"][-1][1], "those that are pushed harder should be the ones that melt")
         need(q["bears"] == max(v[2] for v in q["tried"] if v[1]), "how much energy they bear is wrong")
 

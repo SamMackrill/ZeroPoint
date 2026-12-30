@@ -30,7 +30,7 @@
  </div>
  <h2>How strong does it have to be?</h2>
  <div class="blPair">
-  <div><p class="t" id="blApartOne"></p><canvas id="blApartOnePlot" class="blPlot" role="img" aria-label="What two electrons weigh as one, next to what they weigh apart, for second charges of different strength and reach. It goes up with the strength, and for the ones that reach far enough it gets past one."></canvas><p class="blKey" id="blApartOneKey"></p></div>
+  <div><p class="t" id="blApartOne"></p><canvas id="blApartOnePlot" class="blPlot" role="img" aria-label="What two electrons weigh as one, next to what they weigh apart, for second charges of different strength and reach. It goes up with the strength, and for those that reach far enough it gets past 100%."></canvas><p class="blKey" id="blApartOneKey"></p></div>
   <div><p class="t" id="blApartNeeds"></p><canvas id="blApartHold" class="blPlot" role="img" aria-label="How much energy two electrons may bring with them and still part again, for second charges of different strength and reach. The stronger it is and the further it reaches, the more they may bring."></canvas><p class="blKey" id="blApartHoldKey"></p></div>
  </div>
  <h2>Can’t it be stronger still?</h2>

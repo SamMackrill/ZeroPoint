@@ -3527,7 +3527,7 @@ test('a second charge that is strong enough pushes two electrons apart again, an
   const gap = (name: string, i: number) => (films[name].rows.at(i)[x1] - films[name].rows.at(i)[x0]) * set.compton * films[name].start.energy / 2 / set.spin;
   await page.goto(new URL('trapped_light.html', lab).href + '#ball/apart/part');
   await expect(page.locator('#blTitle')).toHaveText('What could keep two electrons apart?');
-  // With reduced motion each film stands at its end. These two have come apart again.
+  // With reduced motion each film stands at its end. These two have turned round.
   await expect(at('Say')).toContainText('part again');
   await expect(at('Right')).toHaveText('200');
   expect(Math.abs(parseFloat(await at('Left').innerText()) - gap('electron/1400/0.2', -1))).toBeLessThan(.2);
@@ -3539,6 +3539,14 @@ test('a second charge that is strong enough pushes two electrons apart again, an
   await expect(at('Table').locator('[data-strong="1"][data-push="0.1"]')).toHaveText('melt');
   await expect(at('Say')).toContainText('They have melted into one');
   await expect.poll(looks, slow).not.toBe(strong);
+  // Two that come fast melt even so. The second charge draws them out into a tube, and that isn't two electrons again.
+  const tube = at('Table').locator('[data-strong="1400"][data-push="0.3"]');
+  await tube.click();
+  await expect(tube).toHaveText('melt, long');
+  await expect(at('Say')).toContainText('don’t come apart again');
+  await expect(at('Left')).toHaveText('as one');
+  await expect(at('Key')).toContainText('its two halves');
+  await at('Table').locator('[data-strong="1"][data-push="0.1"]').click();
   await at('Film').fill('0');
   await expect(at('Left')).toHaveText(gap('electron/1/0.1', 0).toFixed(1));
   await expect(at('Say')).toContainText('far too weak to see');
@@ -3554,8 +3562,26 @@ test('a second charge that is strong enough pushes two electrons apart again, an
   await at('Play').click();
   // The charts say how strong it has to be, and what that does to an electron.
   await expect(at('Needs')).toContainText('keV');
+  const usual = map.filter((q: { reach: number; melted: { weighs: number; shares: number[] } | null }) => q.reach === set.reach && q.melted && q.melted.shares[0] > .9);
+  const enough = usual.find((q: { melted: { weighs: number } }) => q.melted.weighs > 1);
+  await expect(at('One')).toContainText(`At ${usual[usual.indexOf(enough) - 1].strong} times the electric charge they still weigh a little less as one, and at ${enough.strong} times a little more.`);
   await expect(at('Cost')).toContainText('pm');
   expect(map.some((q: { bears: number | null }) => q.bears === null)).toBe(true);
+  // Whoever picks one film after another while they play still gets one picture a frame, not one for each film.
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await at('TwoShow').click();
+  const calls = await page.evaluate(async () => {
+    for (const b of [...document.querySelectorAll<HTMLButtonElement>('#blApartTable button')].slice(0, 8)) b.click();
+    const ask = window.requestAnimationFrame.bind(window);
+    let asked = 0, frames = 0;
+    window.requestAnimationFrame = f => { asked++; return ask(f); };
+    await new Promise<void>(done => { const next = () => { if (++frames < 10) ask(next); else done(); }; ask(next); });
+    window.requestAnimationFrame = ask;
+    return asked / frames;
+  });
+  expect(calls).toBeGreaterThan(0);
+  expect(calls).toBeLessThan(1.5);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
   // Each part has a link of its own
   await page.goto(new URL('trapped_light.html', lab).href + '#ball/apart/melts');
   await expect(at('Table').locator('[aria-pressed=true]')).toHaveText('melt');
