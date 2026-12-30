@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Where the Vortex lab's electron stands: what works, what we put in, what goes wrong, and what to decide next.">
+<title>Where our electron stands · Vortex lab</title>
+<style>
+:root{color-scheme:light dark;--ink:light-dark(#122d39,#edf6fa);--sub:light-dark(#4c646e,#a8bcc6);--line:light-dark(#d2dfe2,#344e5a);--card:light-dark(#fff,#0f1c26);--sea:light-dark(#007c76,#4ddac8);--blue:light-dark(#326dad,#8fbfff);--amber:light-dark(#ac510d,#ffae77)}
+*{box-sizing:border-box}
+body{margin:0;color:var(--ink);background:light-dark(#f6fafb,#0b1119);font:17px/1.55 "Segoe UI",system-ui,sans-serif}
+main,nav{max-width:760px;margin:auto;padding-inline:20px}
+nav{display:flex;flex-wrap:wrap;gap:6px 20px;padding-block:16px;font-size:14px}
+main{padding-bottom:56px}
+h1,h2,h3,p,ul,ol,figure{margin:0}
+h1{font-size:clamp(30px,6vw,44px);line-height:1.1;letter-spacing:-.03em;font-weight:650;margin-top:18px}
+h2{font-size:24px;line-height:1.25;letter-spacing:-.02em;margin:44px 0 12px}
+h3{font-size:18px;line-height:1.35;margin:22px 0 4px}
+p+p,ul+p,p+ul,p+ol{margin-top:12px}
+.lead{margin-top:14px;font-size:19px}
+.quiet{color:var(--sub);font-size:15px}
+a{color:var(--sea)}a:focus-visible{outline:3px solid var(--blue);outline-offset:3px;border-radius:6px}
+figure{margin-top:20px}figure img{display:block;width:100%;height:auto;border-radius:12px;background:#081928}figcaption{margin-top:6px;color:var(--sub);font-size:15px}
+ul,ol{padding-left:22px}li{margin:6px 0}
+.score{list-style:none;padding:0}.score li{display:grid;grid-template-columns:30px 1fr;gap:10px;align-items:start;padding:8px 0;margin:0;border-top:1px solid var(--line)}
+.score b{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;color:#fff;font-size:15px}.yes{background:#146963}.part{background:#7c5a13}.no{background:#97391f}
+.ask{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin-top:16px}.ask h3{margin-top:0}
+</style>
+</head>
+<body>
+<nav aria-label="Vortex lab"><a href="index.html">Vortex lab</a><a href="trapped_light.html">The front page of the labs</a></nav>
+<main>
+<h1>Where our electron stands</h1>
+<p class="lead">John Williamson and Martin van der Mark thought that an electron is light that goes twice round a small loop. Ray Fleming describes space as an aether full of dipole pairs. We asked whether the one can be made out of the other. This page says how far we got, what we put in ourselves, and what we should decide next.</p>
+<p class="quiet">Written for our review, 29 December 2026. It takes about five minutes to read.</p>
+
+<h2>In short</h2>
+<p>Not the way they drew it. We sent light twice round a loop among the pairs, and it leaked away. A double loop tied out of pairs doesn’t last either.</p>
+<p>But something close to it does last. If all the pairs round a place point away from it, that place is a charge. In its middle the pairs can’t agree which way to point, and a wave can hide there. It turns on and on. If you walk round it, you have to go round twice before it fits together, and that gives it an electron’s spin. That is the nearest that we have come to an electron.</p>
+<figure><a href="trapped_light.html#ball/both/turn"><img src="both.webp" width="640" height="400" alt="A plus charge in space with a glowing wave round it. Small pairs in the wave all turn in step, and magnetic field lines run from its top to its bottom."></a><figcaption>A charge with a wave in its middle. Tap it to watch it turn.</figcaption></figure>
+
+<h2>What it does, and what it doesn’t</h2>
+<ul class="score">
+<li><b class="yes">✓</b><span>It goes round for ever, as far as we could follow it.</span></li>
+<li><b class="yes">✓</b><span>It fits together after two rounds and not after one.</span></li>
+<li><b class="yes">✓</b><span>One quantum of its wave has a spin of ½, as an electron has.</span></li>
+<li><b class="yes">✓</b><span>It goes on when nobody pushes. As it gets faster it gains energy, its clock slows down and it gets shorter, as Einstein says.</span></li>
+<li><b class="yes">✓</b><span>It wipes out its opposite, and light flies off.</span></li>
+<li><b class="part">½</b><span>It has a charge, but we choose how strong.</span></li>
+<li><b class="part">½</b><span>It is a small magnet, but about three times too strong unless we choose the rules so.</span></li>
+<li><b class="part">½</b><span>Its wave has stripes when it moves, as Louis de Broglie said, but they are about 13% too wide.</span></li>
+<li><b class="part">½</b><span>It is about 2 pm in radius. Fleming expects 1.2 to 1.6, but experiments see nothing that big.</span></li>
+<li><b class="no">✗</b><span>It doesn’t keep apart from another one. Two that touch melt into one.</span></li>
+<li><b class="no">✗</b><span>Its charge isn’t in the middle, but about 3 pm to one side. Real electrons show nothing like that.</span></li>
+<li><b class="no">✗</b><span>We can’t say why it weighs what it does.</span></li>
+</ul>
+
+<h2>What did we put in ourselves?</h2>
+<p>All of the formulas are ours, not Fleming’s or Williamson’s. These are the choices that matter most:</p>
+<ul>
+<li><strong>Wheels between the pairs.</strong> James Clerk Maxwell drew such wheels in 1861. Fleming doesn’t have them. Without them a charge in real space pulls almost as hard from far away as from near by.</li>
+<li><strong>A wave that counts how far the pairs have turned,</strong> and a rule that it costs energy wherever pairs agree. That is why it hides in the middle of a charge.</li>
+<li><strong>How strong the charge is, how much it all weighs, and that there is one quantum.</strong> We took those from the real electron.</li>
+<li><strong>Pairs that stay where they are.</strong> Fleming says that they vanish and form again. Here only what they do is handed on.</li>
+</ul>
+<p>Other things came out without our asking for them: the two rounds, the size, what it does when it moves, the push and pull of charges, and that opposites vanish.</p>
+
+<h2>How near is it to what they say?</h2>
+<h3>Williamson and van der Mark</h3>
+<p>The two rounds are there, and so is the wave inside a charge that never stops. But in ours the wave stands round the charge while its pairs turn. It doesn’t run along a loop. And it is ten times as wide as their loop, which has a radius of 0.19 pm.</p>
+<h3>Fleming</h3>
+<p>The pairs, a charge that lines them up, a size near his and a spin that partly sits in the space round the charge all fit. What our wave counts can stand for his second charge, the one that tells matter from antimatter. The wheels and the wave itself are not his.</p>
+
+<h2>What we tried last</h2>
+<p>Fleming says that matter pushes matter away, so we gave our electrons <a href="trapped_light.html#ball/apart/part">that second charge</a>. If it is just as strong as the electric charge, as he says in his book, they still melt. If it is hundreds of times stronger, slow ones turn each other back. But only from about a thousand times on do two weigh less apart than as one, and at two to three times that, its push tears each electron apart from inside. And when real electrons are shot at each other, no such push shows up. So we still don’t know what keeps two of them apart.</p>
+
+<h2>What should we decide?</h2>
+<div class="ask"><h3>1. Is this the electron that we are after?</h3><p>A wave that hides in a charge isn’t light on a loop. I’d go on with it, since it does far more of what an electron does than any loop we tried.</p></div>
+<div class="ask"><h3>2. May the aether have wheels between its pairs?</h3><p>I’d keep them for now. Fleming wants Maxwell’s laws to hold, and with the wheels they do. Later we could try to make the wheels out of the pairs.</p></div>
+<div class="ask"><h3>3. What comes next?</h3><p>I’d go for the two worst faults, that two of them melt and that the charge isn’t in the middle. The other way is to look for a reason why it weighs what it does. That is the bigger prize, but we have no lead on it yet.</p></div>
+
+<h2>And everything else?</h2>
+<p>On the way we tried the same pairs on light, atoms, gravity, the aether wind and quantum puzzles. Those labs are under Background on the <a href="index.html">first page</a>. They show what the pairs can and can’t do, but they don’t bring the electron nearer. I have stopped starting new ones.</p>
+</main>
+</body>
+</html>

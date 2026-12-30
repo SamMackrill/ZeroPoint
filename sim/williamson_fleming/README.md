@@ -104,7 +104,10 @@ With an electron's charge and weight it is about 2 pm in radius, not far from wh
 And as it moves, its wave has stripes, as Louis de Broglie said in 1924 that an electron's must, and as Williamson and van der Mark expected of theirs. With our usual rules they are about 13% too wide (`along.py`, and `along_world.js` in the browser, [study](along.md)).
 
 **When two meet** puts two of them next to each other and lets go. A plus and a minus pull each other, meet and wipe each other out, and nearly all of their energy goes off as light and other waves, as when an electron meets a positron. That takes pairs that turn opposite ways. If they turn the same way, a lump without a charge stays. Two strong charges that are alike push each other off.
-From far off, two with a charge as weak as an electron's do so as well, as hard as Coulomb's law says. But if they come within about 9 pm of each other, they pull each other in and melt into one, and real electrons never do that. Fleming thinks that matter pushes matter away when the two are very near, and nothing in our rules does that yet (`meet.py`, and `meet_world.js` in the browser, [study](meet.md)).
+From far off, two with a charge as weak as an electron's do so as well, as hard as Coulomb's law says. But if they come within about 9 pm of each other, they pull each other in and melt into one, and real electrons never do that (`meet.py`, and `meet_world.js` in the browser, [study](meet.md)).
+
+**Keeping two apart** gives them what Fleming says is missing, a second charge that pushes matter away from matter and pulls antimatter in. If it is as strong as the electric one, as in his book, two electrons melt into one just as before. If it is hundreds of times stronger, slow ones turn round and part. But only from about a thousand times on do two weigh less apart than as one.
+At two to three times that, it tears each electron apart from inside. And real electrons that are shot at each other show no such push. So something else must keep them apart (`apart.py`, [study](apart.md)).
 
 **Knots of pairs** asks whether Williamson's double loop can hold itself together, if it is made of pairs and not of light. Pairs that point one way then lie on a closed loop, and the loops of any two ways are linked like a chain. If it costs energy to make a field, such a ring keeps its size, and so does a trefoil. The double loop only stands like a pencil on its tip. Shake it, and it seems to come back, but later on it falls over into a ring with two twists. Turning it like a top doesn't help, as waves carry the spin away.
 And none of these knots has a charge (`knots.py`, and `knots_world.js` in the browser, [study](knots.md)).
@@ -386,6 +389,7 @@ its dipole planes too with `python -m sim.williamson_fleming.run_neighbours --st
 ### GPU Acceleration
 - `gpu_backend.py` — Zero-dependency `ctypes` OpenCL 2.0 runtime with automatic best-GPU discovery, in-process FP32/FP64 kernel caching, and `WF_DEVICE=auto|gpu|cpu` fallback.
 - `gpu_solver3d.py`, `gpu_trap.py`, `gpu_ensemble.py` — Fused 3D Yee–Lorentz, softening, absorber, energy-reduction, probe-gathering, and renewal kernels for Phases 2, 2b/2c, and 2d.
+- **`gpu_both.py`**: the 3D electron runs (`both.py`, `along.py`, `meet.py`, `apart.py`). When two meet, everything stays on the card for the whole run, and only the rows and the pictures come back. A film of two electrons takes seconds now, where it took minutes. An electron and a positron still use the processor for part of each step, so that their counts cancel as exactly as before, and take a minute or two.
 
 ### Phase 1 (Calibration, Geometry & 1D/2D Solvers)
 - `geometry.py` — `(2σ, η)` torus reference curve, uniform arc-length sampler, minimal-rotation Bishop frame, exact Călugăreanu–White–Fuller ribbon invariants `(Lk, Tw, Wr)` for `k ∈ {+1, 0, +2, −1}`, and Rañada's `(2, 1)` divergence-free knotted null Maxwell benchmark.

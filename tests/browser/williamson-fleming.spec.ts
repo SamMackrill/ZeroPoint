@@ -1177,7 +1177,7 @@ test('the overview answers each question and opens the lab behind it', async ({ 
     await page.goto(edition.href);
     await expect(page.locator('#blTitle')).toHaveText('How close are we to an electron?');
     const cards = page.locator('.blCard');
-    await expect(cards).toHaveCount(44);
+    await expect(cards).toHaveCount(45);
     await expect(page.locator('#blCards h2')).toHaveCount(8);
     // What an electron has to do comes first, and each line opens its lab
     const needs = page.locator('#blNeeds a');
@@ -1252,6 +1252,8 @@ test('the overview answers each question and opens the lab behind it', async ({ 
       } else if (view === 'meet') {
         await expect(page.locator('#blMeetWho')).toHaveValue('vanish');
         await expect(page.locator('#blMeetTurn')).toHaveText('9');
+      } else if (view === 'apart') {
+        await expect(page.locator('#blApartSay')).toContainText('part again');
       } else if (view === 'nuclei') {
         await expect(page.locator('#blNucFastOut')).toHaveText('25% of light speed');
       } else if (view === 'belt') {
@@ -3508,6 +3510,84 @@ test('a plus and a minus with a wave in each vanish in light, two strong ones pu
   await expect(at('Who')).toHaveValue('alike');
   await page.setViewportSize({ width: 390, height: 844 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  expect(errors).toEqual([]);
+});
+
+test('a second charge that is strong enough pushes two electrons apart again, and one as strong as Fleming says does not, offline', async ({ page, context }) => {
+  test.setTimeout(300_000);
+  const slow = { timeout: 120_000 };
+  const { set, films, map } = JSON.parse(await readFile(new URL('apart.json', lab), 'utf8'));
+  const errors: string[] = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await context.setOffline(true);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const at = (id: string) => page.locator(`#blApart${id}`);
+  const looks = () => at('Stage').evaluate((c: HTMLCanvasElement) => c.toDataURL());
+  const [time, x0, x1] = ['time', 'x0', 'x1'].map(k => set.rows.indexOf(k));
+  const gap = (name: string, i: number) => (films[name].rows.at(i)[x1] - films[name].rows.at(i)[x0]) * set.compton * films[name].start.energy / 2 / set.spin;
+  await page.goto(new URL('trapped_light.html', lab).href + '#ball/apart/part');
+  await expect(page.locator('#blTitle')).toHaveText('What could keep two electrons apart?');
+  // With reduced motion each film stands at its end. These two have turned round.
+  await expect(at('Say')).toContainText('part again');
+  await expect(at('Right')).toHaveText('200');
+  expect(Math.abs(parseFloat(await at('Left').innerText()) - gap('electron/1400/0.2', -1))).toBeLessThan(.2);
+  // Each film has a button that says how it ends, and opens it.
+  const buttons = at('Table').locator('button');
+  await expect(buttons).toHaveCount(set.strengths.length * set.pushes.length);
+  const strong = await looks();
+  await at('Table').locator('[data-strong="1"][data-push="0.1"]').click();
+  await expect(at('Table').locator('[data-strong="1"][data-push="0.1"]')).toHaveText('melt');
+  await expect(at('Say')).toContainText('They have melted into one');
+  await expect.poll(looks, slow).not.toBe(strong);
+  // Two that come fast melt even so. The second charge draws them out into a tube, and that isn't two electrons again.
+  const tube = at('Table').locator('[data-strong="1400"][data-push="0.3"]');
+  await tube.click();
+  await expect(tube).toHaveText('melt, long');
+  await expect(at('Say')).toContainText('don’t come apart again');
+  await expect(at('Left')).toHaveText('as one');
+  await expect(at('Key')).toContainText('its two halves');
+  await at('Table').locator('[data-strong="1"][data-push="0.1"]').click();
+  await at('Film').fill('0');
+  await expect(at('Left')).toHaveText(gap('electron/1/0.1', 0).toFixed(1));
+  await expect(at('Say')).toContainText('far too weak to see');
+  // Matter and antimatter pull each other in, whatever the strength.
+  await at('AntiShow').click();
+  await expect(at('TableBox')).toBeHidden();
+  await expect(at('StrongBox')).toBeVisible();
+  await at('Strong').selectOption('1400');
+  await expect(at('Say')).toContainText('wipe each other out');
+  const still = await looks();
+  await at('Play').click();
+  await expect.poll(looks, slow).not.toBe(still);
+  await at('Play').click();
+  // The charts say how strong it has to be, and what that does to an electron.
+  await expect(at('Needs')).toContainText('keV');
+  const usual = map.filter((q: { reach: number; melted: { weighs: number; shares: number[] } | null }) => q.reach === set.reach && q.melted && q.melted.shares[0] > .9);
+  const enough = usual.find((q: { melted: { weighs: number } }) => q.melted.weighs > 1);
+  await expect(at('One')).toContainText(`At ${usual[usual.indexOf(enough) - 1].strong} times the electric charge they still weigh a little less as one, and at ${enough.strong} times a little more.`);
+  await expect(at('Cost')).toContainText('pm');
+  expect(map.some((q: { bears: number | null }) => q.bears === null)).toBe(true);
+  // Whoever picks one film after another while they play still gets one picture a frame, not one for each film.
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await at('TwoShow').click();
+  const calls = await page.evaluate(async () => {
+    for (const b of [...document.querySelectorAll<HTMLButtonElement>('#blApartTable button')].slice(0, 8)) b.click();
+    const ask = window.requestAnimationFrame.bind(window);
+    let asked = 0, frames = 0;
+    window.requestAnimationFrame = f => { asked++; return ask(f); };
+    await new Promise<void>(done => { const next = () => { if (++frames < 10) ask(next); else done(); }; ask(next); });
+    window.requestAnimationFrame = ask;
+    return asked / frames;
+  });
+  expect(calls).toBeGreaterThan(0);
+  expect(calls).toBeLessThan(1.5);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  // Each part has a link of its own
+  await page.goto(new URL('trapped_light.html', lab).href + '#ball/apart/melts');
+  await expect(at('Table').locator('[aria-pressed=true]')).toHaveText('melt');
+  await page.setViewportSize({ width: 390, height: 844 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  expect(time).toBe(0);
   expect(errors).toEqual([]);
 });
 

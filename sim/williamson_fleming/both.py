@@ -153,6 +153,10 @@ class Thing:
         e["wave"] = .5*(sum((self.edge[a]*square(cut(s, a, 2)-times(u[a], cut(s, a, 2, 1)))).sum() for a in (0, 1))+(TAU/self.r/4*square(self.round(H, s))).sum())
         return e if parts else sum(e.values())
 
+    def counting(self, s):
+        """How the wave changes as all its pairs turn by 1, times 2"""
+        return times(s, self.k)
+
     def round(self, H, s):
         """Twice what changes in s on the way round, by one radian"""
         return times(pure(H), s)-times(s, self.k)
@@ -168,17 +172,21 @@ class Thing:
         with torch.no_grad():
             p, s, H, *u = x
             m2, pp, ss, hh, r, a = self.m**2, square(p), square(s), square(H), self.site, self.a
+            inv_r = getattr(self, "_inv_r", None)
+            if inv_r is None:
+                inv_r = self._inv_r = TAU/self.r
+            back = [undo(q) for q in u]
             size = r*(.7*m2*pp+.25*ss)+.7*TAU/self.r*hh
             for b in (0, 1):
                 cut(size, b, 2).add_(self.edge[b])
                 cut(size, b, 2, 1).add_(self.edge[b])
 
             def rule(a):
-                out = r*(m2*(pp*a-(p*a).sum(0)*p)+.25*ss*a)+TAU/self.r*(hh*a-(H*a).sum(0)*H)
+                out = r*(m2*(pp*a-(p*a).sum(0)*p)+.25*ss*a)+inv_r*(hh*a-(H*a).sum(0)*H)
                 for b in (0, 1):
                     d = self.edge[b]*(cut(a, b, 2)-turn(u[b], cut(a, b, 2, 1)))
                     cut(out, b, 2).add_(d)
-                    cut(out, b, 2, 1).sub_(turn(undo(u[b]), d))
+                    cut(out, b, 2, 1).sub_(turn(back[b], d))
                 return out
             want = .25*r*axis(s)
             left = want-rule(a)
@@ -195,14 +203,24 @@ class Thing:
                 d, old = z+new/old*d, new
             self.a = a
 
+    def eases(self, x):
+        """How far each may go in one step"""
+        r = self.site
+        static = getattr(self, "_static_ease", None)
+        if static is None:
+            static = self._static_ease = (self.r/TAU, .25/(TAU*(cut(self.r, 0, 2)+.5)), .25/cut(r, 1, 2))
+        return [1/r/(self.m**2+self.hold**2*square(x[1])/6), 1/r/(1+self.hold**2*square(x[0])/6), *static]
+
+    def take(self, x):
+        self.p, self.s, self.H, *self.u = x
+
     def settle(self, spin, steps=6000, tol=2e-5):
         """Roll down to the least energy for this spin, with some momentum, and stop whenever it would go uphill"""
         if spin:
             self.s = self.s*math.sqrt(spin/(.3*float((self.site*square(self.s)).sum())))
         else:
             self.s = 0*self.s
-        x, r = [f.clone() for f in self.fields()], self.site
-        ease = [1/self.m**2/r, 1/r, self.r/TAU, .25/(TAU*(cut(self.r, 0, 2)+.5)), .25/cut(r, 1, 2)]
+        x = [f.clone() for f in self.fields()]
         v, dt, first, mix, good = [torch.zeros_like(f) for f in x], .3, .3, .1, 0
         self.gauss(x, 400)
         for k in range(steps):
@@ -214,7 +232,7 @@ class Thing:
                 e = e+spin**2/2/self.moving(*x, self.a)
             g = list(torch.autograd.grad(e, x, allow_unused=not spin))
             with torch.no_grad():
-                ease[0], ease[1] = 1/r/(self.m**2+self.hold**2*square(x[1])/6), 1/r/(1+self.hold**2*square(x[0])/6)      # shorter steps where the wave and the pairs push each other hard
+                ease = self.eases(x)
                 g = [torch.zeros_like(f) if q is None else q for f, q in zip(x, g)]
                 for j in (3, 4):
                     g[j] = g[j]-(g[j]*x[j]).sum(0)*x[j]
@@ -222,7 +240,8 @@ class Thing:
                 size = lambda y: math.sqrt(sum(float((q*q/c).sum()) for q, c in zip(y, ease)))
                 self.push = size(f)
                 if sum(float((q*w/c).sum()) for q, w, c in zip(f, v, ease)) >= 0:
-                    v = [(1-mix)*w+mix*size(v)/max(self.push, 1e-30)*q for w, q in zip(v, f)]
+                    scale = mix*size(v)/max(self.push, 1e-30)
+                    v = [(1-mix)*w+scale*q for w, q in zip(v, f)]
                     good += 1
                     if good > 5:
                         dt, mix = min(1.1*dt, 3*first), .99*mix
@@ -237,7 +256,7 @@ class Thing:
                     x[j] = x[j]/torch.sqrt(square(x[j]))
             if self.push < tol*max(1, math.sqrt(spin)) and k > 50:
                 break
-        self.p, self.s, self.H, *self.u = [f.detach() for f in x]
+        self.take([f.detach() for f in x])
         self.steps, self.spin = k, spin
         self.gauss(self.fields(), 3000)
         return self
@@ -254,7 +273,7 @@ class Thing:
             if not k:
                 break
             slide = lambda f: torch.cat([f[..., k:], f[..., -1:].expand(*f.shape[:-1], k)], -1) if k > 0 else torch.cat([f[..., :1].expand(*f.shape[:-1], -k), f[..., :k]], -1)
-            self.p, self.s, self.H, *self.u = [slide(f) for f in self.fields()]
+            self.take([slide(f) for f in self.fields()])
             self.settle(self.spin, **more)
         return self
 
@@ -270,7 +289,7 @@ class Thing:
 
     def report(self):
         """The energy with the field outside the walls, the magnet, how wide it all is, and where the spin sits"""
-        x, spin, n = self.fields(), self.spin, self.n
+        x, spin, n, a = self.fields(), self.spin, self.n, self.a[:3]
         e = {k: float(v) for k, v in self.still(*x, True).items()}
         rate = spin/float(self.moving(*x, self.a)) if spin else 0.
         e["turning"] = spin*rate/2
@@ -291,14 +310,14 @@ class Thing:
         c, even = z/far, torch.sqrt(self.r)/far
         waves = c, 1+0*c, (3*c*c-1)/2, (5*c**3-3*c)/2
         shape = torch.stack([(even*f)[ring] for f in (c/(4*math.pi*far**2), waves[1], *(w*(far/n)**q for w, l in ((c, 1), (waves[2], 2), (waves[3], 3)) for q in (l, -l-1) if (l, q) != (1, -2)))], 1)
-        magnet = float(torch.linalg.lstsq(shape, (even*rate*(self.a*pairs).sum(0))[ring][:, None]).solution[0])
+        magnet = float(torch.linalg.lstsq(shape, (even*rate*(a*pairs).sum(0))[ring][:, None]).solution[0])
         size = float((self.site*ss*far).sum()/(self.site*ss).sum())
         off = self.off() if self.charge else 0.
         # The spin as momentum that goes round: in the wave, in the pairs, and in the crossed fields of the charge and the magnet
-        turns, u = times(pure(self.a), self.s)-times(self.s, self.k), self.u
+        turns, u = times(pure(a), self.s)-self.counting(self.s), self.u
         wave = .25*float((self.site*(turns*self.round(self.H, self.s)).sum(0)).sum())
-        some = self.m**2*float((self.site*(cross(self.a, self.p)*cross(self.H, self.p)).sum(0)).sum())
-        cross_ = sum(float((self.edge[b]*((cut(self.a, b, 2)-turn(u[b], cut(self.a, b, 2, 1)))*(cut(self.H, b, 2)-turn(u[b], cut(self.H, b, 2, 1)))).sum(0)).sum()) for b in (0, 1))
+        some = self.m**2*float((self.site*(cross(a, self.p)*cross(self.H, self.p)).sum(0)).sum())
+        cross_ = sum(float((self.edge[b]*((cut(a, b, 2)-turn(u[b], cut(a, b, 2, 1)))*(cut(self.H, b, 2)-turn(u[b], cut(self.H, b, 2, 1)))).sum(0)).sum()) for b in (0, 1))
         goes = rate/spin
         out |= dict(rate=rate/self.m, size=size*self.m, magnet=magnet*self.m, g=4*total*magnet/(4*math.pi*2*spin), wide=total*size/(2*spin), off=off*self.m,
                     ring=float((self.site*ss*self.r).sum()/(self.site*ss*z.abs()).sum()), high=high*self.m, shares=[wave*goes, some*goes, cross_*goes])
@@ -327,8 +346,8 @@ def seen(t, rate=None):
         g = torch.cat([f.flip(1)*torch.tensor([-1. if o else 1. for o in odd], dtype=F)[:, None, None], f], 1)
         k = f.shape[1]
         return (9*(g[:, k-2:2*k-2]+g[:, k-1:2*k-1])-g[:, k-3:2*k-3]-g[:, k:2*k])/16
-    p, s, a, H = t.p, t.s, t.a*rate, t.H
-    v = -.5*(times(pure(a), s)-rate*times(s, t.k))
+    p, s, a, H = t.p, t.s, t.a[:3]*rate, t.H
+    v = -.5*(times(pure(a), s)-rate*t.counting(s))
     side, turned = (1, 1, 0), (0, 1, 1, 0)
 
     def angles(u):
@@ -367,20 +386,7 @@ class Space:
     def read_off(self, look, side=0.):
         """What `seen` gives, at each place of the grid, for one that stands at x = `side`"""
         n = self.x.shape[3]
-        first = look["p"].shape[2]//2-n//2
-
-        def at(name, x, y, rows):
-            """Look it up at (x, y), and turn it round to there"""
-            f = look[name][:, :, first:first+rows]
-            r = torch.sqrt(x*x+y*y).clamp(1e-9)
-            c, s = x/r, y/r
-            low = r.long().clamp(max=f.shape[1]-4)
-            k = r-low
-            z = torch.arange(rows).expand_as(low)
-            g = sum(f[:, low+i, z]*w for i, w in enumerate((-k*(k-1)*(k-2)/6, (k*k-1)*(k-2)/2, -k*(k+1)*(k-2)/2, k*(k*k-1)/6)))
-            if len(g) == 4:
-                return torch.stack([g[0], c*g[1]-s*g[2], s*g[1]+c*g[2], g[3]]), c, s
-            return torch.stack([c*g[0]-s*g[1], s*g[0]+c*g[1], g[2]]), c, s
+        at = lambda *q: self.look_up(look, *q)
         x, y = self.x[0]-side, self.x[1]
         u, e = [], []
         for a in range(3):
@@ -397,6 +403,21 @@ class Space:
             u.append(torch.cat([torch.cos(size/2)[None], -torch.sin(size/2)*pair[0]/size.clamp(1e-12)]))
             e.append(-turn(half(u[a]), pair[1]))
         return *(at(k, x, y, n)[0].contiguous() for k in "pwsv"), u, e
+
+    def look_up(self, look, name, x, y, rows):
+        """What `seen` gives at (x, y), turned round to there"""
+        first = look["p"].shape[2]//2-self.x.shape[3]//2
+        f = look[name][:, :, first:first+rows]
+        # Each (x, y) selects a whole column along z with the same cubic weights.
+        x, y = x[..., 0], y[..., 0]
+        r = torch.sqrt(x*x+y*y).clamp(1e-9)
+        c, s = (x/r)[..., None], (y/r)[..., None]
+        low = r.long().clamp(max=f.shape[1]-4)
+        k = (r-low)[..., None]
+        g = sum(f[:, low+i, :]*w for i, w in enumerate((-k*(k-1)*(k-2)/6, (k*k-1)*(k-2)/2, -k*(k+1)*(k-2)/2, k*(k*k-1)/6)))
+        if len(g) == 4:
+            return torch.stack([g[0], c*g[1]-s*g[2], s*g[1]+c*g[2], g[3]]), c, s
+        return torch.stack([c*g[0]-s*g[1], s*g[0]+c*g[1], g[2]]), c, s
 
     def far_off(self, a, b, side):
         """What comes in from outside through the squares that stick out of a wall, besides the charge's own field (along.py)"""
@@ -421,7 +442,11 @@ class Space:
                 return torch.cat([f.narrow(k, 1, n-1), f.narrow(k, n-1, 1)] if ahead else [f.narrow(k, 0, 1), f.narrow(k, 0, n-1)], k)
             self.p, self.w, self.s, self.v = (move(f) for f in (self.p, self.w, self.s, self.v))
             self.u, self.e = [move(f) for f in self.u], [move(f) for f in self.e]
+            self.move_more(move, a, ahead)
             self.slid[a] += 1 if ahead else -1
+
+    def move_more(self, move, a, ahead):
+        """What else goes along with the grid (apart.py)"""
 
     def middle(self):
         """Where the pairs agree least: the middle of the charge"""
@@ -469,11 +494,15 @@ class Space:
                     push.select(b, last).add_(f if side else -f)
             self.push.append(push)
 
+    def along(self, u, s, a):
+        """The next place's wave along a, as it looks from here"""
+        return times(u[a], cut(s, a, 3, 1))
+
     def still(self, p, s, u):
         m2 = self.m**2
         e = m2*self.h**2/8*((square(p)-1)**2).sum()+.5*self.hold**2*(square(p)*square(s)).sum()
         for a in range(3):
-            e = e+.5*m2*square(cut(p, a, 3)-turn(u[a], cut(p, a, 3, 1))).sum()+.5*square(cut(s, a, 3)-times(u[a], cut(s, a, 3, 1))).sum()
+            e = e+.5*m2*square(cut(p, a, 3)-turn(u[a], cut(p, a, 3, 1))).sum()+.5*square(cut(s, a, 3)-self.along(u, s, a)).sum()
             b = (a+1) % 3
             one, two = times(cut(u[a], b, 3), cut(u[b], a, 3, 1)), times(cut(u[b], a, 3), cut(u[a], b, 3, 1))
             e = e+4*(1-(one*two).sum(0)).sum()
