@@ -4,7 +4,7 @@ Every electron has exactly the same charge, spin and weight as every other one. 
 
 Ray Fleming says that we shouldn't look for the reason in the particle. If all of them are the same, it must come from something that is the same everywhere in space, and that is the aether. So here the aether does something to the wave. Where the wave is neither too thin nor too thick, the aether gives to it. Everywhere else, it takes.
 
-**Then it hardly matters how much of the wave there is to begin with. Ones that start with a fifth, a half, one and a half times or twice as much as an electron all end alike to within 1%, with about 76% of an electron's wave. If one starts with only a fiftieth, all of it goes, and a bare charge without any spin is left.**
+**Then it hardly matters how much of the wave there is to begin with. Ones that start with a fifth, a half, one and a half times or twice as much as an electron all end alike to within 1%. If one starts with only a fiftieth, all of it goes, and a bare charge without any spin is left. How much they end with, about 76% of an electron's wave, is set by the numbers in our rule.**
 
 **But this aether can't be the real one. It slows down whatever moves through it, and a real electron goes on for ever if nobody pushes it. It makes no steps in the spin either: one that has toppled doesn't get up again.**
 
@@ -43,15 +43,35 @@ With a light knock at the start, it ends in the same way (76.8%).
 
 ## Does it matter which rule we take?
 
-«rules»
+For how much is left, yes, a lot. We tried ten sets of numbers. All of these began with an electron's wave and got a light knock.
 
-## Is 76% wrong, then?
+| Gives from | to | How quickly | Ends with |
+|---:|---:|---:|---:|
+| 0.80 | 2.31 | 0.006 | 77% |
+| 0.70 | 2.25 | 0.006 | 77% |
+| 0.75 | 2.28 | 0.006 | 77% |
+| 0.80 | 2.25 | 0.006 | 36% |
+| 0.80 | 2.29 | 0.006 | 75% |
+| 0.80 | 2.33 | 0.006 | 80% |
+| 0.80 | 2.40 | 0.006 | 131% |
+| 0.90 | 2.36 | 0.006 | 56% |
+| 0.80 | 2.31 | 0.003 | 81% |
+| 0.80 | 2.31 | 0.012 | still goes up and down, between 50% and 70% |
 
-Not by itself. How big one quantum is depends on how strong the charge is. In our units an electron's charge is fixed and its quantum is 1,722. If we say instead that what is left at the end is one quantum, then the charge has to be 15% stronger than an electron's.
+So the 76% is our doing. For most of these we had picked the first two numbers together, so that giving and taking nearly balance for a calm electron with all of its wave. That is why so many of them end near each other. Move just the second number by 3% or 4%, and it is a third of an electron's wave, or more than all of it. So with a number somewhere in between, it should be just as much as a real one has. But then we would have chosen that number to get it.
 
-That would be a way to find out why the charge is as strong as it is. Until now nothing in our rules had anything to say about that. But we can't claim it yet, since the answer depends on what the pairs are like, and we choose that:
+An aether like this can make electrons alike, then. But it doesn't tell us why each has as much as it has, or why its charge is as strong as it is. We would have to put that into the rule.
 
-«pairs»
+We only tried different beginnings with the first of these rules.
+
+It works with other pairs as well, if the rule gives over the same part of the wave: from about 31% of its greatest thickness up to about 89%.
+
+| Pairs | Ends with |
+|---|---:|
+| our usual ones | 77% |
+| agree more firmly (*h*/*m* = 2.5) | 105% |
+| hold the wave harder (*k*/*m* = 8) | 85% |
+| both (*h*/*m* = 6, *k*/*m* = 8) | 109% |
 
 ## Does it set a toppled one upright?
 
@@ -61,7 +81,14 @@ No. We gave one the hard knock from [Does its spin last?](topple.md). It topples
 
 Fleming's pairs come and go at random, so they should jostle our electron. In [Held up by random light](atom.md) that did some of what quantum mechanics does. So here random pushes shove the hole in the pairs to and fro, and rubbing takes out what they bring in. The aether doesn't give or take anything in these runs.
 
-«jostle»
+| What pushes it | Spin left after 6,700 zs |
+|---|---:|
+| nothing | 99% |
+| slow pushes, 17 keV for each way that it can move | 94% |
+| quick pushes, 6 keV | 12% |
+| slow pushes, 6 keV, after a hard knock | 6% |
+
+"Slow" pushes stay much the same for about 13 zs, and "quick" ones change all the time. Slow pushes shake it, but it stays upright and keeps nearly all of its spin. Quick ones topple it, even if they are weaker. And one that has already toppled loses the rest of its spin. In none of them does the spin stop at some steps on the way.
 
 So neither an aether that gives and takes nor one that pushes at random makes steps in the spin.
 
@@ -69,13 +96,24 @@ So neither an aether that gives and takes nor one that pushes at random makes st
 
 A real electron that nobody pushes goes on for ever, and [ours did so too](along.md) before the aether gave or took anything. With this rule it doesn't.
 
-«coast»
+We pushed ours up to 30% of light speed, let go, and followed it:
+
+| Pushed | Speed after 1,100 zs | after 2,100 zs | after 3,200 zs |
+|---|---:|---:|---:|
+| across its spin, but the aether gives and takes nothing | 31% | | |
+| across its spin | 28% | 22% | 15% |
+| along its spin | 17% | 7% | |
+| the other way along its spin | 18% | 10% | |
+
+It isn't the walls of our box. In a box that is 28% wider each way, it slows down by just as much.
+
+One at rest doesn't stay quite where it is either. It drifts off along its axis by itself, at about 1% of light speed. That it can do so is because its charge sits at one end, so that its two ends aren't alike. That is far too weak to explain the braking, and the braking works both ways along the axis.
 
 Why? We aren't sure. What the aether gives seeps in through the aether round about, and that aether is at rest. For one that rests as well, that makes no difference, but one that moves could rub against it.
 
 If that is the whole reason, it should help if nothing gets lost on the way. So we let what is missing run in as waves instead, as fast as light, and out again at the walls. That should look the same to whoever moves.
 
-«waves»
+It helps one that we pushed across its spin: it keeps its speed. But one that we pushed along its spin is braked just as before. After 2,100 zs it is down from 30% to 5% of light speed. And then those at rest no longer settle. One that began with twice an electron's wave still went up and down between 130% and 220% for as long as we followed it, and in the end it had nearly twice as much spin as goes with its wave. Whatever the waves bring in and carry off, they take spin along.
 
 So we haven't found a rule yet that makes them alike and lets them go on. Whatever makes electrons alike in the real aether must give and take in a way that looks the same to one at rest and to one that moves.
 
@@ -89,11 +127,14 @@ So the idea that the aether makes them alike is his. That it gives and takes, wh
 
 ## How sure are we of the numbers?
 
-«sure»
+- **The grid.** The places in our films are 0.14 pm apart. With places 0.10 pm apart, one that begins with twice an electron's wave ends with 76.5% instead of 76.2%. On the way there the two differ more, because the circling sets in a little earlier. We checked only this one run on a finer grid.
+- **The box.** In a box that is 28% wider each way, one that we pushed along its spin goes at 17.3% of light speed after 1,100 zs, and at 16.9% in the usual one.
+- **The time.** The six films last 21,000 zs, and all but the smallest have settled well before that. Of the smallest, nothing is left. The runs with other rules are shorter, 8,000 to 24,000 zs, and a few of them still go up and down a little at the end.
+- **The graphics card.** It does the same sums as the slower code on the processor, and the tests compare the two.
 
 ## What is wrong with it?
 
 - **It brakes what moves.** See above. That alone rules it out as it stands.
 - **We don't follow what the aether does with it.** Until now our rules kept all of the energy and all of the wave. Now both can go into the aether and come out of it.
-- **We chose the rule so that something lasts.** Most rules of this kind make the wave vanish, or grow without end. We looked for one that does neither, and then asked what it does.
+- **We tuned the rule.** It only does what we want if its numbers fit together. A few per cent make a big difference.
 - All that is wrong with our electron [elsewhere](both.md#where-it-falls-short) is still wrong here. Its charge still sits at one end, for example, 2.6 pm off the middle.

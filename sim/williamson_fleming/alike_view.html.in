@@ -20,13 +20,13 @@
  </div>
  <h2>What does the aether do here?</h2>
  <div class="blPair">
-  <div><p class="t"><strong>It gives and it takes.</strong> Where the wave is thin, the aether takes from it. Where there is a fair amount of it, the aether gives. Where it is too thick, the aether takes again. A small wave is thin nearly everywhere but for its middle, and a big one is thick nearly everywhere. In between there is one size where giving and taking balance, and every one of them ends up there.</p><p class="t">A laser works like that. Its light grows until what the crystal gives is just what gets lost, and then it always shines equally bright, however it began.</p></div>
+  <div><p class="t"><strong>It gives and it takes.</strong> Where the wave is thin, the aether takes from it. Where there is a fair amount of it, the aether gives. Where it is too thick, the aether takes again. A very small wave is thin everywhere, so it only loses. A very big one is mostly too thick or too thin, and it loses as well. In between, giving and taking balance. So unless there is too little to begin with, all of them end up with the same.</p><p class="t">A laser works like that. Its light grows until what the crystal gives is just what gets lost, and then it always shines equally bright, however it began.</p></div>
   <div><canvas id="blAlikeRule" class="blPlot" role="img" aria-label="What the aether gives or takes, against how thick the wave is. It takes where the wave is thin, gives in the middle, and takes again where it is thick."></canvas><p class="blKey" id="blAlikeRuleKey"></p></div>
  </div>
- <h2>Did we choose where they end?</h2>
+ <h2>Does it matter which rule we take?</h2>
  <div class="blPair">
   <div><p class="t" id="blAlikeRulesSay"></p><p class="t" id="blAlikeWobble"></p></div>
-  <div><canvas id="blAlikeRules" class="blPlot" style="height:250px" role="img" aria-label="How much of the wave is left in the end, for eight different rules. It is nearly the same for all of them."></canvas><p class="blKey" id="blAlikeRulesKey"></p></div>
+  <div><canvas id="blAlikeRules" class="blPlot" style="height:290px" role="img" aria-label="How much of the wave is left in the end, for ten different rules. It depends a lot on the rule."></canvas><p class="blKey" id="blAlikeRulesKey"></p></div>
  </div>
  <h2>Is that what Fleming says?</h2>
  <div class="blPair">

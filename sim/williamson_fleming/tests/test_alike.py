@@ -107,8 +107,8 @@ class RunTests(unittest.TestCase):
     def test_the_lab_has_everything(self):
         a.check(self.data)
         for spoil in (lambda d: d.pop("fine"), lambda d: d["films"].pop("2"), lambda d: d["films"]["1"]["rows"][3].pop(), lambda d: d["films"]["2"]["sheets"].__setitem__(0, "AAAA"),
-                      lambda d: d["films"]["1"].__setitem__("part", 2), lambda d: d["knocks"]["hard"].pop("lies"), lambda d: d["rules"].pop(), lambda d: d["rules"][1].__setitem__("ends", math.nan),
-                      lambda d: d["jostled"]["slow"]["rows"][4].__setitem__(1, None), lambda d: d["coast"]["fed"]["pace"].pop(), lambda d: d["set"].__setitem__("least", 3)):
+                      lambda d: d["films"]["1"].__setitem__("part", 2), lambda d: d["knocks"]["hard"].pop("lies"), lambda d: d["rules"].pop(), lambda d: d["rules"][1].__setitem__("ends", math.nan), lambda d: d["rules"][2].pop("sways"),
+                      lambda d: d["jostled"]["slow"]["rows"][4].__setitem__(1, None), lambda d: d["coast"]["fed"]["rows"][2].pop(), lambda d: d["set"].__setitem__("least", 3)):
             broken = copy.deepcopy(self.data)
             spoil(broken)
             with self.assertRaises(ValueError):
@@ -125,20 +125,37 @@ class RunTests(unittest.TestCase):
             if r["ends"] > .1:
                 self.assertAlmostEqual(r["spin"]/r["ends"], 1, delta=.03)          # a spin of ½ for each quantum
 
-    def test_where_they_end_hardly_depends_on_the_rule(self):
-        last = [r["ends"] for r in self.data["rules"]]
-        self.assertLess(max(last)/min(last), 1.12)
-        self.assertAlmostEqual(self.data["fine"]["ends"]/self.data["films"]["2"]["ends"], 1, delta=.05)
+    def test_the_rule_shifts_where_they_end(self):
+        last = [next(r["ends"] for r in self.data["rules"] if (r["rate"], r["least"], r["enough"]) == (a.RATE, .8, enough)) for enough in (2.25, 2.29, 2.31, 2.33, 2.4)]
+        self.assertEqual(last, sorted(last))
+        self.assertLess(last[0], .5)
+        self.assertGreater(last[-1], 1.2)
 
-    def test_one_that_goes_along_is_not_slowed_down(self):
-        first, last = self.data["coast"]["fed"]["pace"]
-        self.assertAlmostEqual(last/first, 1, delta=.02)
+    def test_a_toppled_one_does_not_get_up_again(self):
+        self.assertGreater(self.data["knocks"]["light"]["spin"], .7)
+        self.assertLess(self.data["knocks"]["hard"]["spin"], .1)
+
+    def test_the_aether_that_gives_and_takes_slows_down_what_moves(self):
+        speed = {k: (r["rows"][0][1], r["rows"][-1][1]) for k, r in self.data["coast"].items()}
+        for k in ("alone", "waves"):
+            self.assertAlmostEqual(speed[k][1]/speed[k][0], 1, delta=.03, msg=k)
+        for k in ("fed", "fed_up", "fed_down", "waves_up"):
+            self.assertLess(speed[k][1]/speed[k][0], .65, msg=k)
+        self.assertLess(abs(speed["rest"][1]), .02)
+        wide, usual = (self.data["coast"][k]["rows"] for k in ("fed_up_wide", "fed_up"))       # and it isn't the walls that do it
+        for q in wide:
+            self.assertAlmostEqual(q[1], min(usual, key=lambda p: abs(p[0]-q[0]))[1], delta=.01)
+
+    def test_with_waves_they_do_not_settle(self):
+        rows = [q[1] for q in self.data["waves"]["rows"] if q[0] > 8000]
+        self.assertGreater(max(rows)/min(rows), 1.2)
 
     def test_random_pushes_make_no_steps(self):
-        slow, toppled, quick = (self.data["jostled"][k] for k in ("slow", "toppled", "quick"))
-        self.assertGreater(slow["spin"], .93)
-        self.assertLess(toppled["spin"], .85)
-        self.assertLess(quick["spin"], .8)
+        none, slow, toppled, quick = (self.data["jostled"][k]["spin"] for k in ("none", "slow", "toppled", "quick"))
+        self.assertGreater(none, .98)
+        self.assertGreater(slow, .9)
+        self.assertLess(toppled, .1)
+        self.assertLess(quick, .2)
 
 
 if __name__ == "__main__":

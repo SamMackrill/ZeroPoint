@@ -99,6 +99,9 @@ class Jostled(Loose):
             super().steps(1, dt)
 
 
+DOWN = 0., 0., -1.
+
+
 # --- The runs ------------------------------------------------------------------------------------
 # All in units of 1/m and m, as in topple.py. `part` is how much of the wave there is at first: 1 for one quantum, as our electron has.
 RAW, MADE = topple.RAW/"alike.json", 1
@@ -106,13 +109,13 @@ RUNS = {
     **{f"start/{q:g}": dict(part=q, film=True) for q in (.02, .2, .5, 1, 1.5, 2)},
     "knock/light": dict(knock=.25), "knock/hard": dict(knock=.6),
     **{f"rule/{rate:g}/{least:g}/{enough:g}": dict(rate=rate, least=least, enough=enough, knock=.25, long=long)
-       for rate, least, enough, long in ((RATE, .7, 2.25, 9000), (RATE, .75, 2.28, 9000), (RATE, .8, 2.29, 9000), (RATE, .8, 2.33, 9000), (RATE, .9, 2.36, 9000), (.003, LEAST, ENOUGH, 18000), (.012, LEAST, ENOUGH, 6000))},
+       for rate, least, enough, long in ((RATE, .7, 2.25, 9000), (RATE, .75, 2.28, 9000), (RATE, .8, 2.25, 9000), (RATE, .8, 2.29, 9000), (RATE, .8, 2.33, 9000), (RATE, .8, 2.4, 9000), (RATE, .9, 2.36, 9000), (.003, LEAST, ENOUGH, 18000), (.012, LEAST, ENOUGH, 6000))},
     **{f"pairs/{h:g}/{hold:g}": dict(h=h, hold=hold, m=m, rate=rate, least=least, enough=enough, knock=.25, long=12000)          # pairs that agree more firmly or hold the wave harder, so that it is thicker
        for h, hold, m, rate, least, enough in ((2.5, 3, .35, .0012, 1.78, 5.18), (1, 8, .25, .0053, .853, 2.468), (6, 8, .25, .00021, 4.28, 12.39))},
     "check/fine": dict(part=2, n=176, m=.25, long=9000),
-    "jostle/slow": dict(how="jostle", warm=60, lag=10), "jostle/toppled": dict(how="jostle", warm=20, lag=10, knock=.6), "jostle/quick": dict(how="jostle", warm=20),
+    "jostle/slow": dict(how="jostle", warm=60, lag=10), "jostle/toppled": dict(how="jostle", warm=20, lag=10, knock=.6), "jostle/quick": dict(how="jostle", warm=20), "jostle/none": dict(how="jostle", warm=0),
     "waves/2": dict(part=2, waves=True),
-    "coast/alone": dict(how="coast", rate=0, alone=1200), "coast/fed": dict(how="coast", alone=2400), "coast/fed_up": dict(how="coast", way=UP), "coast/fed_up_wide": dict(how="coast", way=UP, n=128, alone=1000), "coast/waves": dict(how="coast", waves=True), "coast/waves_up": dict(how="coast", way=UP, waves=True),
+    "coast/alone": dict(how="coast", rate=0, alone=1200), "coast/fed": dict(how="coast", alone=2400), "coast/fed_up": dict(how="coast", way=UP), "coast/fed_up_wide": dict(how="coast", way=UP, n=128, alone=1000), "coast/fed_down": dict(how="coast", way=DOWN), "coast/rest": dict(how="coast", way=UP, speed=0), "coast/waves": dict(how="coast", waves=True), "coast/waves_up": dict(how="coast", way=UP, waves=True),
 }
 
 
@@ -139,7 +142,7 @@ def ride(part=1., n=128, m=.35, knock=0., long=16000., tick=100., rate=RATE, lea
     return dict(part=part, n=n, m=m, knock=knock, rate=rate, least=least, enough=enough, h=h, hold=hold, waves=waves, start={k: r[k] for k in ("energy", "rate", "size", "off")}, rows=rows, gone=gone, film=shots)
 
 
-def jostle(warm, lag=0., knock=0., rub=.03, n=96, m=.5, long=5000., tick=20., calm=5):
+def jostle(warm, lag=0., knock=0., rub=.03, n=128, m=.35, long=5000., tick=20., calm=5):
     """One that is jostled at random. If it gets a knock, that comes after `calm` ticks."""
     r, look = settled(HBAR/2, 1., HOLD, n, m)
     s, begun = Jostled(look, n, m, m, HOLD*m, magnet=r["magnet"]/m, off=r["off"]/m, warm=warm, lag=lag), time.time()
@@ -162,13 +165,14 @@ def jostle(warm, lag=0., knock=0., rub=.03, n=96, m=.5, long=5000., tick=20., ca
 def coast(rate=RATE, way=ACROSS, waves=False, speed=.3, alone=1600., n=100, m=.4):
     """One that is pushed up to some speed, across its spin or along it, and then goes on by itself in an aether that gives and takes"""
     t = Ride((HBAR/2, n, m, 1, HOLD, 6, .05, way, (), 0), time.time())
-    t.up_to(speed)
+    if speed:
+        t.up_to(speed)
     if rate:
         t.s.card.feeds(m, rate, LEAST, ENOUGH, waves)      # (without a card this one can't be made)
         t.s.move_more = lambda move, a, ahead: t.s.card.slide_flow(a, ahead)
     first = len(t.rows)
     t.alone(alone)
-    rows = [[q[0], q[4 if way == UP else 2], 2*q[17]/HBAR] for q in t.rows[first-1:]]    # the time, how far it has got and its count
+    rows = [[q[0], way[0]*q[2]+way[2]*q[4], 2*q[17]/HBAR] for q in t.rows[first-1:]]    # the time, how far it has got and its count
     print("coast", rate, way, waves, "speed", slope(*zip(*[q[:2] for q in rows[:len(rows)//4]])), slope(*zip(*[q[:2] for q in rows[-(len(rows)//4):]])), flush=True)
     return dict(rate=rate, way=way, waves=waves, n=n, m=m, rows=rows)
 
@@ -188,6 +192,12 @@ def ends(r, what="count", last=20):
     return sum(turns(q) if what == "spin" else q[AT["count"]] for q in rows)/len(rows)
 
 
+def sways(r, last=40):
+    """Between how little and how much of the wave it goes up and down over the last rows"""
+    counts = [q[AT["count"]] for q in r["rows"][-last:]]
+    return [min(counts), max(counts)]
+
+
 def pace(rows, wide=41, every=8):
     """How fast one that coasts goes, over time: the slope over so many rows, since its charge goes round in small circles. And its count next to that."""
     parts = [rows[i:i+wide] for i in range(0, len(rows)-wide+1, every)]
@@ -202,7 +212,7 @@ def pack(runs):
     films = {k: dict(**about(r), part=r["part"], start={q: r["start"][q] for q in ("energy", "size", "off")}, rows=r["rows"], sheets=topple.sheets(r["film"])) for k, r in group("start").items()}
     light = runs["knock/light"]
     return tidy(dict(set=SET, films=films, knocks={k: dict(**about(r), knock=r["knock"], lies=lies(r), rows=few(r)) for k, r in group("knock").items()},
-                     rules=[dict(**about(r), **{q: r[q] for q in ("rate", "least", "enough")}) for r in (light, *group("rule").values())],
+                     rules=[dict(**about(r), sways=sways(r), **{q: r[q] for q in ("rate", "least", "enough")}) for r in (light, *group("rule").values())],
                      pairs=[dict(**about(r), **{q: r[q] for q in ("rate", "least", "enough", "h", "hold")}) for r in group("pairs").values()],
                      fine=dict(**about(runs["check/fine"]), part=runs["check/fine"]["part"]),
                      jostled={k: dict(**about(r), **{q: r[q] for q in ("warm", "lag", "knock", "calm")}, lies=lies(r), rows=few(r)) for k, r in group("jostle").items()},
@@ -251,6 +261,7 @@ def inspect(data):
     need([[q["h"], q["hold"]] for q in data["pairs"]] == [[q["h"], q["hold"]] for q in named("pairs").values()], "one with other pairs is missing")
     for r in (*data["rules"], *data["pairs"]):
         about(r)
+    need(all(len(q["sways"]) == 2 and all(number(v, 0, 3) for v in q["sways"]) and q["sways"][0]-1e-3 <= q["ends"] <= q["sways"][1]+1e-3 for q in data["rules"]), "how much one still goes up and down is missing")
     about(data["fine"])
     about(data["waves"])
     over_time(data["waves"]["rows"])
