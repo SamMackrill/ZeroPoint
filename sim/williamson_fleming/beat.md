@@ -12,7 +12,7 @@ So this time we took everything away: no hole, no line, all pairs in step. What 
 
 **And it still looks like a point. The harder two electrons hit each other, the smaller the loop, and it always stays just below what the collision could show.**
 
-**None of this physics is new. It was found between 1928 and 1939, and Williamson and van der Mark point to it themselves. What we did is work it out again, with moving pictures, and set it next to our own electrons. We put in how strongly the pairs turn waves over, which gives the weight, and Dirac's wave has a spin of ½ from the start. It isn't light.**
+**That fits what people have read off real electrons: a spin of ½, a magnet within about 0.1% of what this wave gives, and nothing but a point in every collision. We aren't after new laws. We look for what may be going on underneath, and there the pairs do it: they turn the wave over again and again. How strongly they do that we put in, and it gives the weight. Dirac's wave has its spin from the start, and it isn't light. Most of the sums were first done between 1928 and 1939, and Williamson and van der Mark point to the trembling themselves.**
 
 Run it with `python -m sim.williamson_fleming.beat`. That takes a minute or two. In the lab's "The loop in the beat" tab the cloud is worked out live, in a flat world.
 

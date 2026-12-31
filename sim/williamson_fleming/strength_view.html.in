@@ -1,0 +1,97 @@
+<style>
+#ballLab .blStage canvas:is(#blUnitOne,#blUnitAll){height:clamp(300px,38vw,460px)}#ballLab #blUnitAll{cursor:grab;touch-action:pan-y}#ballLab #blUnitAll:active{cursor:grabbing}
+#ballLab :is(#blUnitOneSay,#blUnitAllSay,#blUnitCountSay,#blUnitNearSay){min-height:7em}#ballLab #blUnitPath{height:190px}#ballLab :is(#blUnitSums,#blUnitNear,#blUnitOwn){height:250px}#ballLab #blUnitCount{height:clamp(270px,30vw,360px)}#ballLab .blRow:is(:has(#blUnitFinest),:has(#blUnitMeet),:has(#blUnitKick)){grid-template-columns:minmax(0,.8fr) minmax(80px,1fr) 7.6em}#blView_strength .blRow output{overflow-wrap:anywhere}#ballLab #blUnitReadings td{white-space:nowrap}#ballLab #blUnitReadings .fits{color:var(--sea);font-weight:700}
+</style>
+<div id="blView_strength" hidden>
+ <h2>What is a pair, and how does it line up?</h2>
+ <div class="blBar blPicks" id="blUnitWays"><button data-k="jerk">Jerk the field on</button><button data-k="gently">Bring it on gently</button><button data-k="off">No field</button></div>
+ <div class="blPair blStage">
+  <div><div class="blBox"><canvas id="blUnitOne" role="img" aria-label="One pair, from very close by. A blue wave with a minus charge strays from its home, which is marked in orange, towards a plus charge on the right. A dashed circle shows how far it can stray."></canvas></div>
+   <div class="blBar"><button id="blUnitPlay">▶ Play</button></div>
+   <div class="blRow"><label for="blUnitField">Strength of the field</label><input id="blUnitField" type="range" min="0" max="1" step="0.01" value="0.5"><output id="blUnitFieldOut" for="blUnitField"></output><label for="blUnitEnergy">Energy of the wave</label><input id="blUnitEnergy" type="range" min="1" max="4" step="0.1" value="1"><output id="blUnitEnergyOut" for="blUnitEnergy"></output></div>
+   <p class="note">Worked out live. The field is far stronger here than usual, so that you can see something. Only within about 0.03 pm of an electron is it as strong as at the right end. There it can even tear pairs apart, and this picture leaves that out.</p>
+  </div>
+  <div>
+   <div class="blBoth"><div><span>Its middle has strayed</span><div class="big" id="blUnitStray"></div><span>towards the charge</span></div><div class="amber"><span>The most it can stray is</span><div class="big" id="blUnitReach"></div><span>if it moves across the field</span></div></div>
+   <p class="t" id="blUnitOneSay" aria-live="polite"></p>
+   <canvas id="blUnitPath" class="blPlot" role="img" aria-label="How far the wave’s middle has strayed towards the charge, against time"></canvas>
+   <p class="blKey"><span style="color:var(--sea)">how far it has strayed</span><span style="color:var(--amber)">where the field would hold it</span></p>
+  </div>
+ </div>
+ <div class="blPair">
+  <div><p class="t"><strong>A wave, and the place above it.</strong> Take Dirac’s full aether. It is full of waves with an energy below zero, and for each there is an empty place above zero. That is our pair. A field mixes a little of what is above into the wave below, and then the wave’s middle isn’t where it was. A bit of minus has moved, and left a bit of plus behind.</p></div>
+  <div><p class="t"><strong>Williamson’s loop makes it possible.</strong> How far the middle can stray is how far the wave trembles, and that is just the radius of <a href="#ball/beat">Williamson’s loop</a>. How hard it is to move is the gap between the two places. Fleming says that the pairs push back when a charge turns them, and calls that the van der Waals torque. Here the gap does that. It can be read off, too: light has to bring 1.022 MeV to pull a pair of electron and positron right out.</p></div>
+ </div>
+ <h2>So how strong is a charge?</h2>
+ <div class="blBar blPicks" id="blUnitKinds"><button data-k="electrons">Pairs of electrons only</button><button data-k="light">And muons and taus</button><button data-k="all">And all that was counted</button><button data-k="both">And Fleming’s heavy family</button></div>
+ <div class="blPair blStage">
+  <div><div class="blBox"><canvas id="blUnitAll" tabindex="0" role="img" aria-label="A minus charge in the middle, with pairs all round it. Each trembles and leans a little, with its plus end towards the charge. The more pairs there are, the less each one leans. A second minus charge is pushed away. Drag to turn the picture, or use the arrow keys."></canvas></div>
+   <div class="blRow"><label for="blUnitFinest">The finest pairs</label><input id="blUnitFinest" type="range" min="0" max="100" step="1" value="100"><output id="blUnitFinestOut" for="blUnitFinest"></output></div>
+   <p class="note">A drawing, with numbers from exact sums. The pairs lean far less than here, and there are far more of them. The white arrow is the push on a second charge. The dashed one is how hard real ones push. Drag to turn it.</p>
+  </div>
+  <div>
+   <div class="blBoth"><div><span>Its strength comes out as</span><div class="big" id="blUnitStrong"></div><span id="blUnitWho"></span></div><div class="amber"><span>A real one has</span><div class="big">1/137</div><span>measured to nine digits</span></div></div>
+   <p class="t" id="blUnitAllSay" aria-live="polite"></p>
+   <canvas id="blUnitSums" class="blPlot" role="img" aria-label="One over the strength of a charge, against how fine the finest pairs are. It rises evenly towards finer pairs. At Planck’s length it is 11 with electrons only, 30 with muons and taus, 67 with everything that was counted, and 113 with Fleming’s heavy family. A real charge has 137."></canvas>
+   <p class="blKey" id="blUnitSumsKey"></p>
+  </div>
+ </div>
+ <div class="blPair">
+  <div><p class="t"><strong>Every charge does the same work.</strong> Ray Fleming asks why a proton and a positron have just the same charge, although they are so different. His answer is that it is “better to think of a unit charge as a unit polarizer”. It always lines up the same amount of the aether. How strong that makes it depends on how easily the pairs let themselves be lined up. We took him at his word, and gave space no springiness but that of the pairs.</p></div>
+  <div><p class="t"><strong>And then the strength isn’t ours to choose.</strong> The more pairs there are, the less each has to lean, and the weaker the charge. So what counts is which kinds of pairs there are, and how fine the finest are. Nobody knows that. Many think that Planck’s length is the smallest that means anything. Down to there, the pairs that we know of give 67 of the 137 that a real charge needs.</p></div>
+ </div>
+ <h2>What did the instruments read?</h2>
+ <p class="t">Sums are cheap. So here is what was measured. First, how easily can one pull a pair right out of the aether? Let an electron and a positron meet, and count what comes out.</p>
+ <div class="blPair blStage">
+  <div><canvas id="blUnitCount" class="blPlot" role="img" aria-label="1,400 readings of how often pions, kaons, protons and the like come out, against the energy of the meeting. It starts at two pions, has sharp peaks named rho, omega, phi, J/psi and Upsilon, and is nearly level in between. At 91 GeV there is the great peak of the Z."></canvas>
+   <div class="blRow"><label for="blUnitMeet">Energy of the meeting</label><input id="blUnitMeet" type="range" min="0" max="300" step="1" value="47"><output id="blUnitMeetOut" for="blUnitMeet"></output></div>
+   <p class="note">Each dot is one reading, with nothing smoothed. Three notes are so sharp that the list leaves them out. We drew them as lines.</p>
+  </div>
+  <div>
+   <div class="blBoth"><div><span>Heavy matter comes out</span><div class="big" id="blUnitRate"></div><span id="blUnitThan"></span></div><div class="amber"><span>Up to here that gives</span><div class="big" id="blUnitGives"></div><span>of the 137</span></div></div>
+   <p class="t" id="blUnitCountSay" aria-live="polite"></p>
+  </div>
+ </div>
+ <div class="blPair">
+  <div><p class="t"><strong>It is the same grip.</strong> A hard hit pulls a pair right out. A weak field only pulls it a little way. If one is easy, so is the other. So the counts tell how far the pairs lean round a charge, and we don’t need to know what they are made of. For pairs of electrons we did the sum both ways, and it came out the same.</p></div>
+  <div><p class="t"><strong>What are the peaks?</strong> There the aether rings, and what was pulled out swings for a moment as one thing. Fleming builds them all from electrons and positrons in tight orbits, without quarks. His pions are the smallest of those, and the others are four, nine or sixteen pions in one. In his picture these are still the same pairs, only wound up tighter.</p></div>
+ </div>
+ <p class="t">Now hit a charge itself. From far away you see it through all of the pairs that it has lined up. From close by fewer of them are in between, and so it should look stronger. Does it?</p>
+ <div class="blPair blStage">
+  <div><canvas id="blUnitNear" class="blPlot" role="img" aria-label="One over the strength of a charge, against how hard it is hit. From far away it is 137. With all pairs that were counted it falls to about 130 at 58 GeV and 128 at 193 GeV. What was read there is 128.5 and 126.7, give or take about 2."></canvas>
+   <p class="blKey"><span style="color:var(--sea)">all pairs that were counted</span><span style="color:var(--blue)">electrons, muons and taus</span><span style="color:var(--lilac)">electrons only</span><span style="color:var(--amber)">measured</span></p>
+   <div class="blRow"><label for="blUnitKick">How hard you hit it</label><input id="blUnitKick" type="range" min="0" max="56" step="1" value="46"><output id="blUnitKickOut" for="blUnitKick"></output></div>
+  </div>
+  <div>
+   <p class="t" id="blUnitNearSay" aria-live="polite"></p>
+   <p class="t"><strong>A muon can go round a proton as well.</strong> It runs some 200 times closer than an electron, deep among the pairs that the proton has lined up. Lasers in Switzerland read how far this sets two of its levels apart: <span id="blUnitMuon"></span> meV. The pairs alone give <span id="blUnitMuonSum"></span>, and about 4 go off again since the proton isn’t a point. Without the pairs the two levels would lie only those 4 meV apart, and the other way round.</p>
+  </div>
+ </div>
+ <div class="scroll"><table class="blWords" id="blUnitReadings"><thead><tr><th>Who measured it</th><th>What they read</th><th>All pairs counted</th><th>Without the heavy ones</th><th>Electrons only</th><th>No pairs</th></tr></thead><tbody></tbody></table></div>
+ <p class="note">Bold with a tick: within two standard errors of the reading. To get from what a detector counts to these numbers, the teams had to take off other known effects, and for that they needed theory.</p>
+ <div class="blPair">
+  <div><p class="t"><strong>So a charge does polarise the aether.</strong> That isn’t only a thought. Five readings show it getting stronger from close by, and by as much as the pairs should make it. Without pairs none of the five fits, and with pairs of electrons only none does either. With muons and taus as well, one does. With everything that was counted, all five do.</p></div>
+  <div><p class="t"><strong>And how far did they get?</strong> The hardest hits came as near as a thousandth of a proton’s radius. There, 10 of the 137 were gone, give or take 2. So that much of a charge’s strength has been seen to come from the pairs. That the rest does too is Fleming’s bold thought, and still a guess. All the way from there to Planck’s length, we had to let the rate stay as it was.</p></div>
+ </div>
+ <h2>What does it do for the electron?</h2>
+ <div class="blPair blStage">
+  <div><canvas id="blUnitOwn" class="blPlot" role="img" aria-label="How heavy the electron’s own field would make it, against how close to it we count. In an empty aether it grows without end. In a full one it stays below its real weight, down to Planck’s length."></canvas>
+   <p class="blKey"><span style="color:var(--amber)">a point in an empty aether</span><span style="color:var(--sea)">a cloud in a full one</span></p></div>
+  <div><p class="t"><strong>It keeps the electron light.</strong> A field has energy, and energy has weight. If an electron were a bare point, its own electric field would weigh more than the whole electron as soon as you count what is closer than <span id="blUnitClassic"></span> fm. Yet the hardest hits came a thousand times closer, and still found nothing but a point. In a full aether its charge is <a href="#ball/beat/full">a cloud</a>, and then the field stays light. Even down to Planck’s length it adds only <span id="blUnitWeight"></span>% to the weight.</p></div>
+ </div>
+ <p class="t"><strong>So its own field isn’t what makes it heavy.</strong> Most of its weight has to come from something else: from how the pairs turn right-handed waves into left-handed ones and back. Why they do that is what we ask next.</p>
+ <h2>How near is it to what Fleming says?</h2>
+ <div class="scroll"><table class="blWords"><thead><tr><th></th><th>Fleming</th><th>Our full aether</th><th>What was measured</th></tr></thead><tbody>
+  <tr><th>What a charge is</th><td>A unit polariser. It lines up the pairs</td><td>The same. However many pairs there are, it lines up the same amount in all</td><td>A proton and an electron are charged alike, <a href="https://arxiv.org/abs/1102.2766" target="_blank" rel="noopener">to 21 digits</a></td></tr>
+  <tr><th>What sets its strength</th><td>How hard it is to turn the pairs, by the van der Waals torque</td><td>How hard it is to pull a wave out of its place</td><td>From close by, with fewer pairs in between, it is stronger. That fits both</td></tr>
+  <tr><th>What a pair is</th><td>An electron and a positron that turn round each other, and soon vanish</td><td>A wave below zero and the empty place above it. Nothing has to come and go</td><td>1.022 MeV pulls one out. If the two meet again, two flashes of 511 keV come out</td></tr>
+  <tr><th>Heavier pairs</th><td>Electrons and protons in tight orbits. No quarks</td><td>We only use how often they come out</td><td>1,400 readings, up to 189 GeV</td></tr>
+  <tr><th>The number</th><td>How much a unit charge polarises all of space</td><td>1/67 with all that was counted, 1/113 with his heavy family as well</td><td><a href="https://arxiv.org/abs/1812.04130" target="_blank" rel="noopener">1/137.035999</a></td></tr>
+ </tbody></table></div>
+ <h2>What is still missing?</h2>
+ <div class="blPair">
+  <div><p class="t"><strong>The right number.</strong> All pairs that were counted give about half of what a real charge needs. Fleming expects that protons wind each other up just as electrons do, 1,836 times as heavy. If that gives a second family like the first, the pairs come to 113 of the 137. He puts the lightest at 194 GeV, and a neutral one at 248. Nobody has seen either. Detectors at CERN have looked for something <a href="https://arxiv.org/abs/2102.13405" target="_blank" rel="noopener">that comes out as two flashes of light</a>, as a neutral one might, and found nothing there.</p><p class="t"><strong>Why there is a finest pair.</strong> If there were none, ever finer pairs would share the work, and no charge would be left at all.</p></div>
+  <div><p class="t"><strong>What the W does.</strong> Above 161 GeV pairs of it come out too. In the accepted theory they work the other way, and would bring 1/67 back up to 1/23. Fleming takes the W for a proton in a tight orbit, and then it should be like the others. We left it out.</p><p class="t"><strong>Whose idea is it?</strong> The unit polariser is Fleming’s. That a charge lines up the pairs was Paul Dirac’s idea, and Edwin Uehling worked out by how much in 1935. Yakov Zeldovich, and later <a href="https://arxiv.org/abs/1301.3923" target="_blank" rel="noopener">Gerd Leuchs and Luis Sánchez-Soto</a>, asked whether all of electricity comes from them. That a pair is as long as Williamson’s loop is wide is how we put the two together.</p></div>
+ </div>
+ <p class="note" id="blUnitFine"></p>
+</div>
