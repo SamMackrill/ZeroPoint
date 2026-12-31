@@ -6,7 +6,7 @@ Our [last electron](polarise.md) didn't have that. A wave made its charge, and t
 
 As a way forward Fleming points to Paul Dirac's sea: "Bubbles fill holes and the particles annihilate, but bubbles are also repelled by other bubbles" (*Physical Constants as Properties of the van der Waals Torque of the Quantum Field*, p. 6). So here we fill that sea.
 
-**On a row of pairs it works. Let the pairs turn right round once in time from one end to the other, and exactly one charge gathers there. It is never a part of one. Uneven pushes that took a fifth of a wave in a hole tore nothing off. Two of them push each other away. One and its opposite, let go close together, undo each other.**
+**On a row of pairs it works. Let the pairs turn right round once in time from one end to the other, and exactly one charge gathers there. If they turn too sharply for a wave to follow, there is none, but never a part of one. Uneven pushes that took a fifth of a wave in a hole tore nothing off. Two of them push each other away. One and its opposite, let go close together, undo each other.**
 
 **In full space a ball of pairs that turn over holds exactly one charge as well. But it only holds itself if the pairs don't feel waves of much more than one and a half times mc². And it looks more like a proton than like an electron, because it needs a partner that weighs the same and has no charge. We haven't let one go yet, or looked at its spin.**
 

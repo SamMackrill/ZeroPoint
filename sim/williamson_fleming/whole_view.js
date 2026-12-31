@@ -174,7 +174,10 @@ const wholes=(()=>{
   for(const [k,b] of Object.entries(KINDS))el(b+"Go").onclick=()=>play(k);
   el("Hard").oninput=()=>{put("HardOut",num(hard(),2))};el("Hard").onchange=()=>{if(pushing())play(kind)};
   const f=el("Film"),where=e=>{const r=f.getBoundingClientRect(),view=seen(r.width);return clamp((e.clientX-r.left-r.width/2)/(r.width/2-14)*view,-view,view)};
-  f.onpointerdown=e=>{f.setPointerCapture(e.pointerId);finger=where(e);running=true;if(!playing&&!calm())toggle();lanes()};f.onpointermove=e=>{if(finger!==null)finger=where(e)};f.onpointerup=f.onpointercancel=f.onlostpointercapture=()=>{finger=null};
+  // If someone asked for less motion, each step of the finger works out a stretch of time at once, and shows how it ends
+  const put_=v=>{finger=v;running=true;if(calm()){go(10);running=false;movie();return}if(!playing)toggle();lanes()},lift=()=>{if(finger===null)return;finger=null;if(calm())running=false;movie()};
+  f.onpointerdown=e=>{f.setPointerCapture(e.pointerId);put_(where(e))};f.onpointermove=e=>{if(finger===null)return;if(!calm())finger=where(e);else if(abs(where(e)-finger)>1)put_(where(e))};f.onpointerup=f.onpointercancel=f.onlostpointercapture=lift;
+  f.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();if(e.repeat)return;if(finger===null)put_(12);else lift()}else if(e.key==="Escape")lift();else if(finger!==null&&(e.key==="ArrowLeft"||e.key==="ArrowRight")){e.preventDefault();const view=seen(f.clientWidth);put_(clamp(finger+(e.key==="ArrowLeft"?-1:1),-view,view))}};f.onblur=lift;
   for(const k of ["Size","Reach"])el(k).oninput=()=>{swell=null;ballAll()};
   el("Best").onclick=()=>{el("Size").value=best[reach()].size;swell=null;ballAll()};el("Swell").onclick=()=>{if(calm()){el("Size").value=2.4;ballAll();return}swell=0;el("Ball").scrollIntoView({block:"nearest"});if(!playing)toggle()};
   const c=el("Ball");c.onpointerdown=e=>{c.setPointerCapture(e.pointerId);look=[e.pointerId,e.clientX,e.clientY,yaw,tilt]};c.onpointermove=e=>{if(look?.[0]!==e.pointerId)return;yaw=look[3]-(e.clientX-look[1])*.008;tilt=clamp(look[4]+(e.clientY-look[2])*.006,0,PI/2);space()};c.onpointerup=c.onpointercancel=c.onlostpointercapture=()=>{look=null};

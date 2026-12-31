@@ -269,10 +269,10 @@ def meet(r, gap, alike, long=160.):
 # --- Full space ------------------------------------------------------------------------------------------
 def bessel(top, x):
     """j_0 to j_top at all of `x`, from the top downwards"""
-    x = np.maximum(np.asarray(x, float), 1e-8)
-    up, now, out = np.zeros_like(x), np.full_like(x, 1e-250), np.zeros((top+1,)+x.shape)
-    for l in range(int(max(top, x.max(initial=0)))+40, -1, -1):
-        if l <= top:
+    x, many = np.maximum(np.asarray(x, float), 1e-8), max(top, 1)            # it takes j_0 and j_1 to get the size right
+    up, now, out = np.zeros_like(x), np.full_like(x, 1e-250), np.zeros((many+1,)+x.shape)
+    for l in range(int(max(many, x.max(initial=0)))+40, -1, -1):
+        if l <= many:
             out[l] = now
         up, now = now, (2*l+1)/x*now-up
         big = abs(now) > 1e200
@@ -282,7 +282,7 @@ def bessel(top, x):
             out[:, big] *= 1e-200
     j0, j1 = np.sin(x)/x, np.sin(x)/x**2-np.cos(x)/x
     use = abs(j0) > abs(j1)
-    return out*np.where(use, j0/np.where(use, out[0], 1), j1/np.where(use, 1, out[1] if top else 1))
+    return (out*np.where(use, j0/np.where(use, out[0], 1), j1/np.where(use, 1, out[1])))[:top+1]
 
 
 def erfc(x):
@@ -384,6 +384,7 @@ def pull_for(cut):
     return 2*math.pi/math.sqrt(last(1/cut**2))
 
 
+AT = np.arange(0, 5.01, .1)                                   # where we say how much of the charge there is
 REACH = 1.2, 1.35, 1.5, 1.65, 1.8                             # up to which energy the pairs feel the waves
 SIZES = tuple(round(.3+.1*k, 1) for k in range(28))
 
@@ -394,7 +395,6 @@ TRY = 1.2
 
 def ball(sizes=SIZES, **how):
     b, rows, level = Ball(**how), [], 1.
-    at = np.arange(0, 5.01, .1)
     for R in sizes:
         levels, much = b.waves(*b.turned(R), density=True)
         level = min((float(e) for e in levels[0][0] if abs(e) < .9995), key=lambda e: abs(e-level+.08), default=1.)      # the one that sinks: a little below where it was
@@ -404,8 +404,8 @@ def ball(sizes=SIZES, **how):
             e, v = np.linalg.eigh(b.matrix(0, 0, *b.turned(R))[0])
             i, n = int((e < 0).sum()), len(b.k[0])
             much = much+(b.J[0][0].T@v[:n, i])**2+(b.J[0][1].T@v[n:, i])**2
-        rows[-1].update(whole=float(much@b.w), radius=math.sqrt(abs(float((much*b.w*b.r**2)[b.r < 8].sum()))), much=np.interp(at, b.r, much).tolist())
-    return dict(reach=list(REACH), pull=[pull_for(c) for c in REACH], at=at.tolist(), rows=rows)
+        rows[-1].update(whole=float(much@b.w), radius=math.sqrt(abs(float((much*b.w*b.r**2)[b.r < 8].sum()))), much=np.interp(AT, b.r, much).tolist())
+    return dict(reach=list(REACH), pull=[pull_for(c) for c in REACH], at=AT.tolist(), rows=rows)
 
 
 def tried():
@@ -514,7 +514,7 @@ def inspect(data):
     far = [q[2] for q in data["films"]["alike"][:45]]
     need(all(b > a for a, b in zip(far, far[1:])) and all(abs(q[1]-1) < .1 for q in data["films"]["alike"]), "two alike don't part")
     full = data["ball"]
-    need(full["reach"] == list(REACH) and len(full["pull"]) == len(REACH) and [q["size"] for q in full["rows"]] == list(SIZES) and len(full["at"]) > 40, "full space is missing")
+    need(full["reach"] == list(REACH) and len(full["pull"]) == len(REACH) and [q["size"] for q in full["rows"]] == list(SIZES) and full["at"] == tidy(AT.tolist()), "full space is missing")
     for q in full["rows"]:
         need(number(q["level"], -1, 1) and len(q["sea"]) == len(REACH) and all(map(number, q["sea"])) and len(q["much"]) == len(full["at"]) and all(map(number, q["much"])) and number(q["radius"], 0, 6) and abs(q["whole"]-1) < .002, "a ball is missing, or its charge isn't one")
     need(all(b["level"] <= a["level"] for a, b in zip(full["rows"], full["rows"][1:])), "the place that belongs to the turn doesn't sink")

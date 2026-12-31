@@ -3742,6 +3742,24 @@ test('pairs that turn right round once hold exactly one charge in a full aether,
   expect(await looks('Film')).not.toBe(pushed);
   await at('OtherGo').click();
   await expect(at('FilmSay')).toContainText('has undone the other', slow);
+  // With the keyboard, or a finger, one can put a plus charge there. With reduced motion we see at once what it does.
+  const alone = await looks('Film');
+  await at('Film').focus();
+  await page.keyboard.press('Enter');
+  await expect(at('FilmSay')).toContainText('a plus charge at your finger');
+  const placed = await looks('Film');
+  expect(placed).not.toBe(alone);
+  await page.keyboard.press('ArrowLeft');
+  const moved = await looks('Film');
+  expect(moved).not.toBe(placed);
+  await page.keyboard.press('Enter');
+  await expect(at('FilmSay')).not.toContainText('at your finger');
+  expect(await looks('Film')).not.toBe(moved);
+  await at('Film').hover();
+  await page.mouse.down();
+  await expect(at('FilmSay')).toContainText('a plus charge at your finger');
+  await page.mouse.up();
+  await expect(at('FilmSay')).not.toContainText('at your finger');
   // The ball holds itself only if the pairs don't feel waves that are too fast.
   await at('Best').click();
   await expect(at('BallSay')).toContainText('it holds itself');

@@ -95,6 +95,8 @@ class BallTests(unittest.TestCase):
     def test_bessel(self):
         x = np.array([.3, 2., 9.])
         j = w.bessel(3, x)
+        np.testing.assert_allclose(w.bessel(0, x)[0], np.sin(x)/x, rtol=1e-12)                        # also if we ask for no other
+        np.testing.assert_allclose(w.bessel(1, x), j[:2], rtol=1e-12)
         np.testing.assert_allclose(j[0], np.sin(x)/x, rtol=1e-12)
         np.testing.assert_allclose(j[2], (3/x**2-1)*np.sin(x)/x-3*np.cos(x)/x**2, rtol=1e-9)
 
@@ -125,7 +127,7 @@ class KeptTests(unittest.TestCase):
 
         def nothing(d):
             d["gaps"][2]["alike"]["weighs"] = None
-        for harm in (torn, short, part, lost, nameless, nothing, lambda d: d.pop("films"), lambda d: d["checks"].pop(), lambda d: d["ball"]["checks"].pop(), lambda d: d["films"]["near"].pop(3).pop() and d["films"]["near"][3].pop()):
+        for harm in (torn, short, part, lost, nameless, nothing, lambda d: d.pop("films"), lambda d: d["ball"].update(at=[None]*len(d["ball"]["at"])), lambda d: d["ball"]["at"].reverse(), lambda d: d["checks"].pop(), lambda d: d["ball"]["checks"].pop(), lambda d: d["films"]["near"].pop(3).pop() and d["films"]["near"][3].pop()):
             data = copy.deepcopy(self.data)
             harm(data)
             with self.assertRaises(ValueError):
