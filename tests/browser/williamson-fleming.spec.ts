@@ -3591,20 +3591,26 @@ test('a wave that turns polarises the aether, and so it is a charge, offline', a
   await page.emulateMedia({ reducedMotion: 'reduce' });
   const at = (id: string) => page.locator(`#blPolarise${id}`);
   const looks = (id: string) => at(id).evaluate((c: HTMLCanvasElement) => c.toDataURL());
+  // The card on the front page shows the usual one, whatever is set in the lab later on.
+  const card = () => page.locator('.blCard[href="#ball/polarise/minus"] canvas').evaluate((c: HTMLCanvasElement) => c.toDataURL());
+  await page.goto(new URL('trapped_light.html', lab).href + '#ball/story');
+  const cover = await card();
   await page.goto(new URL('trapped_light.html', lab).href + '#ball/polarise/minus');
   await expect(page.locator('#blTitle')).toHaveText('What polarises the aether?');
   await expect(at('Left')).toHaveText(`${still.pm.toFixed(2)} pm`);
   await expect(at('Right')).toHaveText(still.g.toFixed(2));
   await expect(at('Say')).toContainText('That is a minus charge');
   // Turned the other way it is a positron. If it only swings, it has no charge.
-  const electron = await looks('Stage');
+  const electron = await looks('Stage'), marked = await looks('Map');
   await at('Plus').click();
   await expect(at('Say')).toContainText('That is a plus charge');
   expect(await looks('Stage')).not.toBe(electron);
   await at('Swing').click();
   await expect(at('Say')).toContainText('It has no charge');
   await expect(at('Right')).toHaveText('0');
+  expect(await looks('Map')).not.toBe(marked);
   await at('Minus').click();
+  expect(await looks('Map')).toBe(marked);
   // Other rules are worked out on the spot, and come out as in the long sums.
   const other = lines.find((q: { pull: number; firm: number }) => q.pull === 10 && q.firm === .5);
   await at('Pull').fill('10');
@@ -3614,12 +3620,23 @@ test('a wave that turns polarises the aether, and so it is a charge, offline', a
   const heavy = strong.find((q: { pull: number; firm: number; charge: number }) => q.pull === 10 && q.firm === .5 && Math.round(q.charge) === 8);
   await at('Charge').fill('8');
   await expect(at('Left')).toHaveText(`${heavy.pm.toFixed(2)} pm`);
+  await expect(at('Say')).toContainText('and so it is bigger');
+  await at('Charge').fill('0.5');
+  await expect(at('Say')).toContainText('a hair smaller');
+  // With nine times the charge ours would weigh less if it ran free, but it is still there.
+  await at('Usual').click();
+  await at('Charge').fill('9');
+  await expect(at('Say')).toContainText('not for good');
+  await expect(at('Left')).toHaveText(`${strong.find((q: { pull: number; charge: number }) => q.pull === set.pull && Math.round(q.charge) === 9).pm.toFixed(2)} pm`);
   // If they hardly act on each other, nothing holds the wave.
   await at('Charge').fill('1');
   await at('Pull').fill('4');
   await at('Firm').fill('8');
   await expect(at('Left')).toHaveText('–');
   await expect(at('Say')).toContainText('nothing holds the wave');
+  await page.goto(new URL('trapped_light.html', lab).href + '#ball/story');
+  expect(await card()).toBe(cover);
+  await page.goto(new URL('trapped_light.html', lab).href + '#ball/polarise/minus');
   await at('Usual').click();
   await expect(at('Left')).toHaveText(`${still.pm.toFixed(2)} pm`);
   await at('Ball').fill('4.6');

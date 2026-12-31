@@ -151,7 +151,14 @@ class KeptTests(unittest.TestCase):
 
         def rest(d):
             d["rest"]["count"] = .9
-        for harm in (cut, torn, other, short, lost, rest, lambda d: d.pop("strong"), lambda d: d["checks"].pop()):
+
+        def nameless(d):
+            for q in d["strong"]:
+                del q["pull"]
+
+        def skipped(d):
+            del d["strong"][4]
+        for harm in (cut, torn, other, short, lost, rest, nameless, skipped, lambda d: d["still"].pop("energy"), lambda d: d["still"].pop("rate"), lambda d: d.pop("strong"), lambda d: d["checks"].pop()):
             data = copy.deepcopy(self.data)
             harm(data)
             with self.assertRaises(ValueError):
@@ -161,7 +168,6 @@ class KeptTests(unittest.TestCase):
         now, kept = p.Still(n=240).report(), self.data["still"]
         for k in ("energy", "rate", "g", "pm"):
             self.assertAlmostEqual(now[k], kept[k], delta=1e-3*abs(now[k]))
-
 
     def test_our_usual_one_lasts_and_tight_ones_dont(self):
         # Those whose pairs have turned over in the middle give their energy away by themselves.

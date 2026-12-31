@@ -331,6 +331,7 @@ def brings(r):
 
 LINES = {.1: (3.6, 4, 4.5, 5, 5.5, 6, 7, 8, 9, 10, 12, 14, 17, 20), .25: (4.5, 5, 5.5, 6, 6.5, 7, 8, 9, 10, 12, 14, 17, 20), .5: (6, 6.5, 7, 7.5, 8, 9, 10, 12, 14, 17, 20), 1.: (8.5, 9, 9.5, 10, 11, 12, 14, 17, 20), 2.: (12, 13, 14, 15, 17, 20)}
 STRONG = tuple(range(13))                                      # how strong its charge is, next to an electron's
+SWEEPS = (PULL, FIRM), (10., .5)                                # the rules for which we tried other charges
 FILMS = dict(even=dict(way="even", push=.12, long=400), half=dict(way="half", push=.12, long=600), twist=dict(way="twist", push=.06, long=600), apart=dict(way="twist", push=.12, long=400))
 RUNS = {
     **{f"film/{k}": dict(tick=2.5, film=True, **q) for k, q in FILMS.items()},
@@ -371,7 +372,7 @@ def rules():
             if not held(r):
                 raise ArithmeticError(f"nothing holds for pull {pull:g}, firm {firm:g}")
             lines_.append(r)
-    for pull, firm in ((PULL, FIRM), (10., .5)):
+    for pull, firm in SWEEPS:
         s = None
         for charge in STRONG:
             try:
@@ -428,9 +429,13 @@ def inspect(data):
     need(isinstance(data, dict) and set(data) == {"set", "still", "lines", "strong", "films", "rest", "pushes", "checks"}, "something is missing")
     need(data["set"] == tidy(SET), "they were made in another world")
     one = data["still"]
-    need(len(one["rows"]) == one["n"] and all(len(q) == 4 and all(map(number, q)) for q in one["rows"]) and number(one["pm"], 1.1, 1.3) and number(one["g"], 2.2, 2.4), "the one at rest is missing")
-    need([(q["pull"], q["firm"]) for q in data["lines"]] == [(k, firm) for firm, pulls in LINES.items() for k in reversed(pulls)] and all(q["energy"] < 1 and number(q["pm"], .7, 2.5) and number(q["g"], 2, 2.8) and number(q["two"], .7, .95) and number(q["lasts"], FOR, 400) and number(q["left"], 0, 1.01) for q in data["lines"]), "how it depends on the rules is missing")
-    need(len(data["strong"]) > 12 and all(number(q["energy"], .5, 1.1) and number(q["charge"], 0, 12.1) for q in data["strong"]), "how it depends on its charge is missing")
+    need(len(one["rows"]) == one["n"] and all(len(q) == 4 and all(map(number, q)) for q in one["rows"]) and number(one["pm"], 1.1, 1.3) and number(one["g"], 2.2, 2.4)
+         and (one["pull"], one["firm"], one["charge"]) == (PULL, FIRM, 1) and number(one["energy"], .9, .95) and number(one["rate"], .7, .8) and number(one["field"], 0, .01) and number(one["reach"], 10), "the one at rest is missing")
+    need([(q["pull"], q["firm"]) for q in data["lines"]] == [(k, firm) for firm, pulls in LINES.items() for k in reversed(pulls)] and all(q["energy"] < 1 and number(q["pm"], .7, 2.5) and number(q["g"], 2, 2.8) and number(q["two"], .7, .95) and number(q["lasts"], FOR, 400) and number(q["left"], 0, 1.01) and number(q["least"], -1.5, 1) for q in data["lines"]), "how it depends on the rules is missing")
+    need(all(number(q["energy"], .5, 1.1) for q in data["strong"]) and {(q["pull"], q["firm"]) for q in data["strong"]} == set(SWEEPS), "how it depends on its charge is missing")
+    for rule in SWEEPS:
+        tried = [q["charge"] for q in data["strong"] if (q["pull"], q["firm"]) == rule]
+        need(tried == list(STRONG[:len(tried)]) and len(tried) > 8, "how it depends on its charge is missing")
     need(set(data["films"]) == set(named("film")), "a film is missing")
     for name, job in named("film").items():
         r = data["films"][name]

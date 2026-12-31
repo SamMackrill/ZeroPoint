@@ -23,7 +23,8 @@ export const PolariseWorld=(()=>{
   }
   /** Does the wave hold itself? If not, it would weigh less if it ran free. */
   fine(){const r=this.report();return this.held=r.energy<1&&r.pm<3}
-  finish(){for(let k=0;k<30;k++){const size=this.newton();if(!Number.isFinite(size))return false;if(size<1e-9)return this.settled=this.fine(),true}return this.held=this.settled=false}
+  /** Go on until it hardly changes. `settled` says whether it got there, and `held` whether it then holds itself. */
+  finish(){for(let k=0;k<30;k++){const size=this.newton();if(!Number.isFinite(size))return false;if(size<1e-9){this.settled=true;this.fine();return true}}return this.held=this.settled=false}
   /** One step of Newton's rule for everything at once, from the outside in */
   newton({slow=0,was=null,hold=false}={}){
    const {n,dr,x,keep,a,rate}=this,F=this.pull**2/4/PI,E=this.e,k2=this.firm**2/2,d2=1/dr/dr,W=10,step=this.step??=new Float64Array(8*n);
@@ -57,7 +58,10 @@ export const PolariseWorld=(()=>{
    hole*=4*PI/this.pull**2;const energy=this.rate+hole-field;size=sqrt(size);return {energy,rate:this.rate,hole:hole/energy,field:field/energy,g:8/3*energy*g,size,pm:size*energy*PM,unit:energy*PM,least,other,inside}
   }
   /** What it is like at a distance: how much of the wave there is, how fast it runs round the axis (at the equator, next to light), how far the pairs agree, and how much of the charge is further in */
-  at(r,inside){const {n,dr,x}=this,f=min(n-1.001,max(0,r/dr-1)),i=f|0,b=f-i,mix=k=>x[4*i+k]*(1-b)+x[4*i+4+k]*b,R=max(r,dr),u=mix(0),w=(x[4*i+1]+x[4*i+5])/2*(1-b)+(x[4*i+5]+(i<n-2?x[4*i+9]:0))/2*b,much=u*u+w*w;return {much:much/R/R,runs:much>1e-12?2*u*w/much:0,agree:mix(2)/R,inside:inside?r<dr?inside[0]*(r/dr)**3:inside[i]*(1-b)+inside[i+1]*b:0}}
+  at(r,inside){
+   const {n,dr,x}=this;if(r>=n*dr)return {much:0,runs:0,agree:1,inside:inside?1:0};              // out there the pairs are left to themselves
+   const f=min(n-1.001,max(0,r/dr-1)),i=f|0,b=f-i,mix=k=>x[4*i+k]*(1-b)+x[4*i+4+k]*b,R=max(r,dr),u=mix(0),w=(x[4*i+1]+x[4*i+5])/2*(1-b)+(x[4*i+5]+(i<n-2?x[4*i+9]:0))/2*b,much=u*u+w*w;return {much:much/R/R,runs:much>1e-12?2*u*w/much:0,agree:mix(2)/R,inside:inside?r<dr?inside[0]*(r/dr)**3:inside[i]*(1-b)+inside[i+1]*b:0}
+  }
  }
 
  /** A flat world of pairs with wheels between them. `ex` and `ey` say how far the wheel on each link has been wound, and `b` how fast the wheels go round each square. A charge that goes past a wheel winds it by as much as its charge. Between them the wheels pass that on at light speed, and rub a little, so that waves die out. */

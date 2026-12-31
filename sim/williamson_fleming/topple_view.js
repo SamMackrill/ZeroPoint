@@ -47,7 +47,7 @@ const orbit=(()=>{
    if(pm){const one=v.k/pm;g.strokeStyle=g.fillStyle="#cfe0ea";g.lineWidth=2;g.beginPath();g.moveTo(16,20);g.lineTo(16+2*one,20);g.stroke();g.font="600 11px system-ui,sans-serif";g.textAlign="center";g.fillText("2 pm",16+one,36)}
    return true
   }
-  return {film,end,row,run,scene,spot,ready:()=>reel.ready,seen:()=>seen,again:()=>{seen=false}}
+  return {film,end,row,run,scene,spot,ready:()=>reel.ready,seen:()=>seen,again:()=>{seen=false;specks=[]}}
  }
 })();
 
@@ -61,7 +61,7 @@ const topples=(()=>{
  /** How many zeptoseconds a unit of time is, and how many pm a unit of length, for one that weighs what an electron does */
  const pm=r=>D.set.compton*r.start.energy/2/r.spin,zs=r=>pm(r)/299.792458*1e3;
  const spin=q=>hypot(q[AT.jx],q[AT.jy],q[AT.jz]),whole=r=>spin(r.before),last=(r=film())=>r.rows.at(-1)[AT.time],knocked=r=>r.rows[r.calm][AT.time],over=()=>t>=last()-1e-6;
- function reel(k=kind){return reels[k]??=orbit(D.films[k],D.set,()=>{if(root.hidden)return;if(!$("View_topple").hidden){if(k===kind)picture()}else if(mode===10&&!playing)story.draw()})}
+ function reel(k=kind){return reels[k]??=orbit(D.films[k],D.set,()=>{if(root.hidden)return;if(!$("View_topple").hidden){if(k===kind)picture()}else if(!playing)render()})}
  const row=()=>reel().row(t);
  function scene(g,W,H,k=kind,u=t,{plain=false,turn=yaw,lean=tilt}={}){const F=D.films[k];return reel(k).scene(g,W,H,u,{plain,turn,lean,near:clamp(F.start.size/4.6,.6,1),whole:whole(F),flash:knocked(F),pm:plain?0:pm(F)})}
 

@@ -19,6 +19,12 @@ test("other rules give what polarise.py gives, from scratch or from one that we 
 test("it knows when nothing holds the wave",()=>{
  for(const o of [{pull:4},{pull:7,firm:1},{charge:12}]){expect(new Still({...o,like:usual}).held).toBe(false);expect(new Still(o).held).toBe(false)}
 });
+test("one that would weigh less if it ran free is still there, but isn’t held",()=>{
+ const s=new Still({charge:9,like:usual}),r=s.report();expect(s.settled).toBe(true);expect(s.held).toBe(false);expect(r.energy).toBeCloseTo(1.0022,3);expect(r.pm).toBeCloseTo(1.626,2)
+});
+test("far beyond the last place there is no wave, and the pairs agree",()=>{
+ const s=new Still({pull:20,firm:.1}),r=s.report(),reach=s.n*s.dr*r.unit;expect(reach).toBeLessThan(5);const p=s.at(5/r.unit,r.inside);expect(p.agree).toBe(1);expect(p.much).toBe(0);expect(p.inside).toBe(1);expect(Math.abs(s.at(s.n*s.dr-1e-6,r.inside).agree-1)).toBeLessThan(.002)
+});
 test("all of the charge is inside a ball that is wide enough, and the pairs agree out there",()=>{
  const near=usual.at(1,is.inside),far=usual.at(20,is.inside);expect(near.inside).toBeGreaterThan(0);expect(near.inside).toBeLessThan(.1);expect(near.agree).toBeLessThan(.4);expect(far.inside).toBeCloseTo(1,4);expect(far.agree).toBeCloseTo(1,2);
  for(let r=0;r<23;r+=.31){const p=usual.at(r,is.inside);expect(p.runs).toBeGreaterThanOrEqual(0);expect(p.runs).toBeLessThanOrEqual(1);expect(Number.isFinite(p.much+p.agree+p.inside)).toBe(true)}

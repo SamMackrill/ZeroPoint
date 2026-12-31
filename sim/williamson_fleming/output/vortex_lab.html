@@ -11855,7 +11855,7 @@ const orbit=(()=>{
    if(pm){const one=v.k/pm;g.strokeStyle=g.fillStyle="#cfe0ea";g.lineWidth=2;g.beginPath();g.moveTo(16,20);g.lineTo(16+2*one,20);g.stroke();g.font="600 11px system-ui,sans-serif";g.textAlign="center";g.fillText("2 pm",16+one,36)}
    return true
   }
-  return {film,end,row,run,scene,spot,ready:()=>reel.ready,seen:()=>seen,again:()=>{seen=false}}
+  return {film,end,row,run,scene,spot,ready:()=>reel.ready,seen:()=>seen,again:()=>{seen=false;specks=[]}}
  }
 })();
 
@@ -11869,7 +11869,7 @@ const topples=(()=>{
  /** How many zeptoseconds a unit of time is, and how many pm a unit of length, for one that weighs what an electron does */
  const pm=r=>D.set.compton*r.start.energy/2/r.spin,zs=r=>pm(r)/299.792458*1e3;
  const spin=q=>hypot(q[AT.jx],q[AT.jy],q[AT.jz]),whole=r=>spin(r.before),last=(r=film())=>r.rows.at(-1)[AT.time],knocked=r=>r.rows[r.calm][AT.time],over=()=>t>=last()-1e-6;
- function reel(k=kind){return reels[k]??=orbit(D.films[k],D.set,()=>{if(root.hidden)return;if(!$("View_topple").hidden){if(k===kind)picture()}else if(mode===10&&!playing)story.draw()})}
+ function reel(k=kind){return reels[k]??=orbit(D.films[k],D.set,()=>{if(root.hidden)return;if(!$("View_topple").hidden){if(k===kind)picture()}else if(!playing)render()})}
  const row=()=>reel().row(t);
  function scene(g,W,H,k=kind,u=t,{plain=false,turn=yaw,lean=tilt}={}){const F=D.films[k];return reel(k).scene(g,W,H,u,{plain,turn,lean,near:clamp(F.start.size/4.6,.6,1),whole:whole(F),flash:knocked(F),pm:plain?0:pm(F)})}
 
@@ -12041,7 +12041,8 @@ const PolariseWorld=(()=>{
   }
   /** Does the wave hold itself? If not, it would weigh less if it ran free. */
   fine(){const r=this.report();return this.held=r.energy<1&&r.pm<3}
-  finish(){for(let k=0;k<30;k++){const size=this.newton();if(!Number.isFinite(size))return false;if(size<1e-9)return this.settled=this.fine(),true}return this.held=this.settled=false}
+  /** Go on until it hardly changes. `settled` says whether it got there, and `held` whether it then holds itself. */
+  finish(){for(let k=0;k<30;k++){const size=this.newton();if(!Number.isFinite(size))return false;if(size<1e-9){this.settled=true;this.fine();return true}}return this.held=this.settled=false}
   /** One step of Newton's rule for everything at once, from the outside in */
   newton({slow=0,was=null,hold=false}={}){
    const {n,dr,x,keep,a,rate}=this,F=this.pull**2/4/PI,E=this.e,k2=this.firm**2/2,d2=1/dr/dr,W=10,step=this.step??=new Float64Array(8*n);
@@ -12075,7 +12076,10 @@ const PolariseWorld=(()=>{
    hole*=4*PI/this.pull**2;const energy=this.rate+hole-field;size=sqrt(size);return {energy,rate:this.rate,hole:hole/energy,field:field/energy,g:8/3*energy*g,size,pm:size*energy*PM,unit:energy*PM,least,other,inside}
   }
   /** What it is like at a distance: how much of the wave there is, how fast it runs round the axis (at the equator, next to light), how far the pairs agree, and how much of the charge is further in */
-  at(r,inside){const {n,dr,x}=this,f=min(n-1.001,max(0,r/dr-1)),i=f|0,b=f-i,mix=k=>x[4*i+k]*(1-b)+x[4*i+4+k]*b,R=max(r,dr),u=mix(0),w=(x[4*i+1]+x[4*i+5])/2*(1-b)+(x[4*i+5]+(i<n-2?x[4*i+9]:0))/2*b,much=u*u+w*w;return {much:much/R/R,runs:much>1e-12?2*u*w/much:0,agree:mix(2)/R,inside:inside?r<dr?inside[0]*(r/dr)**3:inside[i]*(1-b)+inside[i+1]*b:0}}
+  at(r,inside){
+   const {n,dr,x}=this;if(r>=n*dr)return {much:0,runs:0,agree:1,inside:inside?1:0};              // out there the pairs are left to themselves
+   const f=min(n-1.001,max(0,r/dr-1)),i=f|0,b=f-i,mix=k=>x[4*i+k]*(1-b)+x[4*i+4+k]*b,R=max(r,dr),u=mix(0),w=(x[4*i+1]+x[4*i+5])/2*(1-b)+(x[4*i+5]+(i<n-2?x[4*i+9]:0))/2*b,much=u*u+w*w;return {much:much/R/R,runs:much>1e-12?2*u*w/much:0,agree:mix(2)/R,inside:inside?r<dr?inside[0]*(r/dr)**3:inside[i]*(1-b)+inside[i+1]*b:0}
+  }
  }
 
  /** A flat world of pairs with wheels between them. `ex` and `ey` say how far the wheel on each link has been wound, and `b` how fast the wheels go round each square. A charge that goes past a wheel winds it by as much as its charge. Between them the wheels pass that on at light speed, and rub a little, so that waves die out. */
@@ -12113,18 +12117,20 @@ const polar=(()=>{
  const D=polariseData,S=D.set,{Still,Flat}=PolariseWorld,{min,max,abs,round,floor,hypot,sin,cos,sqrt,PI,random}=Math,clamp=(v,a,b)=>max(a,min(b,v)),TAU=2*PI,AT=Object.fromEntries(S.rows.map((k,i)=>[k,i])),LEAN=.32,LOOK=.6,WIDE=4.75;
  const el=k=>$("Polarise"+k),put=(k,v)=>{const e=el(k);if(e.textContent!==v)e.textContent=v},percent=(v,d=0)=>num(100*v,d).replace(/^−(?=0(\.0*)?$)/,"")+"%";
  const FIRMS=[.1,.13,.18,.25,.35,.5,.7,1,1.4],LIGHT=.299792458,SLOW=10;           // light goes so many pm in a zeptosecond, and we show so many zeptoseconds in a second
- let kind="minus",yaw=LOOK,tilt=LEAN,look=null,clock=0;
+ let kind="minus",yaw=LOOK,tilt=LEAN,look=null;
 
  // --- The electron, live -------------------------------------------------------------------------------
  const usual=new Still({pull:D.still.pull,firm:D.still.firm,n:D.still.n,reach:D.still.reach,rate:D.still.rate,x:D.still.rows.flatMap((q,i)=>{const r=(i+1)*D.still.reach/D.still.n;return [q[0],q[1],q[2]*r,q[3]*r]})});
- let still=usual,is=usual.report(),last=usual,table=null,motes=null;
+ /** One to draw, with specks and a clock of its own. If nothing holds it, we draw `like`, the last one that held. */
+ const one=(still,strong=1,like=still,clock=0)=>{const is=still.report();return {still,is,strong,clock,like,here:still.held||still.settled&&is.pm<3,table:null,motes:null}};
+ let now=one(usual);const card_=one(usual);
  function solve(){
-  const o={pull:+el("Pull").value,firm:FIRMS[+el("Firm").value],charge:+el("Charge").value};
-  still=o.pull===usual.pull&&o.firm===usual.firm&&o.charge===1?usual:new Still({...o,like:last});if(still.held)last=still;is=still.report();table=motes=null
+  const o={pull:+el("Pull").value,firm:FIRMS[+el("Firm").value],charge:+el("Charge").value},still=o.pull===usual.pull&&o.firm===usual.firm&&o.charge===1?usual:new Still({...o,like:now.like});
+  now=one(still,o.charge,still.held?still:now.like,now.clock)
  }
  /** What the picture needs, at every fortieth of a pm */
- function by(r){
-  if(!table){const s=still.held?still:last,q=s===still?is:s.report();table=Array.from({length:240},(_,i)=>s.at(i/40/q.unit,q.inside));table.most=max(...table.map(p=>p.much))}
+ function by(r,w=now){
+  let {table}=w;if(!table){const s=w.here?w.still:w.like,q=s===w.still?w.is:s.report();table=w.table=Array.from({length:240},(_,i)=>s.at(i/40/q.unit,q.inside));table.most=max(...table.map(p=>p.much))}
   const f=min(238.99,r*40),i=f|0,b=f-i,p=table[i],q=table[i+1];return {much:(p.much*(1-b)+q.much*b)/table.most,runs:p.runs*(1-b)+q.runs*b,agree:p.agree*(1-b)+q.agree*b,inside:p.inside*(1-b)+q.inside*b}
  }
  /** Places spread evenly in a ball */
@@ -12132,40 +12138,40 @@ const polar=(()=>{
  const CLOUD=ball(700,3.7),PAIRS=ball(300,WIDE-.1,.8191725134,.6710436067).map((x,i)=>({x,r:hypot(...x),a:[0,1,2].map(k=>[.21+.17*((i*7+k*3)%5),i*1.7+k*2.1,.13+.11*((i*5+k)%4),i*2.9+k])})),HANDS=ball(14,1.35,.6180339887,.4142135624);
  const glow=document.createElement("canvas");glow.width=glow.height=64;{const g=glow.getContext("2d"),q=g.createRadialGradient(32,32,0,32,32,32);q.addColorStop(0,"rgba(90,205,255,.9)");q.addColorStop(.5,"rgba(60,160,255,.33)");q.addColorStop(1,"rgba(40,120,255,0)");g.fillStyle=q;g.fillRect(0,0,64,64)}
  /** Specks that go round with the wave: how far out, how far up, where round, and which way (for one that only swings) */
- function sprinkle(){motes=[];for(let i=0;motes.length<70&&i<4000;i++){const h=2*random()-1,r=.15+3.4*random()**.7,p=by(r);if(random()<p.much*r*r*1.6+.02)motes.push({r,h,a:TAU*random(),way:motes.length%2?-1:1})}}
- function forward(dt){clock+=dt;if(!motes)sprinkle();for(const m of motes)m.a+=(kind==="swing"?m.way:1)*by(m.r).runs*LIGHT*SLOW*dt/m.r}
- function scene(g,W,H,{plain=false,turn=yaw,lean=tilt,which=kind,count=+el("Ball").value}={}){
-  if(!motes)sprinkle();const k=min(W,H/.95)/2/(plain?3.5:WIDE),a=cos(turn),b=sin(turn),c=cos(lean),d=sin(lean),at=([x,y,z])=>{const q=a*y-b*x;return [W/2+(a*x+b*y)*k,H/2-(z*c+q*d)*k,z*d-q*c]};
+ function sprinkle(w){const motes=w.motes=[];for(let i=0;motes.length<70&&i<4000;i++){const h=2*random()-1,r=.15+3.4*random()**.7,p=by(r,w);if(random()<p.much*r*r*1.6+.02)motes.push({r,h,a:TAU*random(),way:motes.length%2?-1:1})}}
+ function forward(dt,w=now,which=kind){w.clock+=dt;if(!w.motes)sprinkle(w);for(const m of w.motes)m.a+=(which==="swing"?m.way:1)*by(m.r,w).runs*LIGHT*SLOW*dt/m.r}
+ function scene(g,W,H,{plain=false,turn=yaw,lean=tilt,which=kind,count=+el("Ball").value,w=now}={}){
+  if(!w.motes)sprinkle(w);const {motes,clock,strong,is}=w,k=min(W,H/.95)/2/(plain?3.5:WIDE),a=cos(turn),b=sin(turn),c=cos(lean),d=sin(lean),at=([x,y,z])=>{const q=a*y-b*x;return [W/2+(a*x+b*y)*k,H/2-(z*c+q*d)*k,z*d-q*c]};
   const back=g.createRadialGradient(W/2,H*.45,10,W/2,H/2,W*.7);back.addColorStop(0,"#0b2135");back.addColorStop(1,"#040b15");g.fillStyle=back;g.fillRect(0,0,W,H);
-  const sign=which==="minus"?-1:which==="plus"?1:0,items=[],free=!still.held,strong=+el("Charge").value,turned=clock*SLOW*is.rate*LIGHT/is.unit;
-  g.globalCompositeOperation="lighter";const px=k*(free?2.6:1.5);for(const x of CLOUD){const m=free?.05:by(hypot(...x)).much;if(m<.004)continue;const p=at(free?x.map(v=>v*1.3):x);g.globalAlpha=min(1,.3*sqrt(m));g.drawImage(glow,p[0]-px/2,p[1]-px/2,px,px)}g.globalAlpha=1;g.globalCompositeOperation="source-over";
+  const sign=which==="minus"?-1:which==="plus"?1:0,items=[],free=!w.here,turned=clock*SLOW*is.rate*LIGHT/is.unit;
+  g.globalCompositeOperation="lighter";const px=k*(free?2.6:1.5);for(const x of CLOUD){const m=free?.05:by(hypot(...x),w).much;if(m<.004)continue;const p=at(free?x.map(v=>v*1.3):x);g.globalAlpha=min(1,.3*sqrt(m));g.drawImage(glow,p[0]-px/2,p[1]-px/2,px,px)}g.globalAlpha=1;g.globalCompositeOperation="source-over";
   // The pairs. Each points its own way, and the field turns it towards the way that it goes itself.
   const long=plain?.22:.17;
-  for(const q of PAIRS){const p=by(q.r),f=free?0:sign*min(7,26*sqrt(strong)*p.inside/q.r**2),wild=1+1.5*(1-clamp(p.agree,0,1)),v=q.a.map(([w,s,W2,s2],i)=>wild*(sin(w*clock+s)+sin(W2*clock+s2))*.7+f*q.x[i]/q.r),n=hypot(...v)||1,mid=at(q.x),ends=[-1,1].map(e=>at(q.x.map((x,i)=>x+e*long*v[i]/n))),near=clamp(.62+mid[2]*.09,.22,1);
+  for(const q of PAIRS){const p=by(q.r,w),f=free?0:sign*min(7,26*sqrt(strong)*p.inside/q.r**2),wild=1+1.5*(1-clamp(p.agree,0,1)),v=q.a.map(([w1,s,W2,s2],i)=>wild*(sin(w1*clock+s)+sin(W2*clock+s2))*.7+f*q.x[i]/q.r),n=hypot(...v)||1,mid=at(q.x),ends=[-1,1].map(e=>at(q.x.map((x,i)=>x+e*long*v[i]/n))),near=clamp(.62+mid[2]*.09,.22,1);
    items.push([mid[2],()=>{g.lineCap="round";g.lineWidth=max(1.6,.055*k)*(.7+.3*near);["118,186,255","255,128,108"].forEach((s,e)=>{g.strokeStyle=`rgba(${s},${near})`;g.beginPath();g.moveTo(mid[0],mid[1]);g.lineTo(ends[e][0],ends[e][1]);g.stroke()})}])}
   if(!free){
-   for(const m of motes){const q=sqrt(1-m.h*m.h)*m.r,way=which==="swing"?m.way:1,p=by(m.r),tail=clamp(p.runs*1.1/m.r,.05,1.1),lit=min(1,.25+sqrt(p.much)),e=at([q*cos(m.a),q*sin(m.a),m.r*m.h]);items.push([e[2]+.05,()=>{g.strokeStyle=g.fillStyle=`rgba(255,222,130,${.9*lit*clamp(.7+.15*e[2],.3,1)})`;g.lineWidth=max(1.2,.035*k);g.beginPath();for(let i=0;i<=8;i++){const w=m.a-way*tail*(1-i/8),p=at([q*cos(w),q*sin(w),m.r*m.h]);if(i)g.lineTo(p[0],p[1]);else g.moveTo(p[0],p[1])}g.stroke();g.beginPath();g.arc(e[0],e[1],max(1.3,.04*k),0,TAU);g.fill()}])}
+   for(const m of motes){const q=sqrt(1-m.h*m.h)*m.r,way=which==="swing"?m.way:1,p=by(m.r,w),tail=clamp(p.runs*1.1/m.r,.05,1.1),lit=min(1,.25+sqrt(p.much)),e=at([q*cos(m.a),q*sin(m.a),m.r*m.h]);items.push([e[2]+.05,()=>{g.strokeStyle=g.fillStyle=`rgba(255,222,130,${.9*lit*clamp(.7+.15*e[2],.3,1)})`;g.lineWidth=max(1.2,.035*k);g.beginPath();for(let i=0;i<=8;i++){const b=m.a-way*tail*(1-i/8),p=at([q*cos(b),q*sin(b),m.r*m.h]);if(i)g.lineTo(p[0],p[1]);else g.moveTo(p[0],p[1])}g.stroke();g.beginPath();g.arc(e[0],e[1],max(1.3,.04*k),0,TAU);g.fill()}])}
    // Little hands that show how the wave turns: all together, one way for an electron and the other way for its opposite
-   for(const x of HANDS){const p=at(x),w=which==="swing"?PI/2+1.2*sin(turned):sign*turned,l=.17*k;items.push([p[2]+.2,()=>{g.strokeStyle="rgba(235,250,255,.95)";g.lineWidth=max(1.4,.03*k);g.globalAlpha=.35;g.beginPath();g.arc(p[0],p[1],l,0,TAU);g.stroke();g.globalAlpha=1;g.beginPath();g.moveTo(p[0],p[1]);g.lineTo(p[0]+l*cos(w),p[1]-l*sin(w));g.stroke()}])}
+   for(const x of HANDS){const p=at(x),b=which==="swing"?PI/2+1.2*sin(turned):sign*turned,l=.17*k;items.push([p[2]+.2,()=>{g.strokeStyle="rgba(235,250,255,.95)";g.lineWidth=max(1.4,.03*k);g.globalAlpha=.35;g.beginPath();g.arc(p[0],p[1],l,0,TAU);g.stroke();g.globalAlpha=1;g.beginPath();g.moveTo(p[0],p[1]);g.lineTo(p[0]+l*cos(b),p[1]-l*sin(b));g.stroke()}])}
    const o=at([0,0,-1.9]),e=at([0,0,2.7]),l=hypot(e[0]-o[0],e[1]-o[1])||1,u=[(e[0]-o[0])/l,(e[1]-o[1])/l],h=min(.34*k,.3*l);items.push([.1,()=>{g.strokeStyle=g.fillStyle="#fff";g.lineCap="butt";g.lineWidth=max(2.5,.07*k);g.beginPath();g.moveTo(o[0],o[1]);g.lineTo(e[0]-u[0]*h*.8,e[1]-u[1]*h*.8);g.stroke();g.beginPath();g.moveTo(e[0],e[1]);g.lineTo(e[0]-u[0]*h-u[1]*h*.42,e[1]-u[1]*h+u[0]*h*.42);g.lineTo(e[0]-u[0]*h+u[1]*h*.42,e[1]-u[1]*h-u[0]*h*.42);g.closePath();g.fill()}])
   }
   items.sort((p,q)=>p[0]-q[0]).forEach(i=>i[1]());
   if(plain)return;
-  if(!free){g.setLineDash([6,5]);g.strokeStyle="rgba(80,229,211,.95)";g.lineWidth=1.8;g.beginPath();g.arc(W/2,H/2,count*k,0,TAU);g.stroke();g.setLineDash([]);const s=sign&&strong?`${percent(by(count).inside)} of the charge is inside`:"no charge";g.font="600 13px system-ui,sans-serif";g.textAlign="center";const w=g.measureText(s).width,y=clamp(H/2+count*k+17,20,H-10);g.fillStyle="rgba(4,11,21,.8)";g.fillRect(W/2-w/2-6,y-13,w+12,19);g.fillStyle="#7ff0e0";g.fillText(s,W/2,y+1)}
+  if(!free){g.setLineDash([6,5]);g.strokeStyle="rgba(80,229,211,.95)";g.lineWidth=1.8;g.beginPath();g.arc(W/2,H/2,count*k,0,TAU);g.stroke();g.setLineDash([]);const s=sign&&strong?`${percent(by(count,w).inside)} of the charge is inside`:"no charge";g.font="600 13px system-ui,sans-serif";g.textAlign="center";const wide=g.measureText(s).width,y=clamp(H/2+count*k+17,20,H-10);g.fillStyle="rgba(4,11,21,.8)";g.fillRect(W/2-wide/2-6,y-13,wide+12,19);g.fillStyle="#7ff0e0";g.fillText(s,W/2,y+1)}
   g.strokeStyle=g.fillStyle="#cfe0ea";g.lineWidth=2;g.beginPath();g.moveTo(16,20);g.lineTo(16+k,20);g.stroke();g.font="600 11px system-ui,sans-serif";g.textAlign="center";g.fillText("1 pm",16+k/2,36)
  }
  function words(){
-  const free=!still.held,barely=free&&still.settled&&is.pm<3,tight=!free&&is.least<TIGHT,strong=+el("Charge").value;let far=.2;while(far<5.9&&by(far).inside<.99)far+=.05;
-  put("Left",free&&!barely?"–":num(is.pm,2)+" pm");put("Right",free&&!barely?"–":kind==="swing"||!strong?"0":num(is.g,2));
-  put("Say",free?(barely?"With these rules it holds together, but it would weigh less if it ran free. So it may last for a while, but not for good. Make its charge weaker, or let the wave and the pairs act on each other more strongly.":"With these rules nothing holds the wave. It spreads out and is gone. Let the wave and the pairs act on each other more strongly, or let the pairs agree less firmly."):
+  const {still,is,here,strong}=now,barely=here&&!still.held,tight=here&&is.least<TIGHT;let far=.2;while(far<5.9&&by(far).inside<.99)far+=.05;
+  put("Left",here?num(is.pm,2)+" pm":"–");put("Right",!here?"–":kind==="swing"||!strong?"0":num(is.g,2));
+  put("Say",!still.held?(barely?"With these rules it holds together, but it would weigh less if it ran free. So it may last for a while, but not for good. Make its charge weaker, or let the wave and the pairs act on each other more strongly.":"With these rules nothing holds the wave. It spreads out and is gone. Let the wave and the pairs act on each other more strongly, or let the pairs agree less firmly."):
    kind==="swing"?"This wave only swings, so it is as much an electron as a positron. The wheels feel no turn, and the pairs don’t line up. It has no charge, and it isn’t a magnet. That is what Dirac’s theory says. We haven’t made a run of it, so we don’t know whether it would last.":
    !strong?"In an aether where a wave can’t wind the wheels, it has no charge. It holds itself all the same.":
-   `Everywhere in it the wave turns the same way, ${kind==="minus"?"so the pairs outside turn their plus ends towards it. That is a minus charge":"so the pairs outside turn their minus ends towards it. That is a plus charge"}. It sits in the very middle, because it is the wave. All but 1% of it lies within ${num(far,1)} pm. Further out, you could hardly tell it from a point.${kind==="plus"?" This is the electron’s mirror image. We took that from Dirac, and haven’t made a run of it.":""}${strong!==1?` With ${num(strong,1).replace(/\.0$/,"")} times an electron’s charge it pushes itself apart more, and so it is bigger.`:""}${tight?" But it is held too tightly to last. The pairs in its middle have turned over, and in our long runs all like that gave their energy away.":""}`);
+   `Everywhere in it the wave turns the same way, ${kind==="minus"?"so the pairs outside turn their plus ends towards it. That is a minus charge":"so the pairs outside turn their minus ends towards it. That is a plus charge"}. It sits in the very middle, because it is the wave. All but 1% of it lies within ${num(far,1)} pm. Further out, you could hardly tell it from a point.${kind==="plus"?" This is the electron’s mirror image. We took that from Dirac, and haven’t made a run of it.":""}${strong!==1?` With ${num(strong,1).replace(/\.0$/,"")} times an electron’s charge it pushes itself apart ${strong>1?"more, and so it is bigger":"less, and so it is a hair smaller"}.`:""}${tight?" But it is held too tightly to last. The pairs in its middle have turned over, and in our long runs all like that gave their energy away.":""}`);
   for(const [k,v] of [["Pull",num(+el("Pull").value,2)],["Firm",num(FIRMS[+el("Firm").value],2)],["Charge","× "+num(strong,1)],["Ball",num(+el("Ball").value,1)+" pm"]])put(k+"Out",v);
   for(const [k,n] of [["minus","Minus"],["plus","Plus"],["swing","Swing"]])el(n).setAttribute("aria-pressed",String(k===kind))
  }
  function graph(){
-  const [g,W,H]=fit(el("Line")),a=axes(g,W,H,{x0:0,x1:5,y0:0,y1:1.05,yt:[0,.25,.5,.75,1],yf:v=>percent(v),xt:[0,1,2,3,4,5],xl:"Distance from the middle, pm"});if(!still.held)return;const xs=Array.from({length:101},(_,i)=>i/20),R=+el("Ball").value;
+  const [g,W,H]=fit(el("Line")),a=axes(g,W,H,{x0:0,x1:5,y0:0,y1:1.05,yt:[0,.25,.5,.75,1],yf:v=>percent(v),xt:[0,1,2,3,4,5],xl:"Distance from the middle, pm"});if(!now.here)return;const xs=Array.from({length:101},(_,i)=>i/20),R=+el("Ball").value;
   g.save();g.beginPath();g.rect(a.L,a.T,a.right-a.L,a.bottom-a.T);g.clip();line(g,xs.map(r=>[a.x(r),a.y(by(r).agree)]),css("--lilac"),2);line(g,xs.map(r=>[a.x(r),a.y(by(r).inside)]),css("--sea"),3);line(g,[[a.x(R),a.T],[a.x(R),a.bottom]],css("--sub"),1.2,[5,4]);g.restore();g.fillStyle=css("--sea");g.beginPath();g.arc(a.x(R),a.y(by(R).inside),5,0,TAU);g.fill()
  }
 
@@ -12181,7 +12187,7 @@ const polar=(()=>{
   {const {data}=dim;for(let j=0;j<GH;j++)for(let i=0;i<GW;i++){const v=flat.at(3*i+1,NY-2-3*j)[2],n=4*(j*GW+i);data[n]=v>0?255:150;data[n+1]=v>0?190:120;data[n+2]=v>0?90:255;data[n+3]=120*clamp(abs(v)*80-.04,0,1)}lamp.putImageData(dim,0,0);g.imageSmoothingEnabled=true;g.drawImage(lamp.canvas,x(-.5),y(NY-.5),3*GW*k,3*GH*k)}
   g.lineCap="round";const r=gap*k,shown_=wheels&&!plain;
   if(shown_)for(let i=i0;i<i1;i+=gap)for(let j=j0;j<j1;j+=gap)for(const [dx,dy,c] of [[gap/2,0,0],[0,gap/2,1]]){const a=clamp(flat.at(i+dx,j+dy)[c]*60,-3,3),px=x(i+dx),py=y(j+dy),q=r*.22;g.strokeStyle=`rgba(190,215,230,${.35+.6*min(1,abs(a))})`;g.lineWidth=1.3;g.beginPath();g.arc(px,py,q,0,TAU);g.stroke();g.lineWidth=2;g.strokeStyle=abs(a)<.06?"rgba(190,215,230,.6)":a>0?"#ffe08a":"#b9a2ff";g.beginPath();g.moveTo(px,py);g.lineTo(px+q*sin(a),py-q*cos(a));g.stroke()}
-  for(let i=i0;i<i1;i+=gap)for(let j=j0;j<j1;j+=gap){const v=flat.at(i,j),n=i*12.9898+j*78.233,w=n+.6*sin(clock*(.5+n%7*.12)+n),e=hypot(v[0],v[1]),f=min(9,120*e),ux=cos(w)+f*v[0]/(e||1),uy=sin(w)+f*v[1]/(e||1),l=hypot(ux,uy)||1,q=r*(shown_?.2:.36),cx=ux/l*q,cy=-uy/l*q,on=.38+.62*min(1,f/2);g.lineWidth=max(1.6,r*.12);for(const [s,c] of [[1,"255,128,108"],[-1,"118,186,255"]]){g.strokeStyle=`rgba(${c},${on})`;g.beginPath();g.moveTo(x(i),y(j));g.lineTo(x(i)+s*cx,y(j)+s*cy);g.stroke()}}
+  for(let i=i0;i<i1;i+=gap)for(let j=j0;j<j1;j+=gap){const v=flat.at(i,j),n=i*12.9898+j*78.233,w=n+.6*sin(now.clock*(.5+n%7*.12)+n),e=hypot(v[0],v[1]),f=min(9,120*e),ux=cos(w)+f*v[0]/(e||1),uy=sin(w)+f*v[1]/(e||1),l=hypot(ux,uy)||1,q=r*(shown_?.2:.36),cx=ux/l*q,cy=-uy/l*q,on=.38+.62*min(1,f/2);g.lineWidth=max(1.6,r*.12);for(const [s,c] of [[1,"255,128,108"],[-1,"118,186,255"]]){g.strokeStyle=`rgba(${c},${on})`;g.beginPath();g.moveTo(x(i),y(j));g.lineTo(x(i)+s*cx,y(j)+s*cy);g.stroke()}}
   const apart=hypot(m.x-p.x,m.y-p.y),R=13;
   if(!plain){g.setLineDash([6,5]);g.lineWidth=1.8;g.font="600 13px system-ui,sans-serif";g.textAlign="center";
    for(const [c,s,q] of apart>2*R?[[m,"#9fd2ff",R],[p,"#ffb3a4",R]]:[[{x:(m.x+p.x)/2,y:(m.y+p.y)/2},"#cfe0ea",R+apart/2]]){const v=flat.through(c.x,c.y,q),t=(v>.005?"+":"")+num(v,2).replace(/^−(?=0\.00$)/,""),ty=max(16,y(c.y)-q*k-8);g.strokeStyle=s;g.beginPath();g.arc(x(c.x),y(c.y),q*k,0,TAU);g.stroke();g.fillStyle="rgba(4,11,21,.8)";g.fillRect(x(c.x)-24,ty-13,48,18);g.fillStyle=s;g.fillText(t,x(c.x),ty)}
@@ -12193,7 +12199,7 @@ const polar=(()=>{
  // --- The films ----------------------------------------------------------------------------------------
  const SHOWN={even:"Even",half:"Half",twist:"Twist",apart:"Apart"},reels={},unit=S.pm*D.still.energy,zs=unit/LIGHT;let film="half",t=0,running=false;
  const length=(k=film)=>D.films[k].rows.at(-1)[AT.time],old=toppleData.films.hard,oldZs=toppleData.set.compton*old.start.energy/2/old.spin/LIGHT;
- const reel=(k=film)=>reels[k]??=orbit(D.films[k],S,()=>{if(root.hidden)return;if(!$("View_polarise").hidden){if(k===film)movie()}else if(mode===10&&!playing)story.draw()});
+ const reel=(k=film)=>reels[k]??=orbit(D.films[k],S,()=>{if(root.hidden)return;if(k===film&&!running)flow();if(!playing)render()});
  /** A film of the new one */
  function shown(g,W,H,k,u,{plain=false,turn=LOOK,lean=LEAN,near=1.12}={}){return reel(k).scene(g,W,H,u,{plain,turn,lean,near,whole:.5,ball:false,bright:5,pm:plain?0:unit})}
  function movie(){
@@ -12221,7 +12227,9 @@ const polar=(()=>{
  function map(){
   const [g,W,H]=fit(el("Map")),a=axes(g,W,H,{x0:.6,x1:2.4,y0:1.9,y1:2.9,yt:[2,2.2,2.4,2.6,2.8],yf:v=>num(v,1),xt:[.8,1.2,1.6,2,2.4],xf:v=>num(v,1),xl:"Radius, pm"});
   g.fillStyle=css("--blband");g.fillRect(a.x(1.2),a.T,a.x(1.6)-a.x(1.2),a.bottom-a.T);g.fillStyle=css("--sub");g.font="600 11px system-ui,sans-serif";g.textAlign="center";g.fillText("Fleming",a.x(1.4),a.T+14);line(g,[[a.L,a.y(2.0023)],[a.right,a.y(2.0023)]],css("--ink"),1.6,[6,4]);g.fillStyle=css("--ink");g.textAlign="right";g.fillText("a real electron’s magnet",a.right-4,a.y(2.0023)+14);
-  firms.forEach((f,i)=>{const all=D.lines.filter(q=>q.firm===f),at=q=>[a.x(q.pm),a.y(q.g)],go=all.findIndex(lasts),c=css(TONES[i]);if(go)line(g,all.slice(0,go<0?all.length:go+1).map(at),c,1.4,[3,4]);if(go>=0){line(g,all.slice(go).map(at),c,2.8);g.fillStyle=c;for(const q of all.slice(go)){g.beginPath();g.arc(...at(q),2.8,0,TAU);g.fill()}}});if(still.held){g.fillStyle=css("--ink");g.beginPath();g.arc(a.x(clamp(is.pm,.6,2.4)),a.y(clamp(is.g,1.9,2.9)),6,0,TAU);g.fill()}
+  firms.forEach((f,i)=>{const all=D.lines.filter(q=>q.firm===f),at=q=>[a.x(q.pm),a.y(q.g)],go=all.findIndex(lasts),c=css(TONES[i]);if(go)line(g,all.slice(0,go<0?all.length:go+1).map(at),c,1.4,[3,4]);if(go>=0){line(g,all.slice(go).map(at),c,2.8);g.fillStyle=c;for(const q of all.slice(go)){g.beginPath();g.arc(...at(q),2.8,0,TAU);g.fill()}}});
+  // One that only swings, or has no charge, isn’t a magnet at all, so it has no place here
+  const {is,strong}=now;if(now.here&&kind!=="swing"&&strong){g.fillStyle=css("--ink");g.beginPath();g.arc(a.x(clamp(is.pm,.6,2.4)),a.y(clamp(is.g,1.9,2.9)),6,0,TAU);g.fill()}
  }
  function numbers(){
   const pm=D.lines.map(q=>q.pm),g=D.lines.map(q=>q.g),most=D.strong.filter(q=>q.pull===S.pull&&q.energy<1).at(-1).charge,free=1/D.still.energy-1,off=D.checks.map(q=>q.count),usual_=D.checks.find(q=>q.name==="usual");
@@ -12241,24 +12249,26 @@ const polar=(()=>{
  // --- Hands on -----------------------------------------------------------------------------------------
  const visible=e=>{const r=e.getBoundingClientRect();return r.bottom>0&&r.top<innerHeight&&r.width>0};
  function top(){const [g,W,H]=fit(el("Stage"));scene(g,W,H)}
+ /** In a film that stands still, show which way the energy runs just then */
+ function flow(){const r=reel();r.again();for(let i=0;i<10;i++)r.run(t,length()/320,.05)}
  function plane(){const [g,W,H]=fit(el("Flat"));sheet(g,W,H);sheetWords()}
  function changed(){solve();words();top();graph();map()}
  function send(k,x,y){flat[k].to=[clamp(x,14,NX-14),clamp(y,14,NY-14)];if(!playing){if(calm()){flat.run(1500);plane()}else toggle()}}
- function play(k){film=k;t=0;reel().again();running=true;if(calm()){t=length();running=false;movie()}else if(!playing)toggle();else movie()}
+ function play(k){film=k;t=0;reel().again();running=true;if(calm()){t=length();running=false;flow();movie()}else if(!playing)toggle();else movie()}
  function split(){send("minus",HOME[0]-28,HOME[1]);send("plus",HOME[0]+28,HOME[1])}
  function drags(e,q){const d={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,1],ArrowDown:[0,-1]}[e.key];if(d){e.preventDefault();q(...d)}}
  function setup(){
   numbers();el("Pull").value=S.pull;el("Firm").value=FIRMS.indexOf(S.firm);
-  for(const [k,n] of [["minus","Minus"],["plus","Plus"],["swing","Swing"]])el(n).onclick=()=>{kind=k;words();top()};
+  for(const [k,n] of [["minus","Minus"],["plus","Plus"],["swing","Swing"]])el(n).onclick=()=>{kind=k;words();top();map()};
   for(const k of ["Pull","Firm","Charge"])el(k).oninput=changed;el("Ball").oninput=()=>{words();top();graph()};
-  el("Usual").onclick=()=>{el("Pull").value=S.pull;el("Firm").value=FIRMS.indexOf(S.firm);el("Charge").value=1;last=usual;changed()};
+  el("Usual").onclick=()=>{el("Pull").value=S.pull;el("Firm").value=FIRMS.indexOf(S.firm);el("Charge").value=1;now.like=usual;changed()};
   const c=el("Stage");c.onpointerdown=e=>{c.setPointerCapture(e.pointerId);look=[e.pointerId,e.clientX,e.clientY,yaw,tilt]};c.onpointermove=e=>{if(look?.[0]!==e.pointerId)return;yaw=look[3]-(e.clientX-look[1])*.008;tilt=clamp(look[4]+(e.clientY-look[2])*.006,-PI/2,PI/2);if(!playing)top()};c.onpointerup=c.onpointercancel=c.onlostpointercapture=()=>{look=null};
   c.onkeydown=e=>drags(e,(x,y)=>{yaw-=.1*x;tilt=clamp(tilt-.08*y,-PI/2,PI/2);top()});
   const f=el("Flat"),where=e=>{const r=f.getBoundingClientRect(),q=room(r.width,r.height);return [q.X(e.clientX-r.left),q.Y(e.clientY-r.top)]};
   f.onpointerdown=e=>{const [x,y]=where(e),far=k=>hypot(flat[k].x-x,flat[k].y-y);f.setPointerCapture(e.pointerId);grab=[e.pointerId,far("minus")<=far("plus")?"minus":"plus"];send(grab[1],x,y)};f.onpointermove=e=>{if(grab?.[0]===e.pointerId)send(grab[1],...where(e))};f.onpointerup=f.onpointercancel=f.onlostpointercapture=()=>{grab=null};
   f.onkeydown=e=>drags(e,(x,y)=>{const m=flat.minus,[a,b]=m.to??[m.x,m.y];send("minus",a+4*x,b+4*y)});
   el("Split").onclick=split;el("Join").onclick=()=>{send("minus",...HOME);send("plus",...HOME)};el("Wheels").onclick=()=>{wheels=!wheels;el("Wheels").setAttribute("aria-pressed",String(wheels));plane()};
-  for(const [k,b] of Object.entries(SHOWN))el(b+"Show").onclick=()=>play(k);el("Seek").oninput=()=>{running=false;t=+el("Seek").value/1000*length();reel().again();movie()}
+  for(const [k,b] of Object.entries(SHOWN))el(b+"Show").onclick=()=>play(k);el("Seek").oninput=()=>{running=false;t=+el("Seek").value/1000*length();flow();movie()}
  }
  function tick(dt){
   const d=clamp(dt,0,.05);forward(d);if(visible(el("Stage")))top();
@@ -12267,12 +12277,14 @@ const polar=(()=>{
   if(visible(el("Film")))movie();return true
  }
  function show(part){
-  if(["minus","plus","swing"].includes(part)){kind=part;words();top()}
+  if(["minus","plus","swing"].includes(part)){kind=part;words();top();map()}
   else if(SHOWN[part]){el("Film").scrollIntoView({block:"center"});play(part);return}
   else if(part==="wheels"){el("Flat").scrollIntoView({block:"center"});split()}
   if(!playing&&!calm())toggle()
  }
- return {data:D,card(g,W,H,s){forward(clamp(s-clock,0,.1));scene(g,W,H,{plain:true,turn:LOOK+.1*s,lean:LEAN,which:"minus"})},draw(){words();top();graph();plane();movie();counts();map()},tick,start(){},setup,show,scene,sheet,shown,flat,length}
+ /** The usual electron for the front page, whatever is set here. `s` is that page’s own clock. */
+ let shownAt=0;function card(g,W,H,s){forward(clamp(s-shownAt,0,.1),card_,"minus");shownAt=s;scene(g,W,H,{plain:true,turn:LOOK+.1*s,lean:LEAN,which:"minus",w:card_})}
+ return {data:D,card,draw(){words();top();graph();plane();movie();counts();map()},tick,start(){},setup,show,scene,sheet,shown,flat,length}
 })();
  const FC=Object.fromEntries(free.columns.map((c,i)=>[c,i]));
  const FREE_ROWS=[["coarse/hold","Resting patch"],["coarse/push","Pushed at random"],["coarse/bright","10% stronger"],["coarse/bright1.3","30% stronger"],["coarse/faint","10% weaker"],["coarse/faint0.7","30% weaker"],["coarse/nolimit","No limit on alignment"],["coarse/share","Default alignment law"],["room/hold","Resting patch"],["room/push","Pushed at random"],["room/nolimit","No limit on alignment"]];
