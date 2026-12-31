@@ -12,13 +12,13 @@
    <p class="note">A picture. How wide the pairs open, how they share the energy and which way they go round is drawn by lot, just as often as our sum says. But a real flash is far longer next to its pairs, and they are far rarer. Drag to turn it.</p>
   </div>
   <div>
-   <div class="blBoth"><div><span>Electron pairs make up</span><div class="big" id="blFlashPart"></div><span>of the flash, seen that finely</span></div><div class="amber"><span>They get rare above</span><div class="big" id="blFlashFar"></div><span>the width of Williamson’s loop</span></div></div>
+   <div class="blBoth"><div><span>Pairs this wide or wider</span><div class="big" id="blFlashPart"></div><span>of the flash</span></div><div class="amber"><span>They get rare above</span><div class="big" id="blFlashFar"></div><span>the width of Williamson’s loop</span></div></div>
    <p class="t" id="blFlashFlySay" aria-live="polite"></p>
    <canvas id="blFlashWide" class="blPlot" role="img" aria-label="How many pairs there are for each step in width. Small ones are all equally common. Above the width of Williamson’s loop they soon get rare."></canvas>
   </div>
  </div>
  <div class="blPair">
-  <div><p class="t"><strong>What gives light its two ways to swing?</strong> On <a href="#ball/same">our row of pairs</a> it had none. In full space the electron and the positron can go round each other, and that does it. Each of them has a spin, but the two spins point against each other and cancel. So the turning of the light has to be in the way that they go round: one full unit, to the right or to the left. If both ways are there at once, light swings up and down. Ray Fleming says just that: in light that turns, the pairs “rotate around the vector that points in the direction of the photon’s motion”.</p></div>
+  <div><p class="t"><strong>What gives light its two ways to swing?</strong> On <a href="#ball/same">our row of pairs</a> it had none. In full space the electron and the positron can go round each other, and that does it. Each of them has a spin, but in most pairs the two spins point against each other and cancel. So the turning of the light has to be in the way that they go round: one full unit, to the right or to the left. In the other pairs both spins turn with the light, and that makes one full unit too. If both ways are there at once, light swings up and down. Ray Fleming says much the same: in light that turns, the pairs “rotate around the vector that points in the direction of the photon’s motion”.</p></div>
   <div><p class="t"><strong>What holds the two together?</strong> Nothing has to. A free electron and a positron need at least 1.02 million eV, and a flash of green light has 2.3. So they can’t get away. They are only there on loan, for less than a thousandth of a millionth of a millionth of a millionth of a second. Light goes 0.19 pm in that time, which is just the radius of <a href="#ball/beat">Williamson’s loop</a>. So pairs much wider than that loop are rare. Then the pair closes, and another one opens.</p></div>
  </div>
  <h2>Has anybody seen them?</h2>
@@ -35,7 +35,7 @@
   </div>
  </div>
  <div class="blPair">
-  <div><p class="t"><strong>Yes, at CERN.</strong> In the LEP ring, electrons ran past light that came from other electrons. Now and then one of them hit something inside the light, and a muon and its opposite flew off. If you add up which way everything went, you know which share of the light’s energy the hit one had. <a href="https://arxiv.org/abs/hep-ex/9902024" target="_blank" rel="noopener">The OPAL team</a> counted thousands of such hits in the years 1990 to 1995. A muon is a heavy electron, and it is much easier to tell from everything else.</p></div>
+  <div><p class="t"><strong>Yes, at CERN.</strong> In the LEP ring, electrons ran past light that came from other electrons. Now and then one of them hit something inside the light, and a muon and its opposite flew off. If you add up which way everything went, you know which share of the light’s energy the hit one had. <a href="https://arxiv.org/abs/hep-ex/9902024" target="_blank" rel="noopener">The OPAL team</a> counted more than 8,000 such hits in the years 1990 to 1995. A muon is a heavy electron, and it is much easier to tell from everything else.</p></div>
   <div><p class="t"><strong>We adjusted nothing.</strong> Our sum is what Dirac’s waves do when two flashes meet and make a pair. It fits all <span id="blFlashCount"></span> readings about as well as it should. So light does hold pairs, as Fleming says, and they can be hit. One of the two often gets much of the energy and the other little, and it is the one that spins along with the light that gets more. That belongs to the way that they go round each other.</p></div>
  </div>
  <h2>Is light nothing but pairs?</h2>
@@ -55,14 +55,14 @@
  </div>
  <h2>Where it doesn’t go Fleming’s way</h2>
  <div class="blPair">
-  <div><p class="t"><strong>His pairs have no weight.</strong> He writes that a “bare quantum electron-positron pair” is massless. The readings say something else. With muons that weigh nothing, our line is off by <span id="blFlashNone"></span> and not by <span id="blFlashReal"></span>. It fits if they weigh <span id="blFlashFit"></span>, and a free muon weighs 105.7. So the pairs in light seem to weigh what they weigh outside. Move the slider and see.</p></div>
-  <div><p class="t"><strong>His pairs are few and large.</strong> He draws one for each half wave, just as long as that half wave. In our sum they are tiny and very many. In one swing of green light nearly three million could follow each other. We know of no reading that shows a pair as long as the light’s own wave.</p></div>
+  <div><p class="t"><strong>His pairs have no weight.</strong> He writes that “a quantum electron-positron pair is massless”. For the pair as a whole we can agree, because it goes along with the light. But the readings say that each half counts with its weight. With muons that weigh nothing, our line is off by <span id="blFlashNone"></span> and not by <span id="blFlashReal"></span>. It fits if they weigh <span id="blFlashFit"></span>, and a free muon weighs 105.7. So the halves seem to weigh in light what they weigh outside. Move the slider and see.</p></div>
+  <div><p class="t"><strong>His pairs are few and large.</strong> He draws one for each half wave, just as long as that half wave. In our sum they are tiny and very many. In one swing of green light nearly three million could follow each other. And in light that swings up and down, his pairs turn end over end along the swing. Ours don’t, and more of them open across it than along it. We haven’t held that against a reading yet.</p></div>
  </div>
  <h2>What we put in, and what is missing</h2>
  <div class="blPair">
   <div><p class="t"><strong>We put in Dirac’s waves</strong> with their spin and their weight, and light as Maxwell has it. The pairs come out of that. So we haven’t made light out of pairs. We have shown that real light behaves as if they were in it, and how many would be needed to make all of it.</p>
    <p class="t"><strong>Flashes can bump.</strong> On our row they ran straight through each other. In full space a pair in one flash can hit a pair in the other. That is very rare, but <a href="https://arxiv.org/abs/2008.05355" target="_blank" rel="noopener">ATLAS saw it</a>: 120 ± 22 nb, where 78 ± 8 was expected.</p></div>
-  <div><p class="t"><strong>And the electron?</strong> On the row an electron was light with one whole turn in it. Here the pairs go round each other to give light its turning, and they do that on circles up to about as wide as Williamson’s loop. His electron is light that goes round just such a circle.</p>
+  <div><p class="t"><strong>And the electron?</strong> On the row an electron was light with one whole turn in it. Here most pairs go round each other to give light its turning, and they do that on circles up to about as wide as Williamson’s loop. His electron is light that goes round just such a circle.</p>
    <p class="t"><strong>What comes next?</strong> So we want to look for the whole turn in full space: is there a way for the pairs to go round that can’t be undone?</p></div>
  </div>
  <p class="note" id="blFlashNumbers"></p>

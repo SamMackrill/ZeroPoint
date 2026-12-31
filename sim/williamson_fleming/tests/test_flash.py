@@ -28,6 +28,15 @@ class FlashTests(unittest.TestCase):
         found = flash.pair(.3, 2)
         self.assertAlmostEqual(abs(found[1, -1]/found[-1, 1])**2, (.3/.7)**2, places=3)
 
+    def test_in_light_that_swings_straight_they_open_across_the_swing_more_often(self):
+        straight = (flash.LEFT-flash.RIGHT)/math.sqrt(2)          # along x
+        for u in (.5, .3, .1):
+            for angle in (0, .7, math.pi/2):
+                found = flash.pair(u, 2, angle=angle, light=straight)
+                free = flash.ALPHA/(2*math.pi**2)/25
+                self.assertAlmostEqual((abs(found[1, -1])**2+abs(found[-1, 1])**2)/free/4, (1-2*u)**2*math.cos(angle)**2+math.sin(angle)**2, places=4)
+                self.assertAlmostEqual((abs(found[1, 1])**2+abs(found[-1, -1])**2)/free, 1, places=4)
+
     def test_added_up_over_all_pairs_it_is_as_much_of_the_flash_as_we_say(self):
         u, k = (np.arange(400)+.5)/400, np.geomspace(1e-3, 50, 4001)
         many = np.array([flash.share(q, k)*2*math.pi*k*k for q in u]).mean(0)

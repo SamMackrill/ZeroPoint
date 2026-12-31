@@ -1177,7 +1177,7 @@ test('the overview answers each question and opens the lab behind it', async ({ 
     await page.goto(edition.href);
     await expect(page.locator('#blTitle')).toHaveText('How close are we to an electron?');
     const cards = page.locator('.blCard');
-    await expect(cards).toHaveCount(55);
+    await expect(cards).toHaveCount(56);
     await expect(page.locator('#blCards h2')).toHaveCount(8);
     // What an electron has to do comes first, and each line opens its lab
     const needs = page.locator('#blNeeds a');
@@ -1258,6 +1258,8 @@ test('the overview answers each question and opens the lab behind it', async ({ 
         await expect(page.locator('#blToppleSay')).toContainText('still tumbling');
       } else if (view === 'polarise') {
         await expect(page.locator('#blPolariseSay')).toContainText('It sits in the very middle');
+      } else if (view === 'flash') {
+        await expect(page.locator('#blFlashFlySay')).toContainText('This light turns to the right');
       } else if (view === 'same') {
         await expect(page.locator('#blSameRowSay')).toContainText('Two whole turns, one each way');
       } else if (view === 'weight') {
@@ -1335,7 +1337,7 @@ test('the overview answers each question and opens the lab behind it', async ({ 
     await page.goto(edition.href + '#ball/pairs');
     await page.locator('#blMode [data-k=story]').click();
     await cards.nth(0).click();
-    await expect(page.locator('#blView_same')).toBeVisible();
+    await expect(page.locator('#blView_flash')).toBeVisible();
   }
   // How many electron charges it takes to hold one quantum of light
   await page.goto(new URL('trapped_light.html', lab).href + '#ball/free/quantum');
@@ -3949,6 +3951,82 @@ test('a wave stays on a line in the pairs, and fits on a loop only after two rou
   await expect(at('Play')).toHaveText('▶ Play');
   await page.setViewportSize({ width: 390, height: 844 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  expect(errors).toEqual([]);
+});
+
+test('Pairs in real light go round as it turns, fit what was read, and weigh what they weigh outside, offline', async ({ page, context }) => {
+  test.setTimeout(300_000);
+  const slow = { timeout: 60_000 };
+  const { off, fit } = JSON.parse(await readFile(new URL('flash.json', lab), 'utf8'));
+  const { ends } = JSON.parse(await readFile(new URL('strength.json', lab), 'utf8'));
+  const errors: string[] = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await context.setOffline(true);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const at = (id: string) => page.locator(`#blFlash${id}`);
+  const looks = (id: string) => at(id).evaluate((c: HTMLCanvasElement) => c.toDataURL());
+  const number = async (id: string) => parseFloat((await at(id).innerText()).replace(/,/g, ''));
+  await page.goto(new URL('trapped_light.html', lab).href + '#ball/flash');
+  await expect(page.locator('#blTitle')).toHaveText('What is inside a flash of light?');
+  // The pairs go round as the light turns, and in light that swings straight they don't.
+  await expect(at('FlySay')).toContainText('go round each other to the right');
+  let picture = await looks('Fly');
+  for (const [way, says] of [['-1', 'go round each other to the left'], ['0', 'open along a line and close again']]) {
+    await at('Way').locator(`[data-k="${way}"]`).click();
+    await expect(at('FlySay')).toContainText(says!);
+    expect(await looks('Fly')).not.toBe(picture);
+    picture = await looks('Fly');
+  }
+  await at('Fly').focus();
+  await page.keyboard.press('ArrowLeft');
+  expect(await looks('Fly')).not.toBe(picture);
+  // The finer one looks, the more of the flash is pairs.
+  const share = await number('Part');
+  const wide = await looks('Wide');
+  await at('Fine').fill('2.5');
+  await expect.poll(() => number('Part')).toBeGreaterThan(2 * share);
+  expect(await looks('Wide')).not.toBe(wide);
+  // The readings fit pairs that weigh what a muon weighs.
+  await expect(at('Off')).toHaveText(off.toFixed(0));
+  await expect(at('Best')).toHaveText(`${(1000 * fit[0]).toFixed(0)} MeV`);
+  await expect(at('HeldSay')).toContainText('This is what a real muon weighs');
+  const held = await looks('Held');
+  await at('Weigh').fill('0');
+  await expect(at('HeldSay')).toContainText('That doesn’t fit');
+  expect(await number('Off')).toBeGreaterThan(off + 40);
+  await expect(at('None')).toHaveText(await at('Off').innerText());
+  expect(await looks('Held')).not.toBe(held);
+  await at('Weigh').fill('106');
+  for (const k of ['1', '2']) {
+    const before = await looks('Held');
+    await at('Sharp').locator(`[data-k="${k}"]`).click();
+    expect(await looks('Held')).not.toBe(before);
+  }
+  // Down to the finest, all pairs that were counted make up about half.
+  await expect(at('DeepOut')).toHaveText('Planck’s length');
+  await expect(at('Counted')).toHaveText(`${(100 * ends.all / 137.036).toFixed(0)}%`);
+  await expect(at('Both')).toHaveText(`${(100 * ends.both / 137.036).toFixed(0)}%`);
+  await at('Deep').fill('20');
+  await expect(at('AllSay')).toContainText('about as far as instruments go');
+  expect(await number('Counted')).toBeLessThan(10);
+  await expect(page.locator('#blView_flash')).not.toContainText('NaN');
+  // It moves by itself unless one asks for less motion, and each link opens its part.
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto(new URL('trapped_light.html', lab).href + '#ball/story');
+  for (const part of ['right', 'left', 'straight']) {
+    await page.goto(new URL('trapped_light.html', lab).href + '#ball/flash/' + part);
+    await expect(at('Fly')).toBeInViewport();
+    await expect(at('Play')).toContainText('Pause');
+    const now = await looks('Fly');
+    await expect.poll(() => looks('Fly'), slow).not.toBe(now);
+  }
+  for (const [part, id] of [['seen', 'Held'], ['weigh', 'Held'], ['all', 'All']]) {
+    await page.goto(new URL('trapped_light.html', lab).href + '#ball/flash/' + part);
+    await expect(at(id!)).toBeInViewport();
+  }
+  await expect(at('WeighOut')).toHaveText('0 MeV');
+  await page.setViewportSize({ width: 360, height: 780 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
   expect(errors).toEqual([]);
 });
 

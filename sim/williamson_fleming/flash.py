@@ -6,7 +6,7 @@ On one row of pairs, a flash of light is an electron beside a positron (see `sam
 At CERN electrons were shot at light, and sometimes they hit one half of a pair. How often that happens, for each share of the energy, was read (READ). `hit` works out the whole encounter of two flashes that make a pair, with nothing left out at this order, and `held` turns that into what was read. Nothing is adjusted. `fits` then asks how heavy the pairs in light have to be.
 hbar and the speed of light are 1, and energies are in GeV unless it says otherwise.
 
-    python -m sim.williamson_fleming.flash         all of it (about a minute), then packed for the lab
+    python -m sim.williamson_fleming.flash         all of it (a few seconds), then packed for the lab
 """
 from __future__ import annotations
 
