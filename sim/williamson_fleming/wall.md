@@ -126,4 +126,4 @@ A real electron weighs 511,000 eV.
 
 ## What next?
 
-On a row, two electrons keep apart because a turn that is twice as steep costs four times as much. In full space we just put in that each place holds one wave only. Could that come out by itself? Williamson's light fits together only after two rounds. If two such things change places, that may turn the wave upside down, and then they couldn't be in the same place.
+On a row, it takes extra energy to put two electrons in the same stretch, because a turn that is twice as steep costs four times as much. In full space we just put in that each place holds one wave only. Could that come out by itself? Williamson's light fits together only after two rounds. If two such things change places, that may turn the wave upside down, and then they couldn't be in the same place.
