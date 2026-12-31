@@ -34,6 +34,8 @@ test("an electron in a pair's place costs just its weight, and more if it runs",
 });
 test("a pull like a charge's gives the electron its weight just above the edge",()=>{
  for(const [x,ln] of data.far)expect(reach(data,x)).toBeCloseTo(ln,6);
+ // The slider in the lab begins at a tenth of a percent, and so do the sums
+ expect(data.far[0]![0]).toBeCloseTo(.001,9);expect(reach(data,.001)).toBeCloseTo(97.7178,2);
  for(const [k,energy] of Object.entries(data.set.weights))expect(Math.abs(reach(data,data.need[k]!-1)/Math.log(data.set.planck/energy)-1)).toBeLessThan(2e-3);
  const [read,off]=data.set.read.pion;expect(Math.abs(pion(data.set,data.set.weights.electron!)-read)).toBeLessThan(2*off);expect(pion(data.set,0)).toBe(0)
 });

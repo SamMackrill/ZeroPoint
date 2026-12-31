@@ -7,7 +7,7 @@ So the question is what turns the waves over. `weight` lets all pairs pull on ea
 `far` does the same for a pull like that of a charge, which reaches further the weaker it is, and `needed` finds how strong it has to be for an electron. `metal` is the same sum for a cold metal, where it can be read off. `shell` is Fleming's own estimate.
 hbar and the speed of light are 1, and so is the finest energy that the pairs have.
 
-    python -m sim.williamson_fleming.weight        all of it (about half a minute), then packed for the lab
+    python -m sim.williamson_fleming.weight        all of it (about ten seconds), then packed for the lab
 """
 from __future__ import annotations
 
@@ -44,7 +44,7 @@ READ = dict(
     higgs=[["electron", 510998.95, 3.0e-4], ["muon", 105658375.5, 2.6e-4, 1.3e-4, 1.3e-4], ["tau", 1776.93e6, .060, .007, .008]])
 SPEEDS = (0., .24, .5, .69, .9)
 PULLS = tuple(float(q) for q in np.round(np.r_[np.linspace(.5, 1, 11), 1.001, 1.003, 1.01, 1.02, 1.03, 1.05, 1.075, np.linspace(1.1, 3, 39)], 4))
-BEYOND = tuple(float(q) for q in np.geomspace(.003, 2, 40))       # how far above the edge a pull like a charge's is
+BEYOND = tuple(float(q) for q in np.geomspace(.001, 2, 46))       # how far above the edge a pull like a charge's is
 
 
 # --- Turning over ------------------------------------------------------------------------------------------
@@ -155,8 +155,7 @@ def far(strength, h=.002, start=-9., most=400.):
     c = 3*strength/math.pi
 
     def slope(t, b, d):
-        k = math.exp(2*t)
-        return d, -2*d-c*b*k/(k+b*b)
+        return d, -2*d-c*b/(1+b*b*math.exp(-2*t))
     k = math.exp(2*start)
     b, d, t, own = 1-c/8*k, -c/4*k, start, None
     while t < most:
@@ -245,7 +244,7 @@ def check(data):
     """Raise ValueError unless every number the lab draws on is here, and they bear out what it says."""
     try:
         inspect(data)
-    except (AttributeError, IndexError, KeyError, TypeError) as error:
+    except (ArithmeticError, AttributeError, IndexError, KeyError, TypeError) as error:
         raise ValueError(f"The results on weight are damaged: something is missing ({error!r})") from error
 
 
@@ -272,7 +271,7 @@ def inspect(data):
     need(len(data["far"]) == len(BEYOND) and all(like(q[0], x) and number(q[1], 0) for q, x in zip(data["far"], BEYOND)) and all(a[1] > b[1] for a, b in itertools.pairwise(data["far"])), "a stronger pull doesn't give more weight")
     need(list(data["need"]) == list(WEIGHTS) and 1.003 < data["need"]["electron"] < data["need"]["muon"] < data["need"]["proton"] < 1.006 and all(map(number, data["need"].values())), "an electron needs another pull")
     need(like(data["metal"], 3.52775, 2e-3) and like(data["grip"], grip(), 1e-6), "a metal does something else")
-    need(len(data["shells"]) == 3 and all(a[0] == b[0] and all(map(lambda x, y: like(x, y, 1e-5), a[1:], b[1:])) for a, b in zip(data["shells"], shells())), "Fleming's estimate is damaged")
+    need(len(data["shells"]) == 3 and all(len(a) == len(b) and a[0] == b[0] and all(map(lambda x, y: like(x, y, 1e-5), a[1:], b[1:])) for a, b in zip(data["shells"], shells())), "Fleming's estimate is damaged")
 
 
 if __name__ == "__main__":

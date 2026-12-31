@@ -48,7 +48,7 @@ class TippingTests(unittest.TestCase):
 
 class FarPullTests(unittest.TestCase):
     def test_a_weak_pull_gives_no_weight(self):
-        self.assertIsNone(w.far(.98*w.EDGE, h=.02, most=100))
+        self.assertIsNone(w.far(.98*w.EDGE, h=.02))
         self.assertAlmostEqual(w.far(1.5*w.EDGE, h=.01), w.far(1.5*w.EDGE, h=.004), places=4)
 
     def test_close_to_the_edge_it_goes_as_one_over_the_root(self):
@@ -107,7 +107,12 @@ class ArchiveTests(unittest.TestCase):
 
         def world(d):
             d["set"]["read"]["higgs"][1][2] = .06
-        for spoil in (lose, edge, heavier, few, blank, turned, world):
+        def none(d):
+            d["few"][0][3] = 0
+
+        def short(d):
+            d["shells"][0] = d["shells"][0][:1]
+        for spoil in (lose, edge, heavier, few, blank, turned, world, none, short):
             with self.subTest(spoil.__name__):
                 data = copy.deepcopy(self.data)
                 spoil(data)

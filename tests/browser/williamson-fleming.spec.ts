@@ -4004,9 +4004,14 @@ test('Pairs that hold each other tipped give a wave weight, and an electron cost
   await page.keyboard.press('ArrowLeft');
   expect(await looks('Ball')).not.toBe(still);
   // Just above the edge lies the weight of an electron, if the pull reaches far.
-  await at('Above').fill((Math.log10(need.electron - 1)).toFixed(3));
+  await at('Above').fill(String(Number(Math.log10(need.electron - 1).toFixed(3))));
   await expect(at('Like')).toHaveText('about as much as an electron');
+  await expect(at('FarSay')).toContainText('about as much as a real electron');
   await expect(at('Energy')).toContainText('keV');
+  for (const [above, says] of [['0.0038', 'not yet as much as a muon'], ['0.0044', 'as much as a muon or a proton'], ['0.0054', 'more than a proton'], ['0.02', 'far more than anything that has been seen']]) {
+    await at('Above').fill(String(Number(Math.log10(Number(above)).toFixed(3))));
+    await expect(at('FarSay')).toContainText(says!);
+  }
   await at('Above').fill('0');
   await expect(at('Like')).toHaveText('far more than anything known');
   await expect(at('Times')).toHaveText(String(Math.round(need.electron * set.edge / set.alpha)));
