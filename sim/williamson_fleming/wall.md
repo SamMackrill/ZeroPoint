@@ -119,7 +119,6 @@ A real electron weighs 511,000 eV.
 
 - **We put the dial in.** Fleming says that pairs turn, but he doesn't speak of early and late. In [Why it has weight](weight.md) the dial comes with the weight, because pairs that tip together can tip any way they like.
 - **The wall holds still because we say so.** In the aether, something would have to keep it there. We don't know what.
-- **It is not new.** People who study crystals use all of this. What is ours is that we ask what it means for an electron in Fleming's aether.
 - **The pion's dials aren't the electron's.** They belong to proton pairs. What we take from it is that the rule holds: 1/137 for each whole turn.
 - **The ring is a thin wire with a current,** after Maxwell. A real one might be spread out, but then it has even less of a line.
 - **The magnet is put in as well.** We didn't ask where it comes from.

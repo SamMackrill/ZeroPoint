@@ -1177,12 +1177,12 @@ test('the overview answers each question and opens the lab behind it', async ({ 
     await page.goto(edition.href);
     await expect(page.locator('#blTitle')).toHaveText('How close are we to an electron?');
     const cards = page.locator('.blCard');
-    await expect(cards).toHaveCount(57);
+    await expect(cards).toHaveCount(58);
     await expect(page.locator('#blCards h2')).toHaveCount(8);
     // What an electron has to do comes first, and each line opens its lab
     const needs = page.locator('#blNeeds a');
     await expect(needs).toHaveCount(14);
-    await expect(page.locator('#blCount')).toHaveText('5 done, 7 partly, 2 still to do.');
+    await expect(page.locator('#blCount')).toHaveText('5 done, 8 partly, 1 still to do.');
     for (let i = 0; i < 14; i++) {
       await page.goto(edition.href + '#ball/story');
       const [view, part] = (await needs.nth(i).getAttribute('href'))!.slice('#ball/'.length).split('/');
@@ -1258,6 +1258,8 @@ test('the overview answers each question and opens the lab behind it', async ({ 
         await expect(page.locator('#blToppleSay')).toContainText('still tumbling');
       } else if (view === 'polarise') {
         await expect(page.locator('#blPolariseSay')).toContainText('It sits in the very middle');
+      } else if (view === 'swap') {
+        await expect(page.locator('#blSwapWave')).toHaveText('upside down');
       } else if (view === 'wall') {
         await expect(page.locator('#blWallMagnetSay')).toContainText('each line holds exactly one electron');
       } else if (view === 'flash') {
@@ -1339,7 +1341,7 @@ test('the overview answers each question and opens the lab behind it', async ({ 
     await page.goto(edition.href + '#ball/pairs');
     await page.locator('#blMode [data-k=story]').click();
     await cards.nth(0).click();
-    await expect(page.locator('#blView_wall')).toBeVisible();
+    await expect(page.locator('#blView_swap')).toBeVisible();
   }
   // How many electron charges it takes to hold one quantum of light
   await page.goto(new URL('trapped_light.html', lab).href + '#ball/free/quantum');
@@ -3953,6 +3955,87 @@ test('a wave stays on a line in the pairs, and fits on a loop only after two rou
   await expect(at('Play')).toHaveText('▶ Play');
   await page.setViewportSize({ width: 390, height: 844 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  expect(errors).toEqual([]);
+});
+
+test('Two electrons that change places turn their wave upside down, and helium fits with nothing adjusted, offline', async ({ page, context }) => {
+  test.setTimeout(300_000);
+  const slow = { timeout: 60_000 };
+  const { set, levels } = JSON.parse(await readFile(new URL('swap.json', lab), 'utf8'));
+  const errors: string[] = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await context.setOffline(true);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const at = (id: string) => page.locator(`#blSwap${id}`);
+  const looks = (id: string) => at(id).evaluate((c: HTMLCanvasElement) => c.toDataURL());
+  await page.goto(new URL('trapped_light.html', lab).href + '#ball/swap');
+  await expect(page.locator('#blTitle')).toHaveText('Why do two electrons keep apart?');
+  // To change places leaves the same behind as to turn once. After two of either, the row comes free.
+  const now = async (bound: string, wave: string) => {
+    await expect(at('Bound')).toHaveText(bound);
+    await expect(at('Wave')).toHaveText(wave);
+  };
+  await now('free', 'as before');
+  const rest = await looks('Row');
+  await at('Go').click();
+  await now('wound up', 'upside down');
+  expect(await looks('Row')).not.toBe(rest);
+  await at('Go').click();
+  await now('free', 'as before');
+  await at('Fresh').click();
+  await at('Turn').click();
+  await now('wound up', 'upside down');
+  await at('Go').click();
+  await now('free', 'as before');
+  await expect(at('WaveNote')).toHaveText('places changed once, left one turned once');
+  await expect(at('Moves').locator('strong')).toHaveCount(2);
+  await at('Row').focus();
+  let picture = await looks('Row');
+  await page.keyboard.press('ArrowLeft');
+  expect(await looks('Row')).not.toBe(picture);
+  // Helium: what we work out next to what was read.
+  for (const [i, state] of ['alike', 'opposite'].entries()) {
+    await at('State').locator(`[data-k="${state}"]`).click();
+    await expect(at('Ours')).toHaveText(`${levels['2'][i].toFixed(2)} eV`);
+    await expect(at('Found')).toHaveText(`${set.read.levels['2'][i].toFixed(2)} eV`);
+    expect(Math.abs(levels['2'][i] / set.read.levels['2'][i] - 1)).toBeLessThan(1 / 9000);
+  }
+  await expect(at('Near')).toContainText('2.0%');
+  picture = await looks('Map');
+  await at('State').locator('[data-k="alike"]').click();
+  await expect(at('Near')).toContainText('0.23%');
+  await expect(at('AtomSay')).toContainText('never just as far out');
+  expect(await looks('Map')).not.toBe(picture);
+  // The first electron can be moved with the slider, by keys and by hand.
+  await at('First').fill('3');
+  await expect.poll(() => at('FirstOut').innerText()).toBe('0.159 nm');
+  await at('Atom').focus();
+  await page.keyboard.press('ArrowUp');
+  await expect.poll(() => at('FirstOut').innerText()).toBe('0.164 nm');
+  const box = (await at('Atom').boundingBox())!;
+  await page.mouse.click(box.x + box.width / 2 + 40, box.y + box.height / 2);
+  await expect.poll(() => at('FirstOut').innerText()).not.toBe('0.164 nm');
+  await at('State').locator('[data-k="bottom"]').click();
+  await expect(at('OursNote')).toContainText(`${levels['2'][2].toFixed(2)} eV`);
+  await expect(at('Levels').locator('tr')).toHaveCount(3);
+  await expect(page.locator('#blView_swap')).not.toContainText('NaN');
+  // It moves by itself unless one asks for less motion, and each link opens its part.
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto(new URL('trapped_light.html', lab).href + '#ball/story');
+  for (const part of ['places', 'turn']) {
+    await page.goto(new URL('trapped_light.html', lab).href + '#ball/swap/' + part);
+    await expect(at('Row')).toBeInViewport();
+    await expect(at('Wave')).toHaveText('upside down', slow);
+  }
+  await page.goto(new URL('trapped_light.html', lab).href + '#ball/swap/opposite');
+  await expect(at('Atom')).toBeInViewport();
+  await expect(at('State').locator('[data-k="opposite"]')).toHaveAttribute('aria-pressed', 'true');
+  picture = await looks('Atom');
+  await expect.poll(() => looks('Atom'), slow).not.toBe(picture);
+  await page.goto(new URL('trapped_light.html', lab).href + '#ball/swap/out');
+  await expect(at('Out')).toBeInViewport();
+  await page.setViewportSize({ width: 360, height: 780 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
   expect(errors).toEqual([]);
 });
 
