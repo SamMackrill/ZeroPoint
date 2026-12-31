@@ -24,7 +24,7 @@ So nobody has to tell the pairs far away that there is a charge. The wheels reme
 
 This is Gauss's law, and Fleming builds on it: the flux "over the area of any radius sphere around a charge is the same" (the same paper). It is also why nobody can see from outside how big a charge is, or what is in it. **An electron with a size can look like a point.**
 
-None of this is new. They are Maxwell's laws, told in pairs and wheels. What we add is that they answer Fleming's open question, if we let him have the wheels: whatever turns in step with them polarises the aether.
+These are Maxwell's laws, which every electric motor and every radio bears out, told in pairs and wheels. So here is a way in which the aether could do it. And it answers Fleming's open question, if we let him have the wheels: whatever turns in step with them polarises the aether.
 
 ## What is the wave?
 
