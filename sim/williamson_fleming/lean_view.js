@@ -134,8 +134,12 @@ const leans=(()=>{
 
  // --- Hands on ---------------------------------------------------------------------------------------------
  const visible=e=>{const r=e.getBoundingClientRect();return r.bottom>0&&r.top<innerHeight&&r.width>0};
- /** Without motion: show how it ends */
- function settle(){over=9;fall=5;needle=null;angle=.9;box.clear();if(field())for(let i=0;i<160;i++)box.advance(.1,field());driven.begin();if(field())driven.advance((6-driven.p)/field(),field())}
+ /** Without motion: show how it ends. The box runs once for each field, so its count stays put when only the page is drawn again */
+ let settled=null;
+ function settle(){
+  over=9;fall=5;needle=null;angle=.9;const f=field();if(settled===f)return;settled=f;box.clear();driven.begin();
+  if(f){for(let i=0;i<160;i++)box.advance(.1,f);driven.advance((6-driven.p)/f,f)}
+ }
  function drag(k,get,set){
   const s=el(k),turn=(a,b)=>{set(a,clamp(b,-PI/2,PI/2))};let from=null;
   s.onpointerdown=e=>{s.setPointerCapture(e.pointerId);from=[e.pointerId,e.clientX,e.clientY,...get()]};s.onpointermove=e=>{if(from?.[0]===e.pointerId)turn(from[3]-(e.clientX-from[1])*.008,from[4]+(e.clientY-from[2])*.006)};s.onpointerup=s.onpointercancel=s.onlostpointercapture=()=>{from=null};
@@ -145,9 +149,9 @@ const leans=(()=>{
  function pickHow(k){how=k;fall=0;go();muonAll()}
  function setup(){
   numbers();for(const b of el("How").children)b.onclick=()=>pickHow(b.dataset.k);el("Line").onchange=()=>{fall=0;needle=null;go();muonAll()};
-  const soon=f=>{let due=0;return ()=>{cancelAnimationFrame(due);due=requestAnimationFrame(f)}},all=soon(coreAll);el("Many").oninput=()=>{over=0;go();all()};el("Field").oninput=()=>{box.clear();driven.begin();rest=0;go();platesAll()};
+  const soon=f=>{let due=0;return ()=>{cancelAnimationFrame(due);due=requestAnimationFrame(f)}},all=soon(coreAll);el("Many").oninput=()=>{over=0;go();all()};el("Field").oninput=()=>{settled=null;box.clear();driven.begin();rest=0;go();platesAll()};
   drag("Core",()=>[yaw,tilt],(a,b)=>{yaw=a;tilt=b;core()});drag("Plates",()=>[turnP,tiltP],(a,b)=>{turnP=a;tiltP=b;plates()});
-  const wake=new IntersectionObserver(q=>{if(playing||halted||calm()||!active&&root.hidden||!q.some(e=>e.isIntersecting))return;toggle()});for(const k of ["Core","Muon","Plates"])wake.observe(el(k))
+  const wake=new IntersectionObserver(q=>{if(playing||halted||calm()||!active&&root.hidden||!q.some(e=>e.isIntersecting))return;toggle()});for(const k of ["Core","Muon","Hop","Plates"])wake.observe(el(k))
  }
  let shown=0;
  function tick(dt){
@@ -162,5 +166,5 @@ const leans=(()=>{
   const z={one:1,lead:82,torn:172}[part];if(z){el("Many").value=z;over=0;go();coreAll();el("Core").scrollIntoView({block:"center"})}
  }
  function card(g,W,H,s){crowd(g,W,H*.92,{z:82,turn:.5+.12*s,lean:.3,plain:true,t:s})}
- return {data:D,card,draw(){if(calm())settle();coreAll();muonAll();platesAll()},tick,setup,show}
+ return {data:D,card,draw(){if(calm()&&settled===null)settle();coreAll();muonAll();platesAll()},tick,setup,show}
 })();

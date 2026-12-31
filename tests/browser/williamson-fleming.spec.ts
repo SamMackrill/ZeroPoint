@@ -4011,6 +4011,12 @@ test('Close to many charges the pairs lean more than their share, muons bear tha
     await expect.poll(() => number('Count')).toBeGreaterThan(count);
     count = await number('Count');
   }
+  // Drawing the page again leaves what has come out alone.
+  const torn = await looks('Plates');
+  await page.setViewportSize({ width: 1000, height: 700 });
+  await expect.poll(() => looks('Plates')).not.toBe(torn);
+  expect(await number('Count')).toBe(count);
+  await page.setViewportSize({ width: 1280, height: 720 });
   await expect(page.locator('#blView_lean')).not.toContainText('NaN');
   // It moves by itself unless one asks for less motion, and each link opens its part.
   await page.emulateMedia({ reducedMotion: 'no-preference' });
