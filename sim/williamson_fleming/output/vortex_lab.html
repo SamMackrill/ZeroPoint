@@ -122,7 +122,7 @@ body:has(#ballLab:not([hidden])){background:var(--background,light-dark(#fff,#12
 #ballLab #blHolds button:before{content:"";display:inline-block;width:14px;height:4px;border-radius:2px;margin-right:7px;vertical-align:3px;background:var(--c);outline:1px solid #ffffff60}
 #ballLab .blClock{font:600 13px var(--mono);min-width:64px}
 #ballLab .blHush{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);margin:0}
-@media(max-width:760px){#ballLab .blPair{grid-template-columns:minmax(0,1fr);gap:14px}#ballLab #blMode{width:100%}#ballLab #blMode .seg{display:grid;grid-template-columns:1fr 1fr;width:100%}}
+@media(max-width:760px){#ballLab .blPair{grid-template-columns:minmax(0,1fr);gap:14px}#ballLab #blMode{width:100%}#ballLab #blMode .seg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%}#ballLab #blMode button{white-space:normal}}
 #ballLab .blBar .blBar{margin:0}
 #ballLab :is(.blBar,#blMode) .seg{flex-wrap:wrap}#ballLab #blMode button{padding-inline:11px}#ballLab #blMode button[hidden],#ballLab #blMode .seg[hidden]{display:none}#ballLab #blChapters{font-weight:600}#ballLab #blLabs{width:fit-content;max-width:100%;margin-top:6px;background:none;border:1px solid var(--line)}#ballLab #blLabs button[aria-pressed=true]{background:var(--soft);color:var(--sea);font-weight:600}
 #ballLab .blBar[hidden]{display:none}
@@ -2199,7 +2199,7 @@ body:has(#ballLab:not([hidden])){background:var(--background,light-dark(#fff,#12
 
 <style>
 #ballLab .blStage canvas:is(#blUnitOne,#blUnitAll){height:clamp(300px,38vw,460px)}#ballLab #blUnitAll{cursor:grab;touch-action:pan-y}#ballLab #blUnitAll:active{cursor:grabbing}
-#ballLab :is(#blUnitOneSay,#blUnitAllSay,#blUnitCountSay,#blUnitNearSay){min-height:7em}#ballLab #blUnitPath{height:190px}#ballLab :is(#blUnitSums,#blUnitNear,#blUnitOwn){height:250px}#ballLab #blUnitCount{height:clamp(270px,30vw,360px)}#ballLab #blUnitReadings td{white-space:nowrap}#ballLab #blUnitReadings .fits{color:var(--sea);font-weight:700}
+#ballLab :is(#blUnitOneSay,#blUnitAllSay,#blUnitCountSay,#blUnitNearSay){min-height:7em}#ballLab #blUnitPath{height:190px}#ballLab :is(#blUnitSums,#blUnitNear,#blUnitOwn){height:250px}#ballLab #blUnitCount{height:clamp(270px,30vw,360px)}#ballLab .blRow:is(:has(#blUnitFinest),:has(#blUnitMeet),:has(#blUnitKick)){grid-template-columns:minmax(0,.8fr) minmax(80px,1fr) 7.6em}#blView_strength .blRow output{overflow-wrap:anywhere}#ballLab #blUnitReadings td{white-space:nowrap}#ballLab #blUnitReadings .fits{color:var(--sea);font-weight:700}
 </style>
 <div id="blView_strength" hidden>
  <h2>What is a pair, and how does it line up?</h2>

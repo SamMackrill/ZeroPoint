@@ -4036,6 +4036,8 @@ test('A charge is as strong as the pairs let it be, and only all that were count
   }
   await page.setViewportSize({ width: 360, height: 780 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+  await page.addStyleTag({ content: '#blMode button{letter-spacing:.12em!important}' });   // some systems' fonts are wider, and then the names of the labs wrap
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
   expect(errors).toEqual([]);
 });
 

@@ -1,6 +1,6 @@
 <style>
 #ballLab .blStage canvas:is(#blUnitOne,#blUnitAll){height:clamp(300px,38vw,460px)}#ballLab #blUnitAll{cursor:grab;touch-action:pan-y}#ballLab #blUnitAll:active{cursor:grabbing}
-#ballLab :is(#blUnitOneSay,#blUnitAllSay,#blUnitCountSay,#blUnitNearSay){min-height:7em}#ballLab #blUnitPath{height:190px}#ballLab :is(#blUnitSums,#blUnitNear,#blUnitOwn){height:250px}#ballLab #blUnitCount{height:clamp(270px,30vw,360px)}#ballLab #blUnitReadings td{white-space:nowrap}#ballLab #blUnitReadings .fits{color:var(--sea);font-weight:700}
+#ballLab :is(#blUnitOneSay,#blUnitAllSay,#blUnitCountSay,#blUnitNearSay){min-height:7em}#ballLab #blUnitPath{height:190px}#ballLab :is(#blUnitSums,#blUnitNear,#blUnitOwn){height:250px}#ballLab #blUnitCount{height:clamp(270px,30vw,360px)}#ballLab .blRow:is(:has(#blUnitFinest),:has(#blUnitMeet),:has(#blUnitKick)){grid-template-columns:minmax(0,.8fr) minmax(80px,1fr) 7.6em}#blView_strength .blRow output{overflow-wrap:anywhere}#ballLab #blUnitReadings td{white-space:nowrap}#ballLab #blUnitReadings .fits{color:var(--sea);font-weight:700}
 </style>
 <div id="blView_strength" hidden>
  <h2>What is a pair, and how does it line up?</h2>
