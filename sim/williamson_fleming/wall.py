@@ -37,6 +37,7 @@ READ = dict(
     alike=.033)
 TURNS = (.25, .5, 1., 1.5, 2.)
 WIDTHS = (.01, .1, 1., 10.)                                       # how thick the wall is, next to a wave of the light over 2 pi
+SHARP = (.1, .2, .3, .4, .48, .52, .6, .8, 1., 2., 3.)                 # how wide the wall is, next to hbar/mc
 RINGS = tuple(float(q) for q in np.geomspace(1e-6, .3, 23))       # how thick the line of the ring is, next to its radius
 
 
@@ -69,8 +70,8 @@ def film(turns, index):
 
 
 # --- The sea in a magnet -----------------------------------------------------------------------------------
-def sea(level, field, wide, length=36., top=22., turns=1):
-    """All energies of the waves on one rung in a magnet, along a ring of this length on which the dials go round once within `wide`. On the lowest rung the spin points one way only."""
+def sea(level, field, wide, length=30., top=40., turns=1):
+    """All energies of the waves on one rung in a magnet, along a ring of this length on which the dials go round once within `wide`. On the lowest rung the spin points one way only. The dials turn as pairs do that hold on to their neighbours and would rather all agree (four times the arctangent of exp(x/wide))."""
     step = 2*math.pi/length
     k = step*np.arange(-int(top/step), int(top/step)+1)
     n = 4*len(k)
@@ -86,9 +87,10 @@ def sea(level, field, wide, length=36., top=22., turns=1):
     return np.linalg.eigvalsh(np.block([[k, side, mix, zero], [side, -k, zero, mix], [mix.conj().T, zero, -k, -side], [zero, mix.conj().T, -side, k]]))
 
 
-def charge(energies, soft=6.):
-    """How many more waves there are below zero than above, over two. Fast waves count less and less, so that it doesn't matter where we stop."""
-    return float(-.5*(np.sign(energies)*np.exp(-(energies/soft)**2)).sum())
+def charge(energies, soft=4.):
+    """How many more waves there are below zero than above, over two. Fast waves count less and less, so that it doesn't matter where we stop. What that costs goes with (a + b log s)/s², where s is `soft`, so three sums tell where it leads."""
+    one, two, four = (float(-.5*(np.sign(energies)*np.exp(-(energies/(soft*k))**2)).sum()) for k in (1, 2, 4))
+    return (one-8*two+16*four)/9
 
 
 # --- What light can do alone --------------------------------------------------------------------------------
@@ -116,7 +118,7 @@ def through(thin):
     """How much of its own field goes through a ring, for each bit of current and of radius. `thin` is how thick the line is, next to the radius (James Clerk Maxwell's sum for two rings)."""
     r = 1-thin
     k2 = 4*r/(1+r)**2
-    a, b, s, p = 1., math.sqrt(1-k2), k2/2, .5
+    a, b, s, p = 1., thin/(2-thin), k2/2, .5
     while abs(a-b) > 1e-15:
         a, b, c = (a+b)/2, math.sqrt(a*b), (a-b)/2
         p *= 2
@@ -145,16 +147,52 @@ def make():
     light = [[t, w, *cross(t, w)] for t in TURNS for w in WIDTHS]
     say("a whole turn twists light by", [q for q in light if q[0] == 1], "1/137 is", ALPHA)
     say("half a turn on the base", 1e3*film(.5, READ["index"]), "read", READ["half"])
-    rungs = [[n, b, w, charge(sea(n, b, w))] for b in (.5, 3.) for n in (0, 1, 2) for w in (1., 3.)]
+    rungs = [[n, b, charge(sea(n, b, 2.))] for b in (.5, 3.) for n in (0, 1, 2, 3)]
     for q in rungs:
-        say("rung, field, how wide, charge", *q)
+        say("rung, field, charge for each line", *q)
+    walls = [[w, charge(e), float(e[np.argmin(abs(e))])] for w in SHARP for e in [sea(0, 1., w)]]
+    for q in walls:
+        say("how wide the wall, charge for each line, the wave nearest to zero", *q)
     say("a pion", pion(), READ["pion"])
     ring = [[t, through(t), own(t), price(.5, t)] for t in RINGS]
     say("ring", ring[0], ring[-1])
-    return tidy(dict(set=SET, light=light, rungs=rungs, pion=pion(), ring=ring), 7)
+    return tidy(dict(set=SET, light=light, rungs=rungs, walls=walls, pion=pion(), ring=ring), 7)
+
+
+def check(data):
+    """Raise ValueError unless every number the lab draws on is here, and they bear out what it says."""
+    try:
+        inspect(data)
+    except (ArithmeticError, AttributeError, IndexError, KeyError, TypeError) as error:
+        raise ValueError(f"The results on turns in full space are damaged: something is missing ({error!r})") from error
+
+
+def inspect(data):
+    def need(ok, why):
+        if not ok:
+            raise ValueError(f"The results on turns in full space are damaged: {why}")
+
+    def number(x, least=-math.inf, most=math.inf):
+        return isinstance(x, (int, float)) and not isinstance(x, bool) and math.isfinite(x) and least <= x <= most
+
+    def like(x, y, off=1e-4):
+        return number(x) and abs(x-y) <= off*max(abs(y), 1e-9)
+
+    def table(rows, long, wide):
+        return len(rows) == long and all(len(q) == wide and all(map(number, q)) for q in rows)
+    need(isinstance(data, dict) and set(data) == {"set", "light", "rungs", "walls", "pion", "ring"}, "something is missing")
+    need(data["set"] == json.loads(json.dumps(tidy(SET, 7))), "they were made in another world")
+    need(table(data["light"], len(TURNS)*len(WIDTHS), 4) and [q[:2] for q in data["light"]] == [[t, w] for t in TURNS for w in WIDTHS], "a wall is missing")
+    need(all(abs(q[2]-q[0]*ALPHA) < 1e-4*ALPHA*q[0]+2*(q[0]*ALPHA)**3 and .999 < q[3] < 1.0001 for q in data["light"]), "a turn twists light by something else than 1/137")
+    need(table(data["rungs"], 8, 3) and [q[:2] for q in data["rungs"]] == [[n, b] for b in (.5, 3.) for n in range(4)] and all(abs(q[2]-(q[0] == 0)) < 1e-3 for q in data["rungs"]), "a line holds another charge")
+    need(table(data["walls"], len(SHARP), 3) and [q[0] for q in data["walls"]] == list(SHARP) and all(abs(q[1]-(q[0] > .5)) < 5e-3 and (q[2] < 0) == (q[0] > .5) for q in data["walls"]), "another wall is too sharp")
+    need(like(data["pion"], pion()) and abs(data["pion"]-READ["pion"][0]) < READ["pion"][1], "the pion isn't as read")
+    need(table(data["ring"], len(RINGS), 4) and all(like(q[0], t) and like(q[1], through(t)) and like(q[2], own(t)) and like(q[3], price(.5, t)) for q, t in zip(data["ring"], RINGS)), "a ring has another magnet")
+    need(all(a[2] > b[2] and a[3] < b[3] for a, b in itertools.pairwise(data["ring"])) and data["ring"][0][2] < .07 and data["ring"][0][3] > 30, "an electron could pay for a whole line")
 
 
 if __name__ == "__main__":
     data = make()
+    check(json.loads(json.dumps(data)))
     OUT.write_text(json.dumps(data, separators=(",", ":"))+"\n", encoding="utf-8", newline="\n")
     print("written", OUT.stat().st_size, file=sys.stderr)
