@@ -38,6 +38,14 @@ class WallTests(unittest.TestCase):
         density = -.5*(np.sign(energies)*np.exp(-(energies/40)**2)).sum()*(k[1]-k[0])/2/math.pi
         self.assertAlmostEqual(density/(q/2/math.pi), 1, places=2)
 
+    def test_where_dials_turn_evenly_the_higher_rungs_stay_even(self):
+        # The browser draws the rungs with this formula
+        k, side, q = .6, math.sqrt(2*2*1.3), .8
+        h = np.array([[k+q/2, side, 1, 0], [side, -k-q/2, 0, 1], [1, 0, -k+q/2, -side], [0, 1, -side, k-q/2]])
+        e = math.hypot(k, 1)
+        a, b = math.hypot(side, e+q/2), math.hypot(side, e-q/2)
+        np.testing.assert_allclose(np.linalg.eigvalsh(h), [-a, -b, b, a], atol=1e-12)
+
     def test_light_alone_turns_the_dials_only_if_two_flashes_swing_crosswise(self):
         for way, swing in (((0, 0, 1), (1, 0, 0)), ((1, 2, 3), (0, 1, 1))):
             self.assertAlmostEqual(wall.lined(wall.flash(way, swing)), 0, places=12)
@@ -63,11 +71,17 @@ class WallTests(unittest.TestCase):
 
     def test_an_electron_cannot_pay_for_a_whole_line(self):
         for thin in (1e-6, .01, .3):
-            # The current of one charge at light speed round a ring of any size, times what goes through
-            charge, radius = math.sqrt(4*math.pi*wall.ALPHA), .5
-            current = charge/2/(math.pi*radius**2)*1.
-            self.assertAlmostEqual(current*radius*wall.through(thin)/(2*math.pi/charge)/wall.own(thin), 1, places=9)
-            self.assertLess(wall.own(thin), .07)
+            # A current that makes the magnet of an electron, times what goes through
+            charge = math.sqrt(4*math.pi*wall.ALPHA)
+            for radius in (.02, .5, 7):
+                current = charge/2/(math.pi*radius**2)
+                self.assertAlmostEqual(current*radius*wall.through(thin)*charge/(2*math.pi)/wall.own(radius, thin), 1, places=9)
+            # On a circle of hbar/mc that is one charge which goes round at light speed
+            self.assertAlmostEqual(charge/(2*math.pi)*wall.through(thin)*charge/(2*math.pi)/wall.own(1, thin), 1, places=9)
+            self.assertLess(wall.own(.5, thin), .07)
+            # A ring small enough for one whole line weighs hundreds of electrons or more
+            self.assertAlmostEqual(wall.own(wall.full(thin), thin), 1, places=9)
+            self.assertGreater(wall.price(wall.full(thin), thin), 400)
             self.assertGreater(wall.price(.5, thin), 30)
             self.assertAlmostEqual(wall.price(1, thin)*2, wall.price(.5, thin), places=6)
 

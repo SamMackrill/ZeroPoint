@@ -128,10 +128,15 @@ def through(thin):
     return math.sqrt(r)*((2/root-root)*k-2/root*e)
 
 
-def own(thin):
-    """How many lines go through the ring if the magnet is that of an electron. It doesn't depend on how large the ring is: a smaller one needs more current, and has less room."""
-    # current x pi R² = e/2 for R = 1/2 at light speed, flux = R x through x current, one line = 2 pi/e, and e² = 4 pi/137
-    return 2*ALPHA/math.pi*through(thin)
+def own(radius, thin):
+    """How many lines go through a ring if its magnet is as strong as that of an electron. A smaller ring needs more current for that, so it has more of them."""
+    # The magnet is current x pi R² = e/2 (Dirac's), what goes through is R x through x current, one line is 2 pi/e, and e² = 4 pi/137
+    return ALPHA/math.pi*through(thin)/radius
+
+
+def full(thin):
+    """How small the ring has to be so that this is one whole line"""
+    return ALPHA/math.pi*through(thin)
 
 
 def price(radius, thin):
@@ -154,7 +159,7 @@ def make():
     for q in walls:
         say("how wide the wall, charge for each line, the wave nearest to zero", *q)
     say("a pion", pion(), READ["pion"])
-    ring = [[t, through(t), own(t), price(.5, t)] for t in RINGS]
+    ring = [[t, through(t), own(.5, t), price(.5, t), full(t), price(full(t), t)] for t in RINGS]
     say("ring", ring[0], ring[-1])
     return tidy(dict(set=SET, light=light, rungs=rungs, walls=walls, pion=pion(), ring=ring), 7)
 
@@ -187,8 +192,8 @@ def inspect(data):
     need(table(data["rungs"], 8, 3) and [q[:2] for q in data["rungs"]] == [[n, b] for b in (.5, 3.) for n in range(4)] and all(abs(q[2]-(q[0] == 0)) < 1e-3 for q in data["rungs"]), "a line holds another charge")
     need(table(data["walls"], len(SHARP), 3) and [q[0] for q in data["walls"]] == list(SHARP) and all(abs(q[1]-(q[0] > .5)) < 5e-3 and (q[2] < 0) == (q[0] > .5) for q in data["walls"]), "another wall is too sharp")
     need(like(data["pion"], pion()) and abs(data["pion"]-READ["pion"][0]) < READ["pion"][1], "the pion isn't as read")
-    need(table(data["ring"], len(RINGS), 4) and all(like(q[0], t) and like(q[1], through(t)) and like(q[2], own(t)) and like(q[3], price(.5, t)) for q, t in zip(data["ring"], RINGS)), "a ring has another magnet")
-    need(all(a[2] > b[2] and a[3] < b[3] for a, b in itertools.pairwise(data["ring"])) and data["ring"][0][2] < .07 and data["ring"][0][3] > 30, "an electron could pay for a whole line")
+    need(table(data["ring"], len(RINGS), 6) and all(like(q[0], t) and like(q[1], through(t)) and like(q[2], own(.5, t)) and like(q[3], price(.5, t)) and like(q[4], full(t)) and like(q[5], price(full(t), t)) for q, t in zip(data["ring"], RINGS)), "a ring has another magnet")
+    need(all(a[2] > b[2] and a[3] < b[3] for a, b in itertools.pairwise(data["ring"])) and data["ring"][0][2] < .07 and data["ring"][0][3] > 30 and data["ring"][0][5] > 400, "an electron could pay for a whole line")
 
 
 if __name__ == "__main__":
