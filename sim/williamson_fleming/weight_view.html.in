@@ -1,0 +1,89 @@
+<style>
+#ballLab .blStage canvas:is(#blHeavyZig,#blHeavyBall){height:clamp(320px,40vw,480px)}#ballLab #blHeavyBall{cursor:grab;touch-action:pan-y}#ballLab #blHeavyBall:active{cursor:grabbing}
+#ballLab :is(#blHeavyZigSay,#blHeavyBallSay,#blHeavyFarSay){min-height:7em}#ballLab :is(#blHeavySpin,#blHeavyEdge,#blHeavyMetal,#blHeavyHiggs){height:230px}#ballLab #blHeavyFar{height:clamp(250px,28vw,320px)}#ballLab .blRow:is(:has(#blHeavySpeed),:has(#blHeavyPull),:has(#blHeavyPush),:has(#blHeavyAbove)){grid-template-columns:minmax(0,.95fr) minmax(80px,1fr) 6.4em}#blView_weight .blRow output{overflow-wrap:anywhere}#ballLab :is(#blHeavyEnergy,#blHeavyEach){font-size:clamp(26px,2.7vw,34px);letter-spacing:-.03em}
+</style>
+<div id="blView_weight" hidden>
+ <h2>What does weight do to a wave?</h2>
+ <div class="blBar blPicks" id="blHeavyWhat"><button data-k="electron">An electron</button><button data-k="none">Take its weight away</button><button data-k="flash">A flash that runs one way</button></div>
+ <div class="blPair blStage">
+  <div><div class="blBox"><canvas id="blHeavyZig" role="img" aria-label="A wave, drawn as two humps on one line. The orange part runs to the right and the blue part to the left. Below, a picture of the past slides down. With weight, the two parts keep turning into each other, and the wave can rest. Without weight there is only one part, and it runs off at the speed of light."></canvas></div>
+   <div class="blBar"><button id="blHeavyPlay">▶ Play</button></div>
+   <div class="blRow"><label for="blHeavySpeed">Speed, next to light</label><input id="blHeavySpeed" type="range" min="0" max="0.95" step="0.01" value="0.24"><output id="blHeavySpeedOut" for="blHeavySpeed"></output></div>
+   <p class="note">Worked out live, along one line. Orange runs to the right and blue to the left, both at the speed of light. Where both are as strong, it looks white. Below the wave you see its past, which slides down. A line at 45° is light.</p>
+  </div>
+  <div>
+   <div class="blBoth"><div class="amber"><span>Runs to the right</span><div class="big" id="blHeavyRight"></div><span>at the speed of light</span></div><div><span>Runs to the left</span><div class="big" id="blHeavyLeft"></div><span>at the speed of light</span></div></div>
+   <p class="t" id="blHeavyZigSay" aria-live="polite"></p>
+   <canvas id="blHeavySpin" class="blPlot" role="img" aria-label="How much more often an electron from a nucleus spins against its flight than along it, against its speed. The line rises evenly from nothing at rest to always at the speed of light. The readings for tritium and cobalt lie on it."></canvas>
+   <p class="blKey"><span style="color:var(--amber)">read, with one standard error</span><span style="color:var(--sea)">what turning over gives</span></p>
+  </div>
+ </div>
+ <div class="blPair">
+  <div><p class="t"><strong>Electrons from a nucleus show it.</strong> When a nucleus falls apart and sends out an electron, it only lets go of waves that turn left. If they stayed so, each electron would spin against its flight. But weight turns the wave over, and more so the slower it flies. So a slow electron spins the other way nearly as often. In tritium, at 24% of light speed, <a href="https://doi.org/10.1016/0375-9474(76)90318-3" target="_blank" rel="noopener">that was read</a> as 1.005 ± 0.026 times what we expect. In cobalt-60, at 69%, <a href="https://doi.org/10.1103/PhysRev.120.1393" target="_blank" rel="noopener">it was</a> 0.994 ± 0.057.</p></div>
+  <div><p class="t"><strong>Pions show it even better.</strong> A pion can turn into a muon or an electron, but only if that one is found turned over. An electron is so light that it hardly ever is: once in 75,000. So a pion should give an electron only once for every <span id="blHeavyPion"></span> muons. <a href="https://arxiv.org/abs/1506.05845" target="_blank" rel="noopener">Detectors counted</a> one for every <span id="blHeavyPionRead"></span>. If an electron had no weight, that would never happen.</p></div>
+ </div>
+ <h2>What turns the waves over?</h2>
+ <div class="blPair blStage">
+  <div><div class="blBox"><canvas id="blHeavyBall" tabindex="0" role="img" aria-label="A ball full of sticks. Each stick is one pair of the aether. If the pull between them is weak, all of them stand upright. Above a certain pull they all tip over the same way, most of all in the middle. Drag to turn the picture, or use the arrow keys."></canvas></div>
+   <div class="blBar"><button id="blHeavyShake">Shake them</button><button id="blHeavyPut" aria-pressed="false">Put an electron in</button></div>
+   <div class="blRow"><label for="blHeavyPull">Pull, next to the edge</label><input id="blHeavyPull" type="range" min="0.5" max="1.8" step="0.05" value="1.5"><output id="blHeavyPullOut" for="blHeavyPull"></output></div>
+   <div class="blRow"><label for="blHeavyPush">The electron’s push</label><input id="blHeavyPush" type="range" min="0" max="0.95" step="0.01" value="0"><output id="blHeavyPushOut" for="blHeavyPush"></output></div>
+   <p class="note">Worked out live: <span id="blHeavyCount"></span> sticks, and each one pulls on all others. A stick’s place in the ball tells you about its wave. Long waves are in the middle and the shortest at the rim. Drag to turn it.</p>
+  </div>
+  <div>
+   <div class="blBoth"><div class="amber"><span>Weight that they give a wave</span><div class="big" id="blHeavyGives"></div><span>of the finest energy</span></div><div><span id="blHeavyCostWhat">An electron would cost</span><div class="big" id="blHeavyCost"></div><span>of the finest energy</span></div></div>
+   <p class="t" id="blHeavyBallSay" aria-live="polite"></p>
+   <canvas id="blHeavyEdge" class="blPlot" role="img" aria-label="The weight against the pull. Below 1 there is none. Above 1 it rises steeply. A dot shows where the sticks are now."></canvas>
+  </div>
+ </div>
+ <div class="blPair">
+  <div><p class="t"><strong>What a stick stands for.</strong> The aether is full of pairs, and each pair has a wave. A stick that stands upright has a wave that turns only one way. If it is tipped, its wave has something of both, and that is what turns a wave over. A stick’s own wave pulls it upright, and the shorter the wave, the harder. All others together pull it over. Yoichiro Nambu thought of this in 1960, and he had it from cold metals.</p></div>
+  <div><p class="t"><strong>Nobody tells them which way.</strong> Shake them, and they tip some other way. But they all tip the same way, because each one is held by all others. If the pull is too weak, they stand up again, and then nothing in this aether has any weight. We also checked a few sticks with nothing left out. With 128 of them, the cost of an electron comes within 1% of its weight.</p></div>
+ </div>
+ <h2>Is that what Fleming means?</h2>
+ <div class="blPair">
+  <div><p class="t"><strong>We think so.</strong> Ray Fleming writes that zero-point fluctuations have no mass, “but stable or meta-stable objects that displace quantum fluctuations do have mass”. An electron needs a place for its wave. In the full aether a pair has that place, so this pair can’t lean any more. The energy that it gave to the others is now missing. We worked out how much that is. For an electron at rest it is just the weight that all the pairs give a wave, no more and no less. If the electron runs, it costs more, just as Einstein says.</p></div>
+  <div><p class="t"><strong>Fleming’s own sum</strong> adds up the energy of all waves that are longer than the thing is wide. That gives the right size, but too much. He puts that down to how thick the shell is.</p>
+   <div class="scroll"><table class="blWords"><thead><tr><th>What</th><th>Fleming’s sum</th><th>What it weighs</th></tr></thead><tbody id="blHeavyShell"></tbody></table></div></div>
+ </div>
+ <h2>How hard would they have to pull?</h2>
+ <div class="blPair blStage">
+  <div><canvas id="blHeavyFar" class="blPlot" role="img" aria-label="The weight against how far the pull is above the edge, both in powers of ten. If the pull reaches far, like a charge’s, the weight drops very fast towards the edge, and passes the proton, the muon and the electron. If it only acts near by, the weight stays far too big."></canvas>
+   <p class="blKey"><span style="color:var(--sea)">a pull that reaches far, like a charge’s</span><span style="color:var(--blue)">a pull that only acts near by</span></p>
+   <div class="blRow"><label for="blHeavyAbove">Above the edge by</label><input id="blHeavyAbove" type="range" min="-3" max="0.3" step="0.001" value="-2.457"><output id="blHeavyAboveOut" for="blHeavyAbove"></output></div>
+  </div>
+  <div>
+   <div class="blBoth"><div class="amber"><span>With a far pull, a wave weighs</span><div class="big" id="blHeavyEnergy"></div><span id="blHeavyLike"></span></div><div><span>With a near one</span><div class="big" id="blHeavyEach"></div><span>which is far too much</span></div></div>
+   <p class="t" id="blHeavyFarSay" aria-live="polite"></p>
+  </div>
+ </div>
+ <div class="blPair">
+  <div><p class="t"><strong>A small step makes a huge difference.</strong> Here the finest energy is that of <a href="#ball/strength">Planck’s length</a>. An electron is 24,000 million million million times lighter. That looks like pure chance. But with a pull that reaches far, it only takes a pull <span id="blHeavyNeed"></span> above the edge. For a muon it would be <span id="blHeavyNeedMuon"></span>, and that makes it 207 times as heavy. So big differences in weight can come from tiny differences in the pull.</p></div>
+  <div><p class="t"><strong>A charge is too weak for it.</strong> This is where our own idea falls short. The pull between charges would have to be about <span id="blHeavyTimes"></span> times as strong as it is. Close to Planck’s length it is about twice as strong as far away, as <a href="#ball/strength">we found</a>, but that is still 70 times too weak. Fleming says that pairs also hold on to each other as molecules do. Two pairs of a real electron and positron do that, <a href="https://pubmed.ncbi.nlm.nih.gov/17851519" target="_blank" rel="noopener">as was seen in 2007</a>. But their hold is only 0.4 eV, a millionth of an electron’s weight. It comes from the same charges, so it can’t do better than they do.</p></div>
+ </div>
+ <h2>Has anybody seen things hold each other tipped?</h2>
+ <div class="blPair blStage">
+  <div><canvas id="blHeavyMetal" class="blPlot" role="img" aria-label="What it takes to part two electrons in cold indium, tin and lead. In indium and tin the readings fit the sum. In lead it takes more."></canvas>
+   <p class="blKey"><span style="color:var(--amber)">read, with one standard error</span><span style="color:var(--sea)">our sum</span></p></div>
+  <div><p class="t"><strong>Yes, in cold metals.</strong> There, electrons hold each other in the same way, and the same sum tells how much it takes to part two of them. It needs only the heat at which they let go. Ivar Giaever and Karl Megerle <a href="https://doi.org/10.1103/PhysRev.122.1101" target="_blank" rel="noopener">read it off in 1961</a>. Indium and tin fit. Lead takes more, because its electrons pull on each other too hard for such a simple sum.</p>
+   <p class="t"><strong>And most likely in protons.</strong> In 1961 Nambu and Giovanni Jona-Lasinio tried the same with the proton itself, with no parts inside it. Then there has to be a second, very light particle: a wave in which the way that the sticks tip swings to and fro. That is the pion, which is nearly seven times lighter. Its hold on a proton should be <span id="blHeavyGrip"></span>. <a href="https://arxiv.org/abs/2507.22726" target="_blank" rel="noopener">Two teams found</a> 13.25 ± 0.05 and 13.11 ± 0.10. That is 1 or 2% more.</p></div>
+ </div>
+ <h2>What about the Higgs?</h2>
+ <div class="blPair blStage">
+  <div><canvas id="blHeavyHiggs" class="blPlot" role="img" aria-label="How often the particle of 125 GeV turns into electrons, muons and taus. The heavier they are, the more often it does. For electrons nothing has been seen."></canvas>
+   <p class="blKey"><span style="color:var(--amber)">read</span><span style="color:var(--sea)">if it goes with the square of the weight</span><span style="color:var(--sub)">if weight didn’t matter</span></p></div>
+  <div><p class="t"><strong>Fleming says it is just one more resonance,</strong> a proton that runs round a pion for a moment. His sum gives 123.5 GeV, and 125.1 was read. But detectors read something else too. That particle turns into heavy things far more often than into light ones, <a href="https://pdg.lbl.gov/2025/listings/rpp2025-list-higgs-boson.pdf" target="_blank" rel="noopener">just about with the square of their weight</a>. So it must have to do with weight.</p>
+   <p class="t"><strong>The two can both be right.</strong> Say all the pairs tip a bit more and then a bit less, over and over. Every weight would then swing in step, and the ringing would hold on to each thing as hard as that thing is heavy. So a resonance of the aether would do just what was read. That is our own idea, and we haven’t worked out at which energy it would ring. There is more about it on the page for our review.</p></div>
+ </div>
+ <h2>What we put in, and what is missing</h2>
+ <div class="blPair">
+  <div><p class="t"><strong>We put in a pull.</strong> We took Dirac’s full aether and let all pairs pull on each other alike. We chose how hard. So we can’t say yet what an electron weighs, only how its weight could come about, and that it is the energy a missing pair used to give. We don’t know either why the pull should be so close to the edge.</p></div>
+  <div><p class="t"><strong>One thing should have been seen.</strong> If the sticks can tip any way they like, the way they tip can swing too, like the pion for protons. For electrons that would be a wave with no weight at all, and nobody has seen one. Either something holds the direction fast, or it hardly touches anything, or this is not how electrons get their weight.</p></div>
+ </div>
+ <div class="blPair">
+  <div><p class="t"><strong>And Williamson’s loop?</strong> It comes from the same turning over. In <a href="#ball/beat">a real electron’s wave</a> the two parts beat against each other, and that beat goes round a circle. The heavier the electron, the faster the beat and the smaller the circle. Without weight there would be no loop at all.</p></div>
+  <div><p class="t"><strong>What could pull that hard?</strong> Among protons something does. By the measure that gives 1/137 for a charge, the hold of a pion on a proton is <span id="blHeavyStrong"></span>. That is about 1,900 times as much, and far more than it takes. So protons could well tip each other. For electrons nobody has seen a pull like that.</p>
+   <p class="t"><strong>What comes next?</strong> Both parts of an electron’s wave run at the speed of light, just as light does. Fleming says that light is itself made of pairs. So next we ask if light and an electron are one and the same stuff.</p></div>
+ </div>
+ <p class="note" id="blHeavyFine"></p>
+</div>

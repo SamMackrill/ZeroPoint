@@ -1177,7 +1177,7 @@ test('the overview answers each question and opens the lab behind it', async ({ 
     await page.goto(edition.href);
     await expect(page.locator('#blTitle')).toHaveText('How close are we to an electron?');
     const cards = page.locator('.blCard');
-    await expect(cards).toHaveCount(53);
+    await expect(cards).toHaveCount(54);
     await expect(page.locator('#blCards h2')).toHaveCount(8);
     // What an electron has to do comes first, and each line opens its lab
     const needs = page.locator('#blNeeds a');
@@ -1258,6 +1258,8 @@ test('the overview answers each question and opens the lab behind it', async ({ 
         await expect(page.locator('#blToppleSay')).toContainText('still tumbling');
       } else if (view === 'polarise') {
         await expect(page.locator('#blPolariseSay')).toContainText('It sits in the very middle');
+      } else if (view === 'weight') {
+        await expect(page.locator('#blHeavyGives')).toHaveText('68%');
       } else if (view === 'lean') {
         await expect(page.locator('#blLeanMore')).toHaveText('0.42%');
       } else if (view === 'strength') {
@@ -1331,7 +1333,7 @@ test('the overview answers each question and opens the lab behind it', async ({ 
     await page.goto(edition.href + '#ball/pairs');
     await page.locator('#blMode [data-k=story]').click();
     await cards.nth(0).click();
-    await expect(page.locator('#blView_lean')).toBeVisible();
+    await expect(page.locator('#blView_weight')).toBeVisible();
   }
   // How many electron charges it takes to hold one quantum of light
   await page.goto(new URL('trapped_light.html', lab).href + '#ball/free/quantum');
@@ -3945,6 +3947,96 @@ test('a wave stays on a line in the pairs, and fits on a loop only after two rou
   await expect(at('Play')).toHaveText('▶ Play');
   await page.setViewportSize({ width: 390, height: 844 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  expect(errors).toEqual([]);
+});
+
+test('Pairs that hold each other tipped give a wave weight, and an electron costs what a missing pair used to give, offline', async ({ page, context }) => {
+  test.setTimeout(300_000);
+  const slow = { timeout: 60_000 };
+  const { set, need, metal } = JSON.parse(await readFile(new URL('weight.json', lab), 'utf8'));
+  const errors: string[] = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await context.setOffline(true);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const at = (id: string) => page.locator(`#blHeavy${id}`);
+  const looks = (id: string) => at(id).evaluate((c: HTMLCanvasElement) => c.toDataURL());
+  const number = async (id: string) => parseFloat((await at(id).innerText()).replace(/,/g, ''));
+  await page.goto(new URL('trapped_light.html', lab).href + '#ball/weight');
+  await expect(page.locator('#blTitle')).toHaveText('Why does an electron have weight?');
+  // Each part runs at the speed of light, and together they make the speed.
+  for (const speed of [0, 0.24, 0.9]) {
+    await at('Speed').fill(String(speed));
+    await expect(at('Right')).toHaveText(`${Math.round(50 * (1 + speed))}%`);
+    expect(await number('Right') + await number('Left')).toBe(100);
+  }
+  const heavy = await looks('Zig');
+  await at('What').locator('[data-k=none]').click();
+  await expect(at('Right')).toHaveText('100%');
+  await expect(at('Speed')).toBeDisabled();
+  await expect(at('ZigSay')).toContainText('it can never rest');
+  expect(await looks('Zig')).not.toBe(heavy);
+  await at('What').locator('[data-k=flash]').click();
+  expect(await number('Right')).toBeLessThan(90);
+  await expect(at('Pion')).toHaveText('8,095');
+  await expect(at('PionRead')).toHaveText(Math.round(1 / set.read.pion[0]).toLocaleString('en-GB'));
+  // The sticks tip above the edge only, and an electron costs their weight at rest and more if it runs.
+  await at('Pull').fill('0.8');
+  await expect(at('Gives')).toHaveText('none');
+  await expect(at('BallSay')).toContainText('nothing has any weight');
+  const upright = await looks('Ball');
+  await at('Pull').fill('1.5');
+  await expect(at('Gives')).toHaveText('68%');
+  await expect(at('Cost')).toHaveText('68%');
+  const tipped = await looks('Ball');
+  expect(tipped).not.toBe(upright);
+  await at('Shake').click();
+  await expect.poll(() => looks('Ball')).not.toBe(tipped);
+  await expect(at('Gives')).toHaveText('68%');
+  await at('Put').click();
+  await expect(at('Put')).toHaveText('Take the electron out');
+  await expect(at('BallSay')).toContainText('taken a pair’s place');
+  const rest = await number('Cost');
+  expect(rest).toBeGreaterThan(65);
+  await at('Push').fill('0.8');
+  await expect.poll(() => number('Cost')).toBeGreaterThan(rest + 20);
+  const still = await looks('Ball');
+  await at('Ball').focus();
+  await page.keyboard.press('ArrowLeft');
+  expect(await looks('Ball')).not.toBe(still);
+  // Just above the edge lies the weight of an electron, if the pull reaches far.
+  await at('Above').fill(String(Number(Math.log10(need.electron - 1).toFixed(3))));
+  await expect(at('Like')).toHaveText('about as much as an electron');
+  await expect(at('FarSay')).toContainText('about as much as a real electron');
+  await expect(at('Energy')).toContainText('keV');
+  for (const [above, says] of [['0.0038', 'not yet as much as a muon'], ['0.0044', 'as much as a muon or a proton'], ['0.0054', 'more than a proton'], ['0.02', 'far more than anything that has been seen']]) {
+    await at('Above').fill(String(Number(Math.log10(Number(above)).toFixed(3))));
+    await expect(at('FarSay')).toContainText(says!);
+  }
+  await at('Above').fill('0');
+  await expect(at('Like')).toHaveText('far more than anything known');
+  await expect(at('Times')).toHaveText(String(Math.round(need.electron * set.edge / set.alpha)));
+  await expect(at('Shell').locator('tr')).toHaveCount(3);
+  expect(metal).toBeCloseTo(3.528, 2);
+  await expect(page.locator('#blView_weight')).not.toContainText('NaN');
+  // It moves by itself unless one asks for less motion, and each link opens its part.
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto(new URL('trapped_light.html', lab).href + '#ball/story');
+  for (const [part, id] of [['flash', 'Zig'], ['zig', 'Zig'], ['weak', 'Ball'], ['tip', 'Ball'], ['put', 'Ball']]) {
+    await page.goto(new URL('trapped_light.html', lab).href + '#ball/weight/' + part);
+    await expect(at(id)).toBeInViewport();
+    await expect(at('Play')).toContainText('Pause');
+    const now = await looks(id);
+    await expect.poll(() => looks(id), slow).not.toBe(now);
+  }
+  await expect(at('Gives')).toHaveText(/6[78]%/, slow);
+  await at('Shake').click();
+  await expect(at('BallSay')).toContainText('taken a pair’s place', slow);
+  for (const [part, id] of [['far', 'Far'], ['higgs', 'Higgs']]) {
+    await page.goto(new URL('trapped_light.html', lab).href + '#ball/weight/' + part);
+    await expect(at(id)).toBeInViewport();
+  }
+  await page.setViewportSize({ width: 360, height: 780 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
   expect(errors).toEqual([]);
 });
 
