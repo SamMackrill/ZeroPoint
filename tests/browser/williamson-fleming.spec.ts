@@ -1177,7 +1177,7 @@ test('the overview answers each question and opens the lab behind it', async ({ 
     await page.goto(edition.href);
     await expect(page.locator('#blTitle')).toHaveText('How close are we to an electron?');
     const cards = page.locator('.blCard');
-    await expect(cards).toHaveCount(49);
+    await expect(cards).toHaveCount(50);
     await expect(page.locator('#blCards h2')).toHaveCount(8);
     // What an electron has to do comes first, and each line opens its lab
     const needs = page.locator('#blNeeds a');
@@ -1258,6 +1258,8 @@ test('the overview answers each question and opens the lab behind it', async ({ 
         await expect(page.locator('#blToppleSay')).toContainText('still tumbling');
       } else if (view === 'polarise') {
         await expect(page.locator('#blPolariseSay')).toContainText('It sits in the very middle');
+      } else if (view === 'loop') {
+        await expect(page.locator('#blRailSay')).toContainText('It follows the loop round every bend');
       } else if (view === 'whole') {
         await expect(page.locator('#blWholeSay')).toContainText('exactly one wave more');
       } else if (view === 'alike') {
@@ -1323,7 +1325,7 @@ test('the overview answers each question and opens the lab behind it', async ({ 
     await page.goto(edition.href + '#ball/pairs');
     await page.locator('#blMode [data-k=story]').click();
     await cards.nth(0).click();
-    await expect(page.locator('#blView_polarise')).toBeVisible();
+    await expect(page.locator('#blView_loop')).toBeVisible();
   }
   // How many electron charges it takes to hold one quantum of light
   await page.goto(new URL('trapped_light.html', lab).href + '#ball/free/quantum');
@@ -3800,6 +3802,141 @@ test('pairs that turn right round once hold exactly one charge in a full aether,
   await expect(at('FilmSay')).toContainText('a plus charge at your finger');
   await page.mouse.up();
   await expect(at('FilmSay')).not.toContainText('at your finger', slow);
+  await page.setViewportSize({ width: 390, height: 844 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  expect(errors).toEqual([]);
+});
+
+test('a wave stays on a line in the pairs, and fits on a loop only after two rounds, offline', async ({ page, context }) => {
+  test.setTimeout(300_000);
+  const slow = { timeout: 120_000 };
+  const { set, flat, rounds, hold, shapes, plain, films } = JSON.parse(await readFile(new URL('loop.json', lab), 'utf8'));
+  const errors: string[] = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await context.setOffline(true);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const at = (id: string) => page.locator(`#blRail${id}`);
+  const pick = (box: string, k: string) => at(box).locator(`[data-k="${k}"]`);
+  const looks = (id: string) => at(id).evaluate((c: HTMLCanvasElement) => c.toDataURL());
+  const share = async (id: string) => parseFloat(await at(id).innerText()) / 100;
+  await page.goto(new URL('trapped_light.html', lab).href + '#ball/loop/ring');
+  await expect(page.locator('#blTitle')).toHaveText('What could hold Williamson’s loop?');
+  // With reduced motion each run stands at its end. The wave stays on the loop one way only, and as the long run says.
+  await expect(at('Say')).toContainText('It follows the loop round every bend', slow);
+  expect(Math.abs(await share('Left') - flat.runs.along.at(-1)[2])).toBeLessThan(.02);
+  await expect(at('Right')).toHaveText('2.5');
+  const ring = await looks('Stage');
+  await pick('Ways', 'against').click();
+  await expect(at('Say')).toContainText('It can’t stay', slow);
+  expect(await share('Left')).toBeLessThan(.06);
+  await expect(at('Right')).toHaveText('–');
+  await pick('Ways', 'step').click();
+  await expect(at('Say')).toContainText('With nothing to hold it', slow);
+  expect(await share('Left')).toBeLessThan(.08);
+  for (const shape of ['heart', 'clover']) {
+    await pick('Shapes', shape).click();
+    await expect(pick('Shapes', shape)).toHaveAttribute('aria-pressed', 'true');
+    await expect(at('Say')).toContainText('It follows the loop round every bend', slow);
+    expect(await share('Left')).toBeGreaterThan(.8);
+  }
+  // Draw a loop of your own. A mere dot isn't one.
+  await pick('Shapes', 'own').click();
+  await expect(at('Say')).toContainText('Draw any loop you like');
+  await at('Stage').scrollIntoViewIfNeeded();
+  const box = (await at('Stage').boundingBox())!, go = (x: number, y: number) => page.mouse.move(box.x + x * box.width, box.y + y * box.height, { steps: 8 });
+  await page.mouse.move(box.x + .5 * box.width, box.y + .5 * box.height);
+  await page.mouse.down();
+  await page.mouse.up();
+  await expect(at('Say')).toContainText('Draw any loop you like');
+  await page.mouse.move(box.x + .3 * box.width, box.y + .3 * box.height);
+  await page.mouse.down();
+  for (const [x, y] of [[.5, .2], [.75, .35], [.7, .7], [.5, .6], [.3, .75], [.22, .5], [.3, .3]] as const) await go(x, y);
+  await page.mouse.up();
+  await expect(at('Say')).toContainText('of it is still there', slow);
+  await expect(pick('Shapes', 'own')).toHaveAttribute('aria-pressed', 'true');
+  expect(await share('Left')).toBeGreaterThan(.6);
+  expect(await looks('Stage')).not.toBe(ring);
+  // It fits after two rounds, and not after one.
+  const half = await looks('Rounds');
+  for (const [waves, words] of [['0.5', 'one whole wave in two rounds'], ['1', 'the second round wipes out the first'], ['1.5', 'three waves in two rounds'], ['2', 'the second round wipes out the first']] as const) {
+    await at('Halves').locator(`[data-e="${waves}"]`).click();
+    await expect(at('RoundsSay')).toContainText(words);
+  }
+  expect(await looks('Rounds')).not.toBe(half);
+  await at('Energy').fill('1.8');
+  await expect(at('RoundsSay')).toContainText('It doesn’t fit');
+  await expect(at('Rounded')).toContainText((rounds.at(-1)[1][0][1] * rounds.at(-1)[0]).toFixed(2));
+  // Full space: the films agree with their numbers.
+  for (const [way, words] of [['along', 'It has been round 4.0 times'], ['against', 'The line has no place'], ['step', 'With nothing to hold it']] as const) {
+    await pick('Films', way).click();
+    await expect(at('SpaceSay')).toContainText(words);
+    await expect(at('SpaceLeft')).toHaveText((100 * films[way].rows[films[way].film.length - 1][2]).toFixed(0) + '%');
+  }
+  await pick('Films', 'along').click();
+  await at('Time').fill('12');
+  await expect(at('SpaceRight')).toHaveText('0.5');
+  const front = await looks('Space');
+  await at('Space').focus();
+  await page.keyboard.press('ArrowLeft');
+  expect(await looks('Space')).not.toBe(front);
+  // How big an electron would be depends on what the line costs.
+  for (const [cost, radius, magnet, words] of [['long', '0.386 pm', '1.00', 'what Dirac says an electron’s is'], ['wide', '0.290 pm', '0.75', 'a quarter too weak'], ['none', '0.194 pm', '0.50', 'nothing holds it there']] as const) {
+    await pick('Costs', cost).click();
+    await expect(at('WideOut')).toHaveText(radius);
+    await expect(at('Magnet')).toHaveText(magnet);
+    await expect(at('SizeSay')).toContainText(words);
+    expect(Math.abs(parseFloat(await at('Mass').innerText()) - 511)).toBeLessThan(4);
+  }
+  await pick('Costs', 'long').click();
+  await at('Wide').fill('0.2');
+  await expect(at('SizeSay')).toContainText('so the loop grows');
+  await at('Wide').fill('0.8');
+  await expect(at('SizeSay')).toContainText('so the loop shrinks');
+  // With the whole sea, it depends on how we count. If fast waves count for less, the loop can hold itself.
+  const least = Math.min(...hold.map((q: { wave: number; sea: number[] }) => q.wave + q.sea[0]!));
+  await expect(at('HoldSay')).toContainText(`${(100 * least).toFixed(0)}% of what a free wave does, so it holds itself`);
+  await at('Reach').fill(String(set.reach.length - 1));
+  await expect(at('HoldSay')).toContainText('Then nothing holds it');
+  const soft = await looks('Weigh');
+  // If every wave counts in full, it can't.
+  await pick('Counts', 'plain').click();
+  await expect(pick('Counts', 'plain')).toHaveAttribute('aria-pressed', 'true');
+  for (const [i, q] of (plain.loop as { limit: number; least: number; rows: number[][] }[]).entries()) {
+    await at('Reach').fill(String(i));
+    await expect(at('ReachOut')).toHaveText(`${q.limit.toFixed(1)} mc`);
+    await expect(at('HoldSay')).toContainText(`it weighs ${q.rows[0]![1]!.toFixed(2)} mc², more than the ${q.least.toFixed(2)} of a free wave`);
+  }
+  expect(await looks('Weigh')).not.toBe(soft);
+  await pick('Counts', 'soft').click();
+  await expect(at('HoldSay')).toContainText('so it holds itself');
+  // The texts have their numbers, and the charts something on them.
+  for (const id of ['Mind', 'Fine']) await expect(at(id)).toContainText(/\d/);
+  await expect(at('Rows').locator('tr')).toHaveCount(8);
+  for (const id of ['Track', 'Fit', 'SpaceTrack', 'Size', 'Curve', 'Weigh']) expect(await at(id).evaluate((c: HTMLCanvasElement) => c.getContext('2d')!.getImageData(0, 0, c.width, c.height).data.some(v => v > 0))).toBe(true);
+  // And so has the file that one can save.
+  await page.locator('details', { has: page.locator('#blCSV') }).evaluate((details: HTMLDetailsElement) => { details.open = true; });
+  const [saved] = await Promise.all([page.waitForEvent('download'), page.locator('#blCSV').click()]);
+  const rows = (await readFile(await saved.path(), 'utf8')).split(/\r?\n/), starts = (text: string) => rows.filter(line => line.startsWith(text)).length;
+  expect(starts('flat_loop,')).toBe(3 * flat.runs.along.length + 1);
+  expect(starts('line_in_space,')).toBe(3 * films.along.rows.length + 1);
+  expect(starts('waves_on_a_ring,')).toBe(rounds.reduce((n: number, q: [number, unknown[]]) => n + q[1].length, 0) + 1);
+  expect(starts('loop_in_the_sea,')).toBe(hold.length + shapes.length + 1);
+  expect(starts('plain_sums,')).toBe([...plain.loop, ...plain.ball].reduce((n: number, q: { rows: unknown[] }) => n + q.rows.length, 0) + 1);
+  // A link can go right to the second way of counting. The finer run has no film, so a link to it changes nothing.
+  await page.goto(new URL('trapped_light.html', lab).href + '#ball/loop/plain');
+  await expect(at('HoldSay')).toContainText('Now the loop has no best size');
+  await expect(at('Weigh')).toBeInViewport();
+  await page.goto(new URL('trapped_light.html', lab).href + '#ball/loop/fine');
+  await expect(pick('Films', 'along')).toHaveAttribute('aria-pressed', 'true');
+  // With motion the wave runs by itself, and one can stop it.
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto(new URL('trapped_light.html', lab).href + '#ball/loop/heart');
+  await at('Stage').scrollIntoViewIfNeeded();
+  await expect(at('Play')).toContainText('Pause');
+  const early = await looks('Stage');
+  await expect.poll(() => looks('Stage'), slow).not.toBe(early);
+  await at('Play').click();
+  await expect(at('Play')).toHaveText('▶ Play');
   await page.setViewportSize({ width: 390, height: 844 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
   expect(errors).toEqual([]);
