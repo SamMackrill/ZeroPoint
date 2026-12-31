@@ -78,6 +78,7 @@ class FlashTests(unittest.TestCase):
         spoilt(lambda d: d["table"].reverse())
         spoilt(lambda d: d["real"][0].__setitem__(20, 2.))
         spoilt(lambda d: d["fit"].__setitem__(0, .15))
+        spoilt(lambda d: d["table"].__setitem__(0, copy.deepcopy(d["real"])))
         spoilt(lambda d: d["size"][3].__setitem__(1, 0))
         spoilt(lambda d: d["set"].__setitem__("muon", .1))
 

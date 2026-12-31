@@ -219,6 +219,7 @@ def inspect(data):
     need(all(sum(a[i]) > sum(b[i]) for a, b in itertools.pairwise(data["table"][8:]) for i in range(3)), "heavier pairs are there more often")
     need(like(data["off"], off(data["real"]), 1e-3) and data["off"] < 36, "the pairs aren't as read")
     need(len(data["fit"]) == 4 and all(like(a, b, .02) for a, b in zip(data["fit"], fits(data["table"]))) and abs(data["fit"][0]-MUON) < max(data["fit"][1:3]), "the pairs in light have another weight")
+    need(off(data["table"][0]) > data["off"]+40, "pairs without weight fit as well")
     need(len(data["size"]) == len(SIZES) and all(like(x, y, 1e-4) and like(v, sideways(x), 1e-3) for (x, v), y in zip(data["size"], SIZES)), "pairs open to other widths")
 
 
