@@ -65,7 +65,7 @@ One turn fits. A swing gives as many holes as electrons, as it should, though a 
 
 In [Whole charges](whole.md) we took it as given that each place in the sea holds one wave and no more. "Why is that? We don't know", we wrote. On this row we can say more.
 
-Turning the sticks costs energy, and it goes with the square of how steeply they turn. Two whole turns in the same stretch are twice as steep, so they cost four times as much as one, not twice. That is why two electrons push each other away.
+Turning the sticks costs energy, and it goes with the square of how steeply they turn. Two whole turns in the same stretch are twice as steep, so they cost four times as much as one, not twice. So it takes extra energy to put two electrons in the same stretch. On this row that doesn't drive them apart, though. Both run at light speed, so they stay as far apart as they were.
 
 | Between the two turns, in widths | Cost, next to two far apart: from the sticks | Counted in the sea |
 |---:|---:|---:|
