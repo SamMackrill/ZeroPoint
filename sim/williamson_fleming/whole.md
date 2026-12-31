@@ -148,5 +148,5 @@ How big would it be? If the ball in the first row weighed as much as an electron
 - **We don't get the strength of a charge.** How much one wave winds the [wheels](polarise.md#how-can-a-wave-line-up-pairs-that-it-never-touches) is still a number that we put in. On the row, and in the ball, the charge's own electric field is left out.
 - **The good results are all from the row.** In full space we haven't let a ball go, pushed it, or let two of them meet. In theories like this one, some of them pull each other, as protons and neutrons do.
 - **We gave the ball its shape.** The pairs weren't free to find a better one.
-- **We haven't looked at its spin or its magnetism.** That comes next.
+- **We haven't looked at its spin or its magnetism.** We did that for [a loop](loop.md) first, which needs no partner.
 - **The dial isn't Fleming's, and neither is "lean".**

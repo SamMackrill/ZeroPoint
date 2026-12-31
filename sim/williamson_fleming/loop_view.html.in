@@ -1,0 +1,84 @@
+<style>
+#ballLab .blStage canvas:is(#blRailStage,#blRailSpace){height:clamp(320px,42vw,500px);cursor:grab;touch-action:pan-y}#ballLab #blRailStage{cursor:default}#ballLab #blRailStage.draws{cursor:crosshair;touch-action:none}#ballLab #blRailSpace:active{cursor:grabbing}#ballLab .blStage canvas#blRailRounds{height:clamp(240px,30vw,360px)}#ballLab .blStage canvas#blRailSize{height:clamp(260px,34vw,400px)}
+#ballLab #blRailSay,#ballLab #blRailRoundsSay,#ballLab #blRailSpaceSay,#ballLab #blRailSizeSay{min-height:6em}#ballLab #blRailTrack,#ballLab #blRailSpaceTrack{height:180px}#ballLab #blRailFit,#ballLab #blRailWeigh{height:240px}
+</style>
+<div id="blView_loop" hidden>
+ <div class="blBar blPicks" id="blRailShapes"><button data-k="ring">A ring</button><button data-k="heart">A heart</button><button data-k="clover">A clover leaf</button><button data-k="own">✎ Draw your own</button></div>
+ <div class="blPair blStage">
+  <div><div class="blBox"><canvas id="blRailStage" role="img" aria-label="A flat sheet of pairs. Inside a loop they stand the other way up. A short wave runs along the loop."></canvas></div>
+   <div class="blBar"><button id="blRailPlay">▶ Play</button><div class="blPicks" id="blRailWays"><button data-k="along">Send it along the loop</button><button data-k="against">Send it the wrong way</button><button data-k="step">Take the loop away</button></div></div>
+   <p class="note">Worked out live, in a flat world. Each stick is one of Fleming’s pairs, or a whole patch of them. They all turn right-handed waves into left-handed ones and back. That gives a wave its weight. Inside the loop they do it the other way round, so there the sticks stand on their heads. Right on the loop, neither side wins. There a wave has no weight.</p>
+  </div>
+  <div>
+   <div class="blBoth"><div><span>Still on the loop</span><div class="big" id="blRailLeft"></div><span>of the wave</span></div><div class="amber"><span>It has been round</span><div class="big" id="blRailRight"></div><span>times</span></div></div>
+   <p class="t" id="blRailSay" aria-live="polite"></p>
+   <canvas id="blRailTrack" class="blPlot" role="img" aria-label="How much of the wave is still on the loop, as time goes by"></canvas>
+   <p class="blKey"><span style="color:var(--sea)">along the loop</span><span style="color:var(--amber)">the wrong way</span><span style="color:var(--lilac)">no loop</span></p>
+  </div>
+ </div>
+ <h2>What did Williamson leave open?</h2>
+ <div class="blPair">
+  <div><p class="t"><strong>What keeps the light in.</strong> John Williamson and Martin van der Mark drew an electron as light that goes round a small loop, and fits together only after two rounds. They took it as given that it stays there. When we <a href="#ball/williamson">sent light round their loop</a> among Fleming’s pairs, nearly all of it left before it had been round four times.</p><p class="t"><strong>Here something in the pairs keeps a wave in.</strong> In <a href="#ball/whole">Whole charges</a> we gave each pair a dial, so that it can do its work in step with the others, or early or late. A line round which the dials go once can catch a wave.</p></div>
+  <div><p class="t"><strong>The wave needs no rails and no mirror.</strong> It stays because it weighs nothing on the line, and would need more energy anywhere else. On the line it runs at light speed. And it runs one way only. The same wave the other way round has no place there, and flies off.</p><p class="t" id="blRailMind"></p></div>
+ </div>
+ <h2>Why does it have to go round twice?</h2>
+ <div class="blBar blPicks" id="blRailHalves"><button data-e="0.5">½</button><button data-e="1">1</button><button data-e="1.5">1½</button><button data-e="2">2</button><button data-e="2.5">2½</button></div>
+ <div class="blPair blStage">
+  <div><div class="blBox"><canvas id="blRailRounds" role="img" aria-label="A wave drawn along a ring, for two rounds. The first round is gold, the second one is lilac."></canvas></div>
+   <div class="blRow"><label for="blRailEnergy">Waves in one round</label><input id="blRailEnergy" type="range" min="0.1" max="4" step="0.05" value="0.5"><output id="blRailEnergyOut" for="blRailEnergy"></output></div>
+   <p class="t" id="blRailRoundsSay" aria-live="polite"></p>
+  </div>
+  <div><canvas id="blRailFit" class="blPlot" role="img" aria-label="How well a wave fits on the ring, against how many waves there are in one round. It fits at a half, one and a half, two and a half, and so on. The energies from the long sums lie close to those places, and the bigger the ring, the closer."></canvas>
+   <p class="blKey"><span style="color:var(--sea)">how well it fits</span><span style="color:var(--amber)">the energies that our sums give, for rings of four sizes</span></p>
+   <p class="t">The dots come from sums over all waves that can go round a ring in full space. <span id="blRailRounded"></span></p>
+   <p class="t"><strong>One wave in two rounds</strong> is the lowest that fits. That is just what Williamson and van der Mark drew in 1997. Its spin is ½, as an electron’s is. We didn’t choose the two rounds. But we chose Dirac’s wave, and they come with it.</p>
+  </div>
+ </div>
+ <h2>And in full space?</h2>
+ <div class="blBar blPicks" id="blRailFilms"><button data-k="along">▶ Along the line</button><button data-k="against">▶ The wrong way</button><button data-k="step">▶ With all pairs in step</button></div>
+ <div class="blPair blStage">
+  <div><div class="blBox"><canvas id="blRailSpace" tabindex="0" role="img" aria-label="A ring in full space. Walk round the line, and the dials of the pairs go round once. A cloud, the wave, runs along the ring. Drag to turn the picture, or use the arrow keys."></canvas></div>
+   <div class="blRow"><label for="blRailTime">Time</label><input id="blRailTime" type="range" min="0" max="100" step="1" value="0"><output id="blRailTimeOut" for="blRailTime"></output></div>
+   <p class="note">Recorded from long runs. Drag to turn it. The small hands are the dials of the pairs. Upright means in step with all others. Go once round the line, on one of the small circles, and the hands go round once.</p>
+  </div>
+  <div>
+   <div class="blBoth"><div><span>Still on the line</span><div class="big" id="blRailSpaceLeft"></div><span>of the wave</span></div><div class="amber"><span>It has been round</span><div class="big" id="blRailSpaceRight"></div><span>times</span></div></div>
+   <p class="t" id="blRailSpaceSay" aria-live="polite"></p>
+   <canvas id="blRailSpaceTrack" class="blPlot" role="img" aria-label="How much of the wave is still on the line in full space, as time goes by"></canvas>
+   <p class="blKey"><span style="color:var(--sea)">along the line</span><span style="color:var(--amber)">the wrong way</span><span style="color:var(--lilac)">all pairs in step</span></p>
+  </div>
+ </div>
+ <h2>How big would an electron be?</h2>
+ <div class="blBar blPicks" id="blRailCosts"><button data-k="none">The line costs nothing</button><button data-k="long">It costs by its length</button><button data-k="wide">It costs by the area inside it</button></div>
+ <div class="blPair blStage">
+  <div><div class="blBox"><canvas id="blRailSize" role="img" aria-label="The loop, drawn to scale. Arrows show how hard the wave pushes it outwards and how hard the line pulls it in."></canvas></div>
+   <div class="blRow"><label for="blRailWide">Radius of the loop</label><input id="blRailWide" type="range" min="0.12" max="0.9" step="0.002" value="0.386"><output id="blRailWideOut" for="blRailWide"></output></div>
+   <p class="t" id="blRailSizeSay" aria-live="polite"></p>
+  </div>
+  <div>
+   <div class="blBoth"><div><span>All of it weighs</span><div class="big" id="blRailMass"></div><span>keV. An electron weighs 511</span></div><div class="amber"><span>As a magnet it is</span><div class="big" id="blRailMagnet"></div><span>times what Dirac says of an electron</span></div></div>
+   <canvas id="blRailCurve" class="blPlot" role="img" aria-label="What the loop weighs against its radius. The wave weighs less on a bigger loop, the line weighs more. Together they have a lowest point."></canvas>
+   <p class="blKey"><span style="color:var(--amber)">the wave</span><span style="color:var(--lilac)">the line</span><span style="color:var(--sea)">both</span></p>
+  </div>
+ </div>
+ <div class="blPair">
+  <div><p class="t"><strong>The wave holds the loop open, and the line pulls it shut.</strong> The smaller the loop, the shorter the wave has to be, and the more energy it needs. The longer the line, the more it costs. So there is one size where the two balance. If the line costs by its length, half of the energy is then in the wave and half in the line.</p></div>
+  <div><p class="t"><strong>And then its magnet is right.</strong> We only said that it weighs as much as an electron. A charge that runs round such a loop at light speed then makes just the magnet that Dirac works out for an electron. A real one is stronger by a tenth of a percent. This is simple arithmetic for a very thin line. For the loops that we worked out in full, see below.</p></div>
+ </div>
+ <h2>Does it hold itself?</h2>
+ <div class="blPair">
+  <div><p class="t" id="blRailHoldSay" aria-live="polite"></p>
+   <div class="blRow"><label for="blRailReach">Up to what energy the pairs feel the waves</label><input id="blRailReach" type="range" min="0" max="4" step="1" value="0"><output id="blRailReachOut" for="blRailReach"></output></div>
+   <p class="t">Here empty space is full, as Paul Dirac thought, with one wave in every place below zero. All of them feel the loop. We add up what they cost, and what the wave on the line costs.</p>
+   <p class="t" id="blRailTwin"></p></div>
+  <div><canvas id="blRailWeigh" class="blPlot" role="img" aria-label="What all of it weighs against the radius of the loop. It has a lowest point. Whether that is below the weight of a free wave depends on how fast a wave the pairs still feel."></canvas><p class="blKey"><span style="color:var(--amber)">the wave on the line</span><span style="color:var(--lilac)">the sea</span><span style="color:var(--sea)">all of it</span></p></div>
+ </div>
+ <h2>How near is it to a real one?</h2>
+ <div class="scroll"><table class="blWords"><thead><tr><th></th><th>A wave in a hole</th><th>A ball of pairs</th><th>This loop</th><th>A real one</th></tr></thead><tbody id="blRailRows"></tbody></table></div>
+ <h2>What is still missing?</h2>
+ <div class="blPair">
+  <div><p class="t"><strong>We haven’t let it go.</strong> In the films we hold the pairs still, and only the wave moves. We know what a loop weighs at each size, and that it has a best one. But the line could still find a way to break, or to shake itself to pieces. That is our next step.</p><p class="t"><strong>It isn’t light.</strong> On the line the wave is like light: it has no weight and runs at light speed. But we took Dirac’s wave, and that has a spin of ½ from the start. A photon’s spin is 1. Williamson and van der Mark hoped to get the ½ from light alone, by the way it winds. Here we haven’t.</p></div>
+  <div><p class="t"><strong>Its charge doesn’t act yet.</strong> The wave is one whole charge, but its electric field is left out. It would push the loop a little wider.</p><p class="t"><strong>What we put in.</strong> The dials are ours, not Fleming’s. So is the energy above which pairs don’t feel a wave. And we don’t know why an electron weighs what it does.</p><p class="t"><strong>Whose idea is it?</strong> Roman Jackiw and Paolo Rossi <a href="https://doi.org/10.1016/0550-3213(81)90044-4" target="_blank" rel="noopener">found waves like this on a line in 1981</a>, and Curtis Callan and Jeffrey Harvey showed <a href="https://doi.org/10.1016/0550-3213(85)90489-4" target="_blank" rel="noopener">that they go one way only</a>. Others have thought about closed loops of such lines, far bigger ones, left over from the beginning of the universe. To see Williamson’s electron in them is our own idea.</p></div>
+ </div>
+ <p class="note" id="blRailFine"></p>
+</div>

@@ -122,6 +122,7 @@ and the rest turns out to carry very little spin. Loops that twist the other way
 
 ## What this doesn't show
 
+- Something in the pairs can hold a wave on a loop, but not light: see [What could hold Williamson's loop?](loop.md)
 - It doesn't test their claim that light can hold itself on the loop by some means outside these equations. In 2015 Williamson
   added an extra field, the pivot, to do that. We tried the pivot [in empty space](pivot.md), not here.
 - The charge is a stand-in that we put there. Light can't make one in these equations. For that, pairs would have to hand charge on:
