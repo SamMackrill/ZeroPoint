@@ -11,7 +11,7 @@ from pathlib import Path
 import numpy as np
 import torch
 
-from sim.williamson_fleming import alike, along, apart, atom, belt, both, casimir, current, double_loop, drag, drop, fall, glass, gradual, hedgehog, inertia, keep, kinds, knots, letting_go, meet, mixed_pairs, move_films, nuclei, one_way, own_light, passing, polarise, push3d, shadow, slits, slow_light, slow_pairs, spin, topple, twins, twist, two_atoms, whole_pairs, wind
+from sim.williamson_fleming import alike, along, apart, atom, belt, both, casimir, current, double_loop, drag, drop, fall, glass, gradual, hedgehog, inertia, keep, kinds, knots, letting_go, meet, mixed_pairs, move_films, nuclei, one_way, own_light, passing, polarise, push3d, shadow, slits, slow_light, slow_pairs, spin, topple, twins, twist, two_atoms, whole, whole_pairs, wind
 from sim.williamson_fleming.run_phase2d import STATE
 from sim.williamson_fleming.trapped_states import TrapConfig, run_trap
 
@@ -382,6 +382,9 @@ def ball_view(template):
     turning = archive("polarise.json", check=polarise.check, recorded=False)
     view = view.replace("<!--POLARISE-->", (ROOT / "polarise_view.html.in").read_text(encoding="utf-8"))
     script = script.replace("/*POLARISE_SCRIPT*/", "".join((ROOT / name).read_text(encoding="utf-8").replace("export const", "const", 1) for name in ("polarise_world.js", "polarise_view.js"))).replace("/*POLARISE*/", turning)
+    charges = archive("whole.json", check=whole.check, recorded=False)
+    view = view.replace("<!--WHOLE-->", (ROOT / "whole_view.html.in").read_text(encoding="utf-8"))
+    script = script.replace("/*WHOLE_SCRIPT*/", "".join((ROOT / name).read_text(encoding="utf-8").replace("export const", "const", 1) for name in ("whole_world.js", "whole_view.js"))).replace("/*WHOLE*/", charges)
     script = script.replace("/*FLAT*/", json.dumps({k: v for k, v in flat.items() if k != "checks"}, separators=(",", ":")))
     script = script.replace("/*FLAT_SOURCE*/", json.dumps(source, ensure_ascii=False).replace("<", r"\u003c"))
     script = script.replace("/*FILMS*/", films).replace("/*BALLS*/", data).replace("/*RINGS*/", rings).replace("/*PAIRS*/", pairs).replace("/*RENEW*/", renew).replace("/*FREE*/", free).replace("/*TORQUE*/", torque).replace("/*HELD*/", held).replace("/*ONE*/", one).replace("/*MOVING*/", moving).replace("/*HANDOVER*/", handover).replace("/*GRADUAL*/", slow).replace("/*OWN*/", own).replace("/*MIXED*/", mixed).replace("/*ONEWAY*/", ways)
