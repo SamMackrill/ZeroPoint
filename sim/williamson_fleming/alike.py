@@ -174,7 +174,7 @@ def coast(rate=RATE, way=ACROSS, waves=False, speed=.3, alone=1600., n=100, m=.4
     t.alone(alone)
     rows = [[q[0], way[0]*q[2]+way[2]*q[4], 2*q[17]/HBAR] for q in t.rows[first-1:]]    # the time, how far it has got and its count
     print("coast", rate, way, waves, "speed", slope(*zip(*[q[:2] for q in rows[:len(rows)//4]])), slope(*zip(*[q[:2] for q in rows[-(len(rows)//4):]])), flush=True)
-    return dict(rate=rate, way=way, waves=waves, n=n, m=m, rows=rows)
+    return dict(rate=rate, way=way, waves=waves, n=n, m=m, rows=rows, gone=[q[2:5] for q in t.rows[first-1:]])
 
 
 def make(how="ride", **job):

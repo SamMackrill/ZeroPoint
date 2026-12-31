@@ -27,21 +27,21 @@ const orbit=(()=>{
    if(!reel.ready)return;const read=reader(u),v=[0,0,0];if(!seen){specks=Array.from({length:many},()=>somewhere(read));seen=true}
    for(const [n,q] of specks.entries()){for(let a=0;a<3;a++)v[a]=(2*read(a+1,...q.x)-1)*set.fast;q.path.push([...q.x]);if(q.path.length>9)q.path.shift();for(let a=0;a<3;a++)q.x[a]+=d*v[a];q.age+=dt;q.lit=clamp(1.6*read(0,...q.x)-.12,0,1);if(q.age>4||q.lit<.02||q.x.some(c=>abs(c)>EDGE)){specks[n]=somewhere(read);specks[n].age=0}}
   }
-  /** `near` is how close we look, `whole` how much spin gives the longest arrow, `flash` when it was knocked, and `pm` how long a unit is, for the ruler */
-  function scene(g,W,H,u,{turn,lean,near,whole,plain=false,flash=null,pm=0}){
+  /** `near` is how close we look, `whole` how much spin gives the longest arrow, `flash` when it was knocked, `pm` how long a unit is, for the ruler, `ball` whether its charge is a thing of its own, and `bright` how brightly the wave is drawn */
+  function scene(g,W,H,u,{turn,lean,near,whole,plain=false,flash=null,pm=0,ball=true,bright=1}){
    const q=row(u),v=view(W,H,turn,lean,(plain?9.6:10.4)*near),{at}=v,back=g.createRadialGradient(W/2,H*.45,10,W/2,H/2,W*.7);
    back.addColorStop(0,"#0b2135");back.addColorStop(1,"#040b15");g.fillStyle=back;g.fillRect(0,0,W,H);
    g.strokeStyle="rgba(150,195,225,.14)";g.lineWidth=1;for(const s of [3,6]){g.beginPath();for(let i=0;i<=72;i++){const p=at([s*cos(i/72*TAU),s*sin(i/72*TAU),0]);if(i)g.lineTo(p[0],p[1]);else g.moveTo(p[0],p[1])}g.stroke()}
    if(!reel.ready){if(!plain){g.fillStyle="#cfe0ea";g.font="600 14px system-ui,sans-serif";g.textAlign="center";g.fillText("Getting the film ready …",W/2,H/2)}return false}
-   const read=reader(u);g.globalCompositeOperation="lighter";const px=v.k*3.7;for(const y of CLOUD){const x=y.map(c=>c*EDGE),m=read(0,...x);if(m<.1)continue;const p=at(x);g.globalAlpha=min(1,.075*m*m/near**3);g.drawImage(glow,p[0]-px/2,p[1]-px/2,px,px)}g.globalAlpha=1;g.globalCompositeOperation="source-over";
+   const read=reader(u);g.globalCompositeOperation="lighter";const px=v.k*3.7;for(const y of CLOUD){const x=y.map(c=>c*EDGE),m=read(0,...x);if(m<.1)continue;const p=at(x);g.globalAlpha=min(1,.075*bright*m*m/near**3);g.drawImage(glow,p[0]-px/2,p[1]-px/2,px,px)}g.globalAlpha=1;g.globalCompositeOperation="source-over";
    // The longest side, as far as there is one
-   const items=[],long=[q[AT.ax],q[AT.ay],q[AT.az]],more=clamp((q[AT.long]/q[AT.middle]-1.02)/.06,0,1),L=2*q[AT.long];
+   const items=[],long=[q[AT.ax],q[AT.ay],q[AT.az]],more=!ball?0:clamp((q[AT.long]/q[AT.middle]-1.02)/.06,0,1),L=2*q[AT.long];
    if(more>.02){const a=at(long.map(c=>-c*L)),b=at(long.map(c=>c*L));items.push([-9,()=>{g.strokeStyle=`rgba(222,150,255,${.9*more})`;g.lineCap="round";g.lineWidth=max(2,.17*v.k);g.beginPath();g.moveTo(a[0],a[1]);g.lineTo(b[0],b[1]);g.stroke()}])}
    if(!plain)for(const s of specks){if(s.path.length<2)continue;const p=at(s.x),f=s.lit*min(1,2*s.age,2*(4-s.age))*clamp(.75+p[2]*.06,.35,1);if(f<.03)continue;items.push([p[2],()=>{g.strokeStyle=`rgba(255,222,130,${.95*f})`;g.lineWidth=max(1.3,.1*v.k);g.lineCap="round";g.beginPath();s.path.concat([s.x]).forEach((x,i)=>{const e=at(x);if(i)g.lineTo(e[0],e[1]);else g.moveTo(e[0],e[1])});g.stroke();g.fillStyle=g.strokeStyle;g.beginPath();g.arc(p[0],p[1],max(1.2,.09*v.k),0,TAU);g.fill()}])}
    // The spin, as an arrow from the middle
    const J=[q[AT.jx],q[AT.jy],q[AT.jz]].map(c=>c/whole*7*near),size=hypot(...J);
    if(size>.25*near){const a=at([0,0,0]),b=at(J),l=hypot(b[0]-a[0],b[1]-a[1])||1,e=[(b[0]-a[0])/l,(b[1]-a[1])/l],h=min(.9*v.k,.5*l);items.push([b[2]/2+.01,()=>{g.strokeStyle=g.fillStyle="#fff";g.lineCap="butt";g.lineWidth=max(3,.2*v.k);g.beginPath();g.moveTo(a[0],a[1]);g.lineTo(b[0]-e[0]*h*.8,b[1]-e[1]*h*.8);g.stroke();g.beginPath();g.moveTo(b[0],b[1]);g.lineTo(b[0]-e[0]*h-e[1]*h*.45,b[1]-e[1]*h+e[0]*h*.45);g.lineTo(b[0]-e[0]*h+e[1]*h*.45,b[1]-e[1]*h-e[0]*h*.45);g.closePath();g.fill()}])}
-   {const p=at([q[AT.x],q[AT.y],q[AT.z]]);items.push([p[2],()=>charge(g,p,v.k)])}
+   if(ball){const p=at([q[AT.x],q[AT.y],q[AT.z]]);items.push([p[2],()=>charge(g,p,v.k)])}
    items.sort((a,b)=>a[0]-b[0]).forEach(i=>i[1]());
    const since=flash===null?-1:(u-flash)/12;if(since>=0&&since<1){g.strokeStyle=`rgba(255,240,190,${.8*(1-since)})`;g.lineWidth=4*(1-since)+1;g.beginPath();g.arc(W/2,H/2,(3+6*since)*v.k,0,TAU);g.stroke()}
    if(pm){const one=v.k/pm;g.strokeStyle=g.fillStyle="#cfe0ea";g.lineWidth=2;g.beginPath();g.moveTo(16,20);g.lineTo(16+2*one,20);g.stroke();g.font="600 11px system-ui,sans-serif";g.textAlign="center";g.fillText("2 pm",16+one,36)}

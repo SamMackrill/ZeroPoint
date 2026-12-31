@@ -105,7 +105,7 @@ We pushed ours up to 30% of light speed, let go, and followed it:
 | along its spin | 17% | 7% | |
 | the other way along its spin | 18% | 10% | |
 
-It isn't the walls of our box. In a box that is 28% wider each way, it slows down by just as much.
+With this rule it isn't the walls of our box. In a box that is 28% wider each way, it slows down by just as much.
 
 One at rest doesn't stay quite where it is either. It drifts off along its axis by itself, at about 1% of light speed. That it can do so is because its charge sits at one end, so that its two ends aren't alike. That is far too weak to explain the braking, and the braking works both ways along the axis.
 
@@ -113,7 +113,11 @@ Why? We aren't sure. What the aether gives seeps in through the aether round abo
 
 If that is the whole reason, it should help if nothing gets lost on the way. So we let what is missing run in as waves instead, as fast as light, and out again at the walls. That should look the same to whoever moves.
 
-It helps one that we pushed across its spin: it keeps its speed. But one that we pushed along its spin is braked just as before. After 2,100 zs it is down from 30% to 5% of light speed. And then those at rest no longer settle. One that began with twice an electron's wave still went up and down between 130% and 220% for as long as we followed it, and in the end it had nearly twice as much spin as goes with its wave. Whatever the waves bring in and carry off, they take spin along.
+It helps one that we pushed across its spin: it keeps its speed. But one that we pushed along its spin still slows down. After 1,500 zs it is down from 30% to 11% of light speed.
+
+Here the walls do have a hand in it. In a box half as wide again it still goes at 17% by then (`coast(way=UP, waves=True, n=150, alone=1300)`; that run isn't in the lab). So we can't say whether it would be braked at all in open space.
+
+There is something else wrong with these waves. With them, those at rest no longer settle. One that began with twice an electron's wave still went up and down between 130% and 220% for as long as we followed it, and in the end it had nearly twice as much spin as goes with its wave. Whatever the waves bring in and carry off, they take spin along.
 
 So we haven't found a rule yet that makes them alike and lets them go on. Whatever makes electrons alike in the real aether must give and take in a way that looks the same to one at rest and to one that moves.
 
