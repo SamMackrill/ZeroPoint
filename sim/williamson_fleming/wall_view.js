@@ -1,7 +1,7 @@
 // --- Turns of the pairs in full space ---
 const wallData=/*WALL*/;
 const walls=(()=>{
- const D=wallData,S=D.set,{ALPHA,twist,film,dial,steep,rung,held,flash,lined,own,full,price}=WallWorld,{min,max,abs,round,floor,hypot,sin,cos,exp,log10,sqrt,PI}=Math,TAU=2*PI,clamp=(v,a,b)=>max(a,min(b,v)),FAINT="#cfe0ea",GOLD="255,215,106",WARM="255,170,84",COLD="104,176,255",GB=v=>round(v).toLocaleString("en-GB");
+ const D=wallData,S=D.set,{ALPHA,twist,film,dial,steep,rung,held,flash,lined,own,full,price,weighs}=WallWorld,{min,max,abs,round,floor,hypot,sin,cos,exp,log10,sqrt,PI}=Math,TAU=2*PI,clamp=(v,a,b)=>max(a,min(b,v)),FAINT="#cfe0ea",GOLD="255,215,106",WARM="255,170,84",COLD="104,176,255",GB=v=>round(v).toLocaleString("en-GB");
  const el=k=>$("Wall"+k),put=(k,v)=>{const e=el(k);if(e.textContent!==v)e.textContent=v},value=k=>+el(k).value,pressed=(box,k)=>[...el(box).children].forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.k===String(k))));
  const night=(g,W,H)=>{const q=g.createLinearGradient(0,0,0,H);q.addColorStop(0,"#0b2135");q.addColorStop(1,"#040b15");g.fillStyle=q;g.fillRect(0,0,W,H)},say=(g,t,x,y,align="center",size=12,color=FAINT)=>{g.font=`600 ${size}px system-ui,sans-serif`;g.textAlign=align;g.fillStyle=color;g.fillText(t,x,y)},dot=(g,x,y,r,color)=>{g.fillStyle=color;g.beginPath();g.arc(x,y,r,0,TAU);g.fill()};
  const glow=(g,x,y,r,rgb,much=1)=>{const q=g.createRadialGradient(x,y,0,x,y,r);q.addColorStop(0,`rgba(${rgb},${much})`);q.addColorStop(.4,`rgba(${rgb},${.5*much})`);q.addColorStop(1,`rgba(${rgb},0)`);dot(g,x,y,r,q)};
@@ -100,9 +100,25 @@ const walls=(()=>{
  }
  function ringDraw(){const [g,W,H]=fit(el("Ring"));ring(g,W,H)}
  function ringAll(){ringDraw();ringWords();pricePlot()}
+ // --- Pairs that tip each other over in a magnet --------------------------------------------------------------
+ let chosen="all";const ALLOWED=["electrons","light","all","both"],COLORS={electrons:"--blue",light:"--lilac",all:"--sea",both:"--amber"},SMALL="⁰¹²³⁴⁵⁶⁷⁸⁹",power=n=>"10"+(n<0?"⁻":"")+[...String(abs(n))].map(q=>SMALL[+q]).join(""),apart=()=>S.finest*10**value("Apart");
+ /** An energy in eV, given as a power of ten */
+ const volts=q=>{const v=10**q;if(q>=12||q<-1){let n=floor(q),m=10**(q-n);if(m>=9.95){m/=10;n++}return `${num(m,1)} × ${power(n)} eV`}const [k,unit]=q>=9?[1e9,"GeV"]:q>=6?[1e6,"MeV"]:[1,"eV"];return (v/k>=99.5?GB(Number((v/k).toPrecision(2))):num(v/k,v/k<9.95?1:0))+" "+unit};
+ function tipWords(){
+  const x=value("Apart"),hidden=el("Hide").checked,{weight,over}=weighs(D.tip[chosen],apart(),hidden),off=weight-log10(S.electron),times=10**x,many=v=>GB(Number(v.toPrecision(2))),far=abs(off)<2.9?`${many(10**abs(off))} times`:`${power(round(abs(off)))} times`;
+  put("ApartOut",x<.005?"Planck’s length":times<9995?`${times<9.95?num(times,1):many(times)} × Planck’s`:(()=>{const q=log10(1.616255e-35)+x,n=floor(q);return `${num(10**(q-n),1)} × ${power(n)} m`})());put("Gets",volts(weight));put("Pull",`1/${num(over,0)}`);
+  put("TipSay",!hidden?`If no pairs lined up round it, a charge would pull just as well from far off. Then the pairs would tip each other over much too easily, and an electron would weigh ${far} too much.`:abs(off)<.12?"This would be right. But we only chose a distance that fits. If it were a tenth larger, the weight would come out a third smaller.":off>0?`Fleming expects a second family of pairs, with protons in it. With them, charges pull ${num(1/ALPHA/over,0)} times as hard here as from far off. That makes an electron ${far} too heavy. If the lines are a bit further apart, it fits.`:chosen==="both"?`Even with Fleming’s proton family, an electron would be ${far} too light here. The lines have to be closer.`:`Any pull tips the pairs here, however weak. But pairs line up round each charge too, and that hides it from further off. What is left makes an electron ${far} too light${x<.005?", even where the lines are as close as Planck’s length":""}.`)
+ }
+ function tipPlot(){
+  const [g,W,H]=fit(el("Tip")),hidden=el("Hide").checked,top=hidden?12:24,low=hidden?-13:-1,a=axes(g,W,H,{x0:0,x1:8,y0:low,y1:top+2,yt:hidden?[-12,-6,0,6,12]:[0,6,12,18,24],yf:v=>({"0":"1 eV","6":"1 MeV"})[v]??power(v),xt:W<420?[0,2,4,6,8]:[0,1,2,3,4,5,6,7,8],xf:v=>v?v===1?"10":v===2?"100":power(v):"1",xl:"How far apart the lines are, next to Planck’s length"}),real=log10(S.electron);
+  line(g,[[a.L,a.y(real)],[a.right,a.y(real)]],css("--sub"),1.4,[4,4]);g.font="600 11px system-ui,sans-serif";g.textAlign="right";g.fillStyle=css("--sub");g.fillText("a real electron",a.right-4,a.y(real)-6);g.textAlign="left";g.fillText("an electron would weigh, in eV",a.L+6,a.T+8);
+  g.save();g.beginPath();g.rect(a.L,a.T,a.right-a.L,a.bottom-a.T);g.clip();for(const k of [...ALLOWED.filter(q=>q!==chosen),chosen]){const pts=Array.from({length:81},(_,i)=>[a.x(i/10),a.y(weighs(D.tip[k],S.finest*10**(i/10),hidden).weight)]);g.globalAlpha=k===chosen?1:.45;line(g,pts,css(COLORS[k]),k===chosen?3.2:1.8)}g.globalAlpha=1;g.restore();
+  const v=weighs(D.tip[chosen],apart(),hidden).weight;if(v>low&&v<top+2)dot(g,a.x(value("Apart")),a.y(v),6.5,css(COLORS[chosen]))
+ }
+ function tipAll(){pressed("Set",chosen);tipWords();tipPlot()}
  function numbers(){
   const link=(u,t)=>`<a href="${u}" target="_blank" rel="noopener">${t}</a>`;
-  el("Numbers").innerHTML=`Where the dials have the slope θ′, light meets a push of α/π · θ′, with the other sign for light that turns the other way, and so its swing is twisted by α for each 2π. We also sent light through walls of four thicknesses, step by step, and got the same to one part in 10,000. The sea in the magnet was counted on a ring of 30 ħ/mc, with fast waves left out more and more. The film from Japan lies on a base that slows light 3.46 times, so half a turn makes only 1.64 thousandths of a radian there. The one from Baltimore stood in a magnet, with 5 or 7 whole turns’ worth, and that has been taken out. The pion’s weight is 135.0 MeV, and 92.3 MeV is the number that says how fast a charged pion falls apart. Rings: the field of a thin wire, after Maxwell. An electron’s magnet is that of one charge which goes round at light speed on a circle of ${num(S.pm,3)} pm. In a smaller ring it takes more current to make the same magnet, and then more lines go through. More on films: ${link("https://arxiv.org/abs/1603.05482","Würzburg and Vienna")} read a twist of 1/137 as well.`
+  el("Numbers").innerHTML=`Where the dials have the slope θ′, light meets a push of α/π · θ′, with the other sign for light that turns the other way, and so its swing is twisted by α for each 2π. We also sent light through walls of four thicknesses, step by step, and got the same to one part in 10,000. The sea in the magnet was counted on a ring of 30 ħ/mc, with fast waves left out more and more. The film from Japan lies on a base that slows light 3.46 times, so half a turn makes only 1.64 thousandths of a radian there. The one from Baltimore stood in a magnet, with 5 or 7 whole turns’ worth, and that has been taken out. The pion’s weight is 135.0 MeV, and 92.3 MeV is the number that says how fast a charged pion falls apart. Rings: the field of a thin wire, after Maxwell. An electron’s magnet is that of one charge which goes round at light speed on a circle of ${num(S.pm,3)} pm. In a smaller ring it takes more current to make the same magnet, and then more lines go through. For the last part we follow the wave of one pair out from its middle on the lowest rung, and let the pairs there line up round a charge, <a href="https://arxiv.org/abs/hep-ph/9908320" target="_blank" rel="noopener">as others showed</a>. How strong a charge is comes from <a href="#ball/strength/all">our own sum</a>. Where charges are strong, at the left of the last curve, such a sum is only rough. More on films: ${link("https://arxiv.org/abs/1603.05482","Würzburg and Vienna")} read a twist of 1/137 as well.`
  }
 
  // --- Hands on ---------------------------------------------------------------------------------------------
@@ -110,15 +126,15 @@ const walls=(()=>{
  const go=()=>{if(!calm()&&!playing)toggle()};
  function setup(){
   numbers();for(const b of el("Turns").children)b.onclick=()=>pick(b.dataset.k);el("Real").onchange=seeDraw;el("Back").onclick=()=>{back=!back;magnetAll()};
-  const soon=f=>{let due=0;return ()=>{cancelAnimationFrame(due);due=requestAnimationFrame(f)}};el("Thick").oninput=soon(()=>{seeDraw();seeWords()});el("Lines").oninput=el("Wide").oninput=soon(magnetAll);el("Cross").oninput=soon(()=>{meetDraw();meetWords()});el("Size").oninput=el("Thin").oninput=soon(ringAll);
+  const soon=f=>{let due=0;return ()=>{cancelAnimationFrame(due);due=requestAnimationFrame(f)}};el("Thick").oninput=soon(()=>{seeDraw();seeWords()});el("Lines").oninput=el("Wide").oninput=soon(magnetAll);el("Cross").oninput=soon(()=>{meetDraw();meetWords()});el("Size").oninput=el("Thin").oninput=soon(ringAll);el("Apart").oninput=soon(tipAll);el("Hide").onchange=tipAll;for(const b of el("Set").children)b.onclick=()=>{chosen=b.dataset.k;tipAll()};
   turnable("See",seeing,seeDraw);turnable("Magnet",holding,magnetDraw);turnable("Ring",ringing,ringDraw);
   const wake=new IntersectionObserver(q=>{if(playing||halted||calm()||!active&&root.hidden||!q.some(e=>e.isIntersecting))return;toggle()});for(const [k] of STAGES)wake.observe(el(k))
  }
  function tick(dt){const on=STAGES.filter(([k])=>visible(el(k)));if(!on.length)return false;clock+=dt;for(const [,f] of on)f();return true}
  function show(part){
   if(part==="turn"){pick(1);el("See").scrollIntoView({block:"center"});go()}
-  const at={read:"Read",magnet:"Magnet",meet:"Meet",ring:"Ring"}[part];if(at){el(at).scrollIntoView({block:"center"});if(at!=="Read")go()}
+  const at={read:"Read",magnet:"Magnet",meet:"Meet",ring:"Ring",tip:"Tip",protons:"Tip"}[part];if(at==="Tip"){chosen=part==="tip"?"all":"both";el("Apart").value=part==="tip"?0:1;el("Hide").checked=true;tipAll()}if(at){el(at).scrollIntoView({block:"center"});if(at!=="Read"&&at!=="Tip")go()}
  }
  function card(g,W,H,s){magnet(g,W,H,{lines:7,wide:1.6,view:{yaw:.55+.12*sin(.3*s),tilt:.3},other:false,t:s,plain:true,Y:H*.47})}
- return {data:D,card,draw(){pick(turns);readPlot();magnetAll();clock=clock||FAR/1.3;meetDraw();meetWords();pionPlot();ringAll()},tick,setup,show}
+ return {data:D,card,draw(){pick(turns);readPlot();magnetAll();clock=clock||FAR/1.3;meetDraw();meetWords();pionPlot();ringAll();tipAll()},tick,setup,show}
 })();

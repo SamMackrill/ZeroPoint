@@ -2,12 +2,12 @@ import {expect,test} from "vitest";
 import {readFileSync} from "node:fs";
 import {WallWorld} from "../sim/williamson_fleming/wall_world.js";
 
-interface Data{light:[number,number,number,number][];walls:[number,number,number][];rungs:[number,number,number][];ring:number[][];set:{alpha:number;read:{half:number;index:number}}}
+interface Data{light:[number,number,number,number][];walls:[number,number,number][];rungs:[number,number,number][];ring:number[][];tip:Record<string,number[][]>;set:{alpha:number;finest:number;electron:number;read:{half:number;index:number}}}
 type Fields=[number[],number[]];
 // The solver is plain JavaScript, so say here what the tests use of it.
-const {twist,film,dial,steep,rung,held,flash,lined,through,own,full,price}=WallWorld as unknown as {
+const {twist,film,dial,steep,rung,held,flash,lined,through,own,full,price,weighs}=WallWorld as unknown as {
  twist(turns:number):number;film(turns:number,index:number):number;dial(x:number,wide:number):number;steep(x:number,wide:number):number;rung(level:number,push:number,field:number,slope?:number):number[];
- held(data:Data,wide:number):{energy:number;charge:number};flash(way:number[],swing:number[],much?:number):Fields;lined(...all:Fields[]):number;through(thin:number):number;own(radius:number,thin:number):number;full(thin:number):number;price(radius:number,thin:number):number};
+ held(data:Data,wide:number):{energy:number;charge:number};flash(way:number[],swing:number[],much?:number):Fields;lined(...all:Fields[]):number;through(thin:number):number;own(radius:number,thin:number):number;full(thin:number):number;price(radius:number,thin:number):number;weighs(rows:number[][],apart:number,hidden?:boolean):{weight:number;over:number}};
 const data=JSON.parse(readFileSync("sim/williamson_fleming/output/wall.json","utf8")) as Data;
 
 test("a wall twists light as wall.py finds by following the light through it",()=>{
@@ -32,4 +32,13 @@ test("one flash never turns the dials, and two do it if they swing crosswise",()
 test("a ring has the magnet that wall.py finds, and one whole line weighs far more than an electron",()=>{
  for(const [thin,t,o,p,f,w] of data.ring as [number,number,number,number,number,number][]){expect(full(thin)/f).toBeCloseTo(1,5);expect(price(f,thin)/w).toBeCloseTo(1,5);expect(through(thin)/t).toBeCloseTo(1,5);expect(own(.5,thin)/o).toBeCloseTo(1,5);expect(price(.5,thin)/p).toBeCloseTo(1,5)}
  expect(price(5,.1)*10).toBeCloseTo(price(.5,.1),6)
+});
+test("the weight in a magnet is read off between the rows, and only protons bring it up to an electron's",()=>{
+ const real=Math.log10(data.set.electron),{finest}=data.set;
+ for(const [name,rows] of Object.entries(data.tip)){
+  for(const [apart,over,,lined,free] of rows as [number,number,number,number,number][]){expect(weighs(rows,apart).weight).toBeCloseTo(lined,9);expect(weighs(rows,apart,false).weight).toBeCloseTo(free,9);expect(weighs(rows,apart).over).toBeCloseTo(over,9)}
+  expect(weighs(rows,0).weight).toBeCloseTo(rows[0]![3]!,9);expect(weighs(rows,1).weight).toBeCloseTo(rows.at(-1)![3]!,9);
+  expect(weighs(rows,finest).weight>real).toBe(name==="both")
+ }
+ expect(Math.abs(weighs(data.tip.both!,9.6*finest).weight-real)).toBeLessThan(.1)
 });

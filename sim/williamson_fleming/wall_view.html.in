@@ -1,6 +1,6 @@
 <style>
-#ballLab :is(#blWallSee,#blWallMagnet,#blWallRing){height:clamp(280px,34vw,410px);cursor:grab;touch-action:pan-y}#ballLab :is(#blWallSee,#blWallMagnet,#blWallRing):active{cursor:grabbing}#ballLab #blWallMeet{height:clamp(220px,25vw,300px)}#ballLab :is(#blWallRead,#blWallRungs,#blWallPion,#blWallPrice){height:230px}
-#ballLab :is(#blWallSeeSay,#blWallMagnetSay,#blWallMeetSay,#blWallRingSay){min-height:6em}#ballLab .blRow:is(:has(#blWallThick),:has(#blWallLines),:has(#blWallWide),:has(#blWallCross),:has(#blWallSize),:has(#blWallThin)){grid-template-columns:minmax(0,.95fr) minmax(80px,1fr) 6.6em}#blView_wall .blRow output{overflow-wrap:anywhere}
+#ballLab :is(#blWallSee,#blWallMagnet,#blWallRing){height:clamp(280px,34vw,410px);cursor:grab;touch-action:pan-y}#ballLab :is(#blWallSee,#blWallMagnet,#blWallRing):active{cursor:grabbing}#ballLab #blWallMeet{height:clamp(220px,25vw,300px)}#ballLab :is(#blWallRead,#blWallRungs,#blWallPion,#blWallPrice){height:230px}#ballLab #blWallTip{height:clamp(260px,28vw,330px)}#ballLab #blWallGets{font-size:clamp(20px,2.1vw,27px);line-height:1.5;white-space:nowrap}#blWallSet [data-k=electrons]{box-shadow:inset 0 -4px var(--blue)}#blWallSet [data-k=light]{box-shadow:inset 0 -4px var(--lilac)}#blWallSet [data-k=all]{box-shadow:inset 0 -4px var(--sea)}#blWallSet [data-k=both]{box-shadow:inset 0 -4px var(--amber)}
+#ballLab :is(#blWallSeeSay,#blWallMagnetSay,#blWallMeetSay,#blWallRingSay,#blWallTipSay){min-height:6em}#ballLab .blRow:is(:has(#blWallThick),:has(#blWallLines),:has(#blWallWide),:has(#blWallCross),:has(#blWallSize),:has(#blWallThin),:has(#blWallApart)){grid-template-columns:minmax(0,.95fr) minmax(80px,1fr) 6.6em}#blView_wall .blRow output{overflow-wrap:anywhere}
 </style>
 <div id="blView_wall" hidden>
  <h2>How would you see a whole turn?</h2>
@@ -67,10 +67,26 @@
   <div><p class="t"><strong>It would close nicely.</strong> We have had <a href="#ball/loop/ring">a ring round which the dials go once</a>, and it kept a wave. If one line of a magnet went through its hole, line and turn would hang in each other like two links of a chain, and hold exactly one charge. And an electron does have a magnet.</p></div>
   <div><p class="t"><strong>But it can’t pay for it.</strong> On a ring as small as Williamson’s, the magnet of an electron has only a small part of a line, about 1/16 at most for the rings that you can set here. A whole one there would weigh dozens or hundreds of times as much as the electron itself. If the ring were a hundred times smaller, its magnet would have a whole line, but then the field would weigh even more. So the charge of an electron doesn’t come from a line through a turn. It must sit in the wave.</p></div>
  </div>
+ <h2>Could a magnet give the pairs their weight?</h2>
+ <div class="blBar blPicks" id="blWallSet"><button data-k="electrons">Electrons only</button><button data-k="light">Muons and taus too</button><button data-k="all">All that were counted</button><button data-k="both">With Fleming’s proton family</button></div>
+ <div class="blPair blStage">
+  <div><canvas id="blWallTip" class="blPlot" role="img" aria-label="What an electron would weigh in a very strong magnet, against how far apart the lines are. One curve for each set of pairs. Only with Fleming’s proton family does it reach the weight of a real electron."></canvas>
+   <div class="blRow"><label for="blWallApart">The lines are apart by</label><input id="blWallApart" type="range" min="0" max="8" step="0.02" value="0"><output id="blWallApartOut" for="blWallApart"></output></div>
+   <div class="blBar"><label><input type="checkbox" id="blWallHide" checked> Pairs line up round each charge</label></div>
+  </div>
+  <div>
+   <div class="blBoth"><div><span>An electron would weigh</span><div class="big" id="blWallGets"></div><span>and a real one weighs 511,000 eV</span></div><div class="amber"><span>A charge there is as strong as</span><div class="big" id="blWallPull"></div><span>from far off it is 1/137</span></div></div>
+   <p class="t" id="blWallTipSay" aria-live="polite"></p>
+  </div>
+ </div>
+ <div class="blPair">
+  <div><p class="t"><strong>In a magnet, any pull is enough.</strong> In full space, pairs only tip each other over if they pull harder than a certain edge, and charges are <a href="#ball/weight/far">144 times too weak</a> for that. But along the lines of a magnet there is no such edge. Valery Gusynin, Vladimir Miransky and Igor Shovkovy <a href="https://arxiv.org/abs/hep-ph/9501304" target="_blank" rel="noopener">found that in 1995</a>. Something like it has been read in single sheets of carbon: in a strong magnet the electrons there <a href="https://arxiv.org/abs/1201.4167" target="_blank" rel="noopener">pull each other into step</a>, and the lowest rung splits.</p></div>
+  <div><p class="t"><strong>But a charge hides itself.</strong> To Fleming, a charge is what lines up the pairs. In a magnet they line up so well that hardly anything of the charge is felt further off. So the weight comes out far too small with all pairs that were counted. With his proton family it could be right. But then the distance has to be just so, and nothing tells us why it should be. And a magnet that stands the same way all through an electron would give space a direction. People have looked for one with <a href="https://arxiv.org/abs/0808.2673" target="_blank" rel="noopener">a pendulum full of spinning electrons</a> and found none. Fleming’s small magnets point every way, and we haven’t worked out what those would do.</p></div>
+ </div>
  <h2>What we put in, and what is missing</h2>
  <div class="blPair">
   <div><p class="t"><strong>We put in the dial.</strong> Ray Fleming says that pairs turn, but he doesn’t speak of early and late. In <a href="#ball/weight">Why it has weight</a> the dial comes with the weight, because pairs that tip together can tip any way they like. We also put in Dirac’s sea and Maxwell’s light. That the wall holds still is put in by hand.</p></div>
-  <div><p class="t"><strong>What comes next?</strong> A magnet makes rows out of full space. On a row, even a weak pull can hold a pair together. And the pull between charges was <a href="#ball/weight/far">144 times too weak</a> to tip the pairs and give an electron its weight. So does a strong magnet close that gap? Fleming’s aether is full of small magnets.</p></div>
+  <div><p class="t"><strong>What comes next?</strong> On a row, two electrons keep apart because a turn that is twice as steep costs four times as much. In full space we just put in that each place holds one wave only. Could that come out by itself? Williamson’s light fits together only after two rounds. If two such things change places, that may turn the wave upside down, and then they couldn’t be in the same place.</p></div>
  </div>
  <p class="note" id="blWallNumbers"></p>
 </div>

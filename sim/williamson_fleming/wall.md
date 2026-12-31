@@ -6,7 +6,9 @@ On [a single row of pairs](same.md) an electron is light with one whole turn of 
 
 **But a single flash can't make one. And an electron can't be such a turn closed to a ring: its own magnet is far too weak for that. So its charge must sit in the wave.**
 
-Run it with `python -m sim.williamson_fleming.wall`. That takes a few seconds. In the lab it is the "A turn in full space" tab.
+**In a magnet, any pull makes pairs tip each other over, and that would give an electron weight. But charges hide themselves there so well that it comes out far too small. Only with Fleming's family of proton pairs could it be right, and then only for one strength of the magnet.**
+
+Run it with `python -m sim.williamson_fleming.wall`. That takes about ten seconds. In the lab it is the "A turn in full space" tab.
 
 ## What turns?
 
@@ -87,6 +89,32 @@ So does its magnet have one whole line? We took a ring with the magnet of an ele
 
 So the charge of an electron doesn't come from a magnet's line through a turn. That leaves the wave itself. On the row it did sit there: one wave was pulled down into the sea. That fits [the loop in the beat](beat.md), where a free wave goes round a circle of just Williamson's size.
 
+## Could a magnet give the pairs their weight?
+
+In [Why it has weight](weight.md) pairs give an electron its weight if they pull on each other hard enough to tip each other over. In full space there is an edge, and charges are 144 times too weak to get over it. But a magnet makes rows out of full space, and on a row there is no edge. [Gusynin, Miransky and Shovkovy](https://arxiv.org/abs/hep-ph/9501304) found in 1995 that in a magnet any pull will do, however weak.
+
+Something like it has been read. In [single sheets of carbon](https://arxiv.org/abs/1201.4167) in a strong magnet, the electrons pull each other into step, and the lowest rung splits.
+
+So how much weight would it give? We followed the wave of one pair out from its middle on the lowest rung. A charge there pulls less and less the further off you are, for two reasons. The pull spreads out, as always. And pairs line up round the charge and hide it. In a magnet they do that very well. To Fleming, lining up the pairs is just what a charge is.
+
+This is for the strongest magnet we could think of, with its lines only Planck's length apart:
+
+| Pairs that line up | A charge there | An electron would weigh | If no pairs lined up |
+|---|---:|---:|---:|
+| Electrons only | 1/126 | 0.00009 eV | 8 × 10¹⁸ eV |
+| Muons and taus too | 1/107 | 0.0000001 eV | 5 × 10¹⁹ eV |
+| All that were counted | 1/70 | 0.0006 eV | 2 × 10²¹ eV |
+| With Fleming's proton family | 1/24 | 3,700,000,000 eV | 2 × 10²⁴ eV |
+
+A real electron weighs 511,000 eV.
+
+**So with the pairs that were counted, it falls short by a factor of a thousand million. With Fleming's proton family it overshoots, and it would be right if the lines were about ten times Planck's length apart.** That is worth a note, because no other set of ours comes near. But it is no proof:
+
+- We chose the distance so that it fits. If the lines were a tenth further apart, the weight would be a third smaller.
+- Nobody has seen that family.
+- Such a magnet would have to stand the same way all through an electron. Then space would have a direction. People have looked for one with [a pendulum full of spinning electrons](https://arxiv.org/abs/0808.2673) and found none. Fleming's aether is full of small magnets, but they point every way. We haven't worked out what a jumble of them would do.
+- With a charge as strong as 1/24, such a sum is only rough.
+
 ## What is wrong with it?
 
 - **We put the dial in.** Fleming says that pairs turn, but he doesn't speak of early and late. In [Why it has weight](weight.md) the dial comes with the weight, because pairs that tip together can tip any way they like.
@@ -98,4 +126,4 @@ So the charge of an electron doesn't come from a magnet's line through a turn. T
 
 ## What next?
 
-A magnet makes rows out of full space. On a row, even a weak pull can hold a pair together, and in full space it can't. In [Why it has weight](weight.md) the pull between charges was 144 times too weak to tip the pairs and give an electron its weight. So does a strong magnet close that gap? Fleming's aether is full of small magnets.
+On a row, two electrons keep apart because a turn that is twice as steep costs four times as much. In full space we just put in that each place holds one wave only. Could that come out by itself? Williamson's light fits together only after two rounds. If two such things change places, that may turn the wave upside down, and then they couldn't be in the same place.

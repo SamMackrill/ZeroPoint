@@ -7,9 +7,10 @@ Each pair has a dial: it says how far the pair turns waves over early or late (s
 `charge` puts the wall into a magnet and counts Dirac's full sea. In a magnet the waves run along the lines of the field only, on rungs. The lowest rung is just our row, and on the others all waves come in twos that cancel.
 `lined` says when light alone can turn the dials, and `pion` holds that against how fast a pion becomes two flashes.
 `own` and `price` ask if an electron could be such a turn, closed to a ring: how much of a line its own magnet has, and what a whole line would weigh.
+`tipped` asks if a magnet helps the pairs to tip each other over, which would give an electron its weight (see `weight`).
 hbar, the speed of light and the weight of an electron are 1, unless it says otherwise.
 
-    python -m sim.williamson_fleming.wall         all of it (a few seconds), then packed for the lab
+    python -m sim.williamson_fleming.wall         all of it (some ten seconds), then packed for the lab
 """
 from __future__ import annotations
 
@@ -22,6 +23,7 @@ from pathlib import Path
 import numpy as np
 
 from .both import tidy
+from .strength import MEV, PLANCK, SETS, kinds
 
 OUT = Path(__file__).with_name("output")/"wall.json"
 ALPHA = 1/137.035999
@@ -38,6 +40,7 @@ READ = dict(
 TURNS = (.25, .5, 1., 1.5, 2.)
 WIDTHS = (.01, .1, 1., 10.)                                       # how thick the wall is, next to a wave of the light over 2 pi
 SHARP = (.1, .2, .3, .4, .48, .52, .6, .8, 1., 2., 3.)                 # how wide the wall is, next to hbar/mc
+APART = tuple(float(q) for q in np.geomspace(PLANCK, 1e-3, 41))    # how far apart the lines of a very strong magnet are, next to hbar/mc
 RINGS = tuple(float(q) for q in np.geomspace(1e-6, .3, 23))       # how thick the line of the ring is, next to its radius
 
 
@@ -144,7 +147,73 @@ def price(radius, thin):
     return math.pi/ALPHA/(2*radius*through(thin))
 
 
-SET = dict(alpha=ALPHA, pm=PM, read=READ)
+# --- Pairs that tip each other over in a magnet -------------------------------------------------------------
+def fades(z):
+    """How a pull that is carried by something heavy fades with distance (Bessel's function K0)"""
+    t = np.arange(0, 14, .05)
+    w = np.full(len(t), .05)
+    w[0] /= 2
+    return np.exp(-np.multiply.outer(np.asarray(z, float), np.cosh(t)))@w
+
+
+FINE = np.linspace(-12, 7, 3801)
+FADES = fades(np.exp(FINE))
+
+
+def tipped(strength, kinds, start=-7., h=.02):
+    """How heavy the pairs on the lowest rung make each other, as a logarithm, next to hbar over the size of the smallest round a wave can make in this magnet.
+
+    There they can only run along the lines, and any pull at all tips them over. We follow the wave of a pair out from its middle, as Gusynin, Miransky and Shovkovy did (1995).
+    `kinds` says how many kinds of pairs line up round each charge and so weaken its pull. With 0 none do.
+    """
+    k = np.exp(np.linspace(math.log(1e-4), math.log(9), 300))
+    much = np.gradient(np.log(k))*k*k*np.exp(-k*k/2)
+    heavy = np.sqrt(k*k+2*strength*kinds/math.pi*np.exp(-k*k/2))
+    u = np.arange(start, (9 if kinds else 4)+h/4, h/2)
+    if kinds:
+        z = u[:, None]+np.log(heavy)
+        f = np.where(z < FINE[-1], np.interp(z, FINE, FADES), 0)@much*np.exp(2*u)
+    else:                                                          # far out it goes with 1/r²
+        z = u[:, None]+np.log(k)
+        near = np.where(z < FINE[-1], np.interp(z, FINE, FADES), 0)@much*np.exp(2*u)
+        f = np.where(u < 2.5, near, 1-2*np.exp(-2*u)+8*np.exp(-4*u))
+    f *= -2*strength/math.pi
+    y, d = 1., 0.
+    for i in range(0, len(u)-2, 2):
+        a, b, c = f[i], f[i+1], f[i+2]
+        l1 = a*y
+        k2 = d+h/2*l1
+        l2 = b*(y+h/2*d)
+        k3 = d+h/2*l2
+        l3 = b*(y+h/2*k2)
+        k4 = d+h*l3
+        l4 = c*(y+h*k3)
+        y, d = y+h/6*(d+2*k2+2*k3+k4), d+h/6*(l1+2*l2+2*l3+l4)
+        if y <= 0:
+            raise ArithmeticError("this pull is too strong for our sum")
+    euler, end = .5772156649015329, float(u[-1])
+    if kinds:                                                      # out there nothing pulls any more
+        return y/d+math.log(2)-euler-end
+    v = math.sqrt(2*strength/math.pi)
+    turn = math.atan2(1, d/y/v)-math.pi                            # further out it is a wave in the logarithm of the distance
+    late = -euler*v+sum(v/n-math.atan(v/n) for n in range(1, 2000))
+    return math.log(2)-end+(turn+late)/v
+
+
+def finest(apart, name):
+    """How strong a charge is where the lines are this far apart (next to hbar/mc), if the pairs of one of `strength`'s sets line up round it, and how many kinds of them do"""
+    low, high = (float(kinds(apart*q, name)) for q in (1.1, 1/1.1))
+    return 1/(1/ALPHA-float(kinds(apart, name))), (high-low)*3*math.pi/2/(2*math.log(1.1))
+
+
+def heavy(apart, name):
+    """What the pairs weigh then, as powers of ten of an eV: with pairs that line up round each charge, and without"""
+    strength, many = finest(apart, name)
+    size = apart/math.sqrt(2*math.pi)                              # one line for each 2 pi size²
+    return [1/strength, many, *((tipped(strength, n)-math.log(size))/math.log(10)+math.log10(1e6*MEV) for n in (many, 0))]
+
+
+SET = dict(alpha=ALPHA, pm=PM, read=READ, finest=PLANCK, electron=1e6*MEV)
 
 
 def make():
@@ -161,7 +230,10 @@ def make():
     say("a pion", pion(), READ["pion"])
     ring = [[t, through(t), own(.5, t), price(.5, t), full(t), price(full(t), t)] for t in RINGS]
     say("ring", ring[0], ring[-1])
-    return tidy(dict(set=SET, light=light, rungs=rungs, walls=walls, pion=pion(), ring=ring), 7)
+    tip = {name: [[a, *heavy(a, name)] for a in APART] for name in SETS}
+    for name, rows in tip.items():
+        say("lines as close as Planck's length:", name, rows[0])
+    return tidy(dict(set=SET, light=light, rungs=rungs, walls=walls, pion=pion(), ring=ring, tip=tip), 7)
 
 
 def check(data):
@@ -185,7 +257,7 @@ def inspect(data):
 
     def table(rows, long, wide):
         return len(rows) == long and all(len(q) == wide and all(map(number, q)) for q in rows)
-    need(isinstance(data, dict) and set(data) == {"set", "light", "rungs", "walls", "pion", "ring"}, "something is missing")
+    need(isinstance(data, dict) and set(data) == {"set", "light", "rungs", "walls", "pion", "ring", "tip"}, "something is missing")
     need(data["set"] == json.loads(json.dumps(tidy(SET, 7))), "they were made in another world")
     need(table(data["light"], len(TURNS)*len(WIDTHS), 4) and [q[:2] for q in data["light"]] == [[t, w] for t in TURNS for w in WIDTHS], "a wall is missing")
     need(all(abs(q[2]-q[0]*ALPHA) < 1e-4*ALPHA*q[0]+2*(q[0]*ALPHA)**3 and .999 < q[3] < 1.0001 for q in data["light"]), "a turn twists light by something else than 1/137")
@@ -194,6 +266,10 @@ def inspect(data):
     need(like(data["pion"], pion()) and abs(data["pion"]-READ["pion"][0]) < READ["pion"][1], "the pion isn't as read")
     need(table(data["ring"], len(RINGS), 6) and all(like(q[0], t) and like(q[1], through(t)) and like(q[2], own(.5, t)) and like(q[3], price(.5, t)) and like(q[4], full(t)) and like(q[5], price(full(t), t)) for q, t in zip(data["ring"], RINGS)), "a ring has another magnet")
     need(all(a[2] > b[2] and a[3] < b[3] for a, b in itertools.pairwise(data["ring"])) and data["ring"][0][2] < .07 and data["ring"][0][3] > 30 and data["ring"][0][5] > 400, "an electron could pay for a whole line")
+    need(isinstance(data["tip"], dict) and list(data["tip"]) == list(SETS) and all(table(rows, len(APART), 5) and all(like(q[0], a) for q, a in zip(rows, APART)) for rows in data["tip"].values()), "a magnet is missing")
+    need(all(all(like(x, y, 1e-3) for x, y in zip(rows[i][1:], heavy(APART[i], name))) for name, rows in data["tip"].items() for i in (0, 20, 40)), "the pairs tip each other another way")
+    seen, few = (math.log10(SET["electron"]), {name: rows[0] for name, rows in data["tip"].items()})
+    need(all(few[name][3] < 0 for name in ("electrons", "light", "all")) and few["both"][3] > seen+2 and all(q[4] > seen+10 for q in few.values()), "another set gives an electron its weight")
 
 
 if __name__ == "__main__":

@@ -4015,6 +4015,17 @@ test('A whole turn in full space twists light, holds one electron on each line o
   await expect.poll(() => number('Pay')).toBeLessThan(ring / 10);
   await at('Thin').fill('-6');
   await expect(at('Own')).toContainText('1/');
+  // A magnet tips the pairs, but only Fleming's proton family would make an electron heavy enough.
+  await expect(at('TipSay')).toContainText('too light, even where the lines are as close as Planck’s length');
+  const tip = await looks('Tip');
+  await at('Hide').click();
+  await expect(at('TipSay')).toContainText('too much');
+  expect(await looks('Tip')).not.toBe(tip);
+  await at('Hide').click();
+  await at('Set').locator('[data-k="both"]').click();
+  await expect(at('TipSay')).toContainText('too heavy');
+  await at('Apart').fill('1');
+  await expect(at('TipSay')).toContainText('This would be right');
   await expect(page.locator('#blView_wall')).not.toContainText('NaN');
   // It moves by itself unless one asks for less motion, and each link opens its part.
   await page.emulateMedia({ reducedMotion: 'no-preference' });
@@ -4027,6 +4038,9 @@ test('A whole turn in full space twists light, holds one electron on each line o
   }
   await page.goto(new URL('trapped_light.html', lab).href + '#ball/wall/read');
   await expect(at('Read')).toBeInViewport();
+  await page.goto(new URL('trapped_light.html', lab).href + '#ball/wall/protons');
+  await expect(at('Tip')).toBeInViewport();
+  await expect(at('TipSay')).toContainText('This would be right');
   await page.setViewportSize({ width: 360, height: 780 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
   expect(errors).toEqual([]);

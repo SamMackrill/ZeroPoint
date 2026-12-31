@@ -85,6 +85,30 @@ class WallTests(unittest.TestCase):
             self.assertGreater(wall.price(.5, thin), 30)
             self.assertAlmostEqual(wall.price(1, thin)*2, wall.price(.5, thin), places=6)
 
+    def test_in_a_magnet_any_pull_tips_the_pairs(self):
+        for strength in (.03, wall.ALPHA):
+            # With no pairs round the charge, others found exp(-pi/2 sqrt(pi/2a)), and with them exp(-pi/(a log(C/a))) with a C of 1.8 or so
+            self.assertAlmostEqual(wall.tipped(strength, 0), -math.pi/2*math.sqrt(math.pi/2/strength), delta=.15)
+            lined = wall.tipped(strength, 1)
+            self.assertTrue(1.3 < math.exp(-math.pi/strength/lined)*strength < 1.9)
+            # Where the wave begins and how fine the steps are doesn't matter
+            self.assertAlmostEqual(wall.tipped(strength, 1, start=-8., h=.01), lined, delta=.02)
+            self.assertAlmostEqual(wall.tipped(strength, 0, start=-8., h=.01), wall.tipped(strength, 0), delta=.02)
+            self.assertLess(wall.tipped(strength, 3), lined)
+
+    def test_the_pull_that_the_lowest_rung_feels(self):
+        # Far out it fades with the distance squared, as in full space, and a heavy carrier makes it fade much faster (tables: K0(1) = 0.42102, K0(5) = 0.0036911)
+        self.assertAlmostEqual(float(wall.fades(1.)), .42102444, places=7)
+        self.assertAlmostEqual(float(wall.fades(5.)), .0036910983, places=9)
+
+    def test_only_with_protons_does_it_reach_an_electron(self):
+        real = math.log10(wall.SET["electron"])
+        for name in ("electrons", "light", "all"):
+            self.assertLess(wall.heavy(wall.PLANCK, name)[2], -3)
+        self.assertGreater(wall.heavy(wall.PLANCK, "both")[2], 9)
+        self.assertAlmostEqual(wall.heavy(9.6*wall.PLANCK, "both")[2], real, delta=.05)
+        self.assertGreater(wall.heavy(wall.PLANCK, "electrons")[3], real+10)
+
     def test_the_archive_is_whole_and_damage_is_noticed(self):
         data = json.loads(wall.OUT.read_text(encoding="utf-8"))
         wall.check(data)
@@ -93,7 +117,7 @@ class WallTests(unittest.TestCase):
             def change(d):
                 d[key][row][place] = value
             return change
-        changes = [spoil("light", 3, 2, .02), spoil("light", 0, 3, .9), spoil("rungs", 0, 2, .9), spoil("rungs", 5, 2, .1), spoil("walls", 0, 1, 1), spoil("walls", 10, 2, .3), spoil("ring", 2, 2, None), spoil("ring", 0, 3, 0), lambda d: d.pop("pion"), lambda d: d.update(pion=9.), lambda d: d["ring"].pop(), lambda d: d["rungs"][1].pop(), lambda d: d["set"].update(pm=.4)]
+        changes = [spoil("light", 3, 2, .02), spoil("light", 0, 3, .9), spoil("rungs", 0, 2, .9), spoil("rungs", 5, 2, .1), spoil("walls", 0, 1, 1), spoil("walls", 10, 2, .3), spoil("ring", 2, 2, None), spoil("ring", 0, 3, 0), lambda d: d.pop("pion"), lambda d: d.pop("tip"), lambda d: d["tip"]["all"].pop(), lambda d: d["tip"]["both"][20].__setitem__(3, 5.), lambda d: d["tip"]["light"][7].__setitem__(1, None), lambda d: d.update(pion=9.), lambda d: d["ring"].pop(), lambda d: d["rungs"][1].pop(), lambda d: d["set"].update(pm=.4)]
         for change in changes:
             d = copy.deepcopy(data)
             change(d)

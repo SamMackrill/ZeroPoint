@@ -27,5 +27,9 @@ export const WallWorld=(()=>{
  }
  /** How many lines go through a ring whose magnet is as strong as an electron's, how small it has to be for a whole one, and what one whole line would weigh */
  const own=(radius,thin)=>ALPHA/PI*through(thin)/radius,full=thin=>ALPHA/PI*through(thin),price=(radius,thin)=>PI/ALPHA/(2*radius*through(thin));
- return {ALPHA,twist,film,dial,steep,rung,held,flash,lined,through,own,full,price};
+ /** What the pairs weigh in a very strong magnet, in powers of ten of an eV, and one over the strength of a charge there: read off between the rows that wall.py worked out. `hidden` says if pairs line up round each charge. */
+ function weighs(rows,apart,hidden=true){
+  const x=log(max(rows[0][0],min(rows.at(-1)[0],apart))),i=max(1,rows.findIndex(q=>log(q[0])>=x)),[a,b]=[rows[i-1],rows[i]],s=(x-log(a[0]))/(log(b[0])-log(a[0])),k=hidden?3:4;return {weight:a[k]+(b[k]-a[k])*s,over:a[1]+(b[1]-a[1])*s}
+ }
+ return {ALPHA,twist,film,dial,steep,rung,held,flash,lined,through,own,full,price,weighs};
 })();
