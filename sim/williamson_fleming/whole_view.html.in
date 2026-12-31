@@ -1,0 +1,72 @@
+<style>
+#ballLab .blStage canvas#blWholeStage{height:clamp(230px,34vw,400px)}#ballLab .blStage canvas#blWholeFilm{height:clamp(320px,42vw,500px);cursor:pointer;touch-action:pan-y}#ballLab .blStage canvas#blWholeBall{height:clamp(300px,42vw,500px);cursor:grab;touch-action:pan-y}#ballLab #blWholeBall:active{cursor:grabbing}
+#ballLab #blWholeLadder{height:230px}#ballLab #blWholeSay,#ballLab #blWholeFilmSay,#ballLab #blWholeBallSay{min-height:6em}#ballLab #blWholeTrack{height:180px}#ballLab #blWholeSinks{height:240px}
+</style>
+<div id="blView_whole" hidden>
+ <div class="blBar blPicks"><button id="blWholeQuarterPick">A quarter turn</button><button id="blWholeHalfPick">Half a turn</button><button id="blWholeOnePick">A whole turn</button><button id="blWholeTwoPick">Two turns</button><button id="blWholeBackPick">A whole turn the other way</button></div>
+ <div class="blPair blStage">
+  <div><div class="blBox"><canvas id="blWholeStage" role="img" aria-label="A row of pairs. Each points where its dial does. In the middle of the row the dials go round, and just there charge gathers."></canvas></div>
+   <p class="note">Worked out live. Each stick is one of Fleming’s pairs, in a long row. A pair keeps turning right-handed light waves into left-handed ones, and back. It can do that in step with all other pairs, and then it stands upright here. Or it can do it a little early or late, and then it leans. Below the pairs you see how many waves there are beyond what empty space has: blue for more, red for fewer.</p>
+  </div>
+  <div>
+   <div class="blBoth"><div><span>The dials go round</span><div class="big" id="blWholeLeft"></div><span>times</span></div><div class="amber"><span>The charge that gathers</span><div class="big" id="blWholeRight"></div><span>an electron has −1</span></div></div>
+   <p class="t" id="blWholeSay" aria-live="polite"></p>
+   <div class="blRow"><label for="blWholeFar">How far the dials go round</label><input id="blWholeFar" type="range" min="-2" max="2" step="0.05" value="1"><output id="blWholeFarOut" for="blWholeFar"></output><label for="blWholeWide">Over how wide a stretch, ħ/mc</label><input id="blWholeWide" type="range" min="0.2" max="4" step="0.1" value="2"><output id="blWholeWideOut" for="blWholeWide"></output></div>
+   <canvas id="blWholeLadder" class="blPlot" role="img" aria-label="The energies that a wave can have on this row. Below zero all places are taken. Where the dials go round there is one more place, in between. As the turn gets wider it sinks below zero."></canvas>
+   <p class="blKey"><span style="color:var(--blue)">taken</span><span style="color:var(--amber)">empty</span></p>
+  </div>
+ </div>
+ <h2>Where does the charge come from?</h2>
+ <div class="blPair">
+  <div><p class="t"><strong>Empty space is full.</strong> Paul Dirac’s waves can have energies above zero or below it. In 1930 he said that all places below zero are taken already, everywhere, with one wave in each. We notice nothing of that, because it is the same everywhere. A wave more is an electron. A wave fewer is a hole in the sea, and that is a positron.</p><p class="t"><strong>Now let the dials go round.</strong> Take the button for a whole turn and make the stretch very narrow. Then make it wider, bit by bit. One place comes down from above and sinks below zero. All places below zero are taken, so this one is too. Now there is one wave more here than anywhere else. It can’t be half a wave, because a place is taken or it isn’t.</p></div>
+  <div><p class="t"><strong>Fleming asked for this.</strong> “Particles have different masses and different hypothetical sizes and structures and yet somehow, they always have the same unit charge or multiples of the unit charge”, he writes, and that it “has always been a mystery”. He thinks that the reason lies in the aether, not in the particles. As a way forward he names Dirac’s sea: “Bubbles fill holes and the particles annihilate, but bubbles are also repelled by other bubbles.” And he adds that we should ask how a particle polarises the pairs.</p><p class="t">Here is one answer to try. Where the pairs turn right round once, and not too sharply, the aether polarises itself, and by one whole charge.</p><p class="note">From <i>Fine Structure Constant as the Polarization of the Quantum Field by a Unit Charge</i>, p. 2, and <i>Physical Constants as Properties of the van der Waals Torque of the Quantum Field</i>, p. 6.</p></div>
+ </div>
+ <h2>Now let it go</h2>
+ <div class="blBar blPicks"><button id="blWholeHalfGo">▶ Push its right half</button><button id="blWholeApartGo">▶ Pull its halves apart</button><button id="blWholeAlikeGo">▶ Two that are alike</button><button id="blWholeOtherGo">▶ One and its opposite</button></div>
+ <div class="blPair blStage">
+  <div><div class="blBox"><canvas id="blWholeFilm" tabindex="0" role="img" aria-label="Rows of pairs that move by themselves. Above, a whole turn. Below, a wave in a hole. Both get the same push. Or two turns that are alike, or a turn and a turn back. Press and hold to put a plus charge there. With the keyboard, Enter puts one there and takes it away, and the arrow keys move it."></canvas></div>
+   <div class="blBar"><button id="blWholePlay">▶ Play</button><label for="blWholeHard">How hard we push</label><input id="blWholeHard" type="range" min="0.05" max="0.3" step="0.01" value="0.2"><output id="blWholeHardOut" class="blClock" for="blWholeHard"></output></div>
+   <p class="note">Worked out live: we follow each of the 161 waves in the sea, and the pairs. Press on the picture and hold. Then there is a plus charge at your finger. It pulls the electron, and it polarises the sea. With the keyboard, go to the picture and press Enter to put it there or take it away. The arrow keys move it.</p>
+  </div>
+  <div>
+   <div class="blBoth"><div><span id="blWholeLeftName"></span><div class="big" id="blWholeLeftBig"></div><span id="blWholeLeftSay"></span></div><div class="amber"><span id="blWholeRightName"></span><div class="big" id="blWholeRightBig"></div><span id="blWholeRightSay"></span></div></div>
+   <p class="t" id="blWholeFilmSay" aria-live="polite"></p>
+   <canvas id="blWholeTrack" class="blPlot" role="img" aria-label="How much charge there is as time goes by"></canvas>
+   <p class="blKey" id="blWholeTrackKey"></p>
+  </div>
+ </div>
+ <div class="blPair">
+  <div><h2>Can a push tear a bit off?</h2><p class="t"><strong>Not from a whole turn.</strong> Our last electron was a wave in a hole, and any uneven push took some of it away. A wave in a hole on a row does the same. To take a bit of charge from a whole turn, you would have to turn the pairs back, and they are held on both sides by neighbours that are in step.</p><p class="t" id="blWholeHarm"></p></div>
+  <div><canvas id="blWholeHarms" class="blPlot" role="img" aria-label="How much is left after a push, against how hard the push was. A whole turn keeps its charge. A wave in a hole loses up to a fifth."></canvas><p class="blKey"><span style="color:var(--sea)">a whole turn</span><span style="color:var(--lilac)">a wave in a hole</span><span>solid: its right half pushed. Dashed: its halves pulled apart</span></p></div>
+ </div>
+ <div class="blPair">
+  <div><h2>Why do two electrons keep apart?</h2><p class="t" id="blWholeGapSay"></p><p class="t">Fleming guessed this too. The push between bubbles “is possibly similar to the force responsible for the Pauli Exclusion Principle”, he writes. In <a href="#ball/apart/part">Keeping two apart</a> we looked for it in his second charge, and that didn’t work. This is not the electric push, which we left out here. It acts only near by.</p></div>
+  <div><canvas id="blWholeGaps" class="blPlot" role="img" aria-label="What two of them weigh, against how far apart they are. Two that are alike weigh more when they are close. One and its opposite weigh less."></canvas><p class="blKey"><span style="color:var(--sea)">two that are alike</span><span style="color:var(--amber)">one and its opposite</span><span>dashed: if two waves could share a place</span></p></div>
+ </div>
+ <h2>And in full space?</h2>
+ <div class="blBar blPicks"><button id="blWholeSwell">▶ Let it swell</button><button id="blWholeBest">The size that it likes best</button></div>
+ <div class="blPair blStage">
+  <div><div class="blBox"><canvas id="blWholeBall" tabindex="0" role="img" aria-label="A slice through a ball in which the pairs turn over. Far away they stand upright, half way in they lean away from the middle, and in the middle they stand on their heads. Drag to turn the picture, or use the arrow keys."></canvas></div>
+   <p class="note">A slice through the middle, from long sums. Drag to turn it. Go along any straight line through the middle, and the dials go right round once, as they do on the row. The blue cloud is the charge.</p>
+  </div>
+  <div>
+   <div class="blBoth"><div><span>The place that sinks is at</span><div class="big" id="blWholeBallLeft"></div><span>mc², and below zero it is taken</span></div><div class="amber"><span>All of it weighs</span><div class="big" id="blWholeBallRight"></div><span>of a free wave</span></div></div>
+   <p class="t" id="blWholeBallSay" aria-live="polite"></p>
+   <div class="blRow"><label for="blWholeSize">How far out the pairs have turned half over</label><input id="blWholeSize" type="range" min="0.3" max="3" step="0.02" value="1.2"><output id="blWholeSizeOut" for="blWholeSize"></output><label for="blWholeReach">Up to what energy the pairs feel the waves</label><input id="blWholeReach" type="range" min="0" max="4" step="1" value="0"><output id="blWholeReachOut" for="blWholeReach"></output></div>
+   <canvas id="blWholeSinks" class="blPlot" role="img" aria-label="The energy of the place that belongs to the turn sinks as the ball gets bigger. What all of it weighs has a lowest point."></canvas>
+   <p class="blKey"><span style="color:var(--lilac)">the place that sinks</span><span style="color:var(--sea)">what all of it weighs</span></p>
+  </div>
+ </div>
+ <div class="blPair">
+  <div><p class="t"><strong>Here, too, it is exactly one.</strong> This is the same kind of knot as in <a href="#ball/nuclei">Protons as knots</a>. There it had something that comes in whole numbers and can’t get lost, but it had no charge. With Dirac’s sea round it, it has one.</p><p class="t"><strong>It holds only with some help.</strong> The sea itself wants its pairs in step, so it presses the ball together, and the wave in the middle holds it open. Whether that ends well depends on how fast a wave the pairs can still feel. If that is up to about one and a half times mc², the ball holds itself. If it is much more, it falls apart into a free wave. We don’t know which it is in Fleming’s aether.</p></div>
+  <div><p class="t"><strong>It looks more like a proton than like an electron.</strong> In a row each pair needs one dial. In full space it needs three, one for each direction, and that takes waves of two kinds. So there must be a partner that weighs the same and has no charge. The proton has one like that, the neutron. The electron’s partner is the neutrino, and that weighs next to nothing.</p><p class="t"><strong>What we haven’t done.</strong> We haven’t let a ball go, or pushed it, or let two of them meet. In theories like this one some of them pull each other, as protons and neutrons do. We haven’t looked at its spin or its magnetism either.</p></div>
+ </div>
+ <h2>How near is it to a real one?</h2>
+ <div class="scroll"><table class="blWords"><thead><tr><th></th><th>Our last one</th><th>A whole turn, in a row</th><th>In full space</th><th>A real one</th></tr></thead><tbody id="blWholeRows"></tbody></table></div>
+ <h2>What did we put in?</h2>
+ <div class="blPair">
+  <div><p class="t"><strong>One wave in each place.</strong> That is Wolfgang Pauli’s rule, and we took it as given. If places could be half taken, charges could be halves. So we have traded one question for another: why is every charge the same? Because each place holds one wave, and no more.</p><p class="t"><strong>The dial on each pair.</strong> In <a href="#ball/polarise">What polarises the aether?</a> a pair could agree with the others fully, in part or not at all. Now it can also be early or late. Fleming’s pairs turn, so they have a beat, but he doesn’t speak of such a dial. That part is ours.</p></div>
+  <div><p class="t"><strong>Something that likes all pairs in step.</strong> Without it, the turn on the row would spread out for ever. <span id="blWholeRules"></span></p><p class="t"><strong>Not how strong one charge is.</strong> We found why charges come in whole ones. How strongly one of them polarises the aether round it, with its wheels, is still a number that we put in.</p><p class="t"><strong>Whose idea is it?</strong> That a turn holds exactly as much of a charge as it is of a whole turn was found by Jeffrey Goldstone and Frank Wilczek in 1981. <a href="https://doi.org/10.1103/PhysRevLett.47.986" target="_blank" rel="noopener">Their paper</a> isn’t about an aether. Balls like ours are used for protons and neutrons. To see Fleming’s pairs in them is our own idea.</p></div>
+ </div>
+ <p class="note" id="blWholeFine"></p>
+</div>

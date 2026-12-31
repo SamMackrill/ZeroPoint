@@ -8,7 +8,7 @@ So here one thing does it all: a wave that turns.
 
 **It works. A wave that turns the same way everywhere winds the wheels between the pairs, and the pairs line up with it, all the way out. The charge is the wave itself, so it sits in the middle, and from outside it looks like a point. It holds itself together, in a hole that it makes in the pairs. With an electron's spin and weight it is 1.21 pm in radius, where Fleming expects 1.2 to 1.6, and as a magnet it is only 15% too strong. Our last one was three times too strong.**
 
-**But an uneven push tears some of it off, with some of its charge, and no real electron does that. If it is held too tightly, it gives its energy away by itself. We put the wave in as Paul Dirac wrote it down in 1928, with its spin of ½. And nothing here says why every electron has just so much charge.**
+**But an uneven push tears some of it off, with some of its charge, and no real electron does that. If it is held too tightly, it gives its energy away by itself. We put the wave in as Paul Dirac wrote it down in 1928, with its spin of ½. And nothing here says why every electron has just so much charge.** For that, see [Why is every charge the same?](whole.md)
 
 Run it with `python -m sim.williamson_fleming.polarise`. That takes about an hour on an ordinary processor. In the lab's "What makes a charge" tab the electron at rest is worked out live, and so is the sheet of pairs. The films are from the long runs.
 
@@ -155,7 +155,7 @@ So a hole that any electron can use can't be the whole story. Either nothing but
 
 - **It comes apart.** See above.
 - **We put its spin in.** Dirac's wave has a spin of ½ from the start. Light has 1. Williamson and van der Mark wanted to make an electron out of light, and how light could turn into such a wave is open.
-- **We put in how much there is of it, how strong its charge is, and what it weighs.** The size and the magnet follow from those.
+- **We put in how much there is of it, how strong its charge is, and what it weighs.** The size and the magnet follow from those. If all places below zero are taken, only whole charges are left ([next study](whole.md)), but that one isn't an electron yet.
 - **"How far the pairs agree" is one number here.** We haven't built the hole out of pairs that point somewhere, as in our last electron. So we don't know what the pairs in it do.
 - **Its wave turns too slowly.** Something that weighs 511 keV should turn at the rate that goes with 511 keV. This wave turns at 82% of it, since part of the weight is in the hole. So if it moves, its stripes must be about 22% too wide. That follows from its clock, and we haven't measured it. Those of our last one are [13% too wide](along.md).
 - **A wave like this can fall to energies below zero.** Then it turns the other way. Dirac's answer was that all of those places are taken already, so that nothing can fall into them. We left that out, and so an electron that is held too tightly doesn't last.

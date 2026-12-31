@@ -1177,7 +1177,7 @@ test('the overview answers each question and opens the lab behind it', async ({ 
     await page.goto(edition.href);
     await expect(page.locator('#blTitle')).toHaveText('How close are we to an electron?');
     const cards = page.locator('.blCard');
-    await expect(cards).toHaveCount(48);
+    await expect(cards).toHaveCount(49);
     await expect(page.locator('#blCards h2')).toHaveCount(8);
     // What an electron has to do comes first, and each line opens its lab
     const needs = page.locator('#blNeeds a');
@@ -1258,6 +1258,8 @@ test('the overview answers each question and opens the lab behind it', async ({ 
         await expect(page.locator('#blToppleSay')).toContainText('still tumbling');
       } else if (view === 'polarise') {
         await expect(page.locator('#blPolariseSay')).toContainText('It sits in the very middle');
+      } else if (view === 'whole') {
+        await expect(page.locator('#blWholeSay')).toContainText('exactly one wave more');
       } else if (view === 'alike') {
         await expect(page.locator('#blAlikeSay')).toContainText('you can’t tell them apart');
       } else if (view === 'nuclei') {
@@ -3683,6 +3685,121 @@ test('a wave that turns polarises the aether, and so it is a charge, offline', a
   // A link can open one of the films.
   await page.goto(new URL('trapped_light.html', lab).href + '#ball/polarise/even');
   await expect(at('EvenShow')).toHaveAttribute('aria-pressed', 'true');
+  await page.setViewportSize({ width: 390, height: 844 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  expect(errors).toEqual([]);
+});
+
+test('pairs that turn right round once hold exactly one charge in a full aether, offline', async ({ page, context }) => {
+  test.setTimeout(300_000);
+  const slow = { timeout: 120_000 };
+  const { sharp, pushes, hard, gaps, others, ball } = JSON.parse(await readFile(new URL('whole.json', lab), 'utf8'));
+  const errors: string[] = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await context.setOffline(true);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const at = (id: string) => page.locator(`#blWhole${id}`);
+  const looks = (id: string) => at(id).evaluate((c: HTMLCanvasElement) => c.toDataURL());
+  await page.goto(new URL('trapped_light.html', lab).href + '#ball/whole/one');
+  await expect(page.locator('#blTitle')).toHaveText('Why is every charge the same?');
+  await expect(at('Left')).toHaveText('1.00');
+  await expect(at('Right')).toHaveText('−1.00');
+  await expect(at('Say')).toContainText('an electron’s charge');
+  // As much of a turn as we choose holds as much of a charge, and one the other way is a positron.
+  for (const [pick, charge, words] of [['Quarter', '−0.25', '25% of the way round'], ['Half', '−0.50', 'must go back or go on'], ['Two', '−2.00', 'exactly two charges'], ['Back', '+1.00', 'a positron’s charge']] as const) {
+    await at(pick + 'Pick').click();
+    await expect(at(pick + 'Pick')).toHaveAttribute('aria-pressed', 'true');
+    await expect(at('Right')).toHaveText(charge);
+    await expect(at('Say')).toContainText(words);
+  }
+  // A turn that is too sharp holds nothing, and what is missing is always a whole one.
+  await at('OnePick').click();
+  const wide = await looks('Ladder');
+  for (const [width] of sharp.filter((q: number[]) => q[0] === .4 || q[0] === .8)) {
+    await at('Wide').fill(String(width));
+    await expect(at('Right')).toHaveText('0');
+    await expect(at('Say')).toContainText('No charge gathers');
+  }
+  expect(await looks('Ladder')).not.toBe(wide);
+  await at('Wide').fill('1');
+  await expect(at('Right')).toHaveText('−1.00');
+  await at('Far').fill('1.5');
+  await expect(at('Right')).toHaveText('−0.50');
+  await expect(at('Say')).toContainText('always a whole one that is missing');
+  // With reduced motion each film stands at its end. The turn is whole, and the wave in a hole has lost what the long run says.
+  for (const [way, button] of [['half', 'HalfGo'], ['apart', 'ApartGo']]) {
+    await at(button).click();
+    await expect(at('FilmSay')).toContainText('still has its whole charge', slow);
+    expect(Math.abs(parseFloat((await at('LeftBig').innerText()).replace('−', '-')) + 1)).toBeLessThan(.05);
+    const lost = pushes.find((q: { kind: string; way: string; push: number }) => q.kind === 'hole' && q.way === way && q.push === .2).left;
+    expect(Math.abs(parseFloat(await at('RightBig').innerText()) / 100 - lost)).toBeLessThan(.04);
+  }
+  const pushed = await looks('Film');
+  await at('AlikeGo').click();
+  await expect(at('FilmSay')).toContainText('on the far side', slow);
+  await expect(at('Hard')).toBeDisabled();
+  for (const side of ['LeftBig', 'RightBig']) expect(Math.abs(parseFloat((await at(side).innerText()).replace('−', '-')) + 1)).toBeLessThan(.1);
+  expect(await looks('Film')).not.toBe(pushed);
+  await at('OtherGo').click();
+  await expect(at('FilmSay')).toContainText('has undone the other', slow);
+  // With the keyboard, or a finger, one can put a plus charge there. With reduced motion we see at once what it does.
+  const alone = await looks('Film');
+  await at('Film').focus();
+  await page.keyboard.press('Enter');
+  await expect(at('FilmSay')).toContainText('a plus charge at your finger');
+  const placed = await looks('Film');
+  expect(placed).not.toBe(alone);
+  await page.keyboard.press('ArrowLeft');
+  const moved = await looks('Film');
+  expect(moved).not.toBe(placed);
+  await page.keyboard.press('Enter');
+  await expect(at('FilmSay')).not.toContainText('at your finger');
+  expect(await looks('Film')).not.toBe(moved);
+  await at('Film').hover();
+  await page.mouse.down();
+  await expect(at('FilmSay')).toContainText('a plus charge at your finger');
+  await page.mouse.up();
+  await expect(at('FilmSay')).not.toContainText('at your finger');
+  // The ball holds itself only if the pairs don't feel waves that are too fast.
+  await at('Best').click();
+  await expect(at('BallSay')).toContainText('it holds itself');
+  await expect(at('SizeOut')).toHaveText('1.2 ħ/mc');
+  const small = await looks('Ball');
+  await at('Swell').click();
+  await expect(at('BallSay')).toContainText('has sunk below zero');
+  expect(await looks('Ball')).not.toBe(small);
+  await at('Reach').fill(String(ball.reach.length - 1));
+  await expect(at('BallSay')).toContainText('Then nothing holds it');
+  const front = await looks('Ball');
+  await at('Ball').focus();
+  await page.keyboard.press('ArrowLeft');
+  expect(await looks('Ball')).not.toBe(front);
+  // The texts have their numbers, and the charts something on them.
+  for (const id of ['Harm', 'GapSay', 'Rules', 'Fine']) await expect(at(id)).toContainText(/\d/);
+  await expect(at('Rows').locator('tr')).toHaveCount(7);
+  for (const id of ['Track', 'Harms', 'Gaps', 'Sinks']) expect(await at(id).evaluate((c: HTMLCanvasElement) => c.getContext('2d')!.getImageData(0, 0, c.width, c.height).data.some(v => v > 0))).toBe(true);
+  // And so has the file that one can save.
+  await page.locator('details', { has: page.locator('#blCSV') }).evaluate((details: HTMLDetailsElement) => { details.open = true; });
+  const [saved] = await Promise.all([page.waitForEvent('download'), page.locator('#blCSV').click()]);
+  const rows = (await readFile(await saved.path(), 'utf8')).split(/\r?\n/), starts = (text: string) => rows.filter(line => line.startsWith(text)).length;
+  expect(starts('charge_of_a_whole_turn,')).toBe(sharp.length + 1);
+  expect(starts('whole_turn_or_hole_after_a_push,')).toBe(pushes.length + hard.length + 1);
+  expect(starts('two_whole_turns,')).toBe(gaps.length + 1);
+  expect(starts('whole_turn_other_rules,')).toBe(others.length + 1);
+  expect(starts('ball_that_turns_over,')).toBe(ball.rows.length + 1);
+  // Press on a film, and there is a plus charge at your finger that pulls the electron.
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto(new URL('trapped_light.html', lab).href + '#ball/whole/push');
+  await expect(at('HalfGo')).toHaveAttribute('aria-pressed', 'true');
+  await at('Film').scrollIntoViewIfNeeded();
+  const box = (await at('Film').boundingBox())!;
+  await page.mouse.move(box.x + .8 * box.width, box.y + .3 * box.height);
+  await page.mouse.down();
+  const held = await looks('Film');
+  await expect.poll(() => looks('Film'), slow).not.toBe(held);
+  await expect(at('FilmSay')).toContainText('a plus charge at your finger');
+  await page.mouse.up();
+  await expect(at('FilmSay')).not.toContainText('at your finger', slow);
   await page.setViewportSize({ width: 390, height: 844 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
   expect(errors).toEqual([]);
