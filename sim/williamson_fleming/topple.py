@@ -156,7 +156,7 @@ class Loose(Moving):
             if float(mid.abs().max()) >= SLACK:
                 if self.card:
                     for a, x in enumerate(mid.tolist()):
-                        if abs(x) >= SLACK:
+                        for _ in range(math.floor(abs(x)-SLACK)+1):
                             self.card.slide(a, x > 0)
                             self.slid[a] += 1 if x > 0 else -1
                 else:
@@ -324,18 +324,18 @@ RUNS = {
 }
 
 
-def run(raw):
+def run(raw, jobs=RUNS, make=ride, made=MADE):
     """All of the runs, one after another. Each is written to the file `raw` once it has ended, so that one can stop and go on."""
-    done = json.loads(raw.read_text()) if raw.exists() else dict(made=MADE, runs={})
-    if done.get("made") != MADE:
+    done = json.loads(raw.read_text()) if raw.exists() else dict(made=made, runs={})
+    if done.get("made") != made:
         raise ValueError(f"The runs in {raw} were made by older rules. Leave them, and set TOPPLE_RAW to a new folder.")
-    for name, job in RUNS.items():
+    for name, job in jobs.items():
         if name not in done["runs"]:
             print(name, end=" ", flush=True)
-            done["runs"][name] = ride(**job)
+            done["runs"][name] = make(**job)
             raw.parent.mkdir(exist_ok=True)
             raw.write_text(json.dumps(done))
-    return {name: done["runs"][name] for name in RUNS}
+    return {name: done["runs"][name] for name in jobs}
 
 
 # --- For the browser -------------------------------------------------------------------------------

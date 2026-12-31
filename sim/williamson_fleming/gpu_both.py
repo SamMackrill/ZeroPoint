@@ -580,6 +580,60 @@ def card():
     """The graphics card, or None"""
     return get_gpu_context("float32")
 
+# An aether that gives and takes (alike.py). `feed` changes the wave. The fields then don't quite fit to it any more. What is missing has to come in from round about: `flow` says how much, and `fit` lets it in.
+FEED = SOURCE[:SOURCE.index("// What pushes everything")]+r"""
+__kernel void feed(__global const float4* s, __global float4* v, const int all, const float m, const float rate, const float least, const float enough, const float dt) {
+    const int i=get_global_id(0); if (i>=all) return;
+    const float4 round=times(s[i],(float4)(0,0,1,0));
+    const float much=dot(s[i],s[i])/(m*m), way=dot(round,v[i])<0?-1.f:1.f;
+    v[i]+=dt*m*m*rate*(much-least)*(enough-much)*way*round;
+}
+
+__kernel void flow(__global const float4* p, __global const float4* s, __global const float4* u, __global const float4* w, __global const float4* v, __global const float4* e, __global const float* rim,
+                   __global float4* less, const int nx, const int ny, const int nz, const float m, const int waves, const float dt2) {
+    const int i=get_global_id(0); if (i>=nx*ny*nz) return;
+    const int at[3]={i/(ny*nz), i/nz%ny, i%nz}, off[3]={ny*nz, nz, 1}, last[3]={nx-1, ny-1, nz-1};
+    float3 f=m*m*cross(p[i].xyz,w[i].xyz)+.5f*times(v[i],undo(s[i])).xyz;
+    for (int a=0; a<3; a++) {
+        const int j=i-off[a];
+        if (at[a]<last[a]) f+=e[3*i+a].xyz;
+        if (at[a]) f-=turn(undo(u[3*j+a]),e[3*j+a].xyz);
+    }
+    int d=nx; for (int a=0; a<3; a++) d=min(d,min(at[a],last[a]-at[a]));
+    const float far=clamp((16-d)/9.f,0.f,1.f);
+    if (rim[i]) less[i]=0;
+    else if (waves) less[i].xyz=(1-.3f*far*far)*less[i].xyz+dt2*f;    // it runs in at the speed of light, and gets out at the walls
+    else less[i].xyz=.6f*f/(.7f*m*m*dot(p[i].xyz,p[i].xyz)+.25f*dot(s[i],s[i])+6);        // it seeps in
+}
+
+__kernel void fit(__global const float4* p, __global const float4* s, __global const float4* u, __global float4* w, __global float4* v, __global float4* e, __global const float4* less, const int nx, const int ny, const int nz) {
+    const int i=get_global_id(0); if (i>=nx*ny*nz) return;
+    const int at[3]={i/(ny*nz), i/nz%ny, i%nz}, off[3]={ny*nz, nz, 1}, last[3]={nx-1, ny-1, nz-1};
+    const float3 x=less[i].xyz;
+    for (int a=0; a<3; a++) if (at[a]<last[a]) e[3*i+a].xyz-=x-turn(u[3*i+a],less[i+off[a]].xyz);
+    w[i].xyz-=cross(x,p[i].xyz);
+    v[i]-=.5f*times((float4)(x,0),s[i]);
+}
+
+__kernel void slide_flow(__global float4* less, const int nx, const int ny, const int nz, const int a, const int ahead) {
+    const int size[3]={nx, ny, nz}, off[3]={ny*nz, nz, 1}, b=(a+1)%3, c=(a+2)%3, line=get_global_id(0), n=size[a], one=off[a];
+    if (line>=size[b]*size[c]) return;
+    const int first=line/size[c]*off[b]+line%size[c]*off[c], step=ahead?one:-one;
+    int i=ahead?first:first+(n-1)*one;
+    for (int k=1; k<n; k++, i+=step) less[i]=less[i+step];
+    less[i]=0;
+}
+
+// One push on the hole in the pairs, along x, y and z
+__kernel void jostle(__global const float4* p, __global float4* w, const int nx, const int ny, const int nz, const float fx, const float fy, const float fz) {
+    const int i=get_global_id(0); if (i>=nx*ny*nz) return;
+    const int at[3]={i/(ny*nz), i/nz%ny, i%nz}, off[3]={ny*nz, nz, 1}, last[3]={nx-1, ny-1, nz-1};
+    const float f[3]={fx,fy,fz}; float more=0;
+    for (int a=0; a<3; a++) if (at[a] && at[a]<last[a]) more+=f[a]*.5f*(length(p[i+off[a]].xyz)-length(p[i-off[a]].xyz));
+    w[i].xyz+=more*p[i].xyz/max(length(p[i].xyz),1e-9f);
+}
+"""
+
 
 class Steps:
     """`load` takes everything from a Space, `save` puts it back. `size` is how many places the grid has along x, y and z."""
@@ -597,7 +651,7 @@ class Steps:
         for i, n in enumerate(size, 9):
             self.push.set_i32(i, n)
         self.move.set_i32(6, self.items)
-        self.program, self._slide, self._diag = program, None, None
+        self.program, self._slide, self._diag, self.first, self.shove = program, None, None, [], None
 
     def _init_diag(self):
         if self._diag is not None:
@@ -781,6 +835,30 @@ class Steps:
         kernel.launch_1d(self.queue, many)
         return out.read(self.queue, np.empty((many, 4), np.float32))
 
+    def feeds(self, m, rate, least, enough, waves=False):
+        """From now on the aether gives and takes before each step. What it gives seeps in from round about, or comes in `waves`."""
+        program, less = self.context.get_program("feed", FEED, "float32"), self.context.empty(self.items*16)
+        less.write(self.queue, np.zeros((self.items, 4), np.float32))
+        self.first = feed, flow, fit = [self.context.kernel(program, k) for k in ("feed", "flow", "fit")]
+        for kernel, names in ((feed, "sv"), (flow, "psuwve"), (fit, "psuwve")):
+            for i, k in enumerate(names): kernel.set_buf(i, self.buffers[k])
+        feed.set_i32(2, self.items)
+        for i, x in enumerate((m, rate, least, enough), 3): feed.set_f32(i, x)
+        slide = self.context.kernel(program, "slide_flow")
+        flow.set_buf(6, self.buffers["rim"]); flow.set_buf(7, less); fit.set_buf(6, less); slide.set_buf(0, less)
+        for i, n in enumerate(self.size):
+            flow.set_i32(8+i, n); fit.set_i32(7+i, n); slide.set_i32(1+i, n)
+        flow.set_f32(11, m); flow.set_i32(12, int(waves))
+        self._fed = program, less, slide                     # the card needs them for as long as the kernels run
+
+    def jostles(self, next):
+        """From now on the hole gets a push before each step: what `next` says, given how long the step is"""
+        program = self.context.get_program("feed", FEED, "float32")
+        kernel = self.context.kernel(program, "jostle")
+        for i, k in enumerate("pw"): kernel.set_buf(i, self.buffers[k])
+        for i, n in enumerate(self.size, 2): kernel.set_i32(i, n)
+        self.shove, self._fed = (kernel, next), program
+
     def slide(self, a, ahead):
         """Move the grid by one place along `a`, ahead or back"""
         if self._slide is None:
@@ -789,6 +867,14 @@ class Steps:
             for i, n in enumerate(self.size, 6): self._slide.set_i32(i, n)
         self._slide.set_i32(9, a); self._slide.set_i32(10, int(ahead))
         self._slide.launch_1d(self.queue, self.items//self.size[a])
+        if self.first:
+            self.slide_flow(a, ahead)
+
+    def slide_flow(self, a, ahead):
+        """The waves that come in go along with the grid"""
+        slide = self._fed[2]
+        slide.set_i32(4, a); slide.set_i32(5, int(ahead))
+        slide.launch_1d(self.queue, self.items//self.size[a])
 
     def field_at(self, where):
         """The electric or magnetic field at places far out, given as in the kernel"""
@@ -888,9 +974,15 @@ class Steps:
     def go(self, steps, dt, finish=True):
         self.push.set_f32(15, dt)
         self.move.set_f32(7, dt)
+        if self.first:
+            self.first[0].set_f32(7, dt); self.first[1].set_f32(13, dt*dt)
         for _ in range(steps):
-            self.push.launch_1d(self.queue, self.items)
-            self.move.launch_1d(self.queue, self.items)
+            if self.shove:
+                kernel, next = self.shove
+                for i, f in enumerate(next(dt), 5): kernel.set_f32(i, f)
+                kernel.launch_1d(self.queue, self.items)
+            for kernel in (*self.first, self.push, self.move):
+                kernel.launch_1d(self.queue, self.items)
         if finish:
             self.context.finish(self.queue)
 

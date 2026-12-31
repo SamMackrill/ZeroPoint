@@ -93,6 +93,8 @@ We think that three of its faults come from there:
 
 If that is right, we don't need three new rules, but one good reason for steps. Fleming's pairs come and go at random. In [Held up by random light](atom.md) such randomness did some of what quantum mechanics does: it kept an electron from falling into its nucleus. But it won't be easy. In our units one quantum is a big thing. Random light that is as strong as quantum mechanics says would shake our electron far harder than any knock here.
 
+We have tried two things since, in [Why are all electrons alike?](alike.md): an aether that pushes at random, and one that gives to the wave and takes from it. Neither makes steps.
+
 ## How sure are we of the numbers?
 
 - **The grid.** See above. The films and the knocks with an electron's charge use places 0.10 pm apart. For the slow rubbing it was 0.14 pm, and with stronger charges or other rules between 0.10 and 0.23 pm. Its spin also points in slowly changing directions, by up to 15° or so. That is the grid as well: the finer it is, the slower that goes.
