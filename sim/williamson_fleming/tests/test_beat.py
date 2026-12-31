@@ -35,11 +35,22 @@ class TrembleTests(unittest.TestCase):
         self.assertLess(rows[16, 4], -.98)
         self.assertGreater(rows[32, 4], .94)
 
-    def test_the_faster_it_flies_the_narrower_its_spiral(self):
+    def test_the_more_momentum_the_smaller_its_circle_but_it_stays_where_it_is(self):
         for push in (.5, 1.5):
             energy = math.hypot(1, push)
             rows = np.array(w.tremble(4., push=push, long=math.pi/energy, steps=16, **self.small)["rows"])
             self.assertAlmostEqual(np.hypot(*(rows[:, 1:3]-rows[0, 1:3]).T).max()*energy, 1, delta=.06)
+            self.assertLess(abs(rows[:, 3]).max(), 1e-6)
+
+    def test_waves_above_zero_travel(self):
+        rows = np.array(w.tremble(3., above=True, push=1., long=2., steps=2, **self.small)["rows"])
+        self.assertAlmostEqual(rows[-1, 3]/2, math.sqrt(.5), delta=.05)
+
+    def test_a_cloud_that_travels_makes_a_corkscrew_that_gets_narrower_still(self):
+        for push in (0., .5, 1., 3.):
+            energy, size = w.corkscrew(push)
+            self.assertAlmostEqual(energy, math.hypot(1, push))
+            self.assertAlmostEqual(size*2*energy**2, 1, delta=.02)
 
     def test_a_wave_above_zero_stays_and_is_a_magnet(self):
         magnets = []
@@ -61,6 +72,11 @@ class SeaTests(unittest.TestCase):
     def test_bessel(self):
         for n, x, y in ((0, 1., .4210244382407083), (1, 1., .6019072301972346), (2, .5, 7.550183551240869), (1, 5., .004044613445452164)):
             self.assertAlmostEqual(float(w.bessel_k(n, x))/y, 1, places=9)
+        many = np.linspace(.1, 9, 9001)
+        some = w.bessel_k(1, many)                      # worked out in parts, and put together again
+        self.assertEqual(some.shape, many.shape)
+        for k in (0, 3000, 5999, 9000):
+            self.assertAlmostEqual(some[k]/float(w.bessel_k(1, many[k])), 1, places=12)
 
     def test_all_of_the_charge_is_one_and_half_of_it_is_close(self):
         self.assertAlmostEqual(w.within(20.), 1, places=3)
@@ -144,10 +160,17 @@ class ArchiveTests(unittest.TestCase):
                 lambda d: d["still"][0]["rows"][3].__setitem__(2, .1),
                 lambda d: d["still"][-1].update(magnet=1.2),
                 lambda d: d["fast"][1].__setitem__(2, .5),
+                lambda d: d["fast"][0].__setitem__(1, math.nan),
+                lambda d: d["past"][2].__setitem__(2, .2),
+                lambda d: d["past"].pop(),
                 lambda d: d["fine"][2].__setitem__(1, .47),
+                lambda d: d["fine"][1].__setitem__(1, math.nan),
+                lambda d: d["still"][1].update(magnet=math.nan),
                 lambda d: d["sea"]["rows"][20].__setitem__(1, .9),
                 lambda d: d["sea"]["filled"][0][1].pop(),
                 lambda d: d["sea"].update(lattice=[.01, .4]),
+                lambda d: d["sea"].update(lattice=[-math.inf, math.inf]),
+                lambda d: d["sea"].update(mean=math.nan),
                 lambda d: d["sea"].update(half=1.),
                 lambda d: d["lumps"]["rows"][5].__setitem__(1, math.nan),
                 lambda d: d["hydrogen"].update(two=1.),

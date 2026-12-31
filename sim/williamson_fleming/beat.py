@@ -3,7 +3,7 @@
 In loop.py a wave ran round a closed line in the pairs. The line kept it in, but we found nothing that holds the line itself.
 John Williamson and Martin van der Mark point to something else in their paper of 1997: the "Zitterbewegung", a trembling that Erwin Schrödinger found in Dirac's wave in 1930. It beats twice as fast as the wave turns, and whatever trembles does it at light speed, as their loop does. So here all pairs are in step, everywhere, and there is no line and no hole. We only look closely.
 
-`tremble` lets a cloud of Dirac's wave go in full space, and follows its middle.
+`tremble` lets a cloud of Dirac's wave go in full space, and follows its middle. `corkscrew` looks at one that travels.
 `cloud`, `within` and `speed` say what is round a spot where some of an electron's charge is, if the places below zero are taken. Victor Weisskopf asked that in 1939 (Physical Review 56, 72), and found that the charge isn't in a point any more. `lattice` works the same out on a small grid straight from the rule that no two waves share a place.
 Everything is in units in which hbar, the speed of light and the weight of the wave are 1.
 
@@ -43,7 +43,7 @@ def upright():
 
 
 def tremble(wide=3., above=False, push=0., long=6*math.pi, steps=96, n=64, dx=.5):
-    """A round cloud, `wide` from its middle, in full space. With `above` it has only waves with an energy above zero. `push` sends it along its axis. Each row: time, where its middle is (x, y, z), and how well it fits onto itself at the start (1 if it is the same, -1 if it is upside down)."""
+    """A round cloud, `wide` from its middle, in full space. With `above` it has only waves with an energy above zero. `push` is its momentum along its axis. Waves below zero go against their momentum, so a cloud that is half of each doesn't travel. Each row: time, where its middle is (x, y, z), and how well it fits onto itself at the start (1 if it is the same, -1 if it is upside down)."""
     x = (np.arange(n)-n/2+.5)*dx
     X = np.stack(np.meshgrid(x, x, x, indexing="ij"))
     k = 2*math.pi*np.fft.fftfreq(n, dx)
@@ -66,6 +66,28 @@ def tremble(wide=3., above=False, push=0., long=6*math.pi, steps=96, n=64, dx=.5
     f /= math.sqrt((abs(f)**2).sum())
     j = np.einsum("axyz,iab,bxyz->ixyz", f.conj(), RUN[:2], f, optimize=True).real
     return dict(wide=wide, push=push, above=above, rows=rows, magnet=2*float((X[0]*j[1]-X[1]*j[0]).sum())/2)
+
+
+def corkscrew(push, wide=6., n=64, dx=.75, steps=16):
+    """A cloud that trembles and travels: one at rest, as somebody sees it who runs past. Then the half above zero has the momentum `push`, and the half below has -`push`, so both go the same way. The cloud is the same all along its axis, `wide` across. In each slice the middle of the charge goes round a circle. Give the energy, and the radius of that circle."""
+    x = (np.arange(n)-n/2+.5)*dx
+    X = np.stack(np.meshgrid(x, x, indexing="ij"))
+    k = 2*math.pi*np.fft.fftfreq(n, dx)
+    K = np.stack(np.meshgrid(k, k, indexing="ij"))
+    turn, u = math.asinh(push)/2, rounder()
+    past, energy = math.cosh(turn)*np.eye(4)+math.sinh(turn)*RUN[2], math.hypot(1, push)
+    E, halves = np.sqrt(energy**2+(K**2).sum(0)), []
+    for side in (1, -1):
+        v = past@(u+side*SWAP@u)/2
+        F = np.fft.fft2(v[:, None, None]*np.exp(-(X**2).sum(0)/(4*wide**2)))
+        F = F+side*(np.einsum("iab,bxy,ixy->axy", RUN[:2], F, K, optimize=True)+np.einsum("ab,bxy->axy", SWAP+side*push*RUN[2], F))/E
+        halves.append((side, F))
+    round_ = 0
+    for i in range(steps):
+        t = math.pi/energy*i/steps
+        much = (abs(np.fft.ifft2(sum(np.exp(-1j*side*E*t)*F for side, F in halves)))**2).sum(0)
+        round_ += complex(*(much*X).sum((1, 2)))/much.sum()*np.exp(-2j*math.pi*i/steps)/steps
+    return energy, float(abs(round_))
 
 
 def flat(wide=3., above=False, long=12*math.pi, steps=48, n=128, dx=.25):
@@ -93,10 +115,11 @@ def flat(wide=3., above=False, long=12*math.pi, steps=48, n=128, dx=.25):
 
 # --- What is round a spot of charge? ---------------------------------------------------------------------
 def bessel_k(n, x):
-    """The functions K_n, from their integral"""
-    t = np.linspace(0, 12, 2401)
-    f = np.exp(-np.multiply.outer(np.asarray(x, float), np.cosh(t)))*np.cosh(n*t)
-    return (f.sum(-1)-.5*f[..., 0])*(t[1]-t[0])
+    """The functions K_n, from their integral, for a few thousand places at a time"""
+    x, t = np.asarray(x, float), np.linspace(0, 12, 2401)
+    rise, weight = np.cosh(t), np.cosh(n*t)*(t[1]-t[0])
+    weight[0] /= 2
+    return np.concatenate([np.exp(-np.multiply.outer(q, rise))@weight for q in np.array_split(x.ravel(), x.size//4000+1)]).reshape(x.shape)
 
 
 def cloud(r):
@@ -180,7 +203,8 @@ def make():
         q = tremble(4., push=push, long=math.pi/energy, steps=32)
         side = max(math.dist(p[1:3], q["rows"][0][1:3]) for p in q["rows"])/2
         fast.append([push, energy, side])
-    say("moving ones", fast)
+    past = [[push, *corkscrew(push)] for push in PUSH]
+    say("with momentum", fast, "and travelling", past)
     fine = [[name, radius(tremble(3., long=math.pi, steps=16, **how)["rows"])] for name, how in (("usual", {}), ("wide", dict(n=80)), ("fine", dict(n=80, dx=.4)))]
     say(fine)
     sea = dict(rows=[[r, within(r), float(speed(r))] for r in FAR], filled=[[full, [[r, filled(r, full)] for r in FAR[::2]]] for full in FULL], lattice=lattice())
@@ -197,7 +221,7 @@ def make():
     say(lumps["root"], lumps["rows"][::10])
     hydrogen = dict(one=ALPHA**4/2*KEV*1e6, two=ALPHA**4/16*KEV*1e3/4.135667696e-6)          # in meV, and in GHz
     say(hydrogen)
-    return tidy(dict(set=SET, free=free, still=still, fast=fast, fine=fine, sea=sea, lumps=lumps, hydrogen=hydrogen, flat=[flat(), flat(1.5), flat(above=True)]))
+    return tidy(dict(set=SET, free=free, still=still, fast=fast, past=past, fine=fine, sea=sea, lumps=lumps, hydrogen=hydrogen, flat=[flat(), flat(1.5), flat(above=True)]))
 
 
 def check(data):
@@ -218,22 +242,23 @@ def inspect(data):
 
     def times(rows, long, steps, width):
         return len(rows) == steps+1 and all(len(q) == width and all(map(number, q)) and abs(q[0]-long*k/steps) < 2e-3*long for k, q in enumerate(rows))
-    need(isinstance(data, dict) and set(data) == {"set", "free", "still", "fast", "fine", "sea", "lumps", "hydrogen", "flat"}, "something is missing")
+    need(isinstance(data, dict) and set(data) == {"set", "free", "still", "fast", "past", "fine", "sea", "lumps", "hydrogen", "flat"}, "something is missing")
     need(data["set"] == tidy(SET), "they were made in another world")
     for name, above in (("free", False), ("still", True)):
         need([(q["wide"], q["push"], q["above"]) for q in data[name]] == [(wide, 0, above) for wide in WIDE] and all(times(q["rows"], 6*math.pi, 96, 5) for q in data[name]), "a cloud in full space is missing")
     size = [q["radius"] for q in data["free"]]
-    need(size == sorted(size) and all(abs(q["radius"]-radius(q["rows"])) < 1e-3 for q in data["free"]) and .47 < size[-1] < .5, "the loop has another size")
+    need(all(map(number, size)) and size == sorted(size) and all(abs(q["radius"]-radius(q["rows"])) < 1e-3 for q in data["free"]) and .47 < size[-1] < .5, "the loop has another size")
     need(all(data["free"][k]["rows"][16][4] < -.98 and data["free"][k]["rows"][32][4] > .94 for k in (3, 4)), "it doesn't fit after two rounds")
-    need(all(abs(q[k]) < 1e-9 for p in data["still"] for q in p["rows"] for k in (1, 2, 3)) and .96 < data["still"][-1]["magnet"] < 1, "a wave above zero trembles, or is no magnet")
-    need([q[0] for q in data["fast"]] == list(PUSH) and all(abs(q[1]-math.hypot(1, q[0])) < 1e-3 and .94 < q[2]*2*q[1] < 1 for q in data["fast"]), "the loop doesn't shrink as it should")
-    need([q[0] for q in data["fine"]] == ["usual", "wide", "fine"] and max(q[1] for q in data["fine"])-min(q[1] for q in data["fine"]) < 1e-3, "it depends on the space that we gave it")
+    need(all(abs(q[k]) < 1e-9 for p in data["still"] for q in p["rows"] for k in (1, 2, 3)) and all(number(q["magnet"], .7, 1) for q in data["still"]) and data["still"][-1]["magnet"] > .96, "a wave above zero trembles, or is no magnet")
+    need([q[0] for q in data["fast"]] == list(PUSH) and all(len(q) == 3 and all(map(number, q)) and abs(q[1]-math.hypot(1, q[0])) < 1e-3 and .94 < q[2]*2*q[1] < 1 for q in data["fast"]), "the loop doesn't shrink as it should")
+    need([q[0] for q in data["past"]] == list(PUSH) and all(len(q) == 3 and all(map(number, q)) and abs(q[1]-math.hypot(1, q[0])) < 1e-3 and .97 < q[2]*2*q[1]**2 < 1.01 for q in data["past"]), "the corkscrew doesn't get narrower as it should")
+    need([q[0] for q in data["fine"]] == ["usual", "wide", "fine"] and all(number(q[1], .4, .5) for q in data["fine"]) and max(q[1] for q in data["fine"])-min(q[1] for q in data["fine"]) < 1e-3, "it depends on the space that we gave it")
     sea = data["sea"]
     need([q[0] for q in sea["rows"]] == list(FAR) and all(abs(q[1]-within(q[0], 1000)) < 2e-3 and abs(q[2]/speed(q[0])-1) < 1e-3 for q in sea["rows"]), "the cloud is damaged")
     need([q[0] for q in sea["filled"]] == list(FULL) and all([p[0] for p in q[1]] == list(FAR[::2]) and all(number(p[1], 0, 1.01) for p in q[1]) for q in sea["filled"]), "a sea that is partly full is missing")
-    need(sea["lattice"][0] < 1e-9 < .1 < sea["lattice"][1], "the small lattice doesn't agree")
-    need(abs(sea["half"]-.942) < .002 and abs(sea["mean"]-4/math.pi) < .002 and abs(sea["root"]-math.sqrt(3)) < .002 and abs(sea["all"]-1) < 1e-3, "the cloud has another size")
-    need([q[0] for q in data["lumps"]["rows"]] == list(KICKS) and data["lumps"]["rows"][0][1] == 1 and all(number(q[1], 0, 1) for q in data["lumps"]["rows"]) and 3 < data["lumps"]["root"] < 3.3, "the older electron is missing")
+    need(len(sea["lattice"]) == 2 and number(sea["lattice"][0], 0, 1e-9) and number(sea["lattice"][1], .1, 1), "the small lattice doesn't agree")
+    need(all(number(sea[k]) for k in ("half", "mean", "root", "all")) and abs(sea["half"]-.942) < .002 and abs(sea["mean"]-4/math.pi) < .002 and abs(sea["root"]-math.sqrt(3)) < .002 and abs(sea["all"]-1) < 1e-3, "the cloud has another size")
+    need([q[0] for q in data["lumps"]["rows"]] == list(KICKS) and data["lumps"]["rows"][0][1] == 1 and all(number(q[1], 0, 1) for q in data["lumps"]["rows"]) and number(data["lumps"]["root"], 3, 3.3), "the older electron is missing")
     need(number(data["hydrogen"]["one"], .7, .75) and number(data["hydrogen"]["two"], 21, 23), "hydrogen is missing")
     need([(q["wide"], q["above"]) for q in data["flat"]] == [(3, False), (1.5, False), (3, True)] and all(times(q["rows"], 12*math.pi, 48, 4) for q in data["flat"]), "a cloud in the flat world is missing")
 

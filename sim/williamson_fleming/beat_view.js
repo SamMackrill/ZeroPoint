@@ -12,18 +12,19 @@ const beats=(()=>{
  // One round takes π, and a real electron's loop is half of ħ/mc in radius
  const cloud=new Cloud(LoopWorld.fourier),STEPS=24,WILL=S.pm/2,SHOW=7.5;let above=false,wide=3,rounds=0,running=false,track=[];
  const sheet=document.createElement("canvas"),ink=sheet.getContext("2d");sheet.width=sheet.height=cloud.n;const film=ink.createImageData(cloud.n,cloud.n);
- /** Make the cloud, and find out where its middle will be */
- function make(){cloud.put(wide,above);track=[];for(let i=0;i<=LAST*STEPS;i++){cloud.at(i/STEPS*PI);track.push([...cloud.middle,cloud.fits])}cloud.at(rounds*PI)}
+ /** Where the middle of a cloud will be, and how well it will fit */
+ const follow=c=>Array.from({length:LAST*STEPS+1},(_,i)=>{c.at(i/STEPS*PI);return [...c.middle,c.fits]});
+ function make(){cloud.put(wide,above);track=follow(cloud);cloud.at(rounds*PI)}
  const radius=()=>hypot(track[STEPS/2][0]-track[0][0],track[STEPS/2][1]-track[0][1])/2*S.pm;
- function draw(g,W,H,{plain=false}={}){
-  night(g,W,H);const c=cloud,n=c.n,k=min(W,H)/2/(plain?5.2:SHOW),px=film.data;let top=0;for(const m of c.much)top=max(top,m);
+ function draw(g,W,H,{plain=false,c=cloud,path=track,done=rounds,calmly=above}={}){
+  night(g,W,H);const n=c.n,k=min(W,H)/2/(plain?5.2:SHOW),px=film.data;let top=0;for(const m of c.much)top=max(top,m);
   for(let i=0;i<n;i++)for(let j=0;j<n;j++){const q=4*((n-1-j)*n+i);px[q]=255;px[q+1]=214;px[q+2]=110;px[q+3]=235*(c.much[i*n+j]/top)**.8}
   ink.putImageData(film,0,0);g.save();g.imageSmoothingEnabled=true;const w=n*c.dx*k;g.drawImage(sheet,W/2-w/2,H/2-w/2,w,w);g.restore();
-  const far=floor(min(8,W/2/k)),room=plain?1.5:1;for(let x=-far;x<=far;x+=room)for(let y=-floor(H/2/k);y<=H/2/k;y+=room){const i=round(x/c.dx+n/2-.5),j=round(y/c.dx+n/2-.5);if(i<0||j<0||i>=n||j>=n)continue;const o=i*n+j,m=c.much[o]/top;if(m<.012)continue;const [u,v]=c.runs(o),l=(above?4:.8)*room*k;arrow(g,W/2+x*k,H/2-y*k,l*u,-l*v,`rgba(255,255,255,${min(.95,.25+sqrt(m))})`)}
+  const far=floor(min(8,W/2/k)),room=plain?1.5:1;for(let x=-far;x<=far;x+=room)for(let y=-floor(H/2/k);y<=H/2/k;y+=room){const i=round(x/c.dx+n/2-.5),j=round(y/c.dx+n/2-.5);if(i<0||j<0||i>=n||j>=n)continue;const o=i*n+j,m=c.much[o]/top;if(m<.012)continue;const [u,v]=c.runs(o),l=(calmly?4:.8)*room*k;arrow(g,W/2+x*k,H/2-y*k,l*u,-l*v,`rgba(255,255,255,${min(.95,.25+sqrt(m))})`)}
   // The middle of the cloud, from close by
   const r=min(W,H)*(plain?.21:.2),X=plain?W-r-14:W-r-16,Y=plain?r+14:r+16,z=r/.85,[mx,my]=c.middle;g.fillStyle="rgba(5,14,24,.92)";g.strokeStyle="rgba(190,215,235,.7)";g.lineWidth=1.4;g.beginPath();g.arc(X,Y,r,0,TAU);g.fill();g.stroke();
   const at=([x,y])=>[X+z*x,Y-z*(y-.5)];g.save();g.beginPath();g.arc(X,Y,r-1,0,TAU);g.clip();g.strokeStyle=TEAL;g.lineWidth=1.6;g.setLineDash([5,4]);g.beginPath();g.arc(X,Y,.5*z,0,TAU);g.stroke();g.setLineDash([]);
-  if(!above){const s=min(track.length-1,round(rounds*STEPS)),from=max(0,s-2*STEPS);g.lineWidth=2.2;for(let i=from;i<s;i++){const p=at(track[i]),q=at(track[i+1]);g.strokeStyle=`rgba(255,215,106,${.15+.85*(i-from)/(s-from)})`;g.beginPath();g.moveTo(...p);g.lineTo(...q);g.stroke()}}
+  if(!calmly){const s=min(path.length-1,round(done*STEPS)),from=max(0,s-2*STEPS);g.lineWidth=2.2;for(let i=from;i<s;i++){const p=at(path[i]),q=at(path[i+1]);g.strokeStyle=`rgba(255,215,106,${.15+.85*(i-from)/(s-from)})`;g.beginPath();g.moveTo(...p);g.lineTo(...q);g.stroke()}}
   const [a,b]=at([mx,my]);g.fillStyle="#fff";g.beginPath();g.arc(a,b,plain?4:5,0,TAU);g.fill();g.restore();if(plain)return;
   say(g,"the middle, from close by",X,Y+r+16,"center",11);g.strokeStyle=FAINT;g.lineWidth=2;g.beginPath();g.moveTo(16,H-18);g.lineTo(16+k/S.pm,H-18);g.stroke();say(g,"1 pm",16+k/S.pm/2,H-25,"center",11);g.fillStyle=TEAL;g.textAlign="left";g.fillText("Williamson’s loop, 0.193 pm",16,22)
  }
@@ -96,7 +97,7 @@ const beats=(()=>{
  // --- The numbers -----------------------------------------------------------------------------------------
  function numbers(){
   const best=D.free.at(-1),fast=D.fast.at(-1),last=polariseData.still;
-  put("Space",`A cloud ${num(best.wide*S.pm,1)} pm wide goes round a circle of ${num(best.radius*S.pm,3)} pm there, and the wider it is, the closer that comes to 0.193. One that flies along turns the same into a spiral, and the faster it flies, the narrower that is.`);
+  put("Space",`A cloud ${num(best.wide*S.pm,1)} pm wide goes round a circle of ${num(best.radius*S.pm,3)} pm there, and the wider it is, the closer that comes to 0.193. If it has a momentum along its axis, the circle gets smaller. In a cloud that travels, the charge makes a corkscrew, and that is narrower still.`);
   put("Fast",num(speed(HALF),1));put("Two",num(D.hydrogen.two,1));
   el("Rows").innerHTML=[["What holds it together","A hole that it makes in the pairs","We don’t know yet","Nothing has to. The pairs turn it back everywhere","Nobody knows"],["How big it is",`${num(last.pm,1)} pm`,"0.4 to 0.6 pm",`Its beat is a circle of 0.193 pm. Its charge is a cloud: half of it is within ${num(HALF*S.pm,2)} pm`,"Fleming expects 1.2 to 1.6 pm"],["In a hard collision","It would look like a lump","It would look like a lump","It looks like a point","It looks like a point"],["Its spin","½","½","½","½"],["Its magnet, next to what Dirac says",num(last.g/2,2),"1.00 on a very thin line, 1.2 in fuller sums","1.00","1.001"],["Its charge","As much as we put in","One","One, as each place holds one wave","One"],["Two that are alike","They melt into one","Not tried","They keep out of each other’s place, by a rule that we took as given","They keep apart"],["If we let it go","It lasts, but an uneven push tears some off","It would shrink and fall apart, if the sea counts in full","It lasts. Its wave spreads out, as real ones do","It lasts"]].map(r=>`<tr><th>${r[0]}</th>${r.slice(1).map(c=>`<td>${c}</td>`).join("")}</tr>`).join("");
   put("Fine",`We use units in which ħ, light speed and the weight m of the wave are 1. For an electron, ħ/mc is ${num(S.pm,3)} pm. The live sheet has ${cloud.n} × ${cloud.n} places. In full space we used 64³, and with smaller steps, or a wider space, the circle changes by less than one part in ten thousand. The width is the distance from the middle, in each direction, in which the cloud gets thinner by as much as a bell curve does in one standard deviation. The cloud round the spot comes from a formula. We checked it on a small lattice, straight from the rule that each place holds one wave, and the two agree to thirteen digits. Seen from the spot, the current makes twice Dirac’s magnet. Seen from far away it is just his, because the spot itself trembles, too.`)
@@ -127,7 +128,8 @@ const beats=(()=>{
   if(part==="full"||part==="empty"){el("Sea").scrollIntoView({block:"center"});fill(part==="full"?100:0);if(!calm()&&!playing)toggle();return}
   if(part==="hit"){el("Hit").scrollIntoView({block:"center"});if(!calm()&&!playing)toggle()}
  }
- let last=0;
- function card(g,W,H,s){const was=[above,rounds];if(above){above=false;make()}rounds=(s*.45)%LAST;cloud.at(rounds*PI);draw(g,W,H*.92,{plain:true});[above,rounds]=was;if(above)make();else cloud.at(rounds*PI)}
+ // The small picture on the overview has a cloud of its own, so that it leaves the one in the lab alone
+ let small=null;
+ function card(g,W,H,s){if(!small){const c=new Cloud(LoopWorld.fourier).put(3);small={c,path:follow(c)}}const done=(s*.45)%LAST;small.c.at(done*PI);draw(g,W,H*.92,{plain:true,...small,done,calmly:false})}
  return {data:D,card,around,whirl,draw(){cloudAll();seaAll();hitAll()},tick,start(){if(quiet||running)return;if(rounds>=LAST-1e-6)rounds=0;running=true},setup,show}
 })();

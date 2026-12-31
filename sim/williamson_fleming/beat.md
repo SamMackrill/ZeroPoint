@@ -39,7 +39,9 @@ Williamson and van der Mark took light with an electron's energy and wound one w
 
 **The loop is how the wave moves, not how big it is.** The cloud can be as wide as you like, and with nothing round it, it spreads out. What goes round the circle is its middle.
 
-**Sent along its axis**, the wave turns the circle into a spiral. With an energy E the circle has a radius of ħc/2E, so the faster it goes, the narrower the spiral. At 1.4 and 2.2 times the energy at rest we got 0.133 and 0.085 pm, for a cloud 1.54 pm wide.
+**With a momentum along its axis** the circle gets smaller. For an energy E its radius is ħc/2E. At 1.4 and 2.2 times the energy at rest we got 0.133 and 0.085 pm, for a cloud 1.54 pm wide. But that cloud doesn't travel. Waves below zero go against their momentum, so its two halves slowly part, and its middle stays where it is along the axis.
+
+A trembling cloud that does travel is what you see if you run past one that is at rest. Then the charge makes a corkscrew, and that is narrower still, by mc²/E. For a wide cloud we got 0.096 and 0.038 pm at the same two energies.
 
 ## With waves above zero only
 
@@ -81,7 +83,7 @@ Seen from the spot, the current makes a magnet twice as strong as Dirac says. Fr
 
 ## Why does it look like a point?
 
-To see something small, you have to hit it hard. Two electrons that meet head on, each with the momentum p, can show nothing finer than ħ/2p, and that only if they bounce straight back. The loop of each has a radius of ħc/2E. Since E is always more than pc, **the loop is always smaller than the finest thing you could see.** How much smaller? By v/c. Williamson and van der Mark gave this reason in 1997.
+To see something small, you have to hit it hard. Two electrons that meet head on, each with the momentum p, can show nothing finer than ħ/2p, and that only if they bounce straight back. The loop of each has a radius of ħc/2E, or less if we take the corkscrew. Since E is always more than pc, **the loop is always smaller than the finest thing you could see.** How much smaller? By v/c. Williamson and van der Mark gave this reason in 1997.
 
 | Energy of each electron | Its loop | The finest detail |
 |---:|---:|---:|
