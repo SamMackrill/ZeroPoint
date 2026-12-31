@@ -1,0 +1,71 @@
+<style>
+#ballLab #blChimeBall{height:clamp(300px,36vw,440px);cursor:grab;touch-action:pan-y}#ballLab #blChimeBall:active{cursor:grabbing}#ballLab #blChimeTrace{height:230px}#ballLab #blChimeLine{height:clamp(250px,27vw,320px)}#ballLab :is(#blChimeCircle,#blChimeHold){height:clamp(270px,27vw,330px)}#ballLab #blChimeThings{height:clamp(190px,20vw,230px)}#ballLab #blChimeWays{height:clamp(210px,22vw,260px)}
+#ballLab :is(#blChimeBallSay,#blChimeLineSay){min-height:6em}#ballLab .blRow:is(:has(#blChimeStart),:has(#blChimeTop)){grid-template-columns:minmax(0,.95fr) minmax(80px,1fr) 5.4em}#blChimeTable td:not(:first-child),#blChimeTable th:not(:first-child){text-align:right}
+</style>
+<div id="blView_chime" hidden>
+ <h2>What if the pairs lean too far?</h2>
+ <div class="blBar blPicks" id="blChimeKind"><button data-k="aether">In the aether</button><button data-k="metal">In a cold metal</button></div>
+ <div class="blPair blStage">
+  <div><div class="blBox"><canvas id="blChimeBall" tabindex="0" role="img" aria-label="A ball full of sticks, one for each wave. All of them lean the same way. When we let go of them, they lean a bit more and a bit less, over and over, all in step. Drag to turn the picture, or use the arrow keys."></canvas></div>
+   <div class="blBar"><button id="blChimeGo">Let go again</button><button id="blChimePlay">▶ Play</button></div>
+   <div class="blRow"><label for="blChimeStart">How far they lean at first</label><input id="blChimeStart" type="range" min="0.2" max="1.5" step="0.01" value="0.6"><output id="blChimeStartOut" for="blChimeStart"></output></div>
+   <p class="note">Worked out live: 600 waves, and each one is pulled by all the others. Long waves are in the middle of the ball and the shortest at the rim. At 100% they lean as far as they like to, and nothing moves.</p>
+  </div>
+  <div>
+   <div class="blBoth"><div class="amber"><span>The weight that they give is now</span><div class="big" id="blChimeNow"></div><span>of what it is at rest</span></div><div><span>They ring at</span><div class="big" id="blChimeRate"></div><span>the weight that they give</span></div></div>
+   <p class="t" id="blChimeBallSay" aria-live="polite"></p>
+   <canvas id="blChimeTrace" class="blPlot" role="img" aria-label="The weight that all the pairs give together, over time. In the aether it swings to and fro and keeps on. In a cold metal the swing gets smaller and smaller."></canvas>
+  </div>
+ </div>
+ <div class="blPair">
+  <div><p class="t"><strong>The aether can ring.</strong> In <a href="#ball/weight">our idea about weight</a> all pairs of the aether hold each other tipped, and that is what gives an electron its weight. Here we let go of them when they lean too far, or not far enough. Then they swing to and fro. And whatever weight they give, they ring at twice that. (A weight, an energy and a rate are the same thing in three units.)</p></div>
+  <div><p class="t"><strong>Cold metals do it too.</strong> There, electrons hold each other in the same way. In 2013 a team in Tokyo shook a cold film with a very short flash. <a href="https://doi.org/10.1103/PhysRevLett.111.057002" target="_blank" rel="noopener">They saw it ring</a>, and it did so at twice the weight, just as here. In a metal it soon dies away, because many pairs ring at nearly the same rate and drift out of step. In the aether very few do, so it goes on.</p></div>
+ </div>
+ <h2>Is that the particle of 125 GeV?</h2>
+ <div class="blPair blStage">
+  <div><div class="blBox"><canvas id="blChimeLine" role="img" aria-label="How hard everything swings if one pushes the aether at some energy. There is a sharp peak at twice the weight of the heaviest thing. A band shows 125 GeV, where the particle was found."></canvas></div>
+   <div class="blRow"><label for="blChimeTop">The heaviest thing weighs</label><input id="blChimeTop" type="range" min="30" max="200" step="0.1" value="172.5"><output id="blChimeTopOut" for="blChimeTop"></output></div>
+   <div class="blBar"><button id="blChimeReal">As it was read: 172.5 GeV</button><button id="blChimeNeed">What it would take</button></div>
+  </div>
+  <div>
+   <div class="blBoth"><div><span>The aether would ring at</span><div class="big" id="blChimeRing"></div><span id="blChimeRingNote"></span></div><div class="amber"><span>The particle was found at</span><div class="big" id="blChimeRead"></div><span>give or take 0.1 GeV</span></div></div>
+   <p class="t" id="blChimeLineSay" aria-live="polite"></p>
+  </div>
+ </div>
+ <div class="blPair">
+  <div><p class="t"><strong>Why we ask.</strong> Ray Fleming says that the famous particle of 2012 is just one more resonance, a proton that runs round a pion for a moment. But it <a href="#ball/weight/higgs">holds on to things as hard as they are heavy</a>, and a proton with a pion would have no reason to. A ringing aether would. So we asked at which energy it rings.</p></div>
+  <div><p class="t"><strong>The heaviest thing decides.</strong> The pairs give each kind of thing its weight, and all kinds ring together. The heavier a kind is, the more say it has. So electrons, muons and protons hardly count. The heaviest thing that was ever counted weighs <a href="https://arxiv.org/abs/2402.08713" target="_blank" rel="noopener">172.5 GeV</a>. Heavier ones, like the proton family that Fleming expects, would make the ring come out even higher.</p></div>
+ </div>
+ <h2>Does it hold on to things as it should?</h2>
+ <div class="blPair blStage">
+  <div><div class="blBox"><canvas id="blChimeThings" role="img" aria-label="An electron, a muon, a tau, a W and a Z. As the aether rings, all of them get a little heavier and a little lighter in step."></canvas></div>
+   <p class="note">While the aether rings, everything gets a bit heavier and a bit lighter, all in step. Here each weight swings by up to <span id="blChimeShare"></span>. The heavier a thing is, the more that is. The hold goes with it.</p>
+   <table class="blWords" id="blChimeTable"><thead><tr><th>How hard it holds on, next to what goes with the weight</th><th>ATLAS</th><th>CMS</th></tr></thead><tbody id="blChimeHolds"></tbody></table>
+  </div>
+  <div><canvas id="blChimeHold" class="blPlot" role="img" aria-label="How hard the particle of 125 GeV holds on to a muon, a tau, a W and a Z, against their weights. The readings lie on a straight line, just as they should if the hold goes with the weight."></canvas>
+   <p class="blKey"><span style="color:var(--amber)">ATLAS</span><span style="color:var(--blue)">CMS</span><span style="color:var(--sea)">if the aether rings</span><span style="color:var(--sub)">if weight didn’t matter</span></p>
+   <p class="t"><strong>Yes, it does.</strong> From a muon to a Z the weight grows 860 times, and the hold <a href="https://pdg.lbl.gov/2025/reviews/rpp2025-rev-higgs-boson.pdf" target="_blank" rel="noopener">that was read</a> grows along with it. Nothing was adjusted. But the Higgs field of the textbooks gives the same line, so this doesn’t tell the two apart. It only rules out things that have nothing to do with weight.</p></div>
+ </div>
+ <h2>Is there a way out?</h2>
+ <div class="blPair blStage">
+  <div><canvas id="blChimeCircle" class="blPlot" role="img" aria-label="Two rings that belong together, each next to twice the weight. They should lie on a quarter circle. Helium-3 lies a little inside. If 125 GeV is one of them, the other one should be at 322 GeV."></canvas></div>
+  <div><p class="t"><strong>Two rings instead of one.</strong> If pairs can lean in more than one way, they can ring in more than one way. Yoichiro Nambu noticed that such rings come in twos. The squares of both should add up to the square of twice the weight. Very cold helium-3 has such a pair of rings, and there the squares add up to <a href="https://arxiv.org/abs/1611.07273" target="_blank" rel="noopener">89% of that</a>. So 125 GeV could be the lower ring of two. Then <a href="https://arxiv.org/abs/1305.7219" target="_blank" rel="noopener">the other one</a> would be near <span id="blChimePartner"></span> GeV. ATLAS <a href="https://arxiv.org/abs/2009.14791" target="_blank" rel="noopener">looked there</a> and found nothing.</p>
+   <p class="t"><strong>A fuller sum.</strong> In 1993 David and Sidney Kahana let the pairs give W and Z their weight as well, and followed how all pulls change with energy. <a href="https://arxiv.org/abs/hep-ph/9312316" target="_blank" rel="noopener">They got</a> 175 GeV for the heaviest thing and 125 GeV for the ring, years before either was found. That sounds like a hit. So we did their sum again. We get <span id="blChimeFull"></span> GeV for the heaviest thing too, but <span id="blChimeFullRing"></span> GeV for the ring, and we don’t know why theirs is lower. Their sum also counts parts of a proton that Fleming doesn’t have. So we don’t lean on it. But it shows that the ring can come down a long way.</p></div>
+ </div>
+ <h2>Where is the wave without weight?</h2>
+ <div class="blPair blStage">
+  <div><div class="blBox"><canvas id="blChimeWays" role="img" aria-label="Three ways to swing. Up and down and from side to side, as light does, and to and fro along the flight, which only something with weight can do."></canvas></div></div>
+  <div>
+   <div class="blBoth"><div class="amber"><span>W that swing along their flight, read</span><div class="big" id="blChimeAlong"></div><span id="blChimeAlongOff"></span></div><div><span>If they do it as they should</span><div class="big" id="blChimeAlongWant"></div><span>of all W</span></div></div>
+   <p class="t"><strong>One thing seemed to be missing.</strong> If pairs can lean whichever way they like, that way can swing round too. It takes no energy, so this would be a wave without any weight. Nobody has seen one for electrons.</p>
+   <p class="t"><strong>It may sit in W and Z.</strong> Light has no weight, and it can only swing across its flight. W and Z are heavy, so they can also swing along it. This third way has to come from somewhere, and the missing wave is just right for it. The physics of the textbooks says the same. A team at CERN <a href="https://arxiv.org/abs/hep-ex/0312047" target="_blank" rel="noopener">counted such W</a>.</p>
+  </div>
+ </div>
+ <h2>What we put in, and what is missing</h2>
+ <div class="blPair">
+  <div><p class="t"><strong>We put in that all pairs pull alike.</strong> Each one pulls on all others just as hard, no matter how long its wave is. We also let the same pairs tip every kind of thing. For Fleming, W, Z and the heaviest thing are tight orbits of a proton. Here we only used what they weigh.</p>
+   <p class="t"><strong>So is his resonance right?</strong> One half of our idea passes. A ringing aether would hold on to things just as this particle does, with no proton left over. The other half fails. In the simplest sum it rings <span id="blChimeOff"></span> times too high.</p></div>
+  <div><p class="t"><strong>What comes next?</strong> For an electron to be so light, <a href="#ball/weight/far">we needed a pull that reaches far</a>, like that of a charge. And here we used one that doesn’t. With a pull that reaches far, <a href="https://arxiv.org/abs/hep-th/9805035" target="_blank" rel="noopener">others found</a> that the ring comes out at 1.4 times the weight, and not at twice. For us that would be about 244 GeV. It is still too high, but it goes the right way. So that is the sum we do next.</p></div>
+ </div>
+ <p class="note" id="blChimeNumbers"></p>
+</div>

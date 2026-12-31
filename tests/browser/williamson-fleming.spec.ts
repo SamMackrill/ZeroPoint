@@ -1177,7 +1177,7 @@ test('the overview answers each question and opens the lab behind it', async ({ 
     await page.goto(edition.href);
     await expect(page.locator('#blTitle')).toHaveText('How close are we to an electron?');
     const cards = page.locator('.blCard');
-    await expect(cards).toHaveCount(58);
+    await expect(cards).toHaveCount(59);
     await expect(page.locator('#blCards h2')).toHaveCount(8);
     // What an electron has to do comes first, and each line opens its lab
     const needs = page.locator('#blNeeds a');
@@ -1258,6 +1258,8 @@ test('the overview answers each question and opens the lab behind it', async ({ 
         await expect(page.locator('#blToppleSay')).toContainText('still tumbling');
       } else if (view === 'polarise') {
         await expect(page.locator('#blPolariseSay')).toContainText('It sits in the very middle');
+      } else if (view === 'chime') {
+        await expect(page.locator('#blChimeRing')).toHaveText('345.0 GeV');
       } else if (view === 'swap') {
         await expect(page.locator('#blSwapWave')).toHaveText('upside down');
       } else if (view === 'wall') {
@@ -1341,7 +1343,7 @@ test('the overview answers each question and opens the lab behind it', async ({ 
     await page.goto(edition.href + '#ball/pairs');
     await page.locator('#blMode [data-k=story]').click();
     await cards.nth(0).click();
-    await expect(page.locator('#blView_swap')).toBeVisible();
+    await expect(page.locator('#blView_chime')).toBeVisible();
   }
   // How many electron charges it takes to hold one quantum of light
   await page.goto(new URL('trapped_light.html', lab).href + '#ball/free/quantum');
@@ -3955,6 +3957,63 @@ test('a wave stays on a line in the pairs, and fits on a loop only after two rou
   await expect(at('Play')).toHaveText('▶ Play');
   await page.setViewportSize({ width: 390, height: 844 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  expect(errors).toEqual([]);
+});
+
+test('The aether rings at twice the weight that its pairs give, offline', async ({ page, context }) => {
+  test.setTimeout(300_000);
+  const { set, real } = JSON.parse(await readFile(new URL('chime.json', lab), 'utf8'));
+  const errors: string[] = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await context.setOffline(true);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const at = (id: string) => page.locator(`#blChime${id}`);
+  const looks = (id: string) => at(id).evaluate((c: HTMLCanvasElement) => c.toDataURL());
+  await page.goto(new URL('trapped_light.html', lab).href + '#ball/chime');
+  await expect(page.locator('#blTitle')).toHaveText('Can the aether ring?');
+  // Wherever we let go, they ring at twice the weight that they give, in the aether and in a metal.
+  for (const kind of ['metal', 'aether']) {
+    await at('Kind').locator(`[data-k="${kind}"]`).click();
+    for (const start of ['0.6', '0.9', '1.2']) {
+      await at('Start').fill(start);
+      await expect.poll(() => at('StartOut').innerText()).toBe(`${Math.round(100 * +start)}%`);
+      expect(Math.abs(parseFloat(await at('Rate').innerText()) - 2)).toBeLessThan(0.02);
+    }
+    await expect(at('BallSay')).toContainText(kind === 'metal' ? 'dies away' : 'hardly gets any smaller');
+  }
+  await at('Start').fill('1');
+  await expect.poll(() => at('Rate').innerText()).toBe('no rate');
+  let picture = await looks('Ball');
+  await at('Ball').focus();
+  await page.keyboard.press('ArrowLeft');
+  expect(await looks('Ball')).not.toBe(picture);
+  // The heaviest thing decides at which energy.
+  await expect(at('Ring')).toHaveText(`${real[0][0].toFixed(1)} GeV`);
+  await expect(at('Read')).toHaveText(`${set.read.ring[0].toFixed(1)} GeV`);
+  picture = await looks('Line');
+  await at('Need').click();
+  await expect(at('Ring')).toHaveText('125.1 GeV');
+  await expect(at('LineSay')).toContainText('This is what it would take');
+  expect(await looks('Line')).not.toBe(picture);
+  await at('Top').fill('100');
+  await expect.poll(() => at('Ring').innerText()).toBe('200.0 GeV');
+  await at('Real').click();
+  await expect(at('LineSay')).toContainText('2.76 times too high');
+  await expect(at('Holds').locator('tr')).toHaveCount(4);
+  await expect(page.locator('#blView_chime')).not.toContainText('NaN');
+  // It moves by itself unless one asks for less motion, and each link opens its part.
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto(new URL('trapped_light.html', lab).href + '#ball/story');
+  await page.goto(new URL('trapped_light.html', lab).href + '#ball/chime/metal');
+  await expect(at('Ball')).toBeInViewport();
+  picture = await looks('Ball');
+  await expect.poll(() => looks('Ball'), { timeout: 60_000 }).not.toBe(picture);
+  for (const [part, id] of [['energy', 'Line'], ['hold', 'Hold'], ['partner', 'Circle'], ['ways', 'Ways']]) {
+    await page.goto(new URL('trapped_light.html', lab).href + '#ball/chime/' + part);
+    await expect(at(id)).toBeInViewport();
+  }
+  await page.setViewportSize({ width: 360, height: 780 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
   expect(errors).toEqual([]);
 });
 

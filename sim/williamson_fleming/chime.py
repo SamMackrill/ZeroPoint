@@ -150,7 +150,7 @@ def fuller(strong, weak, light, w=80., finest=7.5e12, parts=6000):
     return found
 
 
-SET = dict(read=READ, weight=WEIGHT, planck=PLANCK, pulls=[[.107, .0344, .0169, 80.], [.1202, .0338, .01695, 80.369]])
+SET = dict(read=READ, weight=WEIGHT, planck=PLANCK, pulls=[[.107, .0344, .0169, 80.], [.1202, .0338, .01695, 80.369]], rates=RATES)
 
 
 def make():

@@ -1,6 +1,5 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-// @ts-expect-error The lab's browser code is plain JavaScript.
 import { ChimeWorld } from '../sim/williamson_fleming/chime_world.js';
 
 const data = JSON.parse(readFileSync(new URL('../sim/williamson_fleming/output/chime.json', import.meta.url), 'utf8'));
