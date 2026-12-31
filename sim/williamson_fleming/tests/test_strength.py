@@ -43,6 +43,16 @@ class TogetherTests(unittest.TestCase):
             often = np.sqrt(1-4/energy**2)*(1+2/energy**2)*np.tanh(u)
             self.assertAlmostEqual(2/(3*math.pi)*float(((often[1:]+often[:-1])/2).sum()*(u[1]-u[0])), float(w.total(d)), places=5)
 
+    def test_a_fine_scan_keeps_its_peak(self):
+        # Hundreds of readings go over the note at 1.02 GeV, closer together than one part in a thousand
+        rows, x, _, _, _ = w.counted()
+        energies = rows[rows[:, 0] <= w.LAST, 0]
+        self.assertTrue(all(q[-1] <= q[0]*1.001 for q in np.split(energies, w.bunches(energies))))
+        near = rows[(rows[:, 0] > 1.015) & (rows[:, 0] < 1.025)]
+        a, b = (2*w.MEV/1e3/e for e in (1., 1.04))
+        self.assertGreater(near[:, 1].max(), 20)
+        self.assertGreater(w.heavier(b)-w.heavier(a), .06)
+
     def test_finer_pairs_and_more_kinds_make_it_weaker(self):
         for name in w.SETS:
             sums = [w.kinds(d, name) for d in w.LENGTHS]
@@ -118,6 +128,8 @@ class ArchiveTests(unittest.TestCase):
                 lambda d: d["added"][1].__setitem__(1, .4),
                 lambda d: d["box"][0][1][1].__setitem__(1, .2),
                 lambda d: d["box"][2].__setitem__(2, math.nan),
+                lambda d: d["lengths"].__setitem__(-1, 5e-13),
+                lambda d: d["own"][-1].__setitem__(0, 5e-13),
                 lambda d: d["sums"].pop("both"),
                 lambda d: d["sums"]["all"].__setitem__(50, 1.),
                 lambda d: d["ends"].update(all=137.),

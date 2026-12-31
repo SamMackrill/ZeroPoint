@@ -183,7 +183,7 @@ const rails=(()=>{
   for(const b of el("Films").children)b.onclick=()=>fly(b.dataset.k);el("Time").oninput=()=>{flying=false;time=+el("Time").value;spaceAll()};
   el("Wide").oninput=()=>{slide=null;sizeAll()};for(const b of el("Costs").children)b.onclick=()=>{cost=b.dataset.k;if(cost==="none"){slide=null;el("Wide").value=.5*S.pm}else glide();sizeAll()};el("Reach").oninput=weighAll;for(const b of el("Counts").children)b.onclick=()=>{counts=b.dataset.k;el("Reach").max=(counts==="plain"?D.plain.loop:S.reach).length-1;el("Reach").value=counts==="plain"?1:0;weighAll()};
   // The two small films start by themselves when they come into sight
-  const wake=new IntersectionObserver(q=>{if(playing||calm()||!active&&root.hidden||!q.some(e=>e.isIntersecting))return;quiet=true;toggle();quiet=false});for(const k of ["Rounds","Size"])wake.observe(el(k));
+  const wake=new IntersectionObserver(q=>{if(playing||halted||calm()||!active&&root.hidden||!q.some(e=>e.isIntersecting))return;quiet=true;toggle();quiet=false});for(const k of ["Rounds","Size"])wake.observe(el(k));
   const s=el("Space");s.onpointerdown=e=>{s.setPointerCapture(e.pointerId);look=[e.pointerId,e.clientX,e.clientY,yaw,tilt]};s.onpointermove=e=>{if(look?.[0]!==e.pointerId)return;yaw=look[3]-(e.clientX-look[1])*.008;tilt=clamp(look[4]+(e.clientY-look[2])*.006,.05,PI/2);globe()};s.onpointerup=s.onpointercancel=s.onlostpointercapture=()=>{look=null};
   s.onkeydown=e=>{const d={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,1],ArrowDown:[0,-1]}[e.key];if(d){e.preventDefault();yaw-=.1*d[0];tilt=clamp(tilt+.08*d[1],.05,PI/2);globe()}}
  }

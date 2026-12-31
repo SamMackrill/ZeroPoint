@@ -571,6 +571,8 @@ const ballLab=(()=>{
   render();if(playing)beat()
  }
  function buttons(){for(const b of ["Play","FilmPlay","PulsePlay","GlobePlay","RingPlay","PairPlay","FreePlay","TurnPlay","MovePlay","StoryPlay","OnePlay","LivePlay","LoopPlay","SlowPlay","LastPlay","MakePlay","PushPlay","AtomPlay","TwoPlay","GlassPlay","FallPlay","ShadePlay","KindsPlay","PassPlay","DropPlay","WindPlay","DragPlay","WhirlPlay","CasPlay","CasBallPlay","SlitPlay","TwinPlay","TwinDayPlay","CurPlay","BeltPlay","TwistPlay","HogPlay","KnotPlay","KeepPlay","NucPlay","BothPlay","AlongPlay","MeetPlay","ApartPlay","TopplePlay","AlikePlay","PolarisePlay","WholePlay","RailPlay","TremPlay","UnitPlay"])$(b).textContent=playing?"❚❚ Pause":"▶ Play"}
+ /** Whoever presses Pause means it. Then a picture that scrolls back into sight may not start by itself. */
+ let halted=false;
  function pause(){playing=false;buttons();if(mode===11)live.stop();if(mode===14)make.stop();if(mode===15)push.stop()}
  function toggle(){
   if(playing){pause();return}
@@ -580,12 +582,12 @@ const ballLab=(()=>{
   if(mode===12)williamson.start();
   if(mode===13)slow.start();
   if(mode===14)make.start();if(mode===15)push.start();if(mode===16)atom.start();if(mode===17)two.start();if(mode===18)glass.start();if(mode===19)fall.start();if(mode===20)fatio.start();if(mode===21)sorts.start();if(mode===22)onward.start();if(mode===23)galileo.start();if(mode===24)breeze.start();if(mode===25)headwind.start();if(mode===26)whirl.start();if(mode===27)mirrored.start();if(mode===28)young.start();if(mode===29)twinned.start();if(mode===30)rowland.start();if(mode===31)belted.start();if(mode===32)larmor.start();if(mode===33)hogs.start();if(mode===34)knotted.start();if(mode===35)carousel.start();if(mode===36)nucleus.start();if(mode===37)halves.start();if(mode===38)sledge.start();if(mode===39)couple.start();if(mode===40)rivals.start();if(mode===41)topples.start();if(mode===42)likes.start();if(mode===43)polar.start();if(mode===44)wholes.start();if(mode===45)rails.start();if(mode===46)beats.start();
-  playing=true;last=performance.now();buttons();beat()
+  playing=true;halted=false;last=performance.now();buttons();beat()
  }
- for(const b of ["Play","FilmPlay","PulsePlay","GlobePlay","RingPlay","PairPlay","FreePlay","TurnPlay","MovePlay","StoryPlay","OnePlay","LivePlay","LoopPlay","SlowPlay","LastPlay","MakePlay","PushPlay","AtomPlay","TwoPlay","GlassPlay","FallPlay","ShadePlay","KindsPlay","PassPlay","DropPlay","WindPlay","DragPlay","WhirlPlay","CasPlay","CasBallPlay","SlitPlay","TwinPlay","TwinDayPlay","CurPlay","BeltPlay","TwistPlay","HogPlay","KnotPlay","KeepPlay","NucPlay","BothPlay","AlongPlay","MeetPlay","ApartPlay","TopplePlay","AlikePlay","PolarisePlay","WholePlay","RailPlay","TremPlay","UnitPlay"])$(b).onclick=toggle;
+ for(const b of ["Play","FilmPlay","PulsePlay","GlobePlay","RingPlay","PairPlay","FreePlay","TurnPlay","MovePlay","StoryPlay","OnePlay","LivePlay","LoopPlay","SlowPlay","LastPlay","MakePlay","PushPlay","AtomPlay","TwoPlay","GlassPlay","FallPlay","ShadePlay","KindsPlay","PassPlay","DropPlay","WindPlay","DragPlay","WhirlPlay","CasPlay","CasBallPlay","SlitPlay","TwinPlay","TwinDayPlay","CurPlay","BeltPlay","TwistPlay","HogPlay","KnotPlay","KeepPlay","NucPlay","BothPlay","AlongPlay","MeetPlay","ApartPlay","TopplePlay","AlikePlay","PolarisePlay","WholePlay","RailPlay","TremPlay","UnitPlay"])$(b).onclick=()=>{const stop=playing;toggle();halted=stop};
  const press=(box,on)=>[...$(box).children].forEach(b=>b.setAttribute("aria-pressed",String(on(b))));
  function setMode(i){
-  pause();mode=i;const here=chapterOf(names[i]);if(here)here.last=names[i];
+  pause();halted=false;mode=i;const here=chapterOf(names[i]);if(here)here.last=names[i];
   press("Chapters",b=>b.dataset.k===(here?here.name:"story"));press("Labs",b=>b.dataset.k===names[i]);
   $("Labs").hidden=!here;for(const b of $("Labs").children)b.hidden=!here?.labs.includes(b.dataset.k);
   const h=HEADS[names[i]]||HEADS.patch;$("Brow").textContent=h[0];$("Title").textContent=h[1];$("Lead").innerHTML=h[2];

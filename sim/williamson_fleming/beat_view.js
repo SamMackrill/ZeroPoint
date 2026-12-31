@@ -113,7 +113,7 @@ const beats=(()=>{
   let due=0;const soon=f=>()=>{cancelAnimationFrame(due);due=requestAnimationFrame(f)};
   el("Time").oninput=()=>{running=false;rounds=+el("Time").value;cloudAll()};el("Wide").oninput=soon(()=>{wide=+el("Wide").value;make();cloudAll()});
   for(const b of el("Fills").children)b.onclick=()=>fill(+b.dataset.v);el("Full").oninput=soon(()=>fill(+el("Full").value));el("Energy").oninput=soon(hitAll);
-  const wake=new IntersectionObserver(q=>{if(playing||calm()||!active&&root.hidden||!q.some(e=>e.isIntersecting))return;quiet=true;toggle();quiet=false});for(const k of ["Sea","Hit"])wake.observe(el(k));
+  const wake=new IntersectionObserver(q=>{if(playing||halted||calm()||!active&&root.hidden||!q.some(e=>e.isIntersecting))return;quiet=true;toggle();quiet=false});for(const k of ["Sea","Hit"])wake.observe(el(k));
   const s=el("Sea");s.onpointerdown=e=>{s.setPointerCapture(e.pointerId);look=[e.pointerId,e.clientX,e.clientY,yaw,tilt]};s.onpointermove=e=>{if(look?.[0]!==e.pointerId)return;yaw=look[3]-(e.clientX-look[1])*.008;tilt=clamp(look[4]+(e.clientY-look[2])*.006,-PI/2,PI/2);globe()};s.onpointerup=s.onpointercancel=s.onlostpointercapture=()=>{look=null};
   s.onkeydown=e=>{const d={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,1],ArrowDown:[0,-1]}[e.key];if(d){e.preventDefault();yaw-=.1*d[0];tilt=clamp(tilt+.08*d[1],-PI/2,PI/2);globe()}}
  }

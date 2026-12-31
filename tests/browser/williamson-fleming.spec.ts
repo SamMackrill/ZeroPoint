@@ -4030,6 +4030,20 @@ test('A charge is as strong as the pairs let it be, and only all that were count
   await expect(at('Play')).toContainText('Pause');
   const now = await looks('One');
   await expect.poll(() => looks('One')).not.toBe(now);
+  // A new field starts it afresh, so no trembling is left over that the words don't tell of.
+  await at('Field').fill('0');
+  await expect(at('OneSay')).toContainText('stays at home');
+  await expect(at('Stray')).toHaveText('0.000 pm');
+  await at('Field').fill('0.5');
+  // Whoever pauses it finds it still paused after looking elsewhere.
+  await at('Play').click();
+  await at('Own').scrollIntoViewIfNeeded();
+  await page.waitForTimeout(300);
+  await at('One').scrollIntoViewIfNeeded();
+  await page.waitForTimeout(300);
+  await expect(at('Play')).toContainText('Play');
+  await at('Play').click();
+  await expect(at('Play')).toContainText('Pause');
   for (const [part, id] of [['both', 'All'], ['count', 'Count'], ['near', 'Near'], ['own', 'Own']]) {
     await page.goto(new URL('trapped_light.html', lab).href + '#ball/strength/' + part);
     await expect(at(id)).toBeInViewport();

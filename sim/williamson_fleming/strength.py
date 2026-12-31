@@ -86,12 +86,22 @@ def added(finest, n=4000):
     return float((2*each*p*p*e).sum()*math.asinh(1/finest)/n*2/math.pi)
 
 
+def bunches(energies, wide=1e-3):
+    """Where to cut a sorted list of energies, so that no bunch is wider than one part in a thousand. Measuring from the neighbour instead would join up a whole fine scan, and wash out the peak it was made for."""
+    cuts, first = [], energies[0]
+    for i, e in enumerate(energies):
+        if e > first*(1+wide):
+            cuts.append(i)
+            first = e
+    return cuts
+
+
 @lru_cache
 def counted():
     """The readings (energy in GeV, rate, error), what they add to one over the strength up to each of 300 energies, and the rate at the end. The sharp notes come on top."""
     rows = np.loadtxt(COUNTED, delimiter=",")
     low = rows[(rows[:, 0] <= LAST)]
-    low = np.array([[np.average(q[:, k], weights=1/np.maximum(q[:, 2], .02*q[:, 1])**2) for k in (0, 1)] for q in np.split(low, np.nonzero(np.diff(low[:, 0]) > 1e-3*low[1:, 0])[0]+1)])
+    low = np.array([[np.average(q[:, k], weights=1/np.maximum(q[:, 2], .02*q[:, 1])**2) for k in (0, 1)] for q in np.split(low, bunches(low[:, 0]))])
     late = rows[(rows[:, 0] > 12) & (rows[:, 0] <= LAST)]
     level = float(np.average(late[:, 1], weights=1/np.maximum(late[:, 2], .02*late[:, 1])**2))
     x, y = np.log(np.r_[FIRST, low[:, 0], LAST]), np.r_[0, low[:, 1], level]
@@ -226,7 +236,9 @@ def make():
     say("own field at Planck's length", last)
     rows, _, _, grown, level = counted()
     say("rate at the end", level, "seen by instruments so far", 1/ALPHA-looks[1][2])
-    return tidy(dict(set=SET, rates=rows.tolist(), heavy=grown[::20].tolist(), level=level, pairs=pairs, sudden=sudden, gentle=gentle, added=adds, box=waves, lengths=list(LENGTHS), sums=sums, ends=ends, near=near, falls=falls, looks=looks, atoms=levels, own=field, last=last))
+    out = tidy(dict(set=SET, rates=rows.tolist(), heavy=grown[::20].tolist(), level=level, pairs=pairs, sudden=sudden, gentle=gentle, added=adds, box=waves, lengths=list(LENGTHS), sums=sums, ends=ends, near=near, falls=falls, looks=looks, atoms=levels, own=field, last=last))
+    out["ends"] = tidy(ends, 6)                                   # the lab shows whole numbers, and 113.46 mustn't turn into 113.5 first
+    return out
 
 
 def check(data):
@@ -245,8 +257,12 @@ def inspect(data):
     def number(x, least=-math.inf, most=math.inf):
         return isinstance(x, (int, float)) and not isinstance(x, bool) and math.isfinite(x) and least <= x <= most
 
-    def like(x, y, off=2e-3):
-        return number(x) and abs(x-y) <= off*abs(y)+1e-12
+    def like(x, y, off=2e-3, least=1e-12):
+        return number(x) and abs(x-y) <= off*abs(y)+least
+
+    def same(x, y):
+        """For lengths, which are never zero, but some are far shorter than `least`"""
+        return like(x, y, least=0)
     need(isinstance(data, dict) and set(data) == {"set", "rates", "heavy", "level", "pairs", "sudden", "gentle", "added", "box", "lengths", "sums", "ends", "near", "falls", "looks", "atoms", "own", "last"}, "something is missing")
     need(data["set"] == tidy(SET), "they were made in another world")
     rows, _, _, grown, level = counted()
@@ -258,7 +274,7 @@ def inspect(data):
     need(.49 < max(q[2] for q in data["sudden"]) < .51 and min(q[2] for q in data["sudden"]) > -.01 and .24 < data["gentle"][-1][2] < .26, "a pair in a field does something else")
     need(len(data["added"]) == 4 and all(len(q) == 3 and all(map(number, q)) and like(q[1], q[2], 1e-3) and like(q[2], float(total(q[0]))) for q in data["added"]), "the pairs don't add up")
     need([q[0] for q in data["box"]] == [9, 16, 25] and all(len(q[1]) == 3 and all(len(p) == 3 and all(number(v, 0, 10) for v in p) and like(p[1], p[2], 5e-3) for p in q[1]) and number(q[2], 0, 1e-6) for q in data["box"]), "counting waves gives something else than adding up pairs")
-    need(len(data["lengths"]) == len(LENGTHS) and all(like(a, b) for a, b in zip(data["lengths"], LENGTHS)) and set(data["sums"]) == set(data["ends"]) == set(SETS), "a sum is missing")
+    need(len(data["lengths"]) == len(LENGTHS) and all(map(same, data["lengths"], LENGTHS)) and set(data["sums"]) == set(data["ends"]) == set(SETS), "a sum is missing")
     for name in SETS:
         need(len(data["sums"][name]) == len(LENGTHS) and all(like(a, kinds(d, name)) for a, d in zip(data["sums"][name], LENGTHS)) and like(data["ends"][name], kinds(PLANCK, name)), "a sum is damaged")
     need([like(q[0], k) for q, k in zip(data["near"], KICKS)] == [True]*len(KICKS) and len(data["near"]) == len(KICKS) and all(len(q) == 4 and all(like(a, closer(q[0], name)) for a, name in zip(q[1:], WAYS)) for q in data["near"]), "how a charge looks from close by is missing")
@@ -267,7 +283,7 @@ def inspect(data):
     off = [[abs(q[k]-r[-2])/r[-1] for name in ("falls", "looks") for q, r in zip(data[name], READ[name])] for k in range(3)]
     need(max(off[2]) < 2 < max(off[1]) < max(off[0]), "the pairs don't fit the readings as the lab says")
     need(number(data["atoms"]["hydrogen"], 26, 28) and like(data["atoms"]["muon"], 205.0074, 1e-4), "the atoms are missing")
-    need(len(data["own"]) == len(LENGTHS) and all(len(q) == 3 and like(q[0], d) and like(q[1], own(d, False)) and like(q[2], own(d)) for q, d in zip(data["own"], LENGTHS)) and like(data["last"][0], own(PLANCK, False)) and like(data["last"][1], own(PLANCK)), "the electron's own field is missing")
+    need(len(data["own"]) == len(LENGTHS) and all(len(q) == 3 and same(q[0], d) and like(q[1], own(d, False)) and like(q[2], own(d)) for q, d in zip(data["own"], LENGTHS)) and like(data["last"][0], own(PLANCK, False)) and like(data["last"][1], own(PLANCK)), "the electron's own field is missing")
 
 
 if __name__ == "__main__":

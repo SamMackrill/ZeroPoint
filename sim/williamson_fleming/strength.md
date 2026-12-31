@@ -33,7 +33,7 @@ Each pair adds its reach, squared, over its gap. Add that up for all waves whose
 
 for each kind of pair, with P in units of its own weight. More pairs share the work, each leans less, and the charge gets weaker.
 
-We checked that in another way. We put a charge into a small space with up to 514 waves below zero, solved for all of them at once, and counted where the charge had gone. The two agree to six digits.
+We checked that in another way. We put a charge into a small space with up to 1,030 waves below zero, solved for all of them at once, and counted where the charge had gone. The two agree to six digits.
 
 ## What did the instruments read?
 
@@ -47,11 +47,11 @@ The counts have sharp peaks, where the aether rings. Fleming builds all of them 
 
 | Who | What they read | All pairs that were counted | Without the heavy ones | Electrons only | No pairs |
 | --- | --- | --- | --- | --- | --- |
-| [OPAL](https://arxiv.org/abs/hep-ex/0505072), 1.3 to 2.5 GeV/c | 0.60 ± 0.11 | **0.61** | 0.28 | 0.13 | 0 |
-| [L3](https://arxiv.org/abs/hep-ex/0002035), 1.4 to 2.5 GeV/c | 0.78 ± 0.26 | **0.56** | 0.25 | 0.12 | 0 |
+| [OPAL](https://arxiv.org/abs/hep-ex/0505072), 1.3 to 2.5 GeV/c | 0.60 ± 0.11 | **0.63** | 0.28 | 0.13 | 0 |
+| [L3](https://arxiv.org/abs/hep-ex/0002035), 1.4 to 2.5 GeV/c | 0.78 ± 0.26 | **0.57** | 0.25 | 0.12 | 0 |
 | [L3](https://arxiv.org/abs/hep-ex/0002035), 3.5 to 59 GeV/c | 3.80 ± 1.29 | **3.89** | **1.70** | 0.60 | 0 |
-| [TOPAZ](https://doi.org/10.1103/PhysRevLett.78.424), 58 GeV | 128.5 ± 1.9 | **129.7** | 133.0 | 134.7 | 137.0 |
-| [OPAL](https://arxiv.org/abs/hep-ex/0309053), 193 GeV | 126.7 ± 2.4 | **127.9** | 132.3 | 134.5 | 137.0 |
+| [TOPAZ](https://doi.org/10.1103/PhysRevLett.78.424), 58 GeV | 128.5 ± 1.9 | **129.6** | 133.0 | 134.7 | 137.0 |
+| [OPAL](https://arxiv.org/abs/hep-ex/0309053), 193 GeV | 126.7 ± 2.4 | **127.8** | 132.3 | 134.5 | 137.0 |
 
 What is within two standard errors is bold. Only with all pairs do all five fit. We chose nothing to make them fit. The energies of the pairs and how often they come out were measured by others.
 
