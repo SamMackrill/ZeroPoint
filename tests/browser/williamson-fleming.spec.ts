@@ -1177,7 +1177,7 @@ test('the overview answers each question and opens the lab behind it', async ({ 
     await page.goto(edition.href);
     await expect(page.locator('#blTitle')).toHaveText('How close are we to an electron?');
     const cards = page.locator('.blCard');
-    await expect(cards).toHaveCount(52);
+    await expect(cards).toHaveCount(53);
     await expect(page.locator('#blCards h2')).toHaveCount(8);
     // What an electron has to do comes first, and each line opens its lab
     const needs = page.locator('#blNeeds a');
@@ -1258,6 +1258,8 @@ test('the overview answers each question and opens the lab behind it', async ({ 
         await expect(page.locator('#blToppleSay')).toContainText('still tumbling');
       } else if (view === 'polarise') {
         await expect(page.locator('#blPolariseSay')).toContainText('It sits in the very middle');
+      } else if (view === 'lean') {
+        await expect(page.locator('#blLeanMore')).toHaveText('0.42%');
       } else if (view === 'strength') {
         await expect(page.locator('#blUnitStrong')).toHaveText('1/67');
       } else if (view === 'beat') {
@@ -1329,7 +1331,7 @@ test('the overview answers each question and opens the lab behind it', async ({ 
     await page.goto(edition.href + '#ball/pairs');
     await page.locator('#blMode [data-k=story]').click();
     await cards.nth(0).click();
-    await expect(page.locator('#blView_strength')).toBeVisible();
+    await expect(page.locator('#blView_lean')).toBeVisible();
   }
   // How many electron charges it takes to hold one quantum of light
   await page.goto(new URL('trapped_light.html', lab).href + '#ball/free/quantum');
@@ -3943,6 +3945,101 @@ test('a wave stays on a line in the pairs, and fits on a loop only after two rou
   await expect(at('Play')).toHaveText('▶ Play');
   await page.setViewportSize({ width: 390, height: 844 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  expect(errors).toEqual([]);
+});
+
+test('Close to many charges the pairs lean more than their share, muons bear that out, and too strong a field tears pairs out, offline', async ({ page, context }) => {
+  test.setTimeout(300_000);
+  const slow = { timeout: 60_000 };
+  const { set, clouds, heavy, meets, shares, lines } = JSON.parse(await readFile(new URL('lean.json', lab), 'utf8'));
+  const errors: string[] = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await context.setOffline(true);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const at = (id: string) => page.locator(`#blLean${id}`);
+  const looks = (id: string) => at(id).evaluate((c: HTMLCanvasElement) => c.toDataURL());
+  const number = async (id: string) => parseFloat((await at(id).innerText()).replace(/,/g, ''));
+  await page.goto(new URL('trapped_light.html', lab).href + '#ball/lean/lead');
+  await expect(page.locator('#blTitle')).toHaveText('Do 82 charges do 82 times as much?');
+  // The more protons, the more the pairs bring in beyond their share, and about with the cube.
+  await expect(at('ManyOut')).toHaveText('82, lead');
+  await expect(at('More')).toHaveText(`${(-100 * Math.min(...clouds['82'][1])).toFixed(2)}%`);
+  await expect(at('Cube')).toContainText('551,368');
+  await expect(at('CoreSay')).toContainText('from far away nobody can tell');
+  const lead = await looks('Core'), curve = await looks('Cloud'), depth = await looks('Sink');
+  await at('Many').fill('20');
+  await expect(at('CoreSay')).toContainText('just as Fleming says');
+  expect(await looks('Core')).not.toBe(lead);
+  expect(await looks('Cloud')).not.toBe(curve);
+  expect(await looks('Sink')).not.toBe(depth);
+  await at('Many').fill('140');
+  await expect(at('CoreSay')).toContainText('Nobody has made a nucleus like this');
+  await at('Many').fill(String(Math.floor(meets)));
+  await expect(at('CoreSay')).toContainText('Nobody has made a nucleus like this');
+  await at('Many').fill(String(Math.ceil(meets) + 2));
+  await expect(at('CoreSay')).toContainText(`as if it had ${Math.ceil(meets)} protons`);
+  const still = await looks('Core');
+  await at('Core').focus();
+  await page.keyboard.press('ArrowLeft');
+  expect(await looks('Core')).not.toBe(still);
+  // What a detector should read, next to what it did read. In the heavy metals the plain share gives too much.
+  const full = (k: number, how: string) => { const [, , point, wide, even, more] = lines[k]; return (point + wide + set.read[k][2] + (how === 'none' ? 0 : even) + (how === 'full' ? more : 0)) / set.volt; };
+  await expect(at('Line').locator('option')).toHaveCount(lines.length);
+  for (const k of [0, 5, 9]) for (const how of ['none', 'even', 'full']) {
+    await at('Line').selectOption(String(k));
+    await at('How').locator(`[data-k=${how}]`).click();
+    await expect(at('How').locator(`[data-k=${how}]`)).toHaveAttribute('aria-pressed', 'true');
+    expect(await number('Should')).toBe(Math.round(full(k, how)));
+    await expect(at('MuonSay')).toContainText(how === 'none' ? 'the pairs are there' : how === 'even' ? 'just its share' : 'lean more than their share');
+  }
+  const [read, off, ours] = heavy;
+  expect(shares.length).toBe(14);
+  expect((1 - read) / off).toBeGreaterThan(5);
+  await expect(at('Read')).toHaveText(`${(100 * read).toFixed(1)} ± ${(100 * off).toFixed(1)}%`);
+  await expect(at('Ours')).toHaveText(`${(100 * ours).toFixed(1)}%`);
+  // A field tears pairs out, and the stronger it is, the more of them.
+  await at('Field').fill('0');
+  await expect(at('Count')).toHaveText('0');
+  await expect(at('PlatesSay')).toContainText('nothing comes out');
+  await at('Field').fill('0.1');
+  await expect(at('Chance')).toHaveText('almost none');
+  await expect(at('PlatesSay')).toContainText('seconds');
+  let count = 0;
+  for (const field of [1, 2, 3]) {
+    await at('Field').fill(String(field));
+    await expect(at('Chance')).toHaveText(`${(100 * Math.exp(-Math.PI / field)).toFixed(1)}%`);
+    await expect.poll(() => number('Count')).toBeGreaterThan(count);
+    count = await number('Count');
+  }
+  // Drawing the page again leaves what has come out alone.
+  const torn = await looks('Plates');
+  await page.setViewportSize({ width: 1000, height: 700 });
+  await expect.poll(() => looks('Plates')).not.toBe(torn);
+  expect(await number('Count')).toBe(count);
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await expect(page.locator('#blView_lean')).not.toContainText('NaN');
+  // It moves by itself unless one asks for less motion, and each link opens its part.
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto(new URL('trapped_light.html', lab).href + '#ball/story');
+  await page.goto(new URL('trapped_light.html', lab).href + '#ball/lean/torn');
+  await expect(at('Play')).toContainText('Pause');
+  await expect(at('CoreSay')).toContainText('A pair has come apart', slow);
+  await expect(at('CoreSay')).toContainText('Two pairs have come apart', slow);
+  await at('Play').click();
+  await at('Shares').scrollIntoViewIfNeeded();
+  await page.waitForTimeout(300);
+  await at('Core').scrollIntoViewIfNeeded();
+  await page.waitForTimeout(300);
+  await expect(at('Play')).toContainText('Play');
+  for (const [part, id] of [['none', 'Muon'], ['full', 'Muon'], ['plates', 'Plates'], ['one', 'Core']]) {
+    await page.goto(new URL('trapped_light.html', lab).href + '#ball/lean/' + part);
+    await expect(at(id)).toBeInViewport();
+    await expect(at('Play')).toContainText('Pause');
+    const now = await looks(id);
+    await expect.poll(() => looks(id), slow).not.toBe(now);
+  }
+  await page.setViewportSize({ width: 360, height: 780 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
   expect(errors).toEqual([]);
 });
 

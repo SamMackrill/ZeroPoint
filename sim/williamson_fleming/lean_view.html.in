@@ -1,0 +1,81 @@
+<style>
+#ballLab .blStage canvas:is(#blLeanCore,#blLeanPlates,#blLeanMuon){height:clamp(300px,38vw,460px)}#ballLab :is(#blLeanCore,#blLeanPlates){cursor:grab;touch-action:pan-y}#ballLab :is(#blLeanCore,#blLeanPlates):active{cursor:grabbing}
+#ballLab :is(#blLeanCoreSay,#blLeanPlatesSay,#blLeanMuonSay){min-height:7em}#ballLab :is(#blLeanCloud,#blLeanSink,#blLeanHop){height:220px}#ballLab :is(#blLeanShould,#blLeanDid){font-size:clamp(28px,2.9vw,36px);letter-spacing:-.03em}#ballLab #blLeanShares{height:clamp(250px,28vw,320px)}#ballLab .blRow:is(:has(#blLeanMany),:has(#blLeanField)){grid-template-columns:minmax(0,.7fr) minmax(80px,1fr) 8.6em}#blView_lean .blRow output{overflow-wrap:anywhere}#ballLab .blRow:has(#blLeanLine){grid-template-columns:auto minmax(0,1fr)}#blView_lean select{max-width:100%;justify-self:start}
+</style>
+<div id="blView_lean" hidden>
+ <h2>What do many charges do to the pairs?</h2>
+ <div class="blPair blStage">
+  <div><div class="blBox"><canvas id="blLeanCore" tabindex="0" role="img" aria-label="A nucleus with many protons in the middle, and pairs of the aether all round it. Their blue minus ends lean towards it. A blue glow close to the nucleus and an orange one further out show the charge that the pairs move beyond their share. Drag to turn the picture, or use the arrow keys."></canvas></div>
+   <div class="blBar"><button id="blLeanPlay">▶ Play</button></div>
+   <div class="blRow"><label for="blLeanMany">Protons</label><input id="blLeanMany" type="range" min="1" max="176" step="1" value="82"><output id="blLeanManyOut" for="blLeanMany"></output></div>
+   <p class="note">The glow is worked out. It is the charge that the pairs bring in (blue, minus) or leave behind (orange, plus) beyond their share, and it is brighter where there is more. The sticks are a drawing, and lean far more than real ones. Distances are squeezed, so that all of it fits. Drag to turn it.</p>
+  </div>
+  <div>
+   <div class="blBoth"><div><span>Beyond their share the pairs bring in</span><div class="big" id="blLeanMore"></div><span>of one electron’s charge</span></div><div class="amber"><span>Next to one proton, that is</span><div class="big" id="blLeanTimes"></div><span id="blLeanCube"></span></div></div>
+   <p class="t" id="blLeanCoreSay" aria-live="polite"></p>
+   <canvas id="blLeanCloud" class="blPlot" role="img" aria-label="The charge that the pairs have gathered beyond their share, against the distance from the nucleus. Close in it is minus, and from about 1,000 fm on nothing is left of it."></canvas>
+  </div>
+ </div>
+ <div class="blPair">
+  <div><p class="t"><strong>What Fleming says.</strong> A charge is a unit polariser, and “the polarization of the quantum field is uniform for any polarizer–particle”. Then each of the 82 protons in lead should line up as much of the aether as one proton does alone. In Dirac’s full aether that holds as long as the pull is weak. Close to many charges the pull is strong, and there the pairs lean a little more than their share.</p></div>
+  <div><p class="t"><strong>Why more, and not less?</strong> We expected less, since a pair that leans gets stiffer. It does, and that takes away 2 parts. But a field doesn’t just bend the pairs. It also drives the waves along, so each pair’s lean keeps changing, and that carries it further. This adds 9 parts. Together that makes 7, and those 7 are just what Werner Heisenberg and Hans Euler found in 1936 for a strong field, by another road.</p></div>
+ </div>
+ <h2>Has anybody seen that?</h2>
+ <div class="blBar blPicks" id="blLeanHow"><button data-k="none">No pairs</button><button data-k="even">Each does its share</button><button data-k="full">As they really lean</button></div>
+ <div class="blPair blStage">
+  <div><div class="blBox"><canvas id="blLeanMuon" role="img" aria-label="A muon goes round a nucleus among the pairs, falls to the next orbit, and lets go of a flash of light. Below, a scale shows what a detector should read, and what it did read."></canvas></div>
+   <div class="blRow"><label for="blLeanLine">Which fall</label><select id="blLeanLine"></select></div>
+   <p class="note">The orbits and the nucleus have their true sizes. The sticks and the blue glow stand for the pairs. The scale at the bottom shows real numbers.</p>
+  </div>
+  <div>
+   <div class="blBoth"><div><span>The flash should have</span><div class="big" id="blLeanShould"></div><span id="blLeanWho"></span></div><div class="amber"><span>The detector read</span><div class="big" id="blLeanDid"></div><span id="blLeanSure"></span></div></div>
+   <p class="t" id="blLeanMuonSay" aria-live="polite"></p>
+   <p class="t"><strong>Why a muon?</strong> It is like an electron, only 207 times as heavy, so it goes round 207 times closer. In lead it runs within 80 fm of the nucleus, deep among the pairs that lean the most. When it falls to the next orbit, it lets go of an X-ray, and that can be read to a few parts in 100,000.</p>
+  </div>
+ </div>
+ <canvas id="blLeanShares" class="blPlot" role="img" aria-label="What the pairs did in each of 14 readings, next to what they would do if each did just its share. In mercury, thallium and lead the readings lie near 98 per cent, as our sum says. In barium they lie near 100, and our sum says 99."></canvas>
+ <p class="blKey"><span style="color:var(--amber)">read, with one standard error</span><span style="color:var(--sea)">our sum</span><span style="color:var(--sub)">100%: each does its share</span></p>
+ <div class="blPair">
+  <div><p class="t"><strong>In the heavy metals the pairs lean more.</strong> If they do, they hide a little more of the nucleus, and pull a bit less on the muon. In mercury, thallium and lead, the pairs did <span id="blLeanRead"></span> of their share. Our sum says <span id="blLeanOurs"></span>. So detectors have told the two apart. One reading in lead does fit the plain share better, but all eight together settle it.</p></div>
+  <div><p class="t"><strong>In barium they can’t tell.</strong> With 56 protons the difference is about as big as the errors, and these readings lie a little nearer to the plain share. In 1977 a team in Canada <a href="https://doi.org/10.1103/PhysRevLett.39.307" target="_blank" rel="noopener">measured eleven lines in five elements</a>. On average, the full sum over the pairs was off by 0.18%, give or take 0.15. The lean beyond their share is ten times that in lead.</p></div>
+ </div>
+ <h2>Can a field pull too hard?</h2>
+ <div class="blPair blStage">
+  <div><div class="blBox"><canvas id="blLeanPlates" tabindex="0" role="img" aria-label="Aether between two charged plates. The pairs lean with the field. If the field is strong enough, a pair is torn out now and then, and its electron and positron fly to the plates. Drag to turn the picture, or use the arrow keys."></canvas></div>
+   <div class="blRow"><label for="blLeanField">Field</label><input id="blLeanField" type="range" min="0" max="3" step="0.05" value="1.2"><output id="blLeanFieldOut" for="blLeanField"></output></div>
+   <p class="note">Worked out live. The box is 6 pm long, and pairs come out as often as they really would. The time runs a thousand million million million times slower. Pairs that are out don’t weaken the field here.</p>
+  </div>
+  <div>
+   <div class="blBoth"><div><span>Torn out so far</span><div class="big" id="blLeanCount"></div><span>pairs</span></div><div class="amber"><span>A wave that is driven past jumps</span><div class="big" id="blLeanChance"></div><span>of the time</span></div></div>
+   <p class="t" id="blLeanPlatesSay" aria-live="polite"></p>
+   <canvas id="blLeanHop" class="blPlot" role="img" aria-label="The two places of one wave: a lower and an upper curve, which come closest in the middle. The field drives the wave along the lower one. In the middle a part of it jumps to the upper one."></canvas>
+   <p class="blKey"><span style="color:var(--blue)">the full place below</span><span style="color:var(--amber)">the empty one above</span></p>
+  </div>
+ </div>
+ <h2>How many protons can the aether bear?</h2>
+ <div class="blPair blStage">
+  <div><canvas id="blLeanSink" class="blPlot" role="img" aria-label="The energy of the innermost place for an electron, against the number of protons. It sinks faster and faster, and meets the sea at 170."></canvas>
+   <p class="blKey"><span style="color:var(--sea)">the innermost place for an electron</span><span style="color:var(--blue)">the full sea</span></p></div>
+  <div><p class="t"><strong>About 170.</strong> The more protons, the deeper the innermost place for an electron. At about 170 it is as deep as the full sea itself. Then a wave from the sea can fall into it, and leaves a hole behind. The hole is a real positron, and it flies off. This happens twice, and then the nucleus looks as if it had two protons fewer. Set the first slider to 170 or more to see it.</p>
+   <p class="t"><strong>Nobody has been there.</strong> The heaviest nucleus that was ever made has 118. Two nuclei of uranium that just touch have 184 for a moment, but only for about 10⁻²¹ seconds. Positrons do come out then, but so far <a href="https://arxiv.org/abs/1604.08690" target="_blank" rel="noopener">nobody could tell</a> if any of them came this way.</p></div>
+ </div>
+ <h2>What else did instruments read in strong fields?</h2>
+ <div class="scroll"><table class="blWords"><thead><tr><th>What</th><th>What they read</th><th>What the full aether says</th></tr></thead><tbody>
+  <tr><th>Two gold nuclei fly past each other, <a href="https://arxiv.org/abs/1910.12400" target="_blank" rel="noopener">STAR, 2021</a></th><td>6,085 pairs of electron and positron</td><td>The two fields together pull pairs out</td></tr>
+  <tr><th>Strong laser light meets hard light, <a href="https://doi.org/10.1103/PhysRevLett.79.1626" target="_blank" rel="noopener">E-144, 1997</a></th><td>106 ± 14 positrons</td><td>Light is a field too, so it can do the same</td></tr>
+  <tr><th>Light meets light, <a href="https://arxiv.org/abs/2008.05355" target="_blank" rel="noopener">ATLAS, 2020</a> and <a href="https://arxiv.org/abs/2412.15413" target="_blank" rel="noopener">CMS, 2024</a></th><td>CMS saw two flashes push each other aside 26 times. About 12 of those would have come from other things</td><td>One flash makes the pairs lean, and the other one feels it</td></tr>
+  <tr><th>Light in a magnet of 2.5 tesla, <a href="https://arxiv.org/abs/2005.12913" target="_blank" rel="noopener">PVLAS, 2020</a></th><td>Its two ways to swing differ in speed by 12 ± 17 parts in 10²³. So nothing was seen</td><td>By <span id="blLeanSlow"></span> parts in 10²³. They would have to look seven times closer</td></tr>
+  <tr><th>X-rays from a star with a huge magnetic field, <a href="https://doi.org/10.1038/s41586-026-10859-z" target="_blank" rel="noopener">IXPE, 2026</a></th><td>Up to nearly 80% of the light swings the same way</td><td>Strong fields keep light in line. That would explain it, says the team. It isn’t a proof yet</td></tr>
+ </tbody></table></div>
+ <p class="note">We only worked out the number for the magnet. The others are here because they show the same thing happen.</p>
+ <div class="blPair">
+  <div><p class="t"><strong>And one electron?</strong> Its pull is weak nearly everywhere. At a distance of <a href="#ball/beat">Williamson’s loop</a> it has 3% of the strength that tears pairs out in a wide space. So round one electron, Fleming’s rule holds very well: twice the pull, twice the lean. Only closer than about 30 fm is its field stronger than that. Even there it can’t tear anything out, because it ends too soon.</p></div>
+  <div><p class="t"><strong>What does Fleming expect beyond that?</strong> In his paper <em>The Origin and Arrow of Time</em> he wonders if a pair of electron and positron could turn into an electron and a proton, where the energy is packed as tightly as in the strongest fields. That could be how matter began. Nobody has seen it. The field of <a href="https://doi.org/10.1364/OPTICA.420520" target="_blank" rel="noopener">the strongest laser of 2021</a> would have to be about 1,500 times stronger for that.</p></div>
+ </div>
+ <h2>What we put in, and what is missing</h2>
+ <div class="blPair">
+  <div><p class="t"><strong>We chose nothing to make it fit.</strong> We took Dirac’s waves, the size of each nucleus as others have measured it, and the weight of the muon. For lead we then followed all waves of the full sea, from the nucleus out. The total charge that the pairs move comes to nothing, as it must. For uranium with a single electron, our three numbers agree with <a href="https://arxiv.org/abs/2611.05978" target="_blank" rel="noopener">the published ones</a> to 0.05 eV.</p></div>
+  <div><p class="t"><strong>What we took over.</strong> Some small effects aren’t from the pairs that we follow: light that jostles the muon, the electrons outside, and the nucleus giving way a little. Together they make about 70 eV of 431,000 in lead. We took them from <a href="https://www.slac.stanford.edu/pubs/slacpubs/1750/slac-pub-1889.pdf" target="_blank" rel="noopener">a review of 1977</a>, where the readings are too. They are sure to about 5 eV. The lean beyond their share makes 43.</p></div>
+ </div>
+ <p class="note" id="blLeanFine"></p>
+</div>
