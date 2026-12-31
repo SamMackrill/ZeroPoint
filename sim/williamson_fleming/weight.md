@@ -73,7 +73,9 @@ So a tiny difference in the pull makes a huge one in the weight.
 
 **This is where our idea falls short.** For such a pull the edge lies at π/3 of ħc. A charge has only 1/137. That is 144 times too weak. Close to Planck's length a charge is about twice as strong, as we found in [How strong is a charge?](strength.md), but that is still 70 times too weak. Even with the heavy proton family that Fleming predicts it is 25 times too weak. For this sum we let two waves swap one piece of light after another and left out swaps that cross. Other ways to do it move the edge a little, but not a hundredfold.
 
-So something else has to hold the pairs tipped. Fleming's pairs also hold on to their neighbours, as molecules do. We know of nobody who has worked out how hard.
+Fleming says that pairs also hold on to each other as molecules do. Two pairs of a real electron and positron do that, [as was seen in 2007](https://pubmed.ncbi.nlm.nih.gov/17851519). But their hold is only 0.4 eV, a millionth of an electron's weight. It comes from the same charges, so it can't do better than they do.
+
+So something else has to hold the pairs tipped. Among protons something does. By the measure that gives 1/137 for a charge, the hold of a pion on a proton is 14. That is 1,900 times as much, and far more than it takes. For electrons nobody has seen a pull like that.
 
 ## Has anybody seen it?
 
@@ -117,4 +119,4 @@ His picture of it has a snag. This particle has been seen to turn into two flash
 
 ## What next?
 
-We want to know how hard two neighbouring pairs hold on to each other, from what has been read. If Fleming's pull between pairs is strong enough, it could take the place of the one that we put in.
+Both parts of an electron's wave run at the speed of light, just as light does. Fleming says that light is itself made of pairs. So next we ask if light and an electron are one and the same stuff.
