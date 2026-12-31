@@ -16,7 +16,7 @@ Say that the electron has the share u of the light's energy, and a push k to one
 
 α/2π² · ((u² + (1 − u)²)k² + m²) / (k² + m²)²
 
-times, where α is 1/137 and m is the weight of an electron. We found that with the waves themselves, and it agrees with this well-known formula.
+times, where α is 1/137 and m is the weight of an electron. We found that with the waves themselves, and it agrees with the formula that has long been in use ([a review of 1975](https://doi.org/10.1016/0370-1573(75)90009-5)). That is what we want: Fleming's pairs should lead to what was read, not away from it.
 
 ## What gives light its two ways to swing?
 
@@ -119,7 +119,6 @@ On our row they ran straight through each other. In full space a pair in one fla
 ## What is wrong with it?
 
 - **We put light in.** Maxwell's light is there from the start, and the pairs come out of it. So we haven't made light out of pairs. We have shown how many of them there are.
-- **It is not new.** Such sums have been in print for a long time, and we check ours against [a review of 1975](https://doi.org/10.1016/0370-1573(75)90009-5). New is only that we ask Fleming's questions of them.
 - **OPAL's errors aren't independent of each other.** We took them as if they were. The error on our weight could be somewhat larger.
 - **The picture in the lab is a picture.** How wide the pairs open, how they share the energy and which way they go is drawn by lot, as often as the sum says. The paths between are drawn, not worked out. And a real flash is far longer next to its pairs, and they are far rarer.
 - **What was read are muons.** We haven't looked for such readings on electrons in light.
