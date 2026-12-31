@@ -1177,12 +1177,12 @@ test('the overview answers each question and opens the lab behind it', async ({ 
     await page.goto(edition.href);
     await expect(page.locator('#blTitle')).toHaveText('How close are we to an electron?');
     const cards = page.locator('.blCard');
-    await expect(cards).toHaveCount(47);
+    await expect(cards).toHaveCount(48);
     await expect(page.locator('#blCards h2')).toHaveCount(8);
     // What an electron has to do comes first, and each line opens its lab
     const needs = page.locator('#blNeeds a');
     await expect(needs).toHaveCount(14);
-    await expect(page.locator('#blCount')).toHaveText('4 done, 7 partly, 3 still to do.');
+    await expect(page.locator('#blCount')).toHaveText('5 done, 7 partly, 2 still to do.');
     for (let i = 0; i < 14; i++) {
       await page.goto(edition.href + '#ball/story');
       const [view, part] = (await needs.nth(i).getAttribute('href'))!.slice('#ball/'.length).split('/');
@@ -1256,6 +1256,8 @@ test('the overview answers each question and opens the lab behind it', async ({ 
         await expect(page.locator('#blApartSay')).toContainText('part again');
       } else if (view === 'topple') {
         await expect(page.locator('#blToppleSay')).toContainText('still tumbling');
+      } else if (view === 'polarise') {
+        await expect(page.locator('#blPolariseSay')).toContainText('It sits in the very middle');
       } else if (view === 'alike') {
         await expect(page.locator('#blAlikeSay')).toContainText('you can’t tell them apart');
       } else if (view === 'nuclei') {
@@ -1319,7 +1321,7 @@ test('the overview answers each question and opens the lab behind it', async ({ 
     await page.goto(edition.href + '#ball/pairs');
     await page.locator('#blMode [data-k=story]').click();
     await cards.nth(0).click();
-    await expect(page.locator('#blView_both')).toBeVisible();
+    await expect(page.locator('#blView_polarise')).toBeVisible();
   }
   // How many electron charges it takes to hold one quantum of light
   await page.goto(new URL('trapped_light.html', lab).href + '#ball/free/quantum');
@@ -3574,6 +3576,113 @@ test('an electron stays upright after a light knock, tumbles after a hard one, a
   for (const id of ['Why', 'Gone', 'Who', 'Fine']) await expect(at(id)).toContainText(/\d/);
   await page.goto(new URL('trapped_light.html', lab).href + '#ball/topple/light');
   await expect(at('LightShow')).toHaveAttribute('aria-pressed', 'true');
+  await page.setViewportSize({ width: 390, height: 844 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  expect(errors).toEqual([]);
+});
+
+test('a wave that turns polarises the aether, and so it is a charge, offline', async ({ page, context }) => {
+  test.setTimeout(300_000);
+  const slow = { timeout: 120_000 };
+  const { set, still, films, pushes, lines, strong } = JSON.parse(await readFile(new URL('polarise.json', lab), 'utf8'));
+  const errors: string[] = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await context.setOffline(true);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const at = (id: string) => page.locator(`#blPolarise${id}`);
+  const looks = (id: string) => at(id).evaluate((c: HTMLCanvasElement) => c.toDataURL());
+  // The card on the front page shows the usual one, whatever is set in the lab later on.
+  const card = () => page.locator('.blCard[href="#ball/polarise/minus"] canvas').evaluate((c: HTMLCanvasElement) => c.toDataURL());
+  await page.goto(new URL('trapped_light.html', lab).href + '#ball/story');
+  const cover = await card();
+  await page.goto(new URL('trapped_light.html', lab).href + '#ball/polarise/minus');
+  await expect(page.locator('#blTitle')).toHaveText('What polarises the aether?');
+  await expect(at('Left')).toHaveText(`${still.pm.toFixed(2)} pm`);
+  await expect(at('Right')).toHaveText(still.g.toFixed(2));
+  await expect(at('Say')).toContainText('That is a minus charge');
+  // Turned the other way it is a positron. If it only swings, it has no charge.
+  const electron = await looks('Stage'), marked = await looks('Map');
+  await at('Plus').click();
+  await expect(at('Say')).toContainText('That is a plus charge');
+  expect(await looks('Stage')).not.toBe(electron);
+  await at('Swing').click();
+  await expect(at('Say')).toContainText('It has no charge');
+  await expect(at('Right')).toHaveText('0');
+  expect(await looks('Map')).not.toBe(marked);
+  await at('Minus').click();
+  expect(await looks('Map')).toBe(marked);
+  // Other rules are worked out on the spot, and come out as in the long sums.
+  const other = lines.find((q: { pull: number; firm: number }) => q.pull === 10 && q.firm === .5);
+  await at('Pull').fill('10');
+  await at('Firm').fill('5');
+  await expect(at('Left')).toHaveText(`${other.pm.toFixed(2)} pm`);
+  await expect(at('Right')).toHaveText(other.g.toFixed(2));
+  const heavy = strong.find((q: { pull: number; firm: number; charge: number }) => q.pull === 10 && q.firm === .5 && Math.round(q.charge) === 8);
+  await at('Charge').fill('8');
+  await expect(at('Left')).toHaveText(`${heavy.pm.toFixed(2)} pm`);
+  await expect(at('Say')).toContainText('and so it is bigger');
+  await at('Charge').fill('0.5');
+  await expect(at('Say')).toContainText('a hair smaller');
+  // With nine times the charge ours would weigh less if it ran free, but it is still there.
+  await at('Usual').click();
+  await at('Charge').fill('9');
+  await expect(at('Say')).toContainText('not for good');
+  await expect(at('Left')).toHaveText(`${strong.find((q: { pull: number; charge: number }) => q.pull === set.pull && Math.round(q.charge) === 9).pm.toFixed(2)} pm`);
+  // If they hardly act on each other, nothing holds the wave.
+  await at('Charge').fill('1');
+  await at('Pull').fill('4');
+  await at('Firm').fill('8');
+  await expect(at('Left')).toHaveText('–');
+  await expect(at('Say')).toContainText('nothing holds the wave');
+  await page.goto(new URL('trapped_light.html', lab).href + '#ball/story');
+  expect(await card()).toBe(cover);
+  await page.goto(new URL('trapped_light.html', lab).href + '#ball/polarise/minus');
+  await at('Usual').click();
+  await expect(at('Left')).toHaveText(`${still.pm.toFixed(2)} pm`);
+  await at('Ball').fill('4.6');
+  await expect(at('BallOut')).toHaveText('4.6 pm');
+  // The picture turns under the arrow keys.
+  const front = await looks('Stage');
+  await at('Stage').focus();
+  await page.keyboard.press('ArrowLeft');
+  expect(await looks('Stage')).not.toBe(front);
+  // In the flat world the wheels are wound when the charges part, and all is as before once they are together again.
+  await expect(at('FlatSay')).toContainText('Now they cancel');
+  await at('Split').click();
+  await expect(at('FlatSay')).toContainText('wherever you drag them', slow);
+  const plain = await looks('Flat');
+  await at('Wheels').click();
+  await expect(at('Wheels')).toHaveAttribute('aria-pressed', 'true');
+  expect(await looks('Flat')).not.toBe(plain);
+  await at('Join').click();
+  await expect(at('FlatSay')).toContainText('Now they cancel', slow);
+  // With reduced motion each film stands at its end.
+  const left = (name: string) => (100 * films[name].rows.at(-1)[set.rows.indexOf('count')]).toFixed(0) + '%';
+  for (const [name, button, words] of [['even', 'EvenShow', 'It stays whole'], ['half', 'HalfShow', 'has torn off'], ['twist', 'TwistShow', 'has torn off'], ['apart', 'ApartShow', 'too much for it']] as const) {
+    await at(button).click();
+    await expect(at(button)).toHaveAttribute('aria-pressed', 'true');
+    await expect(at('Kept')).toHaveText(left(name));
+    await expect(at('FilmSay')).toContainText(words);
+  }
+  const over = await looks('Film');
+  await at('Seek').fill('0');
+  await expect(at('Kept')).toHaveText('100%');
+  await expect(at('SeekOut')).toHaveText('0 zs');
+  await expect.poll(() => looks('Film'), slow).not.toBe(over);
+  // The texts have their numbers, and the charts something on them.
+  for (const id of ['MapSay', 'MapMore', 'Two', 'Fine']) await expect(at(id)).toContainText(/\d/);
+  await expect(at('Rows').locator('tr')).toHaveCount(9);
+  for (const id of ['Line', 'Counts', 'Map']) expect(await at(id).evaluate((c: HTMLCanvasElement) => c.getContext('2d')!.getImageData(0, 0, c.width, c.height).data.some(v => v > 0))).toBe(true);
+  // And so has the file that one can save.
+  await page.locator('details', { has: page.locator('#blCSV') }).evaluate((details: HTMLDetailsElement) => { details.open = true; });
+  const [saved] = await Promise.all([page.waitForEvent('download'), page.locator('#blCSV').click()]);
+  const rows = (await readFile(await saved.path(), 'utf8')).split(/\r?\n/), starts = (text: string) => rows.filter(line => line.startsWith(text)).length;
+  expect(starts('polarises_the_aether,half,')).toBe(films.half.rows.length);
+  expect(starts('wave_in_its_own_hole,')).toBe(lines.length + strong.length + 1);
+  expect(starts('wave_after_a_push,')).toBeGreaterThan(pushes.length);
+  // A link can open one of the films.
+  await page.goto(new URL('trapped_light.html', lab).href + '#ball/polarise/even');
+  await expect(at('EvenShow')).toHaveAttribute('aria-pressed', 'true');
   await page.setViewportSize({ width: 390, height: 844 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
   expect(errors).toEqual([]);

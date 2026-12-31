@@ -123,6 +123,8 @@ With a charge about forty times an electron's or more, the magnet is about right
 
 ## Its charge sits at one end
 
+**This is a fault of our model, and not something that we found out about electrons.** If the wave makes the charge itself, it sits in the middle ([What polarises the aether?](polarise.md)).
+
 With a strong charge everything lies evenly round the middle. With one as weak as an electron's it doesn't. The wave then keeps the pairs from agreeing in a wide space by itself. The charge weighs less than a hundredth of the whole, and it no longer holds the wave in place. It slips to one end of that space, along the line about which the whole thing spins.
 
 We saw it in the electric field far out, and worked out from where a small charge would make a field like that:

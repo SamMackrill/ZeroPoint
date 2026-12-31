@@ -1,0 +1,62 @@
+<style>
+#ballLab .blStage canvas#blPolariseStage{height:clamp(340px,48vw,600px);cursor:grab;touch-action:pan-y}#ballLab #blPolariseStage:active{cursor:grabbing}
+#ballLab .blStage canvas#blPolariseFlat{height:clamp(240px,40vw,480px);cursor:pointer;touch-action:none}#ballLab .blStage canvas#blPolariseFilm{height:clamp(250px,40vw,480px)}
+#ballLab #blPolariseSay,#ballLab #blPolariseFilmSay{min-height:6em}#ballLab #blPolariseLine{height:210px}#ballLab #blPolariseCounts{height:190px}#ballLab .blRow{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(80px,1fr) 4.6em;gap:6px 10px;align-items:center;font-size:13px;margin:8px 0}#ballLab .blRow input{width:100%;min-width:0}#ballLab .blRow output{font:600 13px var(--mono);text-align:right}
+</style>
+<div id="blView_polarise" hidden>
+ <div class="blBar blPicks"><button id="blPolariseMinus">It turns one way: an electron</button><button id="blPolarisePlus">It turns the other way: a positron</button><button id="blPolariseSwing">It only swings to and fro</button></div>
+ <div class="blPair blStage">
+  <div><div class="blBox"><canvas id="blPolariseStage" tabindex="0" role="img" aria-label="An electron made of a wave that turns. All round it the pairs line up with it. Drag to turn the picture, or use the arrow keys."></canvas></div>
+   <div class="blBar"><button id="blPolarisePlay">▶ Play</button><button id="blPolariseUsual">Our usual rules</button></div>
+   <p class="note">Worked out live. Drag to turn the picture. The blue cloud is the wave, and the gold specks go along with it. The little hands show how it turns, a hundred million million million times more slowly than it does. The white arrow is its spin. The sticks are Fleming’s pairs, red at the plus end and blue at the minus end. We let them line up much more than they would, so that you can see it.</p>
+  </div>
+  <div>
+   <div class="blBoth"><div><span>Its radius</span><div class="big" id="blPolariseLeft"></div><span>Fleming expects 1.2 to 1.6 pm</span></div><div class="amber"><span>As a magnet (g)</span><div class="big" id="blPolariseRight"></div><span>a real one has 2.002</span></div></div>
+   <p class="t" id="blPolariseSay" aria-live="polite"></p>
+   <div class="blRow"><label for="blPolariseBall">Count the charge in a ball of radius</label><input id="blPolariseBall" type="range" min="0.2" max="4.6" step="0.1" value="1.2"><output id="blPolariseBallOut" for="blPolariseBall"></output><label for="blPolarisePull">How strongly wave and pairs act on each other</label><input id="blPolarisePull" type="range" min="4" max="20" step="0.25" value="6"><output id="blPolarisePullOut" for="blPolarisePull"></output><label for="blPolariseFirm">How firmly pairs agree with each other</label><input id="blPolariseFirm" type="range" min="0" max="8" step="1" value="3"><output id="blPolariseFirmOut" for="blPolariseFirm"></output><label for="blPolariseCharge">How strong its charge is</label><input id="blPolariseCharge" type="range" min="0" max="12" step="0.5" value="1"><output id="blPolariseChargeOut" for="blPolariseCharge"></output></div>
+   <canvas id="blPolariseLine" class="blPlot" role="img" aria-label="How much of the charge is inside a ball round the middle, against the radius of the ball, and how far the pairs agree there. Beyond about 3 picometres nearly all of the charge is inside."></canvas>
+   <p class="blKey"><span style="color:var(--sea)">how much of the charge is inside</span><span style="color:var(--lilac)">how far the pairs agree</span></p>
+  </div>
+ </div>
+ <h2>How can a wave line up pairs that it never touches?</h2>
+ <div class="blPair blStage">
+  <div><div class="blBox"><canvas id="blPolariseFlat" tabindex="0" role="img" aria-label="A flat sheet of pairs with a plus and a minus on it. Drag one of the charges, or move the minus with the arrow keys."></canvas></div>
+   <div class="blBar"><button id="blPolariseSplit">▶ Pull them apart</button><button id="blPolariseJoin">Put them together</button><button id="blPolariseWheels" aria-pressed="false">Show the wheels</button></div>
+   <p class="note">Worked out live, in a flat world. Drag the plus or the minus with a finger or the mouse. A dashed ring counts how much field comes out of it. Where the sheet glows, the wheels are turning.</p>
+  </div>
+  <div>
+   <p class="t"><strong>It winds the wheels as it goes by.</strong> At first the plus and the minus sit in the same place. No pair lines up, and no wheel is wound. Now pull them apart. Each time a charge goes past a wheel, it winds it by a fixed amount: a plus one way, a minus the other way. Wound wheels wind their neighbours, and so it spreads, at light speed. That is all that we told them.</p>
+   <p class="t" id="blPolariseFlatSay" aria-live="polite"></p>
+   <p class="t"><strong>So nobody has to tell the pairs far away that there is a charge.</strong> The wheels remember what went by. However the winding spreads out, a ring round the charge always counts the same. That is why you can’t see from outside how big a charge is, or what is in it.</p>
+  </div>
+ </div>
+ <h2>Does it last?</h2>
+ <div class="blBar blPicks"><button id="blPolariseEvenShow">▶ Push all of it</button><button id="blPolariseHalfShow">▶ Push only its upper half</button><button id="blPolariseTwistShow">▶ Twist it</button><button id="blPolariseApartShow">▶ Twist it harder</button></div>
+ <div class="blPair blStage">
+  <div><div class="blBox"><canvas id="blPolariseFilm" role="img" aria-label="Two films side by side. On the left the new electron gets a push. On the right our last one gets a knock, and topples."></canvas></div>
+   <div class="blBar"><label for="blPolariseSeek">Go to</label><input id="blPolariseSeek" type="range" min="0" max="1000" step="1" value="0"><output id="blPolariseSeekOut" class="blClock" for="blPolariseSeek"></output></div>
+   <p class="note">Films of our long runs. On the left is the new electron. An electric field pushes it for about 14 zeptoseconds, and we go along with it. On the right is our last one after a hard knock, which brought 65 keV. That wasn’t the same kind of knock, but it shows what went wrong there.</p>
+  </div>
+  <div>
+   <div class="blBoth"><div><span>Of the wave there is</span><div class="big" id="blPolariseKept"></div><span id="blPolariseKeptSay"></span></div><div class="amber"><span>Its spin</span><div class="big" id="blPolariseSpin"></div><span>an electron has 0.5</span></div></div>
+   <p class="t" id="blPolariseFilmSay" aria-live="polite"></p>
+   <canvas id="blPolariseCounts" class="blPlot" role="img" aria-label="How much of the wave is left at the end, against how much energy the push brought. Even pushes leave nearly all of it. Uneven ones tear some off."></canvas>
+   <p class="blKey"><span style="color:var(--sea)">all of it pushed</span><span style="color:var(--amber)">only its upper half</span><span style="color:var(--lilac)">twisted</span></p>
+  </div>
+ </div>
+ <h2>Do we have to choose the rules just right?</h2>
+ <div class="blPair">
+  <div><p class="t" id="blPolariseMapSay"></p><p class="t" id="blPolariseMapFall"></p><p class="t" id="blPolariseMapMore"></p></div>
+  <div><canvas id="blPolariseMap" class="blPlot tall" role="img" aria-label="Every electron that holds itself, for many rules: how strong a magnet it is, against its radius. They all lie close together. The bigger ones are nearer to a real electron’s magnet."></canvas><p class="blKey" id="blPolariseMapKey"></p></div>
+ </div>
+ <h2>What if two of them meet?</h2>
+ <p class="t" id="blPolariseTwo"></p>
+ <h2>How near is it to a real one?</h2>
+ <div class="scroll"><table class="blWords"><thead><tr><th></th><th>Our last one</th><th>This one</th><th>A real one</th></tr></thead><tbody id="blPolariseRows"></tbody></table></div>
+ <h2>What did we put in?</h2>
+ <div class="blPair">
+  <div><p class="t"><strong>The wave is Paul Dirac’s, of 1928.</strong> It is really two waves, and both go at light speed. One turns right-handed about the way that it goes, and the other left-handed. The pairs keep turning the one into the other, and that gives them weight. Turn such a wave round once, and it comes back upside down. Only after two turns is it as it was, like the light on John Williamson’s double loop. But its spin of ½ was in it from the start. We didn’t get it out of light, which has a spin of 1. How light could turn into such a wave is still open.</p><p class="t"><strong>The positron is Dirac’s too.</strong> In our sums the charge is simply how much there is of the wave. One that turns the other way has an energy below zero, and still the same charge. Dirac thought that all such places are taken already. If one is empty, it looks like a wave with the opposite charge and an energy above zero. That is how he came to the positron.</p><p class="t"><strong>It makes its own place to stay.</strong> Where there is much of the wave, the pairs agree less, and there it weighs less. So it sits in a hole that it makes for itself. Williamson wrote that the field is held by the mass, and the mass by the field. This is one way to do that.</p></div>
+  <div><p class="t"><strong>Wheels between the pairs.</strong> James Clerk Maxwell thought of them, and Fleming has none. Without them our pairs could make no charge in real space, as we found in <a href="#ball/hedgehog/plus">Charge in real space</a>. In the flat world above they follow Maxwell’s laws, and nothing else.</p><p class="t"><strong>We gave it one electron’s worth.</strong> How much a wave winds the wheels is a rule for the whole aether, so it is the same for every wave. That fits what Fleming says: there is a unit of charge because space is as easy to polarise for one thing as for another. But a wave could come in any amount, half of one or two. Nature allows only whole ones. We chose one, and nothing here says why.</p></div>
+ </div>
+ <p class="note" id="blPolariseFine"></p>
+</div>
