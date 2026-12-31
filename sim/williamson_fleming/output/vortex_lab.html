@@ -14945,7 +14945,9 @@ const glints=(()=>{
  const go=()=>{if(!calm()&&!playing)toggle()};
  function setup(){
   numbers();for(const b of el("Way").children)b.onclick=()=>pick(b.dataset.k);for(const b of el("Sharp").children)b.onclick=()=>{sharp=+b.dataset.k;heldAll()};
-  const soon=f=>{let due=0;return ()=>{cancelAnimationFrame(due);due=requestAnimationFrame(f)}};el("Fine").oninput=soon(()=>{swarm.all=swarm.all.filter(p=>p.wide>=finest());flyAll()});el("Weigh").oninput=soon(heldAll);el("Deep").oninput=soon(allAll);
+  const soon=f=>{let due=0;return ()=>{cancelAnimationFrame(due);due=requestAnimationFrame(f)}};let cut=finest();
+  // If finer ones may come in, all are drawn anew, or there would be too many wide ones
+  el("Fine").oninput=soon(()=>{const d=finest();swarm.all=d<cut?[]:swarm.all.filter(p=>p.wide>=d);cut=d;flyAll()});el("Weigh").oninput=soon(heldAll);el("Deep").oninput=soon(allAll);
   const s=el("Fly"),turn=(a,b)=>{yaw=clamp(a,-1.45,1.45);tilt=clamp(b,-1.2,1.2);flyDraw()};let from=null;
   s.onpointerdown=e=>{s.setPointerCapture(e.pointerId);from=[e.pointerId,e.clientX,e.clientY,yaw,tilt]};s.onpointermove=e=>{if(from?.[0]===e.pointerId)turn(from[3]-(e.clientX-from[1])*.006,from[4]+(e.clientY-from[2])*.006)};s.onpointerup=s.onpointercancel=s.onlostpointercapture=()=>{from=null};
   s.onkeydown=e=>{const d={ArrowLeft:[1,0],ArrowRight:[-1,0],ArrowUp:[0,1],ArrowDown:[0,-1]}[e.key];if(d){e.preventDefault();turn(yaw+.1*d[0],tilt+.08*d[1])}};
