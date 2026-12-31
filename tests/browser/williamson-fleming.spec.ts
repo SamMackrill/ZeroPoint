@@ -1177,7 +1177,7 @@ test('the overview answers each question and opens the lab behind it', async ({ 
     await page.goto(edition.href);
     await expect(page.locator('#blTitle')).toHaveText('How close are we to an electron?');
     const cards = page.locator('.blCard');
-    await expect(cards).toHaveCount(50);
+    await expect(cards).toHaveCount(51);
     await expect(page.locator('#blCards h2')).toHaveCount(8);
     // What an electron has to do comes first, and each line opens its lab
     const needs = page.locator('#blNeeds a');
@@ -1258,6 +1258,8 @@ test('the overview answers each question and opens the lab behind it', async ({ 
         await expect(page.locator('#blToppleSay')).toContainText('still tumbling');
       } else if (view === 'polarise') {
         await expect(page.locator('#blPolariseSay')).toContainText('It sits in the very middle');
+      } else if (view === 'beat') {
+        await expect(page.locator('#blTremSay')).toContainText('the wave is upside down');
       } else if (view === 'loop') {
         await expect(page.locator('#blRailSay')).toContainText('It follows the loop round every bend');
       } else if (view === 'whole') {
@@ -1325,7 +1327,7 @@ test('the overview answers each question and opens the lab behind it', async ({ 
     await page.goto(edition.href + '#ball/pairs');
     await page.locator('#blMode [data-k=story]').click();
     await cards.nth(0).click();
-    await expect(page.locator('#blView_loop')).toBeVisible();
+    await expect(page.locator('#blView_beat')).toBeVisible();
   }
   // How many electron charges it takes to hold one quantum of light
   await page.goto(new URL('trapped_light.html', lab).href + '#ball/free/quantum');
@@ -3932,6 +3934,115 @@ test('a wave stays on a line in the pairs, and fits on a loop only after two rou
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.goto(new URL('trapped_light.html', lab).href + '#ball/loop/heart');
   await at('Stage').scrollIntoViewIfNeeded();
+  await expect(at('Play')).toContainText('Pause');
+  const early = await looks('Stage');
+  await expect.poll(() => looks('Stage'), slow).not.toBe(early);
+  await at('Play').click();
+  await expect(at('Play')).toHaveText('▶ Play');
+  await page.setViewportSize({ width: 390, height: 844 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  expect(errors).toEqual([]);
+});
+
+test('Dirac’s wave goes round a loop of Williamson’s size by itself, and its charge is a cloud that looks like a point, offline', async ({ page, context }) => {
+  test.setTimeout(300_000);
+  const slow = { timeout: 60_000 };
+  const { set, free, still, sea, lumps, hydrogen } = JSON.parse(await readFile(new URL('beat.json', lab), 'utf8'));
+  const errors: string[] = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await context.setOffline(true);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const at = (id: string) => page.locator(`#blTrem${id}`);
+  const looks = (id: string) => at(id).evaluate((c: HTMLCanvasElement) => c.toDataURL());
+  const number = async (id: string) => parseFloat(await at(id).innerText());
+  await page.goto(new URL('trapped_light.html', lab).href + '#ball/beat/both');
+  await expect(page.locator('#blTitle')).toHaveText('Where is Williamson’s loop in a real electron?');
+  // With reduced motion it stands after one round. The wave is upside down there, and after two it fits.
+  await expect(at('Right')).toHaveText('1.0');
+  await expect(at('Say')).toContainText('After one round it is back where it was, but the wave is upside down');
+  const once = await looks('Stage'), fit = await looks('Fits');
+  await at('Time').fill('2');
+  await expect(at('Say')).toContainText('After two rounds the wave is as it was');
+  await at('Time').fill('0.5');
+  await expect(at('Say')).toContainText('After two it fits');
+  expect(await looks('Stage')).not.toBe(once);
+  expect(await looks('Fits')).not.toBe(fit);
+  // The wider the cloud, the nearer its circle comes to theirs.
+  const sizes: number[] = [];
+  for (const wide of ['1', '2', '3', '4']) {
+    await at('Wide').fill(wide);
+    await expect(at('WideOut')).toHaveText(`${(+wide * set.pm).toFixed(2)} pm`);
+    sizes.push(await number('Left'));
+  }
+  expect(sizes).toEqual([...sizes].sort());
+  expect(sizes[0]!).toBeLessThan(.15);
+  expect(sizes[3]!).toBe(.19);
+  // With waves above zero only, the middle stays where it is.
+  await at('Waves').locator('[data-k=above]').click();
+  await expect(at('Say')).toContainText('Now it doesn’t tremble');
+  await expect(at('Say')).toContainText(`${still.at(-1).magnet.toFixed(2)} times as strong`);
+  await expect(at('Left')).toHaveText('0.00 pm');
+  await expect(at('Right')).toHaveText('–');
+  // An empty aether leaves the charge in a point. A full one spreads it out.
+  await expect(at('SeaSay')).toContainText(`more than ${(sea.half * set.pm).toFixed(2)} pm away`);
+  await expect(at('FullOut')).toHaveText('full');
+  const near = await number('Near');
+  expect(Math.abs(near / 100 - sea.rows[4][1])).toBeLessThan(.02);
+  const cloud = await looks('Sea');
+  await at('Sea').focus();
+  await page.keyboard.press('ArrowLeft');
+  expect(await looks('Sea')).not.toBe(cloud);
+  await at('Fills').locator('[data-v="0"]').click();
+  await expect(at('SeaSay')).toContainText('It is a point, and nothing goes round it');
+  await expect(at('Near')).toHaveText('100%');
+  await expect(at('Runs')).toHaveText('0%');
+  let hole = 0;
+  for (const v of ['20', '58', '85']) {
+    await at('Full').fill(v);
+    await expect(at('FullOut')).toContainText('up to');
+    await expect(at('SeaSay')).toContainText('Only the slower waves of the sea are there');
+    await expect.poll(() => number('Runs')).toBeGreaterThan(hole);
+    hole = await number('Runs');
+  }
+  await at('Fills').locator('[data-v="100"]').click();
+  await expect(at('Runs')).toHaveText('100%');
+  // However hard they hit each other, the loop is finer than what the hit can show.
+  const metres = (text: string) => { const [, v, unit] = /([\d.]+) (pm|fm|am)/.exec(text)!; return +v! * { pm: 1e-12, fm: 1e-15, am: 1e-18 }[unit as 'pm' | 'fm' | 'am']; };
+  let last = 1;
+  for (const v of ['0', '10', '40', '100']) {
+    const before = await at('HitSay').innerText();
+    await at('Energy').fill(v);
+    await expect(at('HitSay')).not.toHaveText(before);
+    const [loop, fine] = (await at('HitSay').innerText()).match(/[\d.]+ (pm|fm|am)/g)!.map(metres);
+    expect(loop!).toBeLessThanOrEqual(fine!);
+    expect(loop!).toBeLessThan(last);
+    last = loop!;
+  }
+  await expect(at('EnergyOut')).toHaveText('100 GeV');
+  // The texts have their numbers, and the charts something on them.
+  await expect(at('Two')).toHaveText(hydrogen.two.toFixed(1));
+  await expect(at('Fast')).toHaveText('2.8');
+  await expect(at('Space')).toContainText(`${(free.at(-1).radius * set.pm).toFixed(3)} pm`);
+  await expect(at('Fine')).toContainText('thirteen digits');
+  await expect(at('Rows').locator('tr')).toHaveCount(8);
+  for (const id of ['Fits', 'Within', 'Lumps', 'Hit']) expect(await at(id).evaluate((c: HTMLCanvasElement) => c.getContext('2d')!.getImageData(0, 0, c.width, c.height).data.some(v => v > 0))).toBe(true);
+  // And so has the file that one can save.
+  await page.locator('details', { has: page.locator('#blCSV') }).evaluate((details: HTMLDetailsElement) => { details.open = true; });
+  const [saved] = await Promise.all([page.waitForEvent('download'), page.locator('#blCSV').click()]);
+  const rows = (await readFile(await saved.path(), 'utf8')).split(/\r?\n/), starts = (text: string) => rows.filter(line => line.startsWith(text)).length;
+  expect(starts('trembling,')).toBe([...free, ...still].reduce((n: number, q: { rows: unknown[] }) => n + q.rows.length, 0) + 1);
+  expect(starts('charge_round_a_spot,')).toBe(sea.rows.length + 1);
+  expect(starts('charge_in_a_partly_full_sea,')).toBe(sea.filled.reduce((n: number, q: [number, unknown[]]) => n + q[1].length, 0) + 1);
+  expect(starts('a_lump_in_a_collision,')).toBe(lumps.rows.length + 1);
+  // Links go right to each part.
+  for (const [part, id] of [['full', 'Sea'], ['empty', 'Sea'], ['hit', 'Hit'], ['above', 'Stage']] as const) {
+    await page.goto(new URL('trapped_light.html', lab).href + '#ball/beat/' + part);
+    await expect(at(id)).toBeInViewport();
+    if (id === 'Sea') await expect(at('FullOut')).toHaveText(part);
+  }
+  // With motion the cloud goes round by itself, and one can stop it.
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto(new URL('trapped_light.html', lab).href + '#ball/beat/both');
   await expect(at('Play')).toContainText('Pause');
   const early = await looks('Stage');
   await expect.poll(() => looks('Stage'), slow).not.toBe(early);
