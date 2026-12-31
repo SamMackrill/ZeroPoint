@@ -206,7 +206,7 @@ def check(data):
     """Raise ValueError unless every number the lab draws on is here, and they bear out what it says."""
     try:
         inspect(data)
-    except (AttributeError, IndexError, KeyError, TypeError) as error:
+    except (ArithmeticError, AttributeError, IndexError, KeyError, TypeError) as error:
         raise ValueError(f"The results on light and an electron are damaged: something is missing ({error!r})") from error
 
 
