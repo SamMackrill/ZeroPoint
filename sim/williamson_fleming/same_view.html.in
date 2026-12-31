@@ -1,0 +1,88 @@
+<style>
+#ballLab .blStage canvas:is(#blSameRow){height:clamp(300px,36vw,440px);cursor:grab;touch-action:pan-y}#ballLab #blSameRow:active{cursor:grabbing}#ballLab #blSameMap{height:clamp(300px,34vw,400px)}#ballLab #blSameWays{height:clamp(300px,34vw,380px)}
+#ballLab :is(#blSameRowSay,#blSameTrainSay,#blSameTwoSay,#blSameWaysSay,#blSameHeldSay){min-height:7em}#ballLab :is(#blSameSea,#blSameCost){height:220px}#ballLab :is(#blSameExtra,#blSameRead,#blSameHeld){height:clamp(240px,26vw,300px)}#ballLab .blRow:is(:has(#blSameSwing),:has(#blSameTurns),:has(#blSameApart),:has(#blSameSteps),:has(#blSameTight)){grid-template-columns:minmax(0,.95fr) minmax(80px,1fr) 6.4em}#blView_same .blRow output{overflow-wrap:anywhere}
+</style>
+<div id="blView_same" hidden>
+ <h2>What do the pairs do when light runs by?</h2>
+ <div class="blBar blPicks" id="blSameWhat"><button data-k="flash">A flash of light</button><button data-k="electron">An electron</button><button data-k="pair">An electron and a positron</button></div>
+ <div class="blPair blStage">
+  <div><div class="blBox"><canvas id="blSameRow" tabindex="0" role="img" aria-label="A row of pairs, drawn as sticks with a blue and an orange end. In a flash of light the sticks swing out and come back as it runs by. In an electron they go right round, once. Below the row a curve shows the charge: blue for an electron, orange for a positron. Drag to turn the picture, or use the arrow keys."></canvas></div>
+   <div class="blBar"><button id="blSamePlay">▶ Play</button></div>
+   <div class="blRow"><label for="blSameSwing" id="blSameSwingWhat">The sticks swing out by</label><input id="blSameSwing" type="range" min="0" max="1" step="0.01" value="0.3"><output id="blSameSwingOut" for="blSameSwing"></output></div>
+   <p class="note">Worked out live: a row of pairs over a full sea of waves, and all of it runs to the right at the speed of light. The curve below is the charge. Drag to turn the picture.</p>
+  </div>
+  <div>
+   <div class="blBoth"><div><span>Electrons in it</span><div class="big" id="blSameElectrons"></div><span>on average</span></div><div class="amber"><span>Positrons in it</span><div class="big" id="blSameHoles"></div><span>on average</span></div></div>
+   <p class="t" id="blSameRowSay" aria-live="polite"></p>
+   <canvas id="blSameSea" class="blPlot" role="img" aria-label="Which places of the sea have changed, against their energy. In an empty aether all below zero are full and all above are empty. A flash empties some below and fills as many above. An electron fills only places above zero."></canvas>
+   <p class="blKey"><span style="color:var(--blue)">an electron</span><span style="color:var(--amber)">a positron, so a wave that is missing</span></p>
+  </div>
+ </div>
+ <div class="blPair">
+  <div><p class="t"><strong>Light is made of pairs, just as Fleming says.</strong> He writes that a photon is “composed of a series of bare quantum electron-positron pairs”, each turned against the one before, and that such pairs have no mass. That is what we find on this row. In a flash the sticks turn one way and then back again. Each turn one way is a bit of an electron, and each turn back a bit of a positron. They follow each other all along the flash, and together they have no charge.</p></div>
+  <div><p class="t"><strong>An electron is the same stuff, with one thing more.</strong> Here the sticks go right round, once, and don’t come back. That makes one electron, exactly. Put a positron next to it, which turns them back again, and push the two together. What you get is a flash of light. So the only difference is whether the sticks come back or go right round.</p></div>
+ </div>
+ <h2>Is it exactly one?</h2>
+ <div class="blBar blPicks" id="blSameShape"><button data-k="soft">Soft turns</button><button data-k="round">Rounder ones</button><button data-k="hard">Turns with hard edges</button></div>
+ <div class="blPair blStage">
+  <div><canvas id="blSameExtra" class="blPlot" role="img" aria-label="Pairs that come along, against how far the sticks turn. For soft turns there are none at one, two and three whole turns, and some in between. For other shapes there are always some."></canvas>
+   <p class="blKey"><span style="color:var(--sea)">soft</span><span style="color:var(--blue)">rounder</span><span style="color:var(--sub)">hard edges</span></p>
+   <div class="blRow"><label for="blSameTurns">The sticks turn by</label><input id="blSameTurns" type="range" min="0" max="3" step="0.05" value="1"><output id="blSameTurnsOut" for="blSameTurns"></output></div>
+  </div>
+  <div>
+   <div class="blBoth"><div><span>Electrons for each turn</span><div class="big" id="blSameGives"></div></div><div class="amber"><span>Positrons for each turn</span><div class="big" id="blSameLeaves"></div></div></div>
+   <p class="t" id="blSameTrainSay" aria-live="polite"></p>
+  </div>
+ </div>
+ <div class="blPair blStage">
+  <div><canvas id="blSameRead" class="blPlot" role="img" aria-label="How often electrons and holes were found after one turn, after two turns, and after a swing to and fro, next to our sums. After one turn there is nearly always one electron and hardly ever a hole. After a swing there are as many holes as electrons."></canvas>
+   <p class="blKey"><span style="color:var(--amber)">read</span><span style="color:var(--sea)">our sum</span></p></div>
+  <div><p class="t"><strong>This has been done.</strong> In a very cold chip the electrons are a full sea too. With a strong magnet they even all run one way along its edge, as in our row. Short pulses turn that sea by just as much as you like. A <a href="https://doi.org/10.1038/nature12713" target="_blank" rel="noopener">team near Paris</a> did it in 2013, and a <a href="https://doi.org/10.1038/s41467-019-11369-5" target="_blank" rel="noopener">team in Lyon and Paris</a> took the result apart in 2019. After one soft turn they found one electron, and hardly ever a hole, as a missing wave is called there: 0.03 ± 0.01. A swing to and fro gave as many holes as electrons.</p>
+   <p class="t"><strong>Where it doesn’t fit.</strong> The chip wasn’t quite cold, so a second electron shows up now and then. Our sum has that in it, and it fits for one turn. After two turns the second electron was found <span id="blSameSecondRead"></span> of the time, and we get <span id="blSameSecond"></span>. The team’s own sum gives 0.79, which is too much as well. We don’t know why.</p></div>
+ </div>
+ <h2>Why can’t two electrons share a place?</h2>
+ <div class="blPair blStage">
+  <div><canvas id="blSameMap" class="blPlot" role="img" aria-label="Where two electrons are found. One is read off sideways and the other upwards. Along the line where both would be in the same place it is black, however near the two turns are."></canvas>
+   <div class="blRow"><label for="blSameApart">Between the two turns</label><input id="blSameApart" type="range" min="0" max="12" step="0.1" value="4"><output id="blSameApartOut" for="blSameApart"></output></div>
+  </div>
+  <div>
+   <div class="blBoth"><div class="amber"><span>The two cost</span><div class="big" id="blSameTimes"></div><span>next to two far apart</span></div><div><span>Found in one place</span><div class="big">never</div><span>at any distance</span></div></div>
+   <p class="t" id="blSameTwoSay" aria-live="polite"></p>
+   <canvas id="blSameCost" class="blPlot" role="img" aria-label="What two whole turns cost, against how far they are apart. In the same place they cost twice as much as far apart."></canvas>
+  </div>
+ </div>
+ <div class="blPair">
+  <div><p class="t"><strong>Two rules turn out to be one.</strong> Twice as many turns in the same stretch make the sticks go round twice as steeply, and that costs four times as much, not twice. So two electrons push each other away. Count the waves in the sea instead, and you get the very same number. There it is because each place holds only one wave, so the second electron has to go further up. We used to <a href="#ball/whole">put that rule in by hand</a>. For the sticks it is nothing but the cost of a steeper turn. Fleming guessed something like that: his bubbles in the aether push each other away.</p></div>
+  <div><p class="t"><strong>And this was read as well.</strong> Send two such electrons at a gate that lets half of them through, one from each side. If they came through by chance, both would leave on the same side half of the time, and the current would crackle. <a href="https://arxiv.org/abs/1610.04354" target="_blank" rel="noopener">When they came at the same moment, the crackle was gone</a>. They always left on different sides.</p></div>
+ </div>
+ <h2>What is the smallest flash?</h2>
+ <div class="blPair blStage">
+  <div><canvas id="blSameWays" class="blPlot" role="img" aria-label="A ladder of places. Those below the middle are full and those above are empty. The smallest flash lifts one wave by so many steps, out of any place from which it reaches the empty ones."></canvas>
+   <div class="blRow"><label for="blSameSteps">Energy of the flash</label><input id="blSameSteps" type="range" min="1" max="8" step="1" value="5"><output id="blSameStepsOut" for="blSameSteps"></output></div>
+  </div>
+  <div>
+   <div class="blBoth"><div><span>Pairs in it</span><div class="big">1</div><span>an electron and a positron</span></div><div class="amber"><span>Ways to share its energy</span><div class="big" id="blSameShare"></div><span>each as likely</span></div></div>
+   <p class="t" id="blSameWaysSay" aria-live="polite"></p>
+   <p class="t"><strong>They stay side by side.</strong> Both run at the speed of light in the same direction, so they never part. In <span id="blSameNear"></span> of 100 cases they are less than half a wavelength from each other. Louis de Broglie had this idea in the 1930s, and Pascual Jordan showed in 1935 that on a line it works out exactly. Fleming came back to it.</p>
+  </div>
+ </div>
+ <h2>How much light is there in an electron?</h2>
+ <div class="blPair blStage">
+  <div><canvas id="blSameHeld" class="blPlot" role="img" aria-label="Which part of an electron’s energy is that of light, against how tightly it is held. Spread out over the whole row it holds none. The tighter it is held, the more of it is light, up to nearly all."></canvas>
+   <div class="blRow"><label for="blSameTight">The row is longer by</label><input id="blSameTight" type="range" min="0.3" max="3.3" step="0.01" value="2"><output id="blSameTightOut" for="blSameTight"></output></div>
+  </div>
+  <div>
+   <div class="blBoth"><div class="amber"><span>Of its energy, light has</span><div class="big" id="blSameLight"></div></div><div><span>The bare turn has</span><div class="big" id="blSameBare"></div></div></div>
+   <p class="t" id="blSameHeldSay" aria-live="polite"></p>
+   <p class="t"><strong>So Williamson has a point.</strong> He says that an electron is made of light. On our row nearly all the energy of a small electron is that of light. But light alone never makes one. It needs a whole turn as well, and no amount of swinging to and fro adds up to that. Light can only make two whole turns at a time, one each way.</p>
+  </div>
+ </div>
+ <h2>What about real light, in full space?</h2>
+ <div class="blPair">
+  <div><p class="t"><strong>What was read fits.</strong> Where two flashes of light meet and turn into matter, an electron and a positron come out together, and never one alone. In 2021 a <a href="https://doi.org/10.1103/PhysRevLett.127.052302" target="_blank" rel="noopener">team in Brookhaven</a> picked out 6,085 such pairs, with nothing else beside them.</p>
+   <p class="t"><strong>Weight.</strong> On our row nothing has weight, so the electron runs as fast as light and can’t rest. If <a href="#ball/weight">the pairs hold each other tipped</a>, it can. We <a href="#ball/whole">did that before</a>: a whole turn then stays where it is, has a size of its own, and weighs something.</p></div>
+  <div><p class="t"><strong>Three things are still open.</strong> In full space, a flash can swing in two ways, up and down or left and right. A pair on a line can’t do that. An electron and a positron there may also fly apart at an angle, so something must hold them together in a flash, or keep making them anew, as Fleming says. And on our row light and electrons run through each other and stay what they are. So it shows that both are the same stuff, but not how one turns into the other.</p>
+   <p class="t"><strong>What comes next?</strong> We want to know what holds the pairs in a flash together in full space, and if that also gives it its two ways to swing.</p></div>
+ </div>
+ <p class="note" id="blSameFine"></p>
+</div>
