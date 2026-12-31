@@ -55,6 +55,14 @@ class ChimeTests(unittest.TestCase):
         few, many = (chime.several([[1., 1], [.5, n]])[0] for n in (1, 100))
         self.assertTrue(1 < many < few < 2)
 
+    def test_the_fuller_sum_of_1993(self):
+        heaviest, ring = chime.fuller(*chime.SET["pulls"][0])
+        self.assertAlmostEqual(heaviest, 175, delta=1)              # as they say
+        self.assertGreater(ring, 180)                               # they say 125
+        for finest in (1e10, 1e14):                                 # and that it hardly matters where one begins
+            self.assertAlmostEqual(chime.fuller(*chime.SET["pulls"][0], finest=finest)[0], heaviest, delta=4)
+        np.testing.assert_allclose(chime.fuller(*chime.SET["pulls"][0], parts=3000), [heaviest, ring], rtol=1e-5)
+
     def test_the_results(self):
         data = json.loads(chime.OUT.read_text(encoding="utf-8"))
         chime.check(data)

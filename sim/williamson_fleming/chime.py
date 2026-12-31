@@ -2,7 +2,7 @@
 
 In `weight` the pairs of a full aether hold each other tipped, and that gives every wave among them its weight. Here we let go of them a little more or a little less tipped than they like to be, and watch.
 `let_go` follows each wave as an arrow that turns round the pull of all the others (Philip Anderson's picture of 1958). All of them together ring, at twice the weight that they give. In an aether that goes on for ever, in a cold metal it dies away.
-`answer` says how far they swing if one pushes them at a given rate. `several` asks at which energy they ring if there are many kinds of pairs. The heaviest kind decides.
+`answer` says how far they swing if one pushes them at a given rate. `several` asks at which energy they ring if there are many kinds of pairs. The heaviest kind decides. `fuller` does a sum of 1993 again, in which W and Z are pairs as well.
 READ says what was read: rings in cold metals and in helium-3, and the particle of 125 GeV that Ray Fleming calls one more resonance.
 hbar and the speed of light are 1, and in `let_go` so is the finest energy that the pairs have.
 
@@ -116,7 +116,41 @@ def several(kinds, top=PLANCK):
     return ring, 2*math.pi*abs(2*back(ring)[1]/slope)/ring if len(kinds) > 1 else 0.
 
 
-SET = dict(read=READ, weight=WEIGHT, planck=PLANCK)
+def fuller(strong, weak, light, w=80., finest=7.5e12, parts=6000):
+    """The sum that David and Sidney Kahana did in 1993. W and Z are pairs too, all of them held together near by. At the finest energy the ring is twice as heavy as the heaviest kind, and a W weighs √(3/8) of it. From there one follows how every pull changes, down to the energies where things are read. It counts everything as the books do. The pulls are the ones at the energy of a W. Returns the heaviest kind and the ring, each at its own energy (GeV)."""
+    k = 16*math.pi**2
+    v = 2*w/math.sqrt(4*math.pi*weak)
+
+    def slope(s):
+        c, b, a, y, l = s
+        d = .6*a
+        return np.array([-14*c*c/k, -19/3*b*b/k, 8.2*a*a/k, 2*y*(4.5*y-8*c-2.25*b-17/12*d)/k, (24*l*l+12*l*y-6*y*y-3*l*(3*b+d)+.375*(2*b*b+(b+d)**2))/k])
+
+    def go(s, far):
+        h = far/parts
+        path = [s]
+        for _ in range(parts):
+            a = slope(s)
+            b = slope(s+h/2*a)
+            c = slope(s+h/2*b)
+            s = s+h/6*(a+2*b+2*c+slope(s+h*c))
+            path.append(s)
+        return np.array(path)
+    far = math.log(finest/w)
+    up = go(np.array([4*math.pi*strong, 4*math.pi*weak, 4*math.pi*light, 0, 0]), far)[-1]
+    up[3] = 4/3*up[1]
+    up[4] = up[3]
+    path = go(up, -far)[::-1]
+    at = w*np.exp(np.linspace(0, far, parts+1))
+    found = []
+    for m in (v*np.sqrt(path[:, 3]/2), v*np.sqrt(2*path[:, 4])):
+        i = int(np.flatnonzero(m <= at)[0])
+        q = (m[i-1]-at[i-1])/((m[i-1]-at[i-1])-(m[i]-at[i]))
+        found.append(at[i-1]+q*(at[i]-at[i-1]))
+    return found
+
+
+SET = dict(read=READ, weight=WEIGHT, planck=PLANCK, pulls=[[.107, .0344, .0169, 80.], [.1202, .0338, .01695, 80.369]])
 
 
 def make():
@@ -138,7 +172,9 @@ def make():
     heavy = kinds[-1][0]
     partner = math.sqrt(4*heavy**2-READ["ring"][0]**2)
     say("its partner", partner, "helium-3, both squares next to four", sum(q[1]**2 for q in READ["helium"])/4)
-    return tidy(dict(set=SET, lets=lets, finer=finer, curves=curves, mixed=mixed, real=real, partner=partner), 6)
+    full = [fuller(*q) for q in SET["pulls"]]
+    say("the fuller sum of 1993, with their readings and with ours", full)
+    return tidy(dict(set=SET, lets=lets, finer=finer, curves=curves, mixed=mixed, real=real, partner=partner, fuller=full), 6)
 
 
 def check(data):
@@ -159,7 +195,7 @@ def inspect(data):
 
     def like(x, y, off=1e-4):
         return number(x) and abs(x-y) <= off*abs(y)+1e-9
-    need(isinstance(data, dict) and set(data) == {"set", "lets", "finer", "curves", "mixed", "real", "partner"}, "something is missing")
+    need(isinstance(data, dict) and set(data) == {"set", "lets", "finer", "curves", "mixed", "real", "partner", "fuller"}, "something is missing")
     need(data["set"] == json.loads(json.dumps(tidy(SET, 6))), "they were made in another world")
     need([q[:2] for q in data["lets"]] == [[k, s] for k in ("aether", "metal") for s in STARTS] and all(len(q) == 7 and all(map(number, q[4:])) and number(q[2]) for q in data["lets"]), "a run is missing")
     for kind, start, _, rate, first, half, last in data["lets"]:
@@ -172,6 +208,7 @@ def inspect(data):
     kinds = [[m, 1] for _, m in READ["kinds"]]
     need(len(data["real"]) == 3 and all(len(q) == 2 and all(like(x, y, 1e-3) for x, y in zip(q, several(k, t))) for q, (k, t) in zip(data["real"], ((kinds, PLANCK), (kinds, 1e4), (kinds[:-1], PLANCK)))), "all kinds together ring at another energy")
     need(like(data["partner"], math.sqrt(4*kinds[-1][0]**2-READ["ring"][0]**2)), "the partner is somewhere else")
+    need(len(data["fuller"]) == 2 and all(len(q) == 2 and all(like(x, y) for x, y in zip(q, fuller(*p))) for q, p in zip(data["fuller"], SET["pulls"])), "the fuller sum gives something else")
 
 
 if __name__ == "__main__":
