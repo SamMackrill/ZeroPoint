@@ -1177,13 +1177,13 @@ test('the overview answers each question and opens the lab behind it', async ({ 
     await page.goto(edition.href);
     await expect(page.locator('#blTitle')).toHaveText('How close are we to an electron?');
     const cards = page.locator('.blCard');
-    await expect(cards).toHaveCount(46);
+    await expect(cards).toHaveCount(47);
     await expect(page.locator('#blCards h2')).toHaveCount(8);
     // What an electron has to do comes first, and each line opens its lab
     const needs = page.locator('#blNeeds a');
-    await expect(needs).toHaveCount(13);
-    await expect(page.locator('#blCount')).toHaveText('4 done, 6 partly, 3 still to do.');
-    for (let i = 0; i < 13; i++) {
+    await expect(needs).toHaveCount(14);
+    await expect(page.locator('#blCount')).toHaveText('4 done, 7 partly, 3 still to do.');
+    for (let i = 0; i < 14; i++) {
       await page.goto(edition.href + '#ball/story');
       const [view, part] = (await needs.nth(i).getAttribute('href'))!.slice('#ball/'.length).split('/');
       await needs.nth(i).click();
@@ -1256,6 +1256,8 @@ test('the overview answers each question and opens the lab behind it', async ({ 
         await expect(page.locator('#blApartSay')).toContainText('part again');
       } else if (view === 'topple') {
         await expect(page.locator('#blToppleSay')).toContainText('still tumbling');
+      } else if (view === 'alike') {
+        await expect(page.locator('#blAlikeSay')).toContainText('you can’t tell them apart');
       } else if (view === 'nuclei') {
         await expect(page.locator('#blNucFastOut')).toHaveText('25% of light speed');
       } else if (view === 'belt') {
@@ -3572,6 +3574,66 @@ test('an electron stays upright after a light knock, tumbles after a hard one, a
   for (const id of ['Why', 'Gone', 'Who', 'Fine']) await expect(at(id)).toContainText(/\d/);
   await page.goto(new URL('trapped_light.html', lab).href + '#ball/topple/light');
   await expect(at('LightShow')).toHaveAttribute('aria-pressed', 'true');
+  await page.setViewportSize({ width: 390, height: 844 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  expect(errors).toEqual([]);
+});
+
+test('electrons that begin with a little or a lot of the wave end alike, if the aether gives and takes, offline', async ({ page, context }) => {
+  test.setTimeout(300_000);
+  const slow = { timeout: 120_000 };
+  const { set, films, rules, coast, waves } = JSON.parse(await readFile(new URL('alike.json', lab), 'utf8'));
+  const errors: string[] = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await context.setOffline(true);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const at = (id: string) => page.locator(`#blAlike${id}`);
+  const looks = () => at('Stage').evaluate((c: HTMLCanvasElement) => c.toDataURL());
+  const many = (name: string, i: number) => (100 * films[name].rows.at(i)[set.rows.indexOf('count')]).toFixed(0) + '%';
+  await page.goto(new URL('trapped_light.html', lab).href + '#ball/alike/both');
+  await expect(page.locator('#blTitle')).toHaveText('Why are all electrons alike?');
+  // With reduced motion the films stand at their end. One began with a fifth, the other with twice as much, and now they are the same.
+  await expect(at('Say')).toContainText('you can’t tell them apart');
+  await expect(at('Left')).toHaveText(many('0.2', -1));
+  await expect(at('Right')).toHaveText(many('2', -1));
+  const over = await looks();
+  await at('Film').fill('0');
+  await expect(at('Left')).toHaveText('20%');
+  await expect(at('Right')).toHaveText('200%');
+  await expect(at('Say')).toContainText('a fifth of an electron’s wave');
+  await expect.poll(looks, slow).not.toBe(over);
+  // With too little of it, the wave goes.
+  await at('TinyShow').click();
+  await expect(at('One')).toHaveValue('0.02');
+  await expect(at('Left')).toHaveText('0%');
+  await expect(at('Say')).toContainText('a bare charge without any spin');
+  // Any two of them can be set side by side.
+  await at('One').selectOption('1.5');
+  await at('Two').selectOption('0.5');
+  await expect(at('Say')).toContainText('you can’t tell them apart');
+  await expect(at('BothShow')).toHaveAttribute('aria-pressed', 'false');
+  // The picture turns under the arrow keys, and moves when we press Play.
+  const front = await looks();
+  await at('Stage').focus();
+  await page.keyboard.press('ArrowLeft');
+  expect(await looks()).not.toBe(front);
+  await at('Film').fill('0');
+  const time = async () => parseFloat(await at('FilmOut').innerText());
+  expect(await time()).toBe(0);
+  await at('Play').click();
+  await expect.poll(time, slow).toBeGreaterThan(200);
+  await at('Play').click();
+  // The texts have their numbers, and the charts something on them.
+  for (const id of ['RulesSay', 'Quantum', 'Knock', 'Jostle', 'Coast', 'Waves', 'Fine']) await expect(at(id)).toContainText(/\d/);
+  for (const id of ['Line', 'Rule', 'Rules', 'Spin', 'Random', 'Speed']) expect(await at(id).evaluate((c: HTMLCanvasElement) => c.getContext('2d')!.getImageData(0, 0, c.width, c.height).data.some(v => v > 0))).toBe(true);
+  // And so has the file that one can save.
+  await page.locator('details', { has: page.locator('#blCSV') }).evaluate((details: HTMLDetailsElement) => { details.open = true; });
+  const [saved] = await Promise.all([page.waitForEvent('download'), page.locator('#blCSV').click()]);
+  const lines = (await readFile(await saved.path(), 'utf8')).split(/\r?\n/), starts = (text: string) => lines.filter(line => line.startsWith(text)).length;
+  expect(starts('all_alike,2,')).toBe(films['2'].rows.length);
+  expect(starts('all_alike_rules,rule,')).toBe(rules.length);
+  expect(starts('all_alike_speed,fed,')).toBe(coast.fed.rows.length);
+  expect(starts('all_alike_over_time,comes_in_as_waves,')).toBe(waves.rows.length);
   await page.setViewportSize({ width: 390, height: 844 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
   expect(errors).toEqual([]);

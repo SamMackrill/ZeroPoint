@@ -1,0 +1,52 @@
+<style>
+#ballLab .blStage canvas#blAlikeStage{height:clamp(270px,40vw,500px);cursor:grab;touch-action:pan-y}#ballLab #blAlikeStage:active{cursor:grabbing}
+#ballLab #blAlikeSay{min-height:6em}#ballLab #blAlikeLine{height:200px}
+</style>
+<div id="blView_alike" hidden>
+ <div class="blBar"><button id="blAlikeBothShow">▶ A little and a lot</button><button id="blAlikeTinyShow">▶ Too little, and just enough</button></div>
+ <div class="blPair blStage">
+  <div><div class="blBox"><canvas id="blAlikeStage" tabindex="0" role="img" aria-label="Films of two electrons side by side, that began with different amounts of the wave. Drag to turn them, or use the arrow keys."></canvas></div>
+   <div class="blBar"><label for="blAlikeOne">On the left we begin with</label><select id="blAlikeOne"></select><label for="blAlikeTwo">and on the right with</label><select id="blAlikeTwo"></select></div>
+   <div class="blBar"><button id="blAlikePlay">▶ Play</button><button id="blAlikeAgain">Start again</button><label for="blAlikePace">Show it</label><select id="blAlikePace"><option value="0.4">slowly</option><option value="1" selected>as usual</option><option value="3">fast</option></select></div>
+   <div class="blBar"><label for="blAlikeFilm">Go to</label><input id="blAlikeFilm" type="range" min="0" max="1000" step="1" value="0"><output id="blAlikeFilmOut" class="blClock" for="blAlikeFilm"></output></div>
+   <p class="note">Films of our long runs. Drag to turn the pictures. The blue cloud is the wave, and the gold specks go along with its energy. The white arrow is the spin: the longer, the more. The red spot is where the charge seems to be, seen from far off.</p>
+  </div>
+  <div>
+   <div class="blBoth"><div><span>On the left there is</span><div class="big" id="blAlikeLeft"></div><span>of the wave that an electron has</span></div><div class="amber"><span>On the right</span><div class="big" id="blAlikeRight"></div><span>of it</span></div></div>
+   <p class="t" id="blAlikeSay" aria-live="polite"></p>
+   <canvas id="blAlikeLine" class="blPlot" role="img" aria-label="How much of the wave there is over time, for all of the runs. Wherever they begin, they come together."></canvas>
+   <p class="blKey" id="blAlikeKey"></p>
+  </div>
+ </div>
+ <h2>What does the aether do here?</h2>
+ <div class="blPair">
+  <div><p class="t"><strong>It gives and it takes.</strong> Where the wave is thin, the aether takes from it. Where there is a fair amount of it, the aether gives. Where it is too thick, the aether takes again. A very small wave is thin everywhere, so it only loses. A very big one is mostly too thick or too thin, and it loses as well. In between, giving and taking balance. So unless there is too little to begin with, all of them end up with the same.</p><p class="t">A laser works like that. Its light grows until what the crystal gives is just what gets lost, and then it always shines equally bright, however it began.</p></div>
+  <div><canvas id="blAlikeRule" class="blPlot" role="img" aria-label="What the aether gives or takes, against how thick the wave is. It takes where the wave is thin, gives in the middle, and takes again where it is thick."></canvas><p class="blKey" id="blAlikeRuleKey"></p></div>
+ </div>
+ <h2>Does it matter which rule we take?</h2>
+ <div class="blPair">
+  <div><p class="t" id="blAlikeRulesSay"></p><p class="t" id="blAlikeWobble"></p></div>
+  <div><canvas id="blAlikeRules" class="blPlot" style="height:290px" role="img" aria-label="How much of the wave is left in the end, for ten different rules. It depends a lot on the rule."></canvas><p class="blKey" id="blAlikeRulesKey"></p></div>
+ </div>
+ <h2>Is that what Fleming says?</h2>
+ <div class="blPair">
+  <div><p class="t"><strong>The idea is his, the rule is ours.</strong> Ray Fleming asks how all particles can have just the same charge and spin. He says that we shouldn’t look for it in the particle, but in something that is the same everywhere in space: the aether. Here that works. Our electrons come out alike because the aether round each of them is alike. But he doesn’t say how the aether does it. That it gives and takes, and where, is our guess.</p></div>
+  <div><p class="t" id="blAlikeQuantum"></p></div>
+ </div>
+ <h2>Does it make steps in the spin?</h2>
+ <div class="blPair">
+  <div><p class="t" id="blAlikeKnock"></p><canvas id="blAlikeSpin" class="blPlot" role="img" aria-label="How much spin there is over time after a light and after a hard knock, in an aether that gives and takes"></canvas><p class="blKey" id="blAlikeSpinKey"></p></div>
+  <div><p class="t" id="blAlikeJostle"></p><canvas id="blAlikeRandom" class="blPlot" role="img" aria-label="How much spin there is over time, in three that the aether pushes at random"></canvas><p class="blKey" id="blAlikeRandomKey"></p></div>
+ </div>
+ <h2>Does an aether like that slow things down?</h2>
+ <div class="blPair">
+  <div><p class="t" id="blAlikeCoast"></p><p class="t" id="blAlikeWaves"></p></div>
+  <div><canvas id="blAlikeSpeed" class="blPlot" role="img" aria-label="How fast five of our electrons go after we have let go of them. If the aether gives and takes nothing, they keep their speed. If it does, they slow down, but for one."></canvas><p class="blKey" id="blAlikeSpeedKey"></p></div>
+ </div>
+ <h2>What did we put in?</h2>
+ <div class="blPair">
+  <div><p class="t"><strong>One new rule with three numbers.</strong> They say how quickly the aether gives and takes, and between how thin and how thick a wave it gives. And what it gives has to come from somewhere, or the fields no longer fit together. So it seeps in from round about, as heat seeps through metal.</p></div>
+  <div><p class="t"><strong>What we gave up.</strong> Until now our rules lost no energy and none of the wave. Now both can go into the aether and come out of it. In the end as much comes as goes. We don’t follow what the aether does with it.</p></div>
+ </div>
+ <p class="note" id="blAlikeFine"></p>
+</div>
