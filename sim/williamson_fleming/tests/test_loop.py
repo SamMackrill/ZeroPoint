@@ -64,6 +64,7 @@ class CanTests(unittest.TestCase):
 
     def test_a_wave_fits_after_two_rounds(self):
         q = w.spin_round(5., (.5, 1.5, 2.5), wide=11., long=22., many=20, nr=150, nz=128)
+        self.assertEqual([j for j, _ in q], [.5, 1.5, 2.5])
         for j, e in q:
             self.assertAlmostEqual(e*5, j, delta=.1)
 
@@ -84,6 +85,21 @@ class SeaTests(unittest.TestCase):
         self.assertGreater(all_[1, -1], 1)
         self.assertAlmostEqual(q[1]["count"], 1, places=9)
         self.assertTrue(q[0]["wave"] > q[1]["wave"] > q[2]["wave"])
+
+    def test_neither_a_loop_nor_a_ball_holds_itself_if_the_sea_counts_in_full(self):
+        p = w.Plain(1.3)
+        q = [p.weigh(size) for size in (.5, 1., 1.5)]
+        self.assertAlmostEqual(p.least, 1, places=3)
+        self.assertTrue(p.least < q[0][0] < q[1][0] < q[2][0])
+        self.assertTrue(1 > q[0][1] > q[1][1] > q[2][1] > 0)          # the wave on the line weighs less on a bigger loop
+        ball = w.plain_ball(1.3, (.5, 1., 1.5))
+        self.assertTrue(ball["least"] < ball["rows"][0][1] < ball["rows"][1][1] < ball["rows"][2][1])
+
+    def test_pairs_dont_feel_fast_waves(self):
+        q = w.felt(np.array([0., 1.3, 13.]), 1.3)
+        self.assertEqual(q[0], 1)
+        self.assertAlmostEqual(q[1], math.exp(-.5))
+        self.assertLess(q[2], 1e-99)
 
 
 class SpaceTests(unittest.TestCase):
@@ -135,6 +151,14 @@ class ArchiveTests(unittest.TestCase):
         broken(lambda q: q["hold"].pop())
         broken(lambda q: q["flat"]["runs"]["along"][-1].__setitem__(2, .5))
         broken(lambda q: q["set"].update(ring=5.))
+        broken(lambda q: q["films"]["fine"].update(rows=[]))
+        broken(lambda q: q["films"]["along"]["rows"][7].__setitem__(0, 8.))
+        broken(lambda q: q["shapes"].__setitem__(1, q["shapes"][0]))
+        broken(lambda q: q["shapes"][3].pop("calm"))
+        broken(lambda q: q["plain"].pop("ball"))
+        broken(lambda q: q["plain"]["loop"][1]["rows"].pop())
+        broken(lambda q: q["plain"]["loop"][2]["rows"][8].__setitem__(1, .9))
+        broken(lambda q: q["plain"]["checks"][0].__setitem__(1, 1.5))
 
 
 if __name__ == "__main__":

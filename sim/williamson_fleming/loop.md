@@ -6,11 +6,11 @@ So we looked for something in the pairs that would keep a wave on a loop.
 
 **We found one. Let the pairs go once from in step to early, to late and back again, all round a line. A wave on such a line has no weight, runs along it at light speed, and stays. After four rounds of a ring, 95% of it is still on the line. The same wave wound the other way flies off, and so it does if all pairs are in step.**
 
-**On a closed loop the wave fits only after two rounds, as in Williamson and van der Mark's drawing, and its spin is ½. A thin loop that costs by its length and weighs as much as an electron is 0.386 pm in radius, twice as wide as theirs. Then it is just as strong a magnet as Dirac says an electron is. In fuller sums, with Dirac's sea all round it, the loop is wider spread and about a fifth too strong. There it holds itself, but only if the pairs don't feel waves of much more than 1.3 mc².**
+**On a closed loop the wave fits only after two rounds, as in Williamson and van der Mark's drawing, and its spin is ½. A thin loop that costs by its length and weighs as much as an electron is 0.386 pm in radius, twice as wide as theirs. Then it is just as strong a magnet as Dirac says an electron is. In fuller sums, with Dirac's sea all round it, the loop is wider spread and about a fifth too strong. Whether it holds itself depends on how we count that sea. If fast waves count for less and less, it can. If every wave counts in full, it can't, and it would shrink away.**
 
 **In all of this we held the pairs still. We haven't let the loop itself go yet. And the wave is Dirac's, which has a spin of ½ from the start. It isn't light.**
 
-Run it with `python -m sim.williamson_fleming.loop`. That takes about eight minutes. In the lab's "A loop that holds" tab, the flat world is worked out live, and you can draw a loop of your own.
+Run it with `python -m sim.williamson_fleming.loop`. That takes about eight minutes. In the lab's "A wave on a loop" tab, the flat world is worked out live, and you can draw a loop of your own.
 
 ## What catches the wave?
 
@@ -74,7 +74,7 @@ If it costs by its length, half of the energy ends up in the wave and half in th
 
 For that we have to work out what the line costs. As in the last study, all places below zero are taken, by one wave each. We gave the loop a fixed shape and only changed its size. Then we added up what every wave in the sea costs more than in empty space, and put one wave on the line.
 
-As with the ball, that sum has no end. We have to say up to about which energy the pairs still feel the waves.
+As with the ball, that sum has no end, so somewhere we have to draw a line. There is more than one way to do that. In the last study we let each wave count for less, the more energy it has. That gives this:
 
 | The pairs feel waves up to | Least weight, next to a free wave | at the radius | Its line, if it weighs as much as an electron | Its cloud | Its magnet, next to what Dirac says |
 |---:|---:|---:|---:|---:|---:|
@@ -84,9 +84,24 @@ As with the ball, that sum has no end. We have to say up to about which energy t
 | 1.3 mc² | 0.96 | 1.2 ħ/mc | 0.45 pm | 0.68 pm | 1.20 |
 | 1.4 mc² | 1.02 | | doesn't hold itself | | |
 
-So a loop has a best size, and up to about 1.3 mc² it weighs less than a free wave. That is a low limit, lower than for the ball. It is the weakest point of this study.
+So a loop has a best size, and up to about 1.3 mc² it weighs less than a free wave. But there is a catch. With such low limits even the slowest waves of the sea count for only a part of what they should: 16% in the first row, and 28% in the fourth. The sea would like the loop to be small, and we have made the sea weak.
 
-The sea's share goes up nearly evenly with the radius, from about 1.5 ħ/mc on. So "by its length" is the better guess of the two above. But these loops aren't thin. The wave fills most of the inside, and so the magnet is too strong.
+So we tried the other way as well. Here every wave of the sea counts in full, but the pairs hardly feel one with much more momentum than the limit.
+
+| The pairs feel waves up to | A free wave | R = 0.5 ħ/mc | 1 | 1.5 | 2 | 2.5 |
+|---:|---:|---:|---:|---:|---:|---:|
+| 0.8 mc | 0.88 mc² | 0.92 | 1.03 | 1.22 | 1.49 | 1.84 |
+| 1.0 mc | 1.00 mc² | 1.06 | 1.19 | 1.44 | 1.82 | 2.30 |
+| 1.3 mc | 1.00 mc² | 1.14 | 1.38 | 1.77 | 2.32 | 3.00 |
+| 1.6 mc | 1.00 mc² | 1.20 | 1.56 | 2.09 | 2.81 | 3.65 |
+
+**Now no loop holds itself.** The smaller it is, the less it weighs, and it never weighs less than a free wave. The [ball of pairs](whole.md#and-in-full-space) from the last study does the same.
+
+There is a simple reason. A thin loop with one wave on it weighs less than a free wave only if its line costs less than m²c³/4πħ for each bit of its length, which is 0.08 in our units. In this way of counting it costs 0.15 to 0.30. In the other it costs 0.06 to 0.11.
+
+We don't know which way is right for Fleming's aether. But a loop that holds itself only if we make the sea weak isn't safe. Something else would have to make the line cheap, or keep the loop open.
+
+The sea's share goes up nearly evenly with the radius, from about 1.5 ħ/mc on. So "by its length" is the better guess of the two above. But the loops in the first table aren't thin. The wave fills most of the inside, and so the magnet is too strong.
 
 **Its charge is one.** For every wave with an energy above zero there is one below that has the same cloud and goes round the other way. So the sea by itself has no charge here, and isn't a magnet. The one wave on the line has all of both. Leave one out below zero instead, and you have a positron. With neither, nothing keeps the loop open, and it shrinks away.
 
@@ -96,14 +111,14 @@ The sea's share goes up nearly evenly with the radius, from about 1.5 ħ/mc on. 
 
 - **A finer grid.** In full space, with 96³ places in place of 72³ and shorter steps, 95.4% is on the line after 90 ħ/mc², against 95.4%. In the flat world, with places half as far apart, it is 94.9% against 95.0%.
 - **In the browser.** The live sheet is a second program with the same rules, and the two agree to six digits.
-- **The weights.** In a wider space, or with faster waves, they change by less than 0.1%.
+- **The weights.** In a wider space, or with faster waves, they change by less than 0.1% in the first way of counting, and by less than 0.2% in the second.
 - **Other shapes.** We tried twelve ways for the dials to go round. Near its best size the loop weighed 0.765 to 0.796.
 
 ## What is wrong with it?
 
-- **We held the pairs still.** We know what a loop weighs at each size. We don't know whether it stays a loop. In some quick tries with one wave and no sea, which aren't part of these runs, loops found a size of their own, but fell apart within 20 to 40 ħ/mc² when we let them go. With one wave and an empty sea, a wave can fall below zero. In a full one it can't, since all of those places are taken. That is what we try next.
+- **Nothing holds the loop for sure.** It depends on how we count the sea, and in the plainer way it would shrink away. What could make a line so cheap that it doesn't? That is what we ask next.
+- **We held the pairs still.** We know what a loop weighs at each size. We don't know whether it stays a loop. In some quick tries with one wave and no sea, which aren't part of these runs, loops found a size of their own, but fell apart within 20 to 40 ħ/mc² when we let them go. With one wave and an empty sea, a wave can fall below zero. In a full one it can't, since all of those places are taken.
 - **It isn't light.** On the line the wave has no weight and light's speed. But a photon has a spin of 1, and this has ½.
-- **The low limit.** We don't know up to which energy Fleming's pairs would feel a wave.
 - **Its electric field is left out.** The charge on the loop pushes itself apart a little, and it should line up the pairs all round. Neither is in the sums.
 - **It is small.** Fleming expects 1.2 to 1.6 pm.
 - **We don't get the weight.** We say what it weighs, and the size follows.

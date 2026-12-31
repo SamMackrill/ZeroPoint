@@ -219,6 +219,68 @@ class Sea:
         return dict(size=size, flat=flat, calm=calm, wave=wave, sea=add.tolist(), last=shares[-1], count=float((much*vol).sum()), radius=math.sqrt(float((much*vol*(r*r+z*z)).sum())), moment=abs(float((runs*r*vol).sum())))
 
 
+LIMITS = .8, 1., 1.3, 1.6                                     # up to which momentum the pairs feel a wave at all
+
+
+def felt(p, limit):
+    """How much of a wave with the momentum `p` a pair feels: all of it if it is slow, and hardly any beyond `limit`"""
+    return np.exp(-.5*(p/limit)**4)
+
+
+class Plain:
+    """The plainer way to draw the line. Pairs just don't feel fast waves, and every place below zero is taken by one wave that counts in full."""
+    def __init__(self, limit, js=JS, **can):
+        self.limit, self.cans, self.on = limit, [Can(j, **can) for j in js], []
+        for c in self.cans:
+            k, q = np.repeat(c.k, len(c.q)), np.tile(c.q, len(c.k))
+            p = np.hypot(k, q)
+            on = np.concatenate([(p < 1.75*limit) & ((part % 2 == 0) | (k > 0)) for part in range(4)])
+            self.on.append((np.nonzero(on)[0], np.tile(felt(p, limit), 4)[on]))
+        self.free = [self.levels(n, np.ones((len(c.r), c.nz), complex)) for n, c in enumerate(self.cans)]
+        self.least = float(min(abs(e).min() for e in self.free))
+
+    def levels(self, n, pairs):
+        (i, f), c = self.on[n], self.cans[n]
+        bare = c.matrix(0*pairs)
+        return np.linalg.eigvalsh(bare[np.ix_(i, i)]+f[:, None]*(c.matrix(pairs)-bare)[np.ix_(i, i)]*f)
+
+    def weigh(self, size):
+        """All of it, and the wave on the line by itself"""
+        all_, wave = 0., None
+        for n, c in enumerate(self.cans):
+            e = self.levels(n, c.ring(size))
+            all_ += abs(self.free[n]).sum()-abs(e).sum()
+            if wave is None:
+                wave = float(abs(e).min())
+        return [float(all_)+wave, wave]
+
+
+def plain_ball(limit, sizes, wide=12., fast=5., top=16, n=260):
+    """The same for the ball of pairs in whole.py: the least that a free wave weighs, and what a ball of each size does"""
+    ball = Ball(wide, fast, top, n)
+
+    def waves(sig, pi):
+        out = []
+        for K in range(top+1):
+            for parity in (0, 1) if len(ball.k[K]) else ():
+                H, parts = ball.matrix(K, parity, sig, pi)
+                N, bare = len(ball.k[K]), np.zeros_like(H)
+                for a, (_, _, way) in enumerate(parts):
+                    U, V = slice(2*a*N, (2*a+1)*N), slice((2*a+1)*N, (2*a+2)*N)
+                    bare[U, V] = bare[V, U] = way*np.diag(ball.k[K])
+                f = np.tile(felt(ball.k[K], limit), 2*len(parts))
+                out.append((K, parity, np.linalg.eigvalsh(bare+f[:, None]*(H-bare)*f)))
+        return out
+    free = waves(np.ones(n), np.zeros(n))
+    least, rows = min(abs(e).min() for _, _, e in free), []
+    for size in sizes:
+        now = waves(*ball.turned(size))
+        sea = sum((2*K+1)*(abs(f).sum()-abs(e).sum())/2 for (K, _, e), (_, _, f) in zip(now, free))
+        sinks = min((e[abs(e).argmin()] for K, _, e in now if K == 0), key=abs)
+        rows.append([size, float(sea+max(sinks, 0)), float(sinks)])
+    return dict(limit=limit, least=float(least), rows=rows)
+
+
 class Space:
     """A short wave in full space, on a ring of pairs that are held still. The box has `n` places each way, `dx` apart."""
     def __init__(self, size=4., n=72, dx=.3, dt=.1, js=(.5, 1.5, 2.5, 3.5), weights=(.77, 1., .77, .36)):
@@ -337,8 +399,11 @@ def film(way, long=100., shown=100., every=1., pictures=True, **how):
 
 WAYS = "along", "against", "step"
 SIZES = 1., 1.5, 2., 3., 4., 5., 6.
+THIN = tuple(round(.5+.1*k, 1) for k in range(21))
+BALLS = tuple(round(.5+.1*k, 1) for k in range(11))
 HOLDS = tuple(round(.7+.1*k, 1) for k in range(24))
 SHAPES = tuple((flat, calm) for calm in (1., 1.5, 2., 3.) for flat in (.8, 1., 1.3))
+SHAPED = 1., 1.2, 1.4, 1.6
 TRIED = dict(usual={}, wide=dict(wide=11., long=22., many=18, nr=120, nz=110), fast=dict(many=20, nr=120, nz=120))
 FINE = dict(wide=12., long=24., many=22, nr=170, nz=140)
 SET = dict(pm=PM, electron=KEV, reach=list(REACH), ring=4., calm=CALM, cloud=list(CLOUD), side=SIDE, every=1.)
@@ -368,15 +433,22 @@ def make():
     say(rounds)
     sea = Sea()
     hold = [sea.weigh(size) for size in HOLDS]
-    shapes = [sea.weigh(size, *how) for how in SHAPES for size in (1., 1.2, 1.4, 1.6)]
+    shapes = [sea.weigh(size, *how) for how in SHAPES for size in SHAPED]
     checks = [dict(name=k, **Sea(**how).weigh(1.5)) for k, how in TRIED.items()]
     for q in (*hold, *shapes, *checks):
         say(q["size"], q["flat"], q["calm"], round(q["wave"], 4), np.round(np.array(q["sea"])+q["wave"], 4), round(q["radius"], 3), round(q["moment"], 3))
+    plain = dict(loop=[], ball=[plain_ball(limit, BALLS) for limit in LIMITS], checks=[])
+    for limit in LIMITS:
+        p = Plain(limit)
+        plain["loop"].append(dict(limit=limit, least=p.least, rows=[[size, *p.weigh(size)] for size in THIN]))
+    for how in (dict(wide=11., long=22., many=18, nr=120, nz=110), dict(many=20, nr=120, nz=120)):
+        plain["checks"].append([1., *Plain(1.3, **how).weigh(1.)])
+    say(plain)
     films = {way: film(way, shown=100. if way == "along" else 40.) for way in WAYS}
     films["fine"] = film("along", pictures=False, n=96, dx=.225, dt=.075, every=1.5)
     for k, f in films.items():
         say(k, np.round(f["rows"][::20], 3).tolist())
-    return tidy(dict(set=dict(**SET, pull=[pull_for(c) for c in REACH]), flat=flat, rounds=rounds, hold=hold, shapes=shapes, checks=checks, films=films))
+    return tidy(dict(set=dict(**SET, pull=[pull_for(c) for c in REACH], share=[math.erfc(1/c) for c in REACH]), flat=flat, rounds=rounds, hold=hold, shapes=shapes, checks=checks, plain=plain, films=films))
 
 
 def check(data):
@@ -394,8 +466,8 @@ def inspect(data):
 
     def number(x, least=-math.inf, most=math.inf):
         return isinstance(x, (int, float)) and not isinstance(x, bool) and math.isfinite(x) and least <= x <= most
-    need(isinstance(data, dict) and set(data) == {"set", "flat", "rounds", "hold", "shapes", "checks", "films"}, "something is missing")
-    need(data["set"] == tidy(dict(**SET, pull=[pull_for(c) for c in REACH])), "they were made in another world")
+    need(isinstance(data, dict) and set(data) == {"set", "flat", "rounds", "hold", "shapes", "checks", "plain", "films"}, "something is missing")
+    need(data["set"] == tidy(dict(**SET, pull=[pull_for(c) for c in REACH], share=[math.erfc(1/c) for c in REACH])), "they were made in another world")
     flat = data["flat"]
     for rows in (*(flat["runs"][way] for way in WAYS), flat["fine"]):
         need([q[0] for q in rows] == [5.*k for k in range(21)] and all(len(q) == 4 and all(map(number, q)) and 0 <= q[2] <= q[1] < 1.0001 for q in rows), "a run in the flat world is missing")
@@ -407,16 +479,25 @@ def inspect(data):
         need(size < 4 or len(q) >= 4 and all(abs(e*size-j) < .11 for j, e in q[:4]), "a wave doesn't need two rounds")
     for name, many in (("hold", len(HOLDS)), ("shapes", 4*len(SHAPES)), ("checks", len(TRIED))):
         need(len(data[name]) == many and all(len(q["sea"]) == len(q["last"]) == len(REACH) and all(map(number, (*q["sea"], *q["last"]))) and number(q["wave"], 0, 1) and number(q["count"], .999, 1.001) and number(q["radius"], 1, 4) and number(q["moment"], .5, 3) for q in data[name]), "a loop in the filled sea is missing")
-    need([q["size"] for q in data["hold"]] == list(HOLDS), "a size is missing")
+    kinds = lambda name: [(q["size"], q["flat"], q["calm"]) for q in data[name]]
+    need(kinds("hold") == [(size, 1, CALM) for size in HOLDS], "a size is missing")
+    need(kinds("shapes") == [(size, *how) for how in SHAPES for size in SHAPED], "a shape is missing")
+    need([q["name"] for q in data["checks"]] == list(TRIED) and kinds("checks") == [(1.5, 1, CALM)]*len(TRIED), "a check is missing")
     least = [min(q["wave"]+q["sea"][i] for q in data["hold"]) for i in range(len(REACH))]
     need(least == sorted(least) and least[0] < .8 and least[3] < .97 and least[4] > 1.01, "how far the loop holds itself has changed")
     all_alike = [q["wave"]+q["sea"][0] for q in data["checks"]]
     need(max(all_alike)-min(all_alike) < .002, "it depends on the space that we gave it")
+    for name, sizes in (("loop", THIN), ("ball", BALLS)):
+        rows = data["plain"][name]
+        need([q["limit"] for q in rows] == list(LIMITS) and all([p[0] for p in q["rows"]] == list(sizes) and all(number(p[1], q["least"], 9) and number(p[2], -1.1, 1.1) for p in q["rows"]) and number(q["least"], .85, 1.05) for q in rows), f"the {name} holds itself in the plainer sums, or a size of it is missing")
+        need(all(q["rows"] == sorted(q["rows"], key=lambda p: p[1]) for q in rows), f"the {name} has a best size in the plainer sums")
+    need(all(abs(q[1]-data["plain"]["loop"][2]["rows"][THIN.index(1.)][1]) < .005 for q in data["plain"]["checks"]), "the plainer sums depend on the space that we gave them")
     films = data["films"]
     need(set(films) == {*WAYS, "fine"}, "a film is missing")
     for way in WAYS:
-        need(len(films[way]["rows"]) == 101 and len(films[way]["film"]) == (101 if way == "along" else 41), "a film is too short")
+        need([q[0] for q in films[way]["rows"]] == list(range(101)) and len(films[way]["film"]) == (101 if way == "along" else 41), "a film is too short")
         need(all(isinstance(f, str) and len(base64.b64decode(f, validate=True)) == math.prod(CLOUD) for f in films[way]["film"]), "a picture is damaged")
+    need([q[0] for q in films["fine"]["rows"]] == [1.5*k for k in range(68)], "the film on a finer grid is too short")
     for f in films.values():
         need(all(len(q) == 5 and all(map(number, q)) and 0 <= q[2] <= q[1] < 1.0001 for q in f["rows"]), "a film is damaged")
     need(min(q[2] for q in films["along"]["rows"]) > .94 and max(films[way]["rows"][40][2] for way in WAYS[1:]) < .05, "the line doesn't tell the ways apart")

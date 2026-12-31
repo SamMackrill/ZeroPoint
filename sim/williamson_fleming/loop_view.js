@@ -14,15 +14,16 @@ const rails=(()=>{
  // --- The flat world, live --------------------------------------------------------------------------------
  const flat=new Flat(),LONG=110,SIDE=[14.6,11.6],SOFT=.5,SHAPES={ring:circle(7),heart:smooth(Array.from({length:240},(_,i)=>{const t=TAU*i/240;return [.52*16*sin(t)**3,.52*(13*cos(t)-5*cos(2*t)-2*cos(3*t)-cos(4*t))+1.2]}),160,8),clover:smooth(Array.from({length:240},(_,i)=>{const t=TAU*i/240,r=6.4+2.7*cos(3*t+PI/2);return [r*cos(t),r*sin(t)-.6]}),160,2)};
  const sheet=document.createElement("canvas"),ink=sheet.getContext("2d");sheet.width=sheet.height=flat.n;const film=ink.createImageData(flat.n,flat.n);
- let shape="ring",way="along",running=false,turns=0,was=0,left=1,all=1,tracks={},pen=null,armed=false,bright=1;
+ let shape="ring",way="along",running=false,turns=0,was=0,left=1,all=1,tracks={},pen=null,armed=false,bright=1,owed=0;
  /** Lay the loop, with all pairs inside it upside down */
  function lay(k){shape=k;if(k==="ring")flat.ring(7,SOFT);else flat.lay(SHAPES[k],SOFT);tracks={};send(way)}
  function send(w){
   way=w;if(shape==="ring")flat.ring(7,SOFT);else flat.lay(SHAPES[shape],SOFT);const right=SHAPES[shape].reduce((a,p,i,f)=>p[0]>f[a][0]?i:a,0);flat.start(right/SHAPES[shape].length,w==="against");if(w==="step")flat.still();
-  turns=0;[all,left,was]=flat.count();bright=max(...flat.much);tracks[w]=[[0,left]];pressed("Shapes",shape);pressed("Ways",way)
+  turns=owed=0;[all,left,was]=flat.count();bright=max(...flat.much);tracks[w]=[[0,left]];pressed("Shapes",shape);pressed("Ways",way)
  }
  const over=()=>flat.time>=LONG-1e-6;
- function go(time){for(let t=0;t<time&&!over();t+=.5){flat.run(2);let now;[all,left,now]=flat.count();let d=now-was;d-=round(d);if(left>.3)turns+=d;was=now;if(flat.time-tracks[way].at(-1)[0]>.99)tracks[way].push([flat.time,left])}}
+ /** Let `time` go by, in whole steps of ½. What is left over waits for the next time. */
+ function go(time){for(owed+=time;owed>=.5&&!over();owed-=.5){flat.run(2);let now;[all,left,now]=flat.count();let d=now-was;d-=round(d);if(left>.3)turns+=d;was=now;if(flat.time-tracks[way].at(-1)[0]>.99)tracks[way].push([flat.time,left])}}
  const view=(W,H)=>{const k=min(W/2/SIDE[0],H/2/SIDE[1]);return {k,X:x=>W/2+k*x,Y:y=>H/2-k*y}};
  function sheetOf(g,W,H,f=flat,{gap=1.9,v=view(W,H),path=SHAPES[shape],gone=way==="step",most=bright,size=.36}={}){
   const {k,X,Y}=v,trace=()=>{g.beginPath();path.forEach(([x,y],i)=>i?g.lineTo(X(x),Y(y)):g.moveTo(X(x),Y(y)));g.closePath()};
@@ -134,13 +135,21 @@ const rails=(()=>{
 
  // --- With the sea ----------------------------------------------------------------------------------------
  const weight=(q,i)=>q.wave+q.sea[i],best=S.reach.map((_,i)=>D.hold.reduce((a,b)=>weight(b,i)<weight(a,i)?b:a)),holding=S.reach.filter((_,i)=>weight(best[i],i)<.995),magnet=(q,i)=>2*q.moment*weight(q,i);
+ let counts="soft";const least=q=>q.rows.reduce((a,b)=>b[1]<a[1]?b:a);
+ function weighPlain(){
+  const q=D.plain.loop[+el("Reach").value],[g,W,H]=fit(el("Weigh")),a=axes(g,W,H,{x0:.5,x1:2.5,y0:0,y1:2.5,yt:[0,.5,1,1.5,2,2.5],yf:v=>num(v,1),xt:[.5,1,1.5,2,2.5],xl:"Radius of the loop, ħ/mc"});line(g,[[a.L,a.y(q.least)],[a.right,a.y(q.least)]],css("--sub"),1.3,[5,4]);g.fillStyle=css("--sub");g.font="600 11px system-ui,sans-serif";g.textAlign="right";g.fillText("a free wave",a.right-4,a.y(q.least)+14);
+  g.save();g.beginPath();g.rect(a.L,a.T,a.right-a.L,a.bottom-a.T);g.clip();for(const [f,c,w] of [[p=>p[2],"--amber",2],[p=>p[1]-p[2],"--lilac",2],[p=>p[1],"--sea",3]])line(g,q.rows.map(p=>[a.x(p[0]),a.y(f(p))]),css(c),w);g.restore()
+ }
  function weigh(){
+  if(counts==="plain"){weighPlain();return}
   const i=+el("Reach").value,[g,W,H]=fit(el("Weigh")),a=axes(g,W,H,{x0:.7,x1:3,y0:0,y1:1.25,yt:[0,.25,.5,.75,1],yf:v=>num(v,2),xt:[1,1.5,2,2.5,3],xl:"Radius of the loop, ħ/mc"}),b=best[i];line(g,[[a.L,a.y(1)],[a.right,a.y(1)]],css("--sub"),1.3,[5,4]);g.fillStyle=css("--sub");g.font="600 11px system-ui,sans-serif";g.textAlign="left";g.fillText("a free wave",a.L+6,a.y(1)-6);
   g.save();g.beginPath();g.rect(a.L,a.T,a.right-a.L,a.bottom-a.T);g.clip();for(const [f,c,w] of [[q=>q.wave,"--amber",2],[q=>q.sea[i],"--lilac",2],[q=>weight(q,i),"--sea",3]])line(g,D.hold.map(q=>[a.x(q.size),a.y(f(q))]),css(c),w);g.restore();g.fillStyle=css("--sea");g.beginPath();g.arc(a.x(b.size),a.y(weight(b,i)),6,0,TAU);g.fill()
  }
  function holdWords(){
+  pressed("Counts",counts);
+  if(counts==="plain"){const q=D.plain.loop[+el("Reach").value],b=q.rows[0];put("ReachOut",num(q.limit,1)+" mc");put("HoldSay",`Each wave of the sea counts in full, but the pairs hardly feel one with much more momentum than ${num(q.limit,1)} mc. Now the loop has no best size. The smaller it is, the less it weighs, and even at ${num(b[0],1)} ħ/mc it weighs ${num(b[1],2)} mc², more than the ${num(q.least,2)} of a free wave. So it shrinks, until its wave flies off. It is the same for each limit that we tried, and for the ball of pairs too.`);return}
   const i=+el("Reach").value,b=best[i],w=weight(b,i),M=w*S.pm;put("ReachOut",num(S.reach[i],1)+" mc²");
-  put("HoldSay",w<.995?`At its best size the loop weighs ${percent(w)} of what a free wave does, so it holds itself. If it weighed as much as an electron, the line would lie ${num(b.size*M,2)} pm from the middle. As a magnet it would be ${num(magnet(b,i)/2,2)} times what Dirac says, so ${percent(magnet(b,i)/2-1)} too strong. The line isn’t thin here: the wave is spread out over most of the loop.`:`If the pairs feel waves with as much energy as this, every loop weighs at least as much as a free wave. Then nothing holds it, and the wave would rather go free.`)
+  put("HoldSay",w<.995?`At its best size the loop weighs ${percent(w)} of what a free wave does, so it holds itself. If it weighed as much as an electron, the line would lie ${num(b.size*M,2)} pm from the middle. As a magnet it would be ${num(magnet(b,i)/2,2)} times what Dirac says, so ${percent(magnet(b,i)/2-1)} too strong. The line isn’t thin here: the wave is spread out over most of the loop. But there is a catch. In this way of counting even the slowest waves of the sea count for only ${percent(S.share[i])}. Try the other way.`:`If the pairs feel waves with as much energy as this, every loop weighs at least as much as a free wave. Then nothing holds it, and the wave would rather go free.`)
  }
  function weighAll(){holdWords();weigh()}
 
@@ -149,8 +158,8 @@ const rails=(()=>{
   const big=D.rounds.at(-1),n=big[1].slice(0,4).map(q=>num(q[1]*big[0],2)),b=best[0],w=weight(b,0),pm=S.pm*w,end=rows("along").at(-1),last=polariseData,B=wholes.best[0],A=wholes.data.ball,bw=B.sea[0]+max(B.level,0),fine=F.fine.rows.at(60),sames=D.shapes.map(q=>weight(q,0)),around=[1.4,1.6].flatMap(v=>D.shapes.filter(q=>q.size===v).map(q=>weight(q,0))),checks=D.checks.map(q=>weight(q,0));
   put("Mind",`It doesn’t mind bends, as you can see above. In full space it does the same. We let a short wave run along a ring in the pairs. After it had been round ${num(rounded.at(-1),0)} times, ${percent(end[2])} of it was still on the line.`);
   put("Rounded",`On the biggest ring there are ${n.slice(0,3).join(", ")} and ${n[3]} waves in one round. The bigger the ring, the closer they come to ½, 1½, 2½ and 3½.`);
-  put("Twin",`Put a wave on the line, and it is an electron. Take the one below zero away, and the hole is a positron. With neither, the loop has no charge, and nothing keeps it open. It shrinks away. What the sea costs goes up nearly evenly with the radius. So “by its length” is the better guess of the two above.`);
-  el("Rows").innerHTML=[["What holds the wave in","A hole in the pairs","Pairs that turn over","A line round which the dials go once","Nobody knows"],["What the wave does","It sits in the hole and turns","It sits in the ball","It runs round at light speed, one way only","Goes round as light does, if Williamson is right"],["Its spin","½, as we put it in","½ or more. We haven’t worked it out","½, and it has to go round twice","½"],["Its magnet, next to what Dirac says",num(last.still.g/2,2),"We haven’t worked it out",`1.00 on a very thin line. About ${num(magnet(b,0)/2,1)} for the loops that we summed up`,"1.001"],["Its charge","As much as we put in","One","One","One"],["Is there a partner without charge?","No","Yes, one that weighs the same","No","The neutrino, but that weighs next to nothing"],["Radius",`${num(last.still.pm,1)} pm`,`${num(B.radius*S.pm*bw,2)} pm`,`${num(S.pm,2)} pm on a very thin line. The cloud in our sums: ${num(b.radius*pm,2)} pm`,"Fleming expects 1.2 to 1.6 pm. In collisions it looks like a point"],["If we let it go","It lasts, but an uneven push tears some off","Not tried","Not tried","It lasts"]].map(r=>`<tr><th>${r[0]}</th>${r.slice(1).map(c=>`<td>${c}</td>`).join("")}</tr>`).join("");
+  put("Twin",`Put a wave on the line, and it is an electron. Take the one below zero away, and the hole is a positron. With neither, the loop has no charge, and nothing keeps it open. It shrinks away. For a wide loop, what the sea costs goes up nearly evenly with the radius. So “by its length” is the better guess of the two above.`);
+  el("Rows").innerHTML=[["What holds the wave in","A hole in the pairs","Pairs that turn over","A line round which the dials go once","Nobody knows"],["What the wave does","It sits in the hole and turns","It sits in the ball","It runs round at light speed, one way only","Goes round as light does, if Williamson is right"],["Its spin","½, as we put it in","½ or more. We haven’t worked it out","½, and it has to go round twice","½"],["Its magnet, next to what Dirac says",num(last.still.g/2,2),"We haven’t worked it out",`1.00 on a very thin line. About ${num(magnet(b,0)/2,1)} for the loops that we summed up`,"1.001"],["Its charge","As much as we put in","One","One","One"],["Is there a partner without charge?","No","Yes, one that weighs the same","No","The neutrino, but that weighs next to nothing"],["Radius",`${num(last.still.pm,1)} pm`,`${num(B.radius*S.pm*bw,2)} pm`,`${num(S.pm,2)} pm on a very thin line. The cloud in our sums: ${num(b.radius*pm,2)} pm`,"Fleming expects 1.2 to 1.6 pm. In collisions it looks like a point"],["If we let it go","It lasts, but an uneven push tears some off","It would shrink and fall apart, if the sea counts in full","The same","It lasts"]].map(r=>`<tr><th>${r[0]}</th>${r.slice(1).map(c=>`<td>${c}</td>`).join("")}</tr>`).join("");
   put("Fine",`We use units in which ħ, light speed and the weight m of a wave are 1, if all pairs are in step. The flat sheet has ${flat.n} × ${flat.n} places, ${num(flat.dx,2)} ħ/mc apart, and its edge soaks up what gets there. With places half as far apart, ${percent(D.flat.fine.at(-1)[2],1)} is still on the ring at the end, against ${percent(D.flat.runs.along.at(-1)[2],1)}. In full space we used 72³ places, and with 96³ it is ${percent(fine[2],1)} after ${num(fine[0],0)} ħ/mc², against ${percent(rows("along")[round(fine[0])][2],1)}. For the weights we gave the loop a fixed shape and changed its size. We tried ${new Set(D.shapes.map(q=>q.flat+"/"+q.calm)).size} shapes, and near its best size the loop weighed ${num(min(...around),3)} to ${num(max(...around),3)} mc². With a wider space or faster waves the sums change by less than ${percent(max(.001,max(...checks)-min(...checks)),1)}.`)
  }
 
@@ -172,7 +181,7 @@ const rails=(()=>{
   c.onpointerup=()=>{if(!armed||!pen)return;const ok=drawn(pen);pen=null;if(!ok){stage();return}arm(false);way="along";lay("own");run()};c.onpointercancel=()=>{pen=null;if(armed)stage()};
   let due=0;const soon=f=>()=>{cancelAnimationFrame(due);due=requestAnimationFrame(f)};el("Energy").oninput=soon(twice);for(const b of el("Halves").children)b.onclick=()=>{el("Energy").value=b.dataset.e;twice()};
   for(const b of el("Films").children)b.onclick=()=>fly(b.dataset.k);el("Time").oninput=()=>{flying=false;time=+el("Time").value;spaceAll()};
-  el("Wide").oninput=()=>{slide=null;sizeAll()};for(const b of el("Costs").children)b.onclick=()=>{cost=b.dataset.k;if(cost==="none"){slide=null;el("Wide").value=.5*S.pm}else glide();sizeAll()};el("Reach").oninput=weighAll;
+  el("Wide").oninput=()=>{slide=null;sizeAll()};for(const b of el("Costs").children)b.onclick=()=>{cost=b.dataset.k;if(cost==="none"){slide=null;el("Wide").value=.5*S.pm}else glide();sizeAll()};el("Reach").oninput=weighAll;for(const b of el("Counts").children)b.onclick=()=>{counts=b.dataset.k;el("Reach").max=(counts==="plain"?D.plain.loop:S.reach).length-1;el("Reach").value=counts==="plain"?1:0;weighAll()};
   // The two small films start by themselves when they come into sight
   const wake=new IntersectionObserver(q=>{if(playing||calm()||!active&&root.hidden||!q.some(e=>e.isIntersecting))return;quiet=true;toggle();quiet=false});for(const k of ["Rounds","Size"])wake.observe(el(k));
   const s=el("Space");s.onpointerdown=e=>{s.setPointerCapture(e.pointerId);look=[e.pointerId,e.clientX,e.clientY,yaw,tilt]};s.onpointermove=e=>{if(look?.[0]!==e.pointerId)return;yaw=look[3]-(e.clientX-look[1])*.008;tilt=clamp(look[4]+(e.clientY-look[2])*.006,.05,PI/2);globe()};s.onpointerup=s.onpointercancel=s.onlostpointercapture=()=>{look=null};
@@ -181,7 +190,7 @@ const rails=(()=>{
  let shown=0,quiet=false;
  function tick(dt){
   const d=clamp(dt,0,.05);clock+=d;
-  if(running){go(d*15);if(over())running=false;if(visible(el("Stage"))||!running){stage();if(clock-shown>.12||!running){shown=clock;words();track()}}}
+  if(running){go(d*20);if(over())running=false;if(visible(el("Stage"))||!running){stage();if(clock-shown>.12||!running){shown=clock;words();track()}}}
   if(flying){time=min(lasts(kind),time+d*(kind==="along"?9:6));el("Time").value=round(time);if(time>=lasts(kind))flying=false;if(visible(el("Space"))||!flying)spaceAll()}
   if(slide){slide[2]=min(1,slide[2]+d);const u=slide[2]*slide[2]*(3-2*slide[2]);el("Wide").value=slide[0]+(slide[1]-slide[0])*u;if(slide[2]>=1)slide=null;sizeWords();curve()}
   const seen=[["Rounds",rounds],["Size",scale]].filter(([k])=>visible(el(k)));for(const [,f] of seen)f();return running||flying||!!slide||seen.length>0
@@ -190,9 +199,9 @@ const rails=(()=>{
   if(["ring","heart","clover"].includes(part)){el("Stage").scrollIntoView({block:"nearest"});el("Shapes").querySelector(`[data-k=${part}]`).click();return}
   if(part==="draw"){el("Stage").scrollIntoView({block:"center"});arm(true);return}
   if(part==="twice"){el("Rounds").scrollIntoView({block:"center"});if(!calm()&&!playing)toggle();return}
-  if(F[part]){el("Space").scrollIntoView({block:"center"});fly(part);return}
+  if(F[part]?.film.length){el("Space").scrollIntoView({block:"center"});fly(part);return}
   if(part==="size"){el("Size").scrollIntoView({block:"center"});el("Costs").querySelector("[data-k=long]").click();return}
-  if(part==="hold")el("Weigh").scrollIntoView({block:"center"})
+  if(part==="hold"||part==="plain"){el("Counts").querySelector(`[data-k=${part==="hold"?"soft":"plain"}]`).click();el("Weigh").scrollIntoView({block:"center"})}
  }
  const card=(g,W,H,s)=>space(g,W,H*.9,{k:"along",t:(s*9)%lasts("along"),turn:LOOK+.08*s,lean:.7,plain:true});
  return {data:D,card,space,best,weight,magnet,draw(){sheetAll();twice();spaceAll();sizeAll();weighAll()},tick,start(){if(quiet||running||flying||slide)return;if(over())send(way);if(!armed)running=true},setup,show}

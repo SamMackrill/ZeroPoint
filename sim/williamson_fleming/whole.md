@@ -8,7 +8,7 @@ As a way forward Fleming points to Paul Dirac's sea: "Bubbles fill holes and the
 
 **On a row of pairs it works. Let the pairs turn right round once in time from one end to the other, and exactly one charge gathers there. If they turn too sharply for a wave to follow, there is none, but never a part of one. Uneven pushes that took a fifth of a wave in a hole tore nothing off. Two of them push each other away. One and its opposite, let go close together, undo each other.**
 
-**In full space a ball of pairs that turn over holds exactly one charge as well. But it only holds itself if the pairs don't feel waves of much more than one and a half times mc². And it looks more like a proton than like an electron, because it needs a partner that weighs the same and has no charge. We haven't let one go yet, or looked at its spin.**
+**In full space a ball of pairs that turn over holds exactly one charge as well. But whether it holds itself depends on how we count the sea, and in the plainest way it doesn't. And it looks more like a proton than like an electron, because it needs a partner that weighs the same and has no charge. We haven't let one go yet, or looked at its spin.**
 
 Run it with `python -m sim.williamson_fleming.whole`. That takes about five minutes. In the lab's "Whole charges" tab everything on the row is worked out live, and the ball comes from the long sums.
 
@@ -130,6 +130,8 @@ We gave the ball a fixed shape and only changed its size R, which is where the p
 | 1.8 mc² | over 1 | | no |
 
 We don't know which it is in Fleming's aether. And a real sea shouldn't mind a wave that is a bit faster than another. That we need such a low limit is a weak point.
+
+**And there is a worse one, which we found later.** In this table a wave counts for less, the more energy it has. With such low limits even the slowest waves of the sea count for only 24% to 35% of what they should. We can draw the line in another way: every wave counts in full, and the pairs just don't feel the fast ones. Then the ball never weighs less than a free wave, at any size or limit that we tried. The smaller it is, the less it weighs, so it would shrink away. It is the same for [a loop](loop.md#does-the-loop-hold-itself). On the row we don't need a limit at all, and there a whole turn does hold itself.
 
 **It looks more like a proton than like an electron.** Waves of two kinds mean that there are two such balls, one with a charge and one without, and they weigh the same. The proton has such a partner, the neutron. The electron's is the neutrino, and that weighs next to nothing. Balls like this one are in fact used in theories of the proton, with three waves in place of one.
 

@@ -3810,7 +3810,7 @@ test('pairs that turn right round once hold exactly one charge in a full aether,
 test('a wave stays on a line in the pairs, and fits on a loop only after two rounds, offline', async ({ page, context }) => {
   test.setTimeout(300_000);
   const slow = { timeout: 120_000 };
-  const { set, flat, rounds, hold, shapes, films } = JSON.parse(await readFile(new URL('loop.json', lab), 'utf8'));
+  const { set, flat, rounds, hold, shapes, plain, films } = JSON.parse(await readFile(new URL('loop.json', lab), 'utf8'));
   const errors: string[] = [];
   page.on('pageerror', error => errors.push(error.message));
   await context.setOffline(true);
@@ -3892,11 +3892,23 @@ test('a wave stays on a line in the pairs, and fits on a loop only after two rou
   await expect(at('SizeSay')).toContainText('so the loop grows');
   await at('Wide').fill('0.8');
   await expect(at('SizeSay')).toContainText('so the loop shrinks');
-  // With the whole sea, the loop holds itself only if the pairs don't feel waves that are too fast.
+  // With the whole sea, it depends on how we count. If fast waves count for less, the loop can hold itself.
   const least = Math.min(...hold.map((q: { wave: number; sea: number[] }) => q.wave + q.sea[0]!));
   await expect(at('HoldSay')).toContainText(`${(100 * least).toFixed(0)}% of what a free wave does, so it holds itself`);
   await at('Reach').fill(String(set.reach.length - 1));
   await expect(at('HoldSay')).toContainText('Then nothing holds it');
+  const soft = await looks('Weigh');
+  // If every wave counts in full, it can't.
+  await pick('Counts', 'plain').click();
+  await expect(pick('Counts', 'plain')).toHaveAttribute('aria-pressed', 'true');
+  for (const [i, q] of (plain.loop as { limit: number; least: number; rows: number[][] }[]).entries()) {
+    await at('Reach').fill(String(i));
+    await expect(at('ReachOut')).toHaveText(`${q.limit.toFixed(1)} mc`);
+    await expect(at('HoldSay')).toContainText(`it weighs ${q.rows[0]![1]!.toFixed(2)} mc², more than the ${q.least.toFixed(2)} of a free wave`);
+  }
+  expect(await looks('Weigh')).not.toBe(soft);
+  await pick('Counts', 'soft').click();
+  await expect(at('HoldSay')).toContainText('so it holds itself');
   // The texts have their numbers, and the charts something on them.
   for (const id of ['Mind', 'Fine']) await expect(at(id)).toContainText(/\d/);
   await expect(at('Rows').locator('tr')).toHaveCount(8);
@@ -3909,6 +3921,13 @@ test('a wave stays on a line in the pairs, and fits on a loop only after two rou
   expect(starts('line_in_space,')).toBe(3 * films.along.rows.length + 1);
   expect(starts('waves_on_a_ring,')).toBe(rounds.reduce((n: number, q: [number, unknown[]]) => n + q[1].length, 0) + 1);
   expect(starts('loop_in_the_sea,')).toBe(hold.length + shapes.length + 1);
+  expect(starts('plain_sums,')).toBe([...plain.loop, ...plain.ball].reduce((n: number, q: { rows: unknown[] }) => n + q.rows.length, 0) + 1);
+  // A link can go right to the second way of counting. The finer run has no film, so a link to it changes nothing.
+  await page.goto(new URL('trapped_light.html', lab).href + '#ball/loop/plain');
+  await expect(at('HoldSay')).toContainText('Now the loop has no best size');
+  await expect(at('Weigh')).toBeInViewport();
+  await page.goto(new URL('trapped_light.html', lab).href + '#ball/loop/fine');
+  await expect(pick('Films', 'along')).toHaveAttribute('aria-pressed', 'true');
   // With motion the wave runs by itself, and one can stop it.
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.goto(new URL('trapped_light.html', lab).href + '#ball/loop/heart');
