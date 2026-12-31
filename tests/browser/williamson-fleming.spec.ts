@@ -1177,7 +1177,7 @@ test('the overview answers each question and opens the lab behind it', async ({ 
     await page.goto(edition.href);
     await expect(page.locator('#blTitle')).toHaveText('How close are we to an electron?');
     const cards = page.locator('.blCard');
-    await expect(cards).toHaveCount(56);
+    await expect(cards).toHaveCount(57);
     await expect(page.locator('#blCards h2')).toHaveCount(8);
     // What an electron has to do comes first, and each line opens its lab
     const needs = page.locator('#blNeeds a');
@@ -1258,6 +1258,8 @@ test('the overview answers each question and opens the lab behind it', async ({ 
         await expect(page.locator('#blToppleSay')).toContainText('still tumbling');
       } else if (view === 'polarise') {
         await expect(page.locator('#blPolariseSay')).toContainText('It sits in the very middle');
+      } else if (view === 'wall') {
+        await expect(page.locator('#blWallMagnetSay')).toContainText('each line holds exactly one electron');
       } else if (view === 'flash') {
         await expect(page.locator('#blFlashFlySay')).toContainText('This light turns to the right');
       } else if (view === 'same') {
@@ -1337,7 +1339,7 @@ test('the overview answers each question and opens the lab behind it', async ({ 
     await page.goto(edition.href + '#ball/pairs');
     await page.locator('#blMode [data-k=story]').click();
     await cards.nth(0).click();
-    await expect(page.locator('#blView_flash')).toBeVisible();
+    await expect(page.locator('#blView_wall')).toBeVisible();
   }
   // How many electron charges it takes to hold one quantum of light
   await page.goto(new URL('trapped_light.html', lab).href + '#ball/free/quantum');
@@ -3951,6 +3953,82 @@ test('a wave stays on a line in the pairs, and fits on a loop only after two rou
   await expect(at('Play')).toHaveText('▶ Play');
   await page.setViewportSize({ width: 390, height: 844 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  expect(errors).toEqual([]);
+});
+
+test('A whole turn in full space twists light, holds one electron on each line of a magnet, and is no electron, offline', async ({ page, context }) => {
+  test.setTimeout(300_000);
+  const slow = { timeout: 60_000 };
+  const { set } = JSON.parse(await readFile(new URL('wall.json', lab), 'utf8'));
+  const errors: string[] = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await context.setOffline(true);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const at = (id: string) => page.locator(`#blWall${id}`);
+  const looks = (id: string) => at(id).evaluate((c: HTMLCanvasElement) => c.toDataURL());
+  const number = async (id: string) => parseFloat((await at(id).innerText()).replace(/,/g, ''));
+  await page.goto(new URL('trapped_light.html', lab).href + '#ball/wall');
+  await expect(page.locator('#blTitle')).toHaveText('Can the pairs turn right round in full space?');
+  // Each whole turn twists the light by 1/137, however thick the wall is.
+  const degrees = (turns: number) => `${(turns * set.alpha * 180 / Math.PI).toFixed(2)}°`;
+  await expect(at('Twist')).toHaveText(degrees(1));
+  let picture = await looks('See');
+  for (const turns of ['0.5', '2', '1']) {
+    await at('Turns').locator(`[data-k="${turns}"]`).click();
+    await expect(at('Twist')).toHaveText(degrees(+turns));
+    expect(await looks('See')).not.toBe(picture);
+    picture = await looks('See');
+  }
+  await at('Thick').fill('0.3');
+  await expect.poll(() => looks('See')).not.toBe(picture);
+  await expect(at('Twist')).toHaveText(degrees(1));
+  await at('See').focus();
+  picture = await looks('See');
+  await page.keyboard.press('ArrowLeft');
+  expect(await looks('See')).not.toBe(picture);
+  // One electron on each line, unless the turn is too sharp. The other way round they are positrons.
+  await expect(at('Held')).toHaveText('7 electrons');
+  await at('Lines').fill('12');
+  await expect(at('Held')).toHaveText('12 electrons');
+  await at('Back').click();
+  await expect(at('Held')).toHaveText('12 positrons');
+  await at('Back').click();
+  const rungs = await looks('Rungs');
+  await at('Wide').fill('0.3');
+  await expect(at('Held')).toHaveText('nothing');
+  await expect(at('MagnetSay')).toContainText('turn so sharply that no wave can follow');
+  await expect.poll(() => looks('Rungs')).not.toBe(rungs);
+  await at('Wide').fill('2');
+  await at('Lines').fill('0');
+  await expect(at('Held')).toHaveText('nothing');
+  await at('Lines').fill('7');
+  // Two flashes turn the dials only if they don't swing along the same line.
+  await expect(at('MeetSay')).toContainText('The two flashes swing crosswise');
+  const meet = await looks('Meet');
+  await at('Cross').fill('0');
+  await expect(at('MeetSay')).not.toContainText('crosswise');
+  await expect.poll(() => looks('Meet')).not.toBe(meet);
+  // On a ring the electron's own magnet has a small part of a line only, and a whole one weighs too much.
+  expect(await number('Pay')).toBeGreaterThan(100);
+  const ring = await number('Pay');
+  await at('Size').fill('1');
+  await expect.poll(() => number('Pay')).toBeLessThan(ring / 10);
+  await at('Thin').fill('-6');
+  await expect(at('Own')).toContainText('1/');
+  await expect(page.locator('#blView_wall')).not.toContainText('NaN');
+  // It moves by itself unless one asks for less motion, and each link opens its part.
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto(new URL('trapped_light.html', lab).href + '#ball/story');
+  for (const [part, id] of [['turn', 'See'], ['magnet', 'Magnet'], ['meet', 'Meet'], ['ring', 'Ring']]) {
+    await page.goto(new URL('trapped_light.html', lab).href + '#ball/wall/' + part);
+    await expect(at(id!)).toBeInViewport();
+    const now = await looks(id!);
+    await expect.poll(() => looks(id!), slow).not.toBe(now);
+  }
+  await page.goto(new URL('trapped_light.html', lab).href + '#ball/wall/read');
+  await expect(at('Read')).toBeInViewport();
+  await page.setViewportSize({ width: 360, height: 780 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
   expect(errors).toEqual([]);
 });
 
