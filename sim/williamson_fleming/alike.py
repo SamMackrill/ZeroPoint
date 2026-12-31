@@ -257,6 +257,7 @@ def inspect(data):
         about(r)
         over_time(r["rows"])
         need(number(r["knock"], 0) and number(r["lies"], 0, 90), "how one lies at the end is missing")
+    need(all(number(r[k], 0) for r in data["jostled"].values() for k in ("warm", "lag", "calm")), "how hard one was pushed is missing")
     need([[q[k] for k in ("rate", "least", "enough")] for q in data["rules"]] == tidy([[RATE, LEAST, ENOUGH], *([q[k] for k in ("rate", "least", "enough")] for q in named("rule").values())]), "a rule is missing")
     need([[q["h"], q["hold"]] for q in data["pairs"]] == [[q["h"], q["hold"]] for q in named("pairs").values()], "one with other pairs is missing")
     for r in (*data["rules"], *data["pairs"]):

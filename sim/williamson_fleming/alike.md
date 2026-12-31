@@ -35,7 +35,7 @@ The three numbers are ours, and so is the rule. Fleming says that the aether mus
 | 150% | 75.9% | 76.3% | 4,700 zs |
 | 200% | 76.2% | 76.7% | 3,700 zs |
 
-All in shares of what an electron has. "Settled" means that from then on it stays within 5% of where it ends. A zeptosecond (zs) is a thousandth of a billionth of a billionth of a second. How long it takes says nothing about real electrons, because we chose how quickly the aether gives and takes.
+All in shares of what an electron has. What one ends with, here and below, is the average over the last 2,500 zs of its run. "Settled" means that from then on it stays within 5% of where it ends. A zeptosecond (zs) is a thousandth of a billionth of a billionth of a second. How long it takes says nothing about real electrons, because we chose how quickly the aether gives and takes.
 
 Those that grow don't simply stop at 76%. They grow to a bit less than an electron's wave, 93% to 96%, and all that time they are quite calm. Then the charge begins to go round in small circles, by itself, and the wave shrinks. In the end giving, taking and circling balance, and it stays like that. The circles are about 0.3 pm in radius. A laser that shines more strongly than it should can begin to flicker by itself in much the same way.
 
@@ -81,7 +81,7 @@ No. We gave one the hard knock from [Does its spin last?](topple.md). It topples
 
 Fleming's pairs come and go at random, so they should jostle our electron. In [Held up by random light](atom.md) that did some of what quantum mechanics does. So here random pushes shove the hole in the pairs to and fro, and rubbing takes out what they bring in. The aether doesn't give or take anything in these runs.
 
-| What pushes it | Spin left after 6,700 zs |
+| What pushes it | Spin left, on average from 6,200 to 6,700 zs |
 |---|---:|
 | nothing | 99% |
 | slow pushes, 17 keV for each way that it can move | 94% |

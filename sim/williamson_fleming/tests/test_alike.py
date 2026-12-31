@@ -108,7 +108,7 @@ class RunTests(unittest.TestCase):
         a.check(self.data)
         for spoil in (lambda d: d.pop("fine"), lambda d: d["films"].pop("2"), lambda d: d["films"]["1"]["rows"][3].pop(), lambda d: d["films"]["2"]["sheets"].__setitem__(0, "AAAA"),
                       lambda d: d["films"]["1"].__setitem__("part", 2), lambda d: d["knocks"]["hard"].pop("lies"), lambda d: d["rules"].pop(), lambda d: d["rules"][1].__setitem__("ends", math.nan), lambda d: d["rules"][2].pop("sways"),
-                      lambda d: d["jostled"]["slow"]["rows"][4].__setitem__(1, None), lambda d: d["coast"]["fed"]["rows"][2].pop(), lambda d: d["set"].__setitem__("least", 3)):
+                      lambda d: d["jostled"]["slow"]["rows"][4].__setitem__(1, None), lambda d: d["jostled"]["slow"].pop("warm"), lambda d: d["jostled"]["quick"].__setitem__("warm", -1), lambda d: d["coast"]["fed"]["rows"][2].pop(), lambda d: d["set"].__setitem__("least", 3)):
             broken = copy.deepcopy(self.data)
             spoil(broken)
             with self.assertRaises(ValueError):

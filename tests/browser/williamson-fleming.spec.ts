@@ -3582,7 +3582,7 @@ test('an electron stays upright after a light knock, tumbles after a hard one, a
 test('electrons that begin with a little or a lot of the wave end alike, if the aether gives and takes, offline', async ({ page, context }) => {
   test.setTimeout(300_000);
   const slow = { timeout: 120_000 };
-  const { set, films, rules, coast } = JSON.parse(await readFile(new URL('alike.json', lab), 'utf8'));
+  const { set, films, rules, coast, waves } = JSON.parse(await readFile(new URL('alike.json', lab), 'utf8'));
   const errors: string[] = [];
   page.on('pageerror', error => errors.push(error.message));
   await context.setOffline(true);
@@ -3633,6 +3633,7 @@ test('electrons that begin with a little or a lot of the wave end alike, if the 
   expect(starts('all_alike,2,')).toBe(films['2'].rows.length);
   expect(starts('all_alike_rules,rule,')).toBe(rules.length);
   expect(starts('all_alike_speed,fed,')).toBe(coast.fed.rows.length);
+  expect(starts('all_alike_over_time,comes_in_as_waves,')).toBe(waves.rows.length);
   await page.setViewportSize({ width: 390, height: 844 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
   expect(errors).toEqual([]);
