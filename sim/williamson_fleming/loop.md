@@ -116,7 +116,7 @@ The sea's share goes up nearly evenly with the radius, from about 1.5 ħ/mc on. 
 
 ## What is wrong with it?
 
-- **Nothing holds the loop for sure.** It depends on how we count the sea, and in the plainer way it would shrink away. What could make a line so cheap that it doesn't? That is what we ask next.
+- **Nothing holds the loop for sure.** It depends on how we count the sea, and in the plainer way it would shrink away. What could make a line so cheap that it doesn't, we don't know. But perhaps a loop needn't be held at all: see [Where is Williamson's loop in a real electron?](beat.md)
 - **We held the pairs still.** We know what a loop weighs at each size. We don't know whether it stays a loop. In some quick tries with one wave and no sea, which aren't part of these runs, loops found a size of their own, but fell apart within 20 to 40 ħ/mc² when we let them go. With one wave and an empty sea, a wave can fall below zero. In a full one it can't, since all of those places are taken.
 - **It isn't light.** On the line the wave has no weight and light's speed. But a photon has a spin of 1, and this has ½.
 - **Its electric field is left out.** The charge on the loop pushes itself apart a little, and it should line up the pairs all round. Neither is in the sums.

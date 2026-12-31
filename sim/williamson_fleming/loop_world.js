@@ -79,5 +79,5 @@ export const LoopWorld=(()=>{
   let k=0,out=Array.from({length:m},(_,i)=>{const s=i*L.at(-1)/m;while(L[k+1]<s)k++;const [a,b]=path[k],[c,d]=path[(k+1)%path.length],t=(s-L[k])/(L[k+1]-L[k]||1);return [a+t*(c-a),b+t*(d-b)]});
   for(let t=0;t<times;t++)out=out.map(([x,y],i)=>{const [a,b]=out[(i+m-1)%m],[c,d]=out[(i+1)%m];return [(a+2*x+c)/4,(b+2*y+d)/4]});return out
  }
- return {Flat,circle,smooth}
+ return {Flat,circle,smooth,fourier}
 })();

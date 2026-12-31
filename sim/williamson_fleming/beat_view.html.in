@@ -1,0 +1,67 @@
+<style>
+#ballLab .blStage canvas:is(#blTremStage,#blTremSea){height:clamp(320px,42vw,500px)}#ballLab #blTremSea{cursor:grab;touch-action:pan-y}#ballLab #blTremSea:active{cursor:grabbing}#ballLab .blStage canvas#blTremHit{height:clamp(240px,30vw,360px)}
+#ballLab #blTremSay,#ballLab #blTremSeaSay,#ballLab #blTremHitSay{min-height:7em}#ballLab #blTremFits{height:180px}#ballLab #blTremWithin,#ballLab #blTremLumps{height:220px}
+</style>
+<div id="blView_beat" hidden>
+ <div class="blBar blPicks" id="blTremWaves"><button data-k="both">Half above zero, half below</button><button data-k="above">Only waves above zero</button></div>
+ <div class="blPair blStage">
+  <div><div class="blBox"><canvas id="blTremStage" role="img" aria-label="A round cloud of Dirac’s wave on a flat sheet. Arrows show which way it runs at each place. They all turn together. A small picture follows the middle of the cloud, which goes round a small circle."></canvas></div>
+   <div class="blBar"><button id="blTremPlay">▶ Play</button></div>
+   <div class="blRow"><label for="blTremTime">Time</label><input id="blTremTime" type="range" min="0" max="6" step="0.01" value="0"><output id="blTremTimeOut" for="blTremTime"></output><label for="blTremWide">Width of the cloud</label><input id="blTremWide" type="range" min="1" max="4" step="0.25" value="3"><output id="blTremWideOut" for="blTremWide"></output></div>
+   <p class="note">Worked out live, in a flat world. Nothing holds this cloud: there is no hole, no line and no loop, and all of Fleming’s pairs are in step. An arrow shows which way the wave runs at that place. The small picture follows the middle of the cloud from close by. A cloud drifts a little as well, and the wider it is, the less.</p>
+  </div>
+  <div>
+   <div class="blBoth"><div><span>Its middle goes round a circle of</span><div class="big" id="blTremLeft"></div><span>in radius</span></div><div class="amber"><span>It has been round</span><div class="big" id="blTremRight"></div><span>times</span></div></div>
+   <p class="t" id="blTremSay" aria-live="polite"></p>
+   <canvas id="blTremFits" class="blPlot" role="img" aria-label="How the wave compares with what it was at the start, against how many times it has been round. After one round it is upside down. After two it is as it was."></canvas>
+   <p class="blKey"><span style="color:var(--sea)">what the wave looks like, next to what it was at the start</span></p>
+  </div>
+ </div>
+ <h2>So what holds Williamson’s loop?</h2>
+ <div class="blPair">
+  <div><p class="t"><strong>Perhaps nothing has to.</strong> For weeks we looked for something that would keep a wave on a small loop. We tried a charge, knots of pairs, a hole and <a href="#ball/loop">a line</a>. But the pairs do it by themselves. A right-handed wave runs at light speed. The pairs turn it into a left-handed one, which runs the other way, and back again, everywhere and all the time. So it never gets away. It goes round and round on the spot.</p><p class="t"><strong>The size is Williamson’s.</strong> He and Martin van der Mark took one wavelength of an electron and wound it into two rounds. That makes a circle of 0.193 pm in radius. The middle of a wide cloud goes round just such a circle, at light speed, and it takes two rounds before the wave is back as it was. But mind that the loop is how the wave moves, not how big it is. The cloud can be of any width, and with nothing round it, it spreads out.</p></div>
+  <div><p class="t"><strong>They saw it themselves.</strong> Erwin Schrödinger found this trembling in Dirac’s wave in 1930. In their paper of 1997, Williamson and van der Mark say that its speed and its beat are “clearly also features of our double-looped confined photon”. And they point to David Hestenes, who draws an electron’s path as a spiral of just that radius.</p><p class="t"><strong>In full space it is the same.</strong> <span id="blTremSpace"></span></p></div>
+ </div>
+ <h2>And in a full aether?</h2>
+ <div class="blBar blPicks" id="blTremFills"><button data-v="0">An empty aether</button><button data-v="58">Half way</button><button data-v="100">A full one</button></div>
+ <div class="blPair blStage">
+  <div><div class="blBox"><canvas id="blTremSea" tabindex="0" role="img" aria-label="Where the charge of an electron is, seen from a spot where some of it has been found. In an empty aether all of it is at that spot. In a full one it is a cloud that goes round the spot. Drag to turn the picture, or use the arrow keys."></canvas></div>
+   <div class="blRow"><label for="blTremFull">How full the aether is</label><input id="blTremFull" type="range" min="0" max="100" step="1" value="100"><output id="blTremFullOut" for="blTremFull"></output></div>
+   <p class="note">From exact sums, in full space. Drag to turn it. The white spot in the middle is a place where some of the electron’s charge has been found. Each gold dot is a bit of the rest, and a blue dot is a bit that is missing there. Close to the middle they run faster than we can show.</p>
+  </div>
+  <div>
+   <div class="blBoth"><div><span>Of its charge</span><div class="big" id="blTremNear"></div><span>is nearer than 0.1 pm</span></div><div class="amber"><span>The hole round the spot takes away</span><div class="big" id="blTremRuns"></div><span>of the point</span></div></div>
+   <p class="t" id="blTremSeaSay" aria-live="polite"></p>
+   <canvas id="blTremWithin" class="blPlot" role="img" aria-label="How much of the electron’s charge is no further away from that spot than some distance. In an empty aether it is all of it at once. In a full one it grows slowly."></canvas>
+   <p class="blKey"><span style="color:var(--sea)">now</span><span style="color:var(--amber)">in an empty aether</span><span style="color:var(--lilac)">in a full one</span></p>
+  </div>
+ </div>
+ <div class="blPair">
+  <div><p class="t"><strong>A point that isn’t one.</strong> Look for an electron’s charge. If you find some at a spot, how much more is there round about, at the same moment? In an empty aether there is none. All of it is in that one spot. But Paul Dirac said that empty space is full, and Ray Fleming points to that sea too. No two waves share a place. So the electron keeps the waves of the sea away from itself, and that spreads its charge. Victor Weisskopf found this <a href="https://doi.org/10.1103/PhysRev.56.72" target="_blank" rel="noopener">in 1939</a>.</p></div>
+  <div><p class="t"><strong>And it goes round, as Fleming says.</strong> He writes that a charge at rest makes the pairs round it turn one way, and that this gives an electron its spin and its magnetism. It would look as if charge ran round faster than light, although no pair goes anywhere, like the lamps on a string that light up one after another. In these sums it is just like that. On the equator the charge seems to go round at <span id="blTremFast"></span> times light speed half way out, and at light speed far out.</p></div>
+ </div>
+ <h2>How can it look like a point?</h2>
+ <div class="blPair blStage">
+  <div><div class="blBox"><canvas id="blTremHit" role="img" aria-label="The loop of an electron, next to the finest thing that a collision of two such electrons can show. The loop is always smaller."></canvas></div>
+   <div class="blRow"><label for="blTremEnergy">Energy of each electron</label><input id="blTremEnergy" type="range" min="0" max="100" step="1" value="12"><output id="blTremEnergyOut" for="blTremEnergy"></output></div>
+   <p class="t" id="blTremHitSay" aria-live="polite"></p>
+  </div>
+  <div><canvas id="blTremLumps" class="blPlot" role="img" aria-label="How much of a hit an electron gives back as one, against how hard the kick is. A point gives back all of it. Our electron in a hole gives back less and less."></canvas>
+   <p class="blKey"><span style="color:var(--sea)">a point, and Dirac’s electron</span><span style="color:var(--amber)">our wave in a hole</span></p>
+   <p class="t"><strong>A lump would show.</strong> If one electron hits another, all of it has to take the kick as one. A lump that is 1.2 pm wide can’t do that if the kick is hard. It gives back less than a point would. Real electrons have been shot at each other, and at positrons, for ninety years, with kicks up to a hundred thousand times harder than here. <a href="https://arxiv.org/abs/2506.02450" target="_blank" rel="noopener">They always answer as points do.</a> So an electron can’t be a lump of a fixed size. All of ours were.</p>
+  </div>
+ </div>
+ <h2>Has anybody seen it tremble?</h2>
+ <div class="blPair">
+  <div><p class="t"><strong>Hydrogen feels it.</strong> An electron that trembles doesn’t feel the pull of the proton at one spot, but over a small ball. In each direction it strays by Williamson’s 0.193 pm. That lifts the levels that come close to the proton. The one called 2s goes up by <span id="blTremTwo"></span> GHz. <a href="https://doi.org/10.1103/PhysRev.72.241" target="_blank" rel="noopener">Willis Lamb and Robert Retherford</a> measured in 1947 where it is, next to a level that isn’t lifted. If electrons didn’t tremble, they would have found it more than 20 GHz away. They found it 1 GHz away. That is how textbooks picture it, though <a href="https://arxiv.org/abs/atom-ph/9607005" target="_blank" rel="noopener">not everybody agrees</a> that the lift comes from the trembling.</p></div>
+  <div><p class="t"><strong>A single ion did it, too.</strong> In 2010 physicists in Innsbruck held one ion in a trap and made it follow Dirac’s rule along a line. <a href="https://doi.org/10.1038/nature08688" target="_blank" rel="noopener">It trembled</a>.</p><p class="t"><strong>Nobody has seen it in a free electron.</strong> In a full aether nobody can. The places below zero are taken there, so an electron is made of waves above zero only, and the middle of those stays still. What is left of the trembling is the cloud that goes round.</p></div>
+ </div>
+ <h2>How near is it to a real one?</h2>
+ <div class="scroll"><table class="blWords"><thead><tr><th></th><th>A wave in a hole</th><th>A wave on a loop</th><th>All pairs in step</th><th>A real one</th></tr></thead><tbody id="blTremRows"></tbody></table></div>
+ <h2>What is still missing?</h2>
+ <div class="blPair">
+  <div><p class="t"><strong>Why the pairs turn waves over.</strong> That is what gives an electron its weight, and it sets the size of the loop. We put in how strongly they do it.</p><p class="t"><strong>What its charge does to the pairs.</strong> We know now where the charge is, and that it is one. But we left out the field that it makes. In <a href="#ball/polarise">What polarises the aether?</a> a wave winds the wheels between the pairs, and so it lines them up. That should work here as well. How strongly it does so, nobody knows how to work out.</p></div>
+  <div><p class="t"><strong>It isn’t light.</strong> Williamson and van der Mark wanted to get an electron from light alone. This wave runs as light does, but it has a spin of ½ from the start, and light has 1.</p><p class="t"><strong>Whose idea is it?</strong> The wave is Paul Dirac’s, the trembling is Erwin Schrödinger’s, and the cloud is Victor Weisskopf’s. That there is a loop in it was seen by <a href="https://doi.org/10.1007/BF01889466" target="_blank" rel="noopener">David Hestenes</a> and by Williamson and van der Mark. We put them next to each other, and next to what Fleming says about the pairs round an electron.</p></div>
+ </div>
+ <p class="note" id="blTremFine"></p>
+</div>
