@@ -6,6 +6,8 @@ When an OpenCL GPU is available (e.g., AMD Radeon RX 7900 GRE), the 3D Yee–Lor
 
 See the full specification, review notes (`R1–R18`, `S1–S12`), and settled decisions in [docs/planned-experiments/williamson-fleming-plan.html](../../docs/planned-experiments/williamson-fleming-plan.html).
 
+Going on with this work? Start with the [handover note](HANDOVER.md).
+
 ## Interactive vortex lab
 
 **Trapped light** is the opening tab. Light between the
