@@ -4012,6 +4012,18 @@ test('The aether rings at twice the weight that its pairs give, offline', async 
     await page.goto(new URL('trapped_light.html', lab).href + '#ball/chime/' + part);
     await expect(at(id)).toBeInViewport();
   }
+  const axes = at('Ranges').locator('.axis');
+  await expect(axes).toHaveCount(8);
+  const intervals = await axes.evaluateAll(nodes => nodes.map(node => {
+    const bar = getComputedStyle(node, '::before');
+    const dot = getComputedStyle(node, '::after');
+    const ratio = (offset: string) => 0.6 + 0.8 * parseFloat(offset) / node.getBoundingClientRect().width;
+    return [ratio(bar.left), ratio(dot.left), 2 - ratio(bar.right)];
+  }));
+  const readings = set.read.hold.flatMap((row: unknown[]) => row.slice(2)) as number[][];
+  readings.forEach(([v, down, up], i) => {
+    [v - down, v, v + up].forEach((value, j) => expect(intervals[i][j]).toBeCloseTo(value, 3));
+  });
   await page.setViewportSize({ width: 360, height: 780 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
   expect(errors).toEqual([]);

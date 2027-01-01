@@ -1,6 +1,14 @@
 <style>
 #ballLab #blChimeBall{height:clamp(300px,36vw,440px);cursor:grab;touch-action:pan-y}#ballLab #blChimeBall:active{cursor:grabbing}#ballLab #blChimeTrace{height:230px}#ballLab #blChimeLine{height:clamp(250px,27vw,320px)}#ballLab :is(#blChimeCircle,#blChimeHold){height:clamp(270px,27vw,330px)}#ballLab #blChimeThings{height:clamp(190px,20vw,230px)}#ballLab #blChimeWays{height:clamp(210px,22vw,260px)}
 #ballLab :is(#blChimeBallSay,#blChimeLineSay){min-height:6em}#ballLab .blRow:is(:has(#blChimeStart),:has(#blChimeTop)){grid-template-columns:minmax(0,.95fr) minmax(80px,1fr) 5.4em}#blChimeTable td:not(:first-child),#blChimeTable th:not(:first-child){text-align:right}
+#blChimeRanges{margin:16px 16px 8px 0;font-size:13px;font-variant-numeric:tabular-nums}
+#blChimeRanges .reading{display:grid;grid-template-columns:84px 1fr;align-items:center}
+#blChimeRanges .reading:nth-child(even){border-top:1px solid var(--line)}
+#blChimeRanges .axis{height:26px;position:relative;background:linear-gradient(to right,transparent calc(50% - 1px),var(--sea) calc(50% - 1px) calc(50% + 1px),transparent calc(50% + 1px))}
+#blChimeRanges .axis:before{content:"";position:absolute;top:12px;left:var(--low);right:var(--right);height:3px;background:var(--team)}
+#blChimeRanges .axis:after{content:"";position:absolute;top:9px;left:var(--value);transform:translateX(-50%);width:9px;height:9px;background:var(--team);border-radius:var(--round)}
+#blChimeRanges .scale{display:flex;justify-content:space-between;margin:0 0 4px 84px}
+#blChimeRanges .scale span{width:0;display:flex;justify-content:center}
 </style>
 <div id="blView_chime" hidden>
  <h2>What if the pairs lean too far?</h2>
@@ -42,8 +50,12 @@
   <div><div class="blBox"><canvas id="blChimeThings" role="img" aria-label="An electron, a muon, a tau, a W and a Z. As the aether rings, all of them get a little heavier and a little lighter in step."></canvas></div>
    <p class="note">While the aether rings, everything gets a bit heavier and a bit lighter, all in step. Here each weight swings by up to <span id="blChimeShare"></span>. The heavier a thing is, the more that is. The hold goes with it.</p>
    <table class="blWords" id="blChimeTable"><thead><tr><th>How hard it holds on, next to what goes with the weight</th><th>ATLAS</th><th>CMS</th></tr></thead><tbody id="blChimeHolds"></tbody></table>
+   <h3>How close is each reading?</h3>
+   <p class="t">The green line at 1 is the prediction both models share. The marks show the readings in the table. The bars show their reported uncertainties.</p>
+   <div id="blChimeRanges" aria-hidden="true"></div>
+   <p class="t">For CMS, the tau range ends just below 1 and the Z range starts just above it. A result outside one error bar alone does not rule out the prediction.</p>
   </div>
-  <div><canvas id="blChimeHold" class="blPlot" role="img" aria-label="How hard the particle of 125 GeV holds on to a muon, a tau, a W and a Z, against their weights. The readings lie on a straight line, just as they should if the hold goes with the weight."></canvas>
+  <div><canvas id="blChimeHold" class="blPlot" role="img" aria-label="How hard the particle of 125 GeV holds on to a muon, a tau, a W and a Z, against their weights. The readings follow the overall trend predicted by both models."></canvas>
    <p class="blKey"><span style="color:var(--amber)">ATLAS</span><span style="color:var(--blue)">CMS</span><span style="color:var(--sea)">if the aether rings</span><span style="color:var(--sub)">if weight didn’t matter</span></p>
    <p class="t"><strong>Yes, it does.</strong> From a muon to a Z the weight grows 860 times, and the hold <a href="https://pdg.lbl.gov/2025/reviews/rpp2025-rev-higgs-boson.pdf" target="_blank" rel="noopener">that was read</a> grows along with it. Nothing was adjusted. But the Higgs field of the textbooks gives the same line, so this doesn’t tell the two apart. It only rules out things that have nothing to do with weight.</p></div>
  </div>
