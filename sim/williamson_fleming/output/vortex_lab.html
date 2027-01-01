@@ -2808,6 +2808,7 @@ body:has(#ballLab:not([hidden])){background:var(--background,light-dark(#fff,#12
  <h2>Is that the particle of 125 GeV?</h2>
  <div class="blPair blStage">
   <div><div class="blBox"><canvas id="blChimeLine" role="img" aria-label="How hard everything swings if one pushes the aether at some energy. There is a sharp peak at twice the weight of the heaviest thing. A band shows 125 GeV, where the particle was found."></canvas></div>
+   <p class="t">The curve shows how strongly the pairs respond compared with a slow push. Each step up the scale means ten times the response.</p>
    <div class="blRow"><label for="blChimeTop">The heaviest thing weighs</label><input id="blChimeTop" type="range" min="30" max="200" step="0.1" value="172.5"><output id="blChimeTopOut" for="blChimeTop"></output></div>
    <div class="blBar"><button id="blChimeReal">As it was read: 172.5 GeV</button><button id="blChimeNeed">What it would take</button></div>
   </div>
@@ -15381,7 +15382,7 @@ const chimes=(()=>{
  function trace(){
   const long=240,p=watch.past.slice(-long),[g,W,H]=fit(el("Trace")),t1=max(long/2,watch.sea.time),t0=t1-long/2,one=PI/S.weight,ticks=[];for(let i=Math.ceil(t0/one);i*one<=t1;i++)ticks.push(i);
   const a=axes(g,W,H,{x0:t0,x1:t1,y0:-.1,y1:1.75,yt:[0,.5,1,1.5],yf:v=>num(100*v,0)+"%",xt:ticks.map(i=>i*one),xf:v=>num(v/one,0),xl:"Time, in swings at twice the weight"});
-  line(g,[[a.L,a.y(1)],[a.right,a.y(1)]],css("--sea"),1.6,[5,4]);const t=watch.sea.time;line(g,p.map((v,i)=>[a.x(t-(p.length-1-i)/2),a.y(v)]),css("--amber"),2.6);dot(g,a.x(t),a.y(watch.now),5,css("--amber"));g.font="600 11px system-ui,sans-serif";g.textAlign="left";g.fillStyle=css("--sub");g.fillText("the weight that they give",a.L+6,a.T+9);g.textAlign="right";g.fillStyle=css("--sea");g.fillText("dashed: how far they like to lean",a.right-4,a.T+9)
+  line(g,[[a.L,a.y(1)],[a.right,a.y(1)]],css("--sea"),1.6,[5,4]);const t=watch.sea.time;line(g,p.map((v,i)=>[a.x(t-(p.length-1-i)/2),a.y(v)]),css("--amber"),2.6);dot(g,a.x(t),a.y(watch.now),5,css("--amber"));g.font="600 11px system-ui,sans-serif";g.textAlign="left";g.fillStyle=css("--sub");g.fillText(W<430?"Weight":"the weight that they give",a.L+6,a.T+9);g.textAlign="right";g.fillStyle=css("--sea");g.fillText(W<430?"Dashed = rest":"dashed: how far they like to lean",a.right-4,a.T+9)
  }
  function ballWords(){
   const s=start(),rest=abs(s-1)<.005,rate=watch.rate,early=max(abs(watch.first-1),.001),left=watch.swing();pressed("Kind",kind);put("StartOut",num(100*s,0)+"%");put("Now",num(100*watch.now,0)+"%");put("Rate",rest?"no rate":rate?num(rate,2)+" ×":"…");
@@ -15399,13 +15400,31 @@ const chimes=(()=>{
  /** How far everything swings if one pushes at the energy r, next to a very slow push */
  function answer(m,r){let a=0,b=0,slow=0;for(const [w,n] of kinds(m)){const q=n*w*w*(4*w*w-r*r),[p,l]=leak(r,w,S.planck);a+=q*p;b+=q*l;slow+=4*n*w**4*leak(1e-3*w,w,S.planck)[0]}return slow/hypot(a,b)}
  function lineDraw(){
-  const [g,W,H]=fit(el("Line")),m=value("Top"),L=20,Rr=16,floorY=H-40,top=34,x=v=>L+v/reach*(W-L-Rr),y=v=>floorY-clamp(log10(v)+.9,0,3.6)/3.6*(floorY-top);night(g,W,H);ringAt=several(kinds(m),S.planck);
+  const [g,W,H]=fit(el("Line")),m=value("Top"),L=43,Rr=16,floorY=H-40,top=64,x=v=>L+v/reach*(W-L-Rr),y=v=>floorY-clamp(log10(v)+.9,0,3.6)/3.6*(floorY-top);night(g,W,H);ringAt=several(kinds(m),S.planck);
+  for(const v of [1,10,100]){
+   line(g,[[L,y(v)],[W-Rr,y(v)]],"rgba(207,224,234,.23)",1,[3,4]);
+   say(g,v+"×",L-6,y(v)+4,"right",11)
+  }
   const a=x(R.ring[0]);glow(g,a,(floorY+top)/2,46,GOLD,.18);g.fillStyle=`rgba(${GOLD},.85)`;g.fillRect(a-1.5,top-6,3,floorY-top+6);
   // The curve, with the peak itself put in, since it is very narrow
   const pts=[];for(let i=1;i<=reach;i++)pts.push(i);pts.push(...[-.6,-.3,-.1,-.03,0,.03,.1,.3,.6].map(d=>ringAt+d));pts.sort((p,q)=>p-q);const curve=pts.map(r=>[x(r),y(answer(m,r+1e-4))]);
-  g.beginPath();g.moveTo(x(1),floorY);curve.forEach(q=>g.lineTo(...q));g.lineTo(x(reach),floorY);g.closePath();const fill=g.createLinearGradient(0,top,0,floorY);fill.addColorStop(0,`rgba(${COLD},.55)`);fill.addColorStop(1,`rgba(${COLD},.04)`);g.fillStyle=fill;g.fill();line(g,curve,`rgb(${COLD})`,2.4);const p=x(ringAt);glow(g,p,top+4,34,COLD,.9);dot(g,p,top+4,3.5,"#fff");
-  line(g,[[L,floorY],[W-Rr,floorY]],"rgba(207,224,234,.5)",1);for(let v=0;v<=400;v+=100)say(g,v?String(v):"0 GeV",max(x(v),L+14),floorY+16,"center",11);say(g,"the energy at which one pushes",(L+W-Rr)/2,H-7,"center",11);
-  const h=x(m);line(g,[[h,floorY],[h,floorY-26]],`rgb(${WARM})`,2,[3,3]);const near=abs(p-a)<70,tight=abs(h-a)<100;say(g,"heaviest thing",h+(tight&&h<a?-5:5),floorY-(tight&&h>=a?30:12),tight&&h<a?"right":"left",11,`rgb(${WARM})`);say(g,"found here",near?a+(p<a?6:-6):a,top-12,near?(p<a?"left":"right"):"center",12,`rgb(${GOLD})`);say(g,near&&W<520?"":"the aether rings",clamp(p,70,W-70)+(near?(p<a?-8:8):0),near?top+24:top-12,near?(p<a?"right":"left"):"center",12,"#bfe0ff")
+  g.beginPath();g.moveTo(x(1),floorY);curve.forEach(q=>g.lineTo(...q));g.lineTo(x(reach),floorY);g.closePath();const fill=g.createLinearGradient(0,top,0,floorY);fill.addColorStop(0,`rgba(${COLD},.55)`);fill.addColorStop(1,`rgba(${COLD},.04)`);g.fillStyle=fill;g.fill();line(g,curve,`rgb(${COLD})`,2.4);const p=x(ringAt);const peak=y(answer(m,ringAt+1e-4));
+  glow(g,p,peak,22,COLD,.8);dot(g,p,peak,3.5,"#fff");
+  // Separate rows keep both labels visible when the markers coincide.
+  const label=(v,Y,color,t)=>{
+   g.font="600 12px system-ui,sans-serif";
+   const half=g.measureText(t).width/2;
+   say(g,t,clamp(v,half+8,W-half-8),Y,"center",12,color)
+  };
+  label(a,17,`rgb(${GOLD})`,"Measured "+GeV(R.ring[0]));
+  label(p,39,"#bfe0ff","Model "+GeV(ringAt));
+  line(g,[[p,45],[p,peak-5]],"#bfe0ff",1.3,[2,3]);
+  line(g,[[L,floorY],[W-Rr,floorY]],"rgba(207,224,234,.5)",1);
+  for(let v=0;v<=400;v+=100)say(g,String(v),x(v),floorY+16,"center",11);
+  say(g,"Energy of the push (GeV)",(L+W-Rr)/2,H-7,"center",11);
+  const h=x(m);
+  line(g,[[h,floorY],[h,floorY-16]],`rgb(${WARM})`,2.5);
+  label(h,floorY-21,`rgb(${WARM})`,"Input "+GeV(m))
  }
  function lineWords(){
   const m=value("Top"),off=ringAt/R.ring[0],real=abs(m-HEAVIEST)<.06,hit=abs(off-1)<.004;put("TopOut",GeV(m));put("Ring",GeV(ringAt));put("RingNote",`${num(ringAt/m,2)} times the heaviest thing`);put("Read",GeV(R.ring[0]));

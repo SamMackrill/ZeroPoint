@@ -26,6 +26,22 @@ ul,ol{padding-left:22px}li{margin:6px 0}
 .score b{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;color:#fff;font-size:15px}.yes{background:#146963}.part{background:#7c5a13}.no{background:#97391f}
 .ask{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin-top:16px}.ask h3{margin-top:0}
 details{margin-top:12px}summary{cursor:pointer;color:var(--sea);font-weight:600}details p,details+p{margin-top:12px}
+
+#electrons{font-size:15px;line-height:1.4}
+#electrons .trio{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+#electrons .models{margin-top:18px;position:sticky;top:0;background:var(--card);padding:10px 0;z-index:1}
+#electrons img{display:block;width:100%;height:auto;border-radius:8px;margin-bottom:6px}
+#electrons a{font-weight:650}
+#electrons details{border-top:1px solid var(--line);margin:0;padding:12px 0}
+#electrons summary{color:var(--ink)}
+#electrons summary:focus-visible{outline:2px solid var(--blue)}
+#electrons details .trio{margin-top:9px}
+#electrons .track{display:block;height:10px;background:var(--line);border-radius:2px;margin:8px 0;position:relative}
+#electrons .track:before{content:"";display:block;background:var(--blue);width:var(--amount);height:100%;border-radius:2px}
+#electrons .track:after{content:"";position:absolute;left:33.333%;top:-4px;height:18px;border-left:2px solid var(--ink)}
+@media(max-width:540px){#electrons{font-size:14px;overflow-wrap:anywhere}#electrons .trio{gap:9px}}
+@media(max-height:600px){#electrons .models{position:static}}
+@media(min-height:601px){#electrons summary{scroll-margin-top:210px}}
 </style>
 </head>
 <body>
@@ -42,6 +58,40 @@ details{margin-top:12px}summary{cursor:pointer;color:var(--sea);font-weight:600}
 <p>And in the last few days we looked at a third: Dirac’s wave by itself, with nothing to hold it. <a href="trapped_light.html#ball/beat/both">Williamson’s loop is in there</a>, and it has the right size. It looks like a point when it is hit, as real electrons do. I now think that this is the one to go on with.</p>
 <figure><a href="trapped_light.html#ball/polarise/minus"><img src="polarise.webp" width="640" height="400" alt="A glowing blue cloud with gold specks that run round in it and a white arrow for its spin. All round it small red and blue sticks turn their red ends towards it."></a><figcaption>Our second electron: a wave that turns, and the pairs that it lines up. Tap it to watch it.</figcaption></figure>
 
+<section id="electrons" aria-labelledby="compare-title">
+<h2 id="compare-title">Three ways to model an electron</h2>
+<p>Choose a picture to run the experiment. Open a row to compare the same question across all three models.</p>
+<div class="trio models">
+<a href="trapped_light.html#ball/topple/hard"><img src="topple.webp" width="640" height="400" alt="">Charge added</a>
+<a href="trapped_light.html#ball/polarise/minus"><img src="polarise.webp" width="640" height="400" alt="">Charge from the wave</a>
+<a href="trapped_light.html#ball/beat/both"><img src="beat.webp" width="640" height="400" alt="">Free Dirac wave</a>
+</div>
+<details open><summary>What do we put in?</summary><div class="trio">
+<div role="group" aria-label="Charge added">We add a charge to a wave trapped in a hole in the pairs.</div>
+<div role="group" aria-label="Charge from the wave">A trapped Dirac wave carries the charge. We choose its strength.</div>
+<div role="group" aria-label="Free Dirac wave">We give the Dirac wave its mass and charge. Nothing confines it.</div>
+</div></details>
+<details open><summary>How strong a magnet is it?</summary><p class="quiet">The vertical mark is the measured magnetic moment of an electron. Each bar starts at zero.</p><div class="trio">
+<div role="group" aria-label="Charge added"><b>≈ 3 ×</b><span aria-hidden="true" class="track" style="--amount:100%"></span>About three times as strong.</div>
+<div role="group" aria-label="Charge from the wave"><b>≈ 1.15 ×</b><span aria-hidden="true" class="track" style="--amount:38.333%"></span>About 15% too strong.</div>
+<div role="group" aria-label="Free Dirac wave"><b>≈ 1 ×</b><span aria-hidden="true" class="track" style="--amount:33.333%"></span>Within about 0.1%.</div>
+</div></details>
+<details open><summary>Where is the charge?</summary><div class="trio">
+<div role="group" aria-label="Charge added">It slips about 3 pm to one side.</div>
+<div role="group" aria-label="Charge from the wave">It stays centred. The wave has a radius of about 1.2 pm.</div>
+<div role="group" aria-label="Free Dirac wave">It looks pointlike in the scattering test. The 0.193 pm radius describes motion within a wide wave.</div>
+</div></details>
+<details><summary>What happens when two meet?</summary><div class="trio">
+<div role="group" aria-label="Charge added">They can merge on contact.</div>
+<div role="group" aria-label="Charge from the wave">Opposite spins can lower their energy by sharing a hole.</div>
+<div role="group" aria-label="Free Dirac wave">The exchange rule keeps identical electrons out of the same state. Opposite spins can share an orbital.</div>
+</div></details>
+<details><summary>What remains unexplained?</summary><div class="trio">
+<div role="group" aria-label="Charge added">A hard knock can topple its spin.</div>
+<div role="group" aria-label="Charge from the wave">An uneven push can strip away part of its charge.</div>
+<div role="group" aria-label="Free Dirac wave">The wave spreads. We still have to explain where its mass comes from.</div>
+</div></details>
+</section>
 <h2>What the first two do, and what they don’t</h2>
 <ul class="score">
 <li><b class="yes">✓</b><span>It goes round for ever, as far as we could follow it.</span></li>
