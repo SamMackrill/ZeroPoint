@@ -13372,8 +13372,8 @@ const swaps=(()=>{
  }
  function atomWords(){
   const read=S.read.levels["2"],ours=D.levels["2"],i={alike:0,opposite:1}[state],chance=100*nearer(D.gaps[state],1),share=num(chance,chance<.95?2:chance<9.95?1:0);pressed("State",state);put("FirstOut",num(hypot(...first)*NM,3)+" nm");
-  put("Ours",i===undefined?"0":num(ours[i],2)+" eV");put("OursNote",i===undefined?`pulling one out takes ${num(ours[2],2)} eV`:"with nothing adjusted");put("Found",i===undefined?"0":num(read[i],2)+" eV");put("Near",i===undefined?`read: ${num(read[2],2)} eV`:`nearer than 0.05 nm: ${share}% of the time`);
-  put("AtomSay",state==="alike"?"Both spins point the same way, so the wave is upside down when the two change places. See the dark ring: the other one is never just as far out as the first, whichever way it lies. So they never meet. And because of that, one of them has to stay further up.":state==="opposite"?"One spin points up and the other down, so the two are not in the same state. Then nothing keeps them from the same place. There is a dark ring here too, where a crest of the wave turns into a trough, but the first one can be on either side of it. They come close far more often. This is the next level up for opposite spins.":`Here both are as far down as they can be, in one and the same place. That only works with opposite spins. They still push each other as charges do, so the glow is a bit weaker round the first one. They are nearer than 0.05 nm ${share}% of the time.`)
+  put("Ours",i===undefined?"0":num(ours[i],2)+" eV");put("OursNote",i===undefined?`pulling one out takes ${num(ours[2],2)} eV`:"with nothing adjusted");put("Found",i===undefined?"0":num(read[i],2)+" eV");put("Near",i===undefined?`read: ${num(read[2],2)} eV`:`nearer than 0.053 nm: ${share}% of the time`);
+  put("AtomSay",state==="alike"?"Both spins point the same way, so the wave is upside down when the two change places. See the dark ring: the other one is never just as far out as the first, whichever way it lies. So they never meet. And because of that, one of them has to stay further up.":state==="opposite"?"One spin points up and the other down, so the two are not in the same state. Then nothing keeps them from the same place. There is a dark ring here too, where a crest of the wave turns into a trough, but the first one can be on either side of it. They come close far more often. This is the next level up for opposite spins.":`Here both are as far down as they can be, in one and the same place. That only works with opposite spins. They still push each other as charges do, so the glow is a bit weaker round the first one. They are nearer than 0.053 nm ${share}% of the time.`)
  }
  function mapPlot(){
   const [g,W,H]=fit(el("Map")),top=state==="bottom"?3.4:6.8,n=90,side=min(W-60,H-48),x0=(W-side)/2+16,y0=10,X=v=>x0+v/top*side,Y=v=>y0+side-v/top*side,r=hypot(...first);
@@ -13382,7 +13382,7 @@ const swaps=(()=>{
   g.fillStyle=css("--sub");g.font="11px system-ui,sans-serif";const ticks=state==="bottom"?[0,.05,.1,.15]:[0,.1,.2,.3],text=t=>num(t,state==="bottom"&&t%.1?2:1);g.textAlign="center";for(const t of ticks)g.fillText(text(t),X(t/NM),y0+side+13);g.fillText("one is this far out, in nm",x0+side/2,y0+side+28);g.textAlign="right";for(const t of ticks.slice(1))g.fillText(text(t),x0-5,Y(t/NM)+4);g.save();g.translate(x0-32,y0+side/2);g.rotate(-PI/2);g.textAlign="center";g.fillText("and the other this far",0,0);g.restore()
  }
  function atomPaint(){const [g,W,H]=fit(el("Atom"));atomDraw(g,W,H)}
- function atomAll(){if(!cloud)cloud=new Cloud(D.waves[state],SIGN[state],[...first]).step(80);else{cloud.set(D.waves[state],SIGN[state],[...first]);if(calm())cloud.step(60)}atomPaint();atomWords();mapPlot()}
+ function atomAll(){if(!cloud)cloud=new Cloud(D.waves[state],SIGN[state],[...first]).step(80);else{cloud.set(D.waves[state],SIGN[state],[...first]);if(calm()||!playing)cloud.step(60)}atomPaint();atomWords();mapPlot()}
  function place(r,a=Math.atan2(first[1],first[0])){first=[r*cos(a),r*sin(a)];el("First").value=String(Number(r.toFixed(2)))}
  function choose(name){state=name;const r=hypot(...first);if(name==="bottom"?r>1.4:r<.9)place(name==="bottom"?.8:1.6);atomAll()}
  function levelsTable(){const names={"2":"Helium","3":"Lithium, one missing","4":"Beryllium, two missing"};el("Levels").innerHTML=Object.entries(D.levels).map(([z,q])=>`<tr><td>${names[z]}<br><small>read</small></td>${q.map((v,i)=>`<td>${num(v,3)}<br><small>${num(S.read.levels[z][i],3)}</small></td>`).join("")}</tr>`).join("")}
@@ -13471,7 +13471,7 @@ const chimes=(()=>{
  /** A sea together with what its weight did so far */
  class Watch{
   constructor(kind,start,waves=600){this.sea=new Sea(kind,S.weight,waves);this.go(start)}
-  go(start){this.sea.tip(start);this.start=start;this.past=[start];this.peaks=[];this.area=0;return this}
+  go(start){this.sea.tip(start);this.first=this.sea.weight()/S.weight;this.past=[this.first];this.peaks=[];this.area=0;return this}
   /** Go on by half a unit of time */
   step(){
    this.sea.step(5);const p=this.past,m=this.sea.weight()/S.weight,n=p.length,a=p[n-2],b=p[n-1];this.area+=.25*(m+b);p.push(m);
@@ -13496,7 +13496,7 @@ const chimes=(()=>{
   line(g,[[a.L,a.y(1)],[a.right,a.y(1)]],css("--sea"),1.6,[5,4]);const t=watch.sea.time;line(g,p.map((v,i)=>[a.x(t-(p.length-1-i)/2),a.y(v)]),css("--amber"),2.6);dot(g,a.x(t),a.y(watch.now),5,css("--amber"));g.font="600 11px system-ui,sans-serif";g.textAlign="left";g.fillStyle=css("--sub");g.fillText("the weight that they give",a.L+6,a.T+9);g.textAlign="right";g.fillStyle=css("--sea");g.fillText("dashed: how far they like to lean",a.right-4,a.T+9)
  }
  function ballWords(){
-  const s=start(),rest=abs(s-1)<.005,rate=watch.rate,early=max(abs(s-1),.001),left=watch.swing();pressed("Kind",kind);put("StartOut",num(100*s,0)+"%");put("Now",num(100*watch.now,0)+"%");put("Rate",rest?"no rate":rate?num(rate,2)+" ×":"…");
+  const s=start(),rest=abs(s-1)<.005,rate=watch.rate,early=max(abs(watch.first-1),.001),left=watch.swing();pressed("Kind",kind);put("StartOut",num(100*s,0)+"%");put("Now",num(100*watch.now,0)+"%");put("Rate",rest?"no rate":rate?num(rate,2)+" ×":"…");
   put("BallSay",rest?"Now they lean just as far as they like to, so nothing swings. Pick another start, and they begin to ring.":
    kind==="aether"?`We let go of them at ${num(100*s,0)}%. They swing past the middle, come back, and go on like that. ${watch.sea.time<160?"Watch if it dies away.":"The swing hardly gets any smaller."}${s<.35||s>1.4?" We let go so far off that they don’t swing round 100% any more, but round some smaller weight. They still ring at about twice the weight that they give.":""}`:
    `In a cold metal there are many more long waves, and they all ring at nearly the same rate. They drift out of step, so the swing dies away. ${watch.sea.time<160?"":`By now ${num(100*min(1,left/early),0)}% of it is left.`}`)

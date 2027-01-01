@@ -57,8 +57,8 @@ Helium has two electrons, so it is the simplest test. We let the two pull and pu
 
 **Nothing in it was adjusted to these readings.** We leave out Einstein's small corrections, which grow with the charge of the nucleus.
 
-- **With opposite spins both can be at the bottom.** They are nearer to each other than 0.05 nm 31% of the time.
-- **With spins alike one has to stay up.** Then the two are never equally far from the nucleus, whichever way they lie. That is a dark ring in the lab's picture. They are nearer than 0.05 nm only 0.23% of the time. Next to it, at almost the same energy but with opposite spins, it is 2.0%.
+- **With opposite spins both can be at the bottom.** They are nearer to each other than 0.053 nm 31% of the time.
+- **With spins alike one has to stay up.** Then the two are never equally far from the nucleus, whichever way they lie. That is a dark ring in the lab's picture. They are nearer than 0.053 nm only 0.23% of the time. Next to it, at almost the same energy but with opposite spins, it is 2.0%.
 - **Such helium can't come down** unless one of the two turns over, and that hardly ever happens. It lasts for [7,870 ± 510 seconds](https://doi.org/10.1103/PhysRevLett.103.053002) on average, more than two hours.
 
 ## What if one round were enough?

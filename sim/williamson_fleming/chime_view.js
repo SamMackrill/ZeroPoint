@@ -13,7 +13,7 @@ const chimes=(()=>{
  /** A sea together with what its weight did so far */
  class Watch{
   constructor(kind,start,waves=600){this.sea=new Sea(kind,S.weight,waves);this.go(start)}
-  go(start){this.sea.tip(start);this.start=start;this.past=[start];this.peaks=[];this.area=0;return this}
+  go(start){this.sea.tip(start);this.first=this.sea.weight()/S.weight;this.past=[this.first];this.peaks=[];this.area=0;return this}
   /** Go on by half a unit of time */
   step(){
    this.sea.step(5);const p=this.past,m=this.sea.weight()/S.weight,n=p.length,a=p[n-2],b=p[n-1];this.area+=.25*(m+b);p.push(m);
@@ -38,7 +38,7 @@ const chimes=(()=>{
   line(g,[[a.L,a.y(1)],[a.right,a.y(1)]],css("--sea"),1.6,[5,4]);const t=watch.sea.time;line(g,p.map((v,i)=>[a.x(t-(p.length-1-i)/2),a.y(v)]),css("--amber"),2.6);dot(g,a.x(t),a.y(watch.now),5,css("--amber"));g.font="600 11px system-ui,sans-serif";g.textAlign="left";g.fillStyle=css("--sub");g.fillText("the weight that they give",a.L+6,a.T+9);g.textAlign="right";g.fillStyle=css("--sea");g.fillText("dashed: how far they like to lean",a.right-4,a.T+9)
  }
  function ballWords(){
-  const s=start(),rest=abs(s-1)<.005,rate=watch.rate,early=max(abs(s-1),.001),left=watch.swing();pressed("Kind",kind);put("StartOut",num(100*s,0)+"%");put("Now",num(100*watch.now,0)+"%");put("Rate",rest?"no rate":rate?num(rate,2)+" ×":"…");
+  const s=start(),rest=abs(s-1)<.005,rate=watch.rate,early=max(abs(watch.first-1),.001),left=watch.swing();pressed("Kind",kind);put("StartOut",num(100*s,0)+"%");put("Now",num(100*watch.now,0)+"%");put("Rate",rest?"no rate":rate?num(rate,2)+" ×":"…");
   put("BallSay",rest?"Now they lean just as far as they like to, so nothing swings. Pick another start, and they begin to ring.":
    kind==="aether"?`We let go of them at ${num(100*s,0)}%. They swing past the middle, come back, and go on like that. ${watch.sea.time<160?"Watch if it dies away.":"The swing hardly gets any smaller."}${s<.35||s>1.4?" We let go so far off that they don’t swing round 100% any more, but round some smaller weight. They still ring at about twice the weight that they give.":""}`:
    `In a cold metal there are many more long waves, and they all ring at nearly the same rate. They drift out of step, so the swing dies away. ${watch.sea.time<160?"":`By now ${num(100*min(1,left/early),0)}% of it is left.`}`)
