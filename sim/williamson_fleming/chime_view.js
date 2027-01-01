@@ -122,6 +122,14 @@ const chimes=(()=>{
  function numbers(){
   const off=(v,d,u)=>d===u?`${num(v,2)} ± ${num(u,2)}`:`${num(v,2)} +${num(u,2)} −${num(d,2)}`;put("Partner",num(D.partner,0));put("Full",num(D.fuller[0][0],0));put("FullRing",num(D.fuller[0][1],0));put("Off",num(D.real[0][0]/R.ring[0],2));put("Share","15%");put("Along",num(100*R.along[0],1)+"%");put("AlongOff",`give or take ${num(100*R.along[1],1)}%`);put("AlongWant",num(100*R.along[2],1)+"%");
   el("Holds").innerHTML=R.hold.map(([name,,a,c])=>`<tr><th>${name}</th><td>${off(...a)}</td><td>${off(...c)}</td></tr>`).join("");
+  // Plot the published ratios directly, before the W and Z square roots used in holdPlot.
+  const scale=[.6,.8,1,1.2,1.4],pos=v=>100*(v-scale[0])/(scale.at(-1)-scale[0]);
+  const axis=scale.map(v=>`<span>${num(v,1)}</span>`).join("");
+  const rows=R.hold.flatMap(([name,,...teams])=>teams.map(([v,d,u],i)=>{
+   const style=`--low:${pos(v-d)}%;--right:${100-pos(v+u)}%;--value:${pos(v)}%;--team:var(${i?"--blue":"--amber"});--round:${i?"0":"50%"}`;
+   return `<div class="reading"><span>${name} · ${i?"CMS":"ATLAS"}</span><div class="axis" style="${style}"></div></div>`;
+  }));
+  el("Ranges").innerHTML=`<div class="scale">${axis}</div>`+rows.join("");
   el("Numbers").innerHTML=`ħ and light speed are 1, and so is the finest energy of the 600 waves. At rest the pairs give ${num(100*S.weight,0)}% of it. We picked that so that the swing is easy to see. Each wave is an arrow that turns round the sum of its own energy and the pull of all the others, as Philip Anderson drew it in 1958. After ${num(75,0)} swings we let go again, because 600 waves are few enough to fall back into step in the end, and that isn’t real. The peak was also worked out by hand: it lies at twice the weight for any mix of waves. For several kinds the finest energy is Planck’s, 1.22 × 10¹⁹ GeV, and at 10 TeV the ring comes out within 0.01 GeV of that. Many kinds of middling weight would bring the ring down, but never below twice the lightest of them. For W and Z the hold goes with the square of the weight, so the chart shows its root. The hold of W and Z on the wave without weight, and what is said about them in the textbooks, is not our work. The weights of W and Z are from the Particle Data Group. Our second go at the sum of 1993, with the readings of today, gives ${num(D.fuller[1][0],0)} and ${num(D.fuller[1][1],0)} GeV. What Fleming says is from <em>Goodbye Quarks</em>, chapter 37.`
  }
 
