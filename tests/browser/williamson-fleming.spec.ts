@@ -5098,6 +5098,12 @@ test('Electron comparison keeps all three models aligned offline', async ({ page
   for (const width of [320, 390, 1024]) {
     await page.setViewportSize({ width, height: 800 });
     expect(await errors.evaluate(panel => panel.scrollWidth <= panel.clientWidth)).toBe(true);
+    const ticks = await errors.locator('.scale span').evaluateAll(labels => labels.map(label => {
+      const range = document.createRange();
+      range.selectNodeContents(label);
+      return range.getClientRects().length;
+    }));
+    expect(ticks).toEqual([1, 1, 1, 1, 1, 1]);
     const positions = await errors.locator('.axis').evaluateAll(axes => axes.map(axis =>
       parseFloat(getComputedStyle(axis, '::after').left) / axis.clientWidth));
     [200, 15, 0.116].forEach((error, i) =>

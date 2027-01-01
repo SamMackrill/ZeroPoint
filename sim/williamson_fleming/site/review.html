@@ -46,7 +46,7 @@ details{margin-top:12px}summary{cursor:pointer;color:var(--sea);font-weight:600}
 .errors .axis{margin:8px 22px 16px;height:12px;position:relative;background:linear-gradient(var(--line),var(--line)) center/100% 2px no-repeat,repeating-linear-gradient(to right,var(--sub) 0 1px,transparent 1px 20%);border-right:1px solid var(--sub)}
 .errors .axis:after{content:"";position:absolute;left:var(--position);width:12px;height:12px;transform:translateX(-50%);border-radius:50%;background:var(--blue);outline:2px solid var(--card)}
 .errors .scale{display:flex;justify-content:space-between;margin:0 22px 14px;color:var(--sub);font-size:clamp(11px,2.5vw,14px);font-variant-numeric:tabular-nums}
-.errors .scale span{width:0;display:flex;justify-content:center}
+.errors .scale span{white-space:nowrap;width:0;display:flex;justify-content:center}
 @media(max-width:540px){#electrons{font-size:14px;overflow-wrap:anywhere}#electrons .trio{gap:9px}}
 @media(max-height:600px){#electrons .models{position:static}}
 @media(min-height:601px){#electrons summary{scroll-margin-top:210px}}
