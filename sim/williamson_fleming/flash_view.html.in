@@ -1,0 +1,69 @@
+<style>
+#ballLab #blFlashFly{height:clamp(300px,38vw,460px);cursor:grab;touch-action:pan-y}#ballLab #blFlashFly:active{cursor:grabbing}#ballLab #blFlashHeld{height:clamp(280px,30vw,360px)}#ballLab #blFlashAll{height:clamp(260px,28vw,330px)}#ballLab :is(#blFlashWide,#blFlashShare){height:220px}
+#ballLab :is(#blFlashFlySay,#blFlashHeldSay,#blFlashAllSay){min-height:7em}#ballLab .blRow:is(:has(#blFlashFine),:has(#blFlashWeigh),:has(#blFlashDeep)){grid-template-columns:minmax(0,.95fr) minmax(80px,1fr) 6.4em}#blView_flash .blRow output{overflow-wrap:anywhere}
+</style>
+<div id="blView_flash" hidden>
+ <h2>What would you see if you flew along with it?</h2>
+ <div class="blBar blPicks" id="blFlashWay"><button data-k="1">Light that turns right</button><button data-k="-1">Light that turns left</button><button data-k="0">Light that swings up and down</button></div>
+ <div class="blPair blStage">
+  <div><div class="blBox"><canvas id="blFlashFly" tabindex="0" role="img" aria-label="A flash of light, seen by somebody who flies along with it. A golden band shows its field, which winds round like a corkscrew or swings up and down. A dashed ring shows how wide Williamson’s loop is. Inside the light, small pairs of a blue and an orange dot open, go round each other and close again. Drag to turn the picture, or use the arrow keys."></canvas></div>
+   <div class="blBar"><button id="blFlashPlay">▶ Play</button></div>
+   <div class="blRow"><label for="blFlashFine">The finest pairs that you see</label><input id="blFlashFine" type="range" min="0.3" max="2.5" step="0.05" value="1"><output id="blFlashFineOut" for="blFlashFine"></output></div>
+   <p class="note">A picture. How wide the pairs open, how they share the energy and which way they go round is drawn by lot, just as often as our sum says. But a real flash is far longer next to its pairs, and they are far rarer. Drag to turn it.</p>
+  </div>
+  <div>
+   <div class="blBoth"><div><span>Pairs this wide or wider</span><div class="big" id="blFlashPart"></div><span>of the flash</span></div><div class="amber"><span>They get rare above</span><div class="big" id="blFlashFar"></div><span>the width of Williamson’s loop</span></div></div>
+   <p class="t" id="blFlashFlySay" aria-live="polite"></p>
+   <canvas id="blFlashWide" class="blPlot" role="img" aria-label="How many pairs there are for each step in width. Small ones are all equally common. Above the width of Williamson’s loop they soon get rare."></canvas>
+  </div>
+ </div>
+ <div class="blPair">
+  <div><p class="t"><strong>What gives light its two ways to swing?</strong> On <a href="#ball/same">our row of pairs</a> it had none. In full space the electron and the positron can go round each other, and that does it. Each of them has a spin, but in most pairs the two spins point against each other and cancel. So the turning of the light has to be in the way that they go round: one full unit, to the right or to the left. In the other pairs both spins turn with the light, and that makes one full unit too. If both ways are there at once, light swings up and down. Ray Fleming says much the same: in light that turns, the pairs “rotate around the vector that points in the direction of the photon’s motion”.</p></div>
+  <div><p class="t"><strong>What holds the two together?</strong> Nothing has to. A free electron and a positron need at least 1.02 million eV, and a flash of green light has 2.3. So they can’t get away. They are only there on loan, for less than a thousandth of a millionth of a millionth of a millionth of a second. Light goes 0.19 pm in that time, which is just the radius of <a href="#ball/beat">Williamson’s loop</a>. So pairs much wider than that loop are rare. Then the pair closes, and another one opens.</p></div>
+ </div>
+ <h2>Has anybody seen them?</h2>
+ <div class="blBar blPicks" id="blFlashSharp"><button data-k="0">A soft hit</button><button data-k="1">A sharper one</button><button data-k="2">The sharpest</button></div>
+ <div class="blPair blStage">
+  <div><canvas id="blFlashHeld" class="blPlot" role="img" aria-label="How much of light was found in muon pairs, for each share of the energy. The readings follow the line that we worked out for pairs as heavy as real muons."></canvas>
+   <p class="blKey"><span style="color:var(--amber)">read, with its error</span><span style="color:var(--sea)">our sum</span><span style="color:var(--sub)">shared evenly, as on a row</span></p>
+   <div class="blRow"><label for="blFlashWeigh">The muons in it weigh</label><input id="blFlashWeigh" type="range" min="0" max="200" step="1" value="106"><output id="blFlashWeighOut" for="blFlashWeigh"></output></div>
+  </div>
+  <div>
+   <div class="blBoth"><div><span>Off the readings by</span><div class="big" id="blFlashOff"></div><span id="blFlashOffNote"></span></div><div class="amber"><span>It fits best at</span><div class="big" id="blFlashBest"></div><span id="blFlashBestNote"></span></div></div>
+   <p class="t" id="blFlashHeldSay" aria-live="polite"></p>
+   <canvas id="blFlashShare" class="blPlot" role="img" aria-label="How often the electron gets each share of the energy. In full space, shares near nothing and near all are twice as common as one half. On a row all are equally common."></canvas>
+  </div>
+ </div>
+ <div class="blPair">
+  <div><p class="t"><strong>Yes, at CERN.</strong> In the LEP ring, electrons ran past light that came from other electrons. Now and then one of them hit something inside the light, and a muon and its opposite flew off. If you add up which way everything went, you know which share of the light’s energy the hit one had. <a href="https://arxiv.org/abs/hep-ex/9902024" target="_blank" rel="noopener">The OPAL team</a> counted more than 8,000 such hits in the years 1990 to 1995. A muon is a heavy electron, and it is much easier to tell from everything else.</p></div>
+  <div><p class="t"><strong>We adjusted nothing.</strong> Our sum is what Dirac’s waves do when two flashes meet and make a pair. It fits all <span id="blFlashCount"></span> readings about as well as it should. So light does hold pairs, as Fleming says, and they can be hit. One of the two often gets much of the energy and the other little, and it is the one that spins along with the light that gets more. That belongs to the way that they go round each other.</p></div>
+ </div>
+ <h2>Is light nothing but pairs?</h2>
+ <div class="blPair blStage">
+  <div><canvas id="blFlashAll" class="blPlot" role="img" aria-label="How much of light is pairs, against how finely you look. With all pairs that were counted, it is about half at Planck’s length. With Fleming’s heavy family it is more than four fifths."></canvas>
+   <p class="blKey"><span style="color:var(--lilac)">electrons</span><span style="color:var(--blue)">muons and taus too</span><span style="color:var(--sea)">all that was counted</span><span style="color:var(--amber)">and Fleming’s heavy family</span></p>
+   <div class="blRow"><label for="blFlashDeep">How finely you look</label><input id="blFlashDeep" type="range" min="0" max="100" step="1" value="100"><output id="blFlashDeepOut" for="blFlashDeep"></output></div>
+  </div>
+  <div>
+   <div class="blBoth"><div><span>Pairs that were counted make up</span><div class="big" id="blFlashCounted"></div><span>of a flash</span></div><div class="amber"><span>With Fleming’s family</span><div class="big" id="blFlashBoth"></div><span>nobody has seen that one yet</span></div></div>
+   <p class="t" id="blFlashAllSay" aria-live="polite"></p>
+  </div>
+ </div>
+ <div class="blPair">
+  <div><p class="t"><strong>It is the same sum as for a charge.</strong> We asked before <a href="#ball/strength">how strong a charge is</a>, if all of the springiness of space comes from pairs. Those that were counted gave 67 of the 137 that a real charge needs. Now turn that round. If a flash is made of pairs, then 67 parts in 137 of it are pairs that we know, and the rest is still missing. When the pairs give the full 137, light is nothing but pairs. So Fleming’s two claims stand or fall together: that light is made of pairs, and that a charge is as strong as the pairs let it be.</p></div>
+  <div><p class="t"><strong>Most of that is far out of sight.</strong> In OPAL’s sharpest hits, muon pairs were about <span id="blFlashSeen"></span> of the light. All the rest comes from pairs so fine that no instrument can see them. We only carry on with the same rule. And we say nothing about what the missing part is.</p></div>
+ </div>
+ <h2>Where it doesn’t go Fleming’s way</h2>
+ <div class="blPair">
+  <div><p class="t"><strong>His pairs have no weight.</strong> He writes that “a quantum electron-positron pair is massless”. For the pair as a whole we can agree, because it goes along with the light. But the readings say that each half counts with its weight. With muons that weigh nothing, our line is off by <span id="blFlashNone"></span> and not by <span id="blFlashReal"></span>. It fits if they weigh <span id="blFlashFit"></span>, and a free muon weighs 105.7. So the halves seem to weigh in light what they weigh outside. Move the slider and see.</p></div>
+  <div><p class="t"><strong>His pairs are few and large.</strong> He draws one for each half wave, just as long as that half wave. In our sum they are tiny and very many. In one swing of green light nearly three million could follow each other. And in light that swings up and down, his pairs turn end over end along the swing. Ours don’t, and more of them open across it than along it. We haven’t held that against a reading yet.</p></div>
+ </div>
+ <h2>What we put in, and what is missing</h2>
+ <div class="blPair">
+  <div><p class="t"><strong>We put in Dirac’s waves</strong> with their spin and their weight, and light as Maxwell has it. The pairs come out of that. So we haven’t made light out of pairs. We have shown that real light behaves as if they were in it, and how many would be needed to make all of it.</p>
+   <p class="t"><strong>Flashes can bump.</strong> On our row they ran straight through each other. In full space a pair in one flash can hit a pair in the other. That is very rare, but <a href="https://arxiv.org/abs/2008.05355" target="_blank" rel="noopener">ATLAS saw it</a>: 120 ± 22 nb, where 78 ± 8 was expected.</p></div>
+  <div><p class="t"><strong>And the electron?</strong> On the row an electron was light with one whole turn in it. Here most pairs go round each other to give light its turning, and they do that on circles up to about as wide as Williamson’s loop. His electron is light that goes round just such a circle.</p>
+   <p class="t"><strong>What comes next?</strong> So we want to look for the whole turn in full space: is there a way for the pairs to go round that can’t be undone?</p></div>
+ </div>
+ <p class="note" id="blFlashNumbers"></p>
+</div>
