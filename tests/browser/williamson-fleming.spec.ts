@@ -1182,7 +1182,29 @@ test('the overview answers each question and opens the lab behind it', async ({ 
     // What an electron has to do comes first, and each line opens its lab
     const needs = page.locator('#blNeeds a');
     await expect(needs).toHaveCount(14);
-    await expect(page.locator('#blCount')).toHaveText('5 done, 8 partly, 1 still to do.');
+    const count = page.locator('#blCount');
+    const model = page.locator('#blNeedModel');
+    const filters = page.locator('#blNeedFilters button');
+    const shown = page.locator('#blNeeds li:visible');
+    await expect(count).toContainText('Showing 14 of 14 checks.');
+    await expect(filters).toHaveText(['All 14', 'Shown 5', 'Partial 8', 'Open 1']);
+    await expect(page.locator('#blStoryRing')).toHaveText('345.0 GeV, 2.76 times the measured 125.1 GeV');
+    await filters.last().click();
+    await expect(shown).toHaveCount(1);
+    await expect(shown.locator('a')).toHaveAttribute('href', '#ball/weight/put');
+    // Switching models clears the previous outcome, even when the new model has no such result.
+    await model.selectOption({ label: 'Free Dirac wave' });
+    await expect(filters.first()).toHaveAttribute('aria-pressed', 'true');
+    await expect(filters.last()).toBeDisabled();
+    await expect(shown.locator('a')).toHaveAttribute('href', '#ball/beat/hit');
+    await model.selectOption({ label: 'Charge from the wave' });
+    await expect(filters).toHaveText(['All 4', 'Shown 1', 'Partial 3', 'Open 0']);
+    await filters.nth(2).focus();
+    await page.keyboard.press('Enter');
+    await expect(shown).toHaveCount(3);
+    await expect(shown.locator('small')).toHaveText(Array(3).fill('Charge from the wave'));
+    await model.selectOption({ label: 'All models' });
+    await expect(shown).toHaveCount(14);
     for (let i = 0; i < 14; i++) {
       await page.goto(edition.href + '#ball/story');
       const [view, part] = (await needs.nth(i).getAttribute('href'))!.slice('#ball/'.length).split('/');

@@ -50,6 +50,20 @@ body:has(#ballLab:not([hidden])){background:var(--background,light-dark(#fff,#12
 #ballLab #blMoveVerdict{min-height:4.5em}
 #ballLab #blCards h2{font-size:21px;margin:26px 0 2px}#ballLab .blGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:16px;margin:12px 0 20px}
 #ballLab .blGoal{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:18px;align-items:center;margin:4px 0 0}#ballLab .blGoal canvas{display:block;width:100%;height:clamp(210px,34vw,320px);border-radius:var(--r)}#ballLab .blGoal p{margin:0}
+#ballLab .blChecks{display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px;margin:16px 0 10px}
+#ballLab .blChecks label{font-weight:600}
+#blNeedModel{max-width:100%;min-height:42px;background-color:var(--blpaper)}
+#blNeedFilters{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;flex:1 1 420px}
+#blNeedFilters button{min-height:42px;padding:6px;display:flex;justify-content:center;align-items:center;gap:8px}
+#blNeedFilters b{display:grid;place-items:center;border-radius:50%;min-width:24px;min-height:24px;background:var(--soft)}
+#blNeedFilters button[data-tone=yes] b{color:#fff;background:#146963}
+#blNeedFilters button[data-tone=part] b{color:#fff;background:#8a5300}
+#blNeedFilters button[data-tone=no] b{color:#fff;background:#5b4a86}
+#blNeedFilters [aria-pressed=true]{background:var(--soft);border-color:var(--sea);box-shadow:inset 0 0 0 1px var(--sea)}
+#blNeedFilters button:disabled{opacity:.5;cursor:default}
+#blCount{font-size:14px;color:var(--sub)}
+#ballLab .blNeeds small{display:block;font-weight:600}
+@media(max-width:480px){#blNeedFilters{grid-template-columns:repeat(2,1fr)}#blNeedModel{width:100%}}
 #ballLab .blNeeds{list-style:none;margin:10px 0 14px;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,430px),1fr));gap:10px}
 #ballLab .blNeeds a{display:grid;grid-template-columns:30px minmax(0,1fr);grid-template-rows:auto 1fr;gap:3px 12px;height:100%;padding:12px 14px;border:1px solid var(--line);border-radius:var(--r);color:inherit;text-decoration:none}
 #ballLab .blNeeds a:hover,#ballLab .blNeeds a:focus-visible{border-color:var(--sea);box-shadow:0 2px 14px #0003}

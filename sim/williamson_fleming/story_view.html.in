@@ -2,9 +2,20 @@
  <div class="blGoal"><canvas id="blGoal" role="img" aria-label="Williamson and van der Mark’s electron. A spot of light runs along a path that goes twice round a ring before it closes. All round, dipole pairs point at the ring."></canvas><p class="t"><strong>What we want to make.</strong> One wavelength of light goes twice round a loop. Its electric field always points inward, so from outside it looks like a charge (<a href="https://fondationlouisdebroglie.org/AFLB-222/MARK.TEX2.pdf"><cite>Is the electron a photon with toroidal topology?</cite></a>).</p></div>
  <div class="blBar"><button id="blStoryPlay">▶ Play</button><a class="blGo" href="#ball/live">Play with light and charges →</a></div>
  <h2>What an electron has to do</h2>
- <p class="t"><strong id="blCount"></strong> Pick one to see it in its lab.</p>
+ <p class="t">These checks come from different models. “Shown” means the behaviour appeared in the linked experiment. No single model has passed every check.</p>
+ <div class="blChecks">
+  <label for="blNeedModel">Model in the experiment</label>
+  <select id="blNeedModel" aria-controls="blNeeds"><option value="all">All models</option></select>
+  <div id="blNeedFilters" role="group" aria-label="Filter checks by result">
+   <button type="button" data-tone="all" aria-controls="blNeeds">All <b></b></button>
+   <button type="button" data-tone="yes" aria-controls="blNeeds">Shown <b></b></button>
+   <button type="button" data-tone="part" aria-controls="blNeeds">Partial <b></b></button>
+   <button type="button" data-tone="no" aria-controls="blNeeds">Open <b></b></button>
+  </div>
+ </div>
+ <p class="t" id="blCount" role="status"></p>
  <ol id="blNeeds" class="blNeeds"></ol>
- <p class="t" id="blNext"></p>
+ <p class="t" id="blNext"><strong>What we try next.</strong> In the <a href="#ball/beat/both">free wave</a> we put in the electron’s mass. Could the pairs give it that mass? If they hold each other tilted, they can also ring. The <a href="#ball/chime/energy">simplest calculation</a> puts that ring at <span id="blStoryRing"></span>. We want to see how far the energy shifts when the pull between pairs reaches further.</p>
  <p class="t note">The small pictures below are drawings to show the idea. Each one opens the lab with the runs behind it.</p>
  <div id="blCards"></div>
  <h2>How does our best light compare with theirs?</h2>
