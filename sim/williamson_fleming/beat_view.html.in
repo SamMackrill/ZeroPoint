@@ -1,6 +1,13 @@
 <style>
 #ballLab .blStage canvas:is(#blTremStage,#blTremSea){height:clamp(320px,42vw,500px)}#ballLab #blTremSea{cursor:grab;touch-action:pan-y}#ballLab #blTremSea:active{cursor:grabbing}#ballLab .blStage canvas#blTremHit{height:clamp(240px,30vw,360px)}
 #ballLab #blTremSay,#ballLab #blTremSeaSay,#ballLab #blTremHitSay{min-height:7em}#ballLab #blTremFits{height:180px}#ballLab #blTremWithin,#ballLab #blTremLumps{height:220px}
+#blTremScale{margin:14px 0;font-size:14px;font-variant-numeric:tabular-nums}
+#blTremScale .length{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+#blTremScale strong{white-space:nowrap}
+#blTremScale .rail{height:8px;background:var(--line);margin:4px 0 10px;border-radius:4px}
+#blTremScale .rail span{display:block;background:var(--blue);height:100%;border-radius:inherit}
+#blTremScale #blTremOrbitBar{background:var(--amber)}
+#blTremScale #blTremRefBar{background:var(--sea)}
 </style>
 <div id="blView_beat" hidden>
  <div class="blBar blPicks" id="blTremWaves"><button data-k="both">Half above zero, half below</button><button data-k="above">Only waves above zero</button></div>
@@ -8,6 +15,15 @@
   <div><div class="blBox"><canvas id="blTremStage" role="img" aria-label="A round cloud of Dirac’s wave on a flat sheet. Arrows show which way it runs at each place. They all turn together. A small picture follows the middle of the cloud, which goes round a small circle."></canvas></div>
    <div class="blBar"><button id="blTremPlay">▶ Play</button></div>
    <div class="blRow"><label for="blTremTime">Time</label><input id="blTremTime" type="range" min="0" max="6" step="0.01" value="0"><output id="blTremTimeOut" for="blTremTime"></output><label for="blTremWide">Width of the cloud</label><input id="blTremWide" type="range" min="1" max="4" step="0.25" value="3"><output id="blTremWideOut" for="blTremWide"></output></div>
+   <div id="blTremScale" role="group" aria-label="Three lengths on the same scale">
+    <div class="length"><span id="blTremWidthLabel">Starting RMS width of the cloud</span><strong id="blTremWidthValue"></strong></div>
+    <div class="rail" aria-hidden="true"><span id="blTremWidthBar"></span></div>
+    <div class="length">Radius from the first half turn<strong id="blTremOrbitValue"></strong></div>
+    <div class="rail" aria-hidden="true"><span id="blTremOrbitBar"></span></div>
+    <div class="length">Williamson’s reference radius<strong id="blTremRefValue"></strong></div>
+    <div class="rail" aria-hidden="true"><span id="blTremRefBar"></span></div>
+    <p class="note">All three bars start at zero and use the same fixed scale. The blue bar shows the cloud’s starting one-dimensional RMS width (which matches the chosen Gaussian width before projection, and widens slightly in “only waves above zero” mode when negative-energy waves are removed). The orange length is half the straight-line distance between the centre’s starting and half-turn positions; it describes motion while the cloud itself spreads.</p>
+   </div>
    <p class="note">Worked out live, in a flat world. Nothing holds this cloud: there is no hole, no line and no loop, and all of Fleming’s pairs are in step. An arrow shows which way the wave runs at that place. The small picture follows the middle of the cloud from close by. A cloud drifts a little as well, and the wider it is, the less.</p>
   </div>
   <div>
@@ -19,7 +35,7 @@
  </div>
  <h2>So what holds Williamson’s loop?</h2>
  <div class="blPair">
-  <div><p class="t"><strong>Perhaps nothing has to.</strong> For weeks we looked for something that would keep a wave on a small loop. We tried a charge, knots of pairs, a hole and <a href="#ball/loop">a line</a>. But the pairs do it by themselves. A right-handed wave runs at light speed. The pairs turn it into a left-handed one, which runs the other way, and back again, everywhere and all the time. So it never gets away. It goes round and round on the spot.</p><p class="t"><strong>The size is Williamson’s.</strong> He and Martin van der Mark took one wavelength of an electron and wound it into two rounds. That makes a circle of 0.193 pm in radius. The middle of a wide cloud goes round just such a circle, at light speed, and it takes two rounds before the wave is back as it was. But mind that the loop is how the wave moves, not how big it is. The cloud can be of any width, and with nothing round it, it spreads out.</p></div>
+  <div><p class="t"><strong>Perhaps nothing has to.</strong> For weeks we looked for something that would keep a wave on a small loop. We tried a charge, knots of pairs, a hole and <a href="#ball/loop">a line</a>. But the pairs do it by themselves. A right-handed wave runs at light speed. The pairs turn it into a left-handed one, which runs the other way, and back again, everywhere and all the time. The centre can trace a loop even as the cloud spreads.</p><p class="t"><strong>The size is Williamson’s.</strong> He and Martin van der Mark took one wavelength of an electron and wound it into two rounds. That makes a circle of 0.193 pm in radius. The middle of a wide cloud goes round just such a circle, at light speed, and it takes two rounds before the wave is back as it was. But mind that the loop is how the wave moves, not how big it is. The cloud can be of any width, and with nothing round it, it spreads out.</p></div>
   <div><p class="t"><strong>They saw it themselves.</strong> Erwin Schrödinger found this trembling in Dirac’s wave in 1930. In their paper of 1997, Williamson and van der Mark say that its speed and its beat are “clearly also features of our double-looped confined photon”. And they point to David Hestenes, who draws an electron’s path as a spiral of just that radius.</p><p class="t"><strong>In full space it is the same.</strong> <span id="blTremSpace"></span></p></div>
  </div>
  <h2>And in a full aether?</h2>
