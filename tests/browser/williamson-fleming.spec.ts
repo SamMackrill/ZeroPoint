@@ -5081,7 +5081,7 @@ test('rings of pairs last, the double loop falls over, and two rings join, offli
 test('Electron comparison keeps all three models aligned offline', async ({ page }) => {
   await page.goto(new URL('../site/review.html#electrons', lab).href);
   const section = page.locator('#electrons');
-  await expect(section.locator('a')).toHaveCount(3);
+  await expect(section.locator('.models a')).toHaveCount(3);
   await expect.poll(() => section.locator('img').evaluateAll(images =>
     images.every(image => (image as HTMLImageElement).naturalWidth > 0))).toBe(true);
   for (const summary of await section.locator('summary').all()) {
@@ -5089,9 +5089,19 @@ test('Electron comparison keeps all three models aligned offline', async ({ page
     await summary.focus();
     await page.keyboard.press('Enter');
   }
-  await expect(section.locator('details[open]')).toHaveCount(5);
+  await expect(section.locator('details[open]')).toHaveCount(6);
+  const errors = section.locator('.errors');
+  await expect(errors.locator('.axis')).toHaveCount(3);
+  await expect(errors.locator('.reading')).toHaveText([
+    'Charge added ≈ 200% high', 'Charge from the wave ≈ 15% high', 'Free Dirac wave ≈ 0.116% low',
+  ]);
   for (const width of [320, 390, 1024]) {
     await page.setViewportSize({ width, height: 800 });
+    expect(await errors.evaluate(panel => panel.scrollWidth <= panel.clientWidth)).toBe(true);
+    const positions = await errors.locator('.axis').evaluateAll(axes => axes.map(axis =>
+      parseFloat(getComputedStyle(axis, '::after').left) / axis.clientWidth));
+    [200, 15, 0.116].forEach((error, i) =>
+      expect(positions[i]).toBeCloseTo((2 + Math.log10(error)) / 5, 2));
     expect(await section.locator('.trio').evaluateAll(rows => rows.every(row =>
       row.scrollWidth <= row.clientWidth && row.children.length === 3 &&
       [...row.children].every(cell => cell.getBoundingClientRect().top === row.children[0].getBoundingClientRect().top)))).toBe(true);

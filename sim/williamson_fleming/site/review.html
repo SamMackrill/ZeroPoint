@@ -39,6 +39,14 @@ details{margin-top:12px}summary{cursor:pointer;color:var(--sea);font-weight:600}
 #electrons .track{display:block;height:10px;background:var(--line);border-radius:2px;margin:8px 0;position:relative}
 #electrons .track:before{content:"";display:block;background:var(--blue);width:var(--amount);height:100%;border-radius:2px}
 #electrons .track:after{content:"";position:absolute;left:33.333%;top:-4px;height:18px;border-left:2px solid var(--ink)}
+#electrons .errors{margin-top:12px;border:1px solid var(--line);border-radius:10px;padding:12px;background:var(--card)}
+#electrons .errors summary{color:var(--sea)}
+.errors .dots{margin:16px 0 0}
+.errors .reading{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.errors .axis{margin:8px 22px 16px;height:12px;position:relative;background:linear-gradient(var(--line),var(--line)) center/100% 2px no-repeat,repeating-linear-gradient(to right,var(--sub) 0 1px,transparent 1px 20%);border-right:1px solid var(--sub)}
+.errors .axis:after{content:"";position:absolute;left:var(--position);width:12px;height:12px;transform:translateX(-50%);border-radius:50%;background:var(--blue);outline:2px solid var(--card)}
+.errors .scale{display:flex;justify-content:space-between;margin:0 22px 14px;color:var(--sub);font-size:clamp(11px,2.5vw,14px);font-variant-numeric:tabular-nums}
+.errors .scale span{width:0;display:flex;justify-content:center}
 @media(max-width:540px){#electrons{font-size:14px;overflow-wrap:anywhere}#electrons .trio{gap:9px}}
 @media(max-height:600px){#electrons .models{position:static}}
 @media(min-height:601px){#electrons summary{scroll-margin-top:210px}}
@@ -75,7 +83,22 @@ details{margin-top:12px}summary{cursor:pointer;color:var(--sea);font-weight:600}
 <div role="group" aria-label="Charge added"><b>≈ 3 ×</b><span aria-hidden="true" class="track" style="--amount:100%"></span>About three times as strong.</div>
 <div role="group" aria-label="Charge from the wave"><b>≈ 1.15 ×</b><span aria-hidden="true" class="track" style="--amount:38.333%"></span>About 15% too strong.</div>
 <div role="group" aria-label="Free Dirac wave"><b>≈ 1 ×</b><span aria-hidden="true" class="track" style="--amount:33.333%"></span>Within about 0.1%.</div>
-</div></details>
+</div>
+<details class="errors"><summary>How far off is each model?</summary>
+<p class="quiet">Each dot shows the size of the difference from the measured magnetic moment. Closer matches are on the left. Each step to the right means ten times the difference.</p>
+<!-- Position on the scale from 0.01% to 1000% equals 20 × (2 + log10(error in percent)). -->
+<div class="dots">
+<div class="reading">Charge added <strong>≈ 200% high</strong></div>
+<div class="axis" aria-hidden="true" style="--position:86.02%"></div>
+<div class="reading">Charge from the wave <strong>≈ 15% high</strong></div>
+<div class="axis" aria-hidden="true" style="--position:63.52%"></div>
+<div class="reading">Free Dirac wave <strong>≈ 0.116% low</strong></div>
+<div class="axis" aria-hidden="true" style="--position:21.29%"></div>
+</div>
+<div class="scale" aria-hidden="true"><span>0.01%</span><span>0.1%</span><span>1%</span><span>10%</span><span>100%</span><span>1000%</span></div>
+<p class="quiet">The free wave looks like an exact match in the bars above. Its small shortfall comes from leaving out the <a href="https://physics.nist.gov/cgi-bin/cuu/Value?ae=">electron magnetic moment anomaly</a>. These rounded differences describe the models, not the uncertainty of the measurement.</p>
+</details>
+</details>
 <details open><summary>Where is the charge?</summary><div class="trio">
 <div role="group" aria-label="Charge added">It slips about 3 pm to one side.</div>
 <div role="group" aria-label="Charge from the wave">It stays centred. The wave has a radius of about 1.2 pm.</div>
