@@ -1,7 +1,7 @@
 <style>
 #ballLab .blStage canvas#blPolariseStage{height:clamp(340px,48vw,600px);cursor:grab;touch-action:pan-y}#ballLab #blPolariseStage:active{cursor:grabbing}
 #ballLab .blStage canvas#blPolariseFlat{height:clamp(240px,40vw,480px);cursor:pointer;touch-action:none}#ballLab .blStage canvas#blPolariseFilm{height:clamp(250px,40vw,480px)}
-#ballLab #blPolariseSay,#ballLab #blPolariseFilmSay{min-height:6em}#ballLab #blPolariseLine{height:210px}#ballLab #blPolariseCounts{height:190px}#ballLab .blRow{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(80px,1fr) 4.6em;gap:6px 10px;align-items:center;font-size:13px;margin:8px 0}#ballLab .blRow input{width:100%;min-width:0}#ballLab .blRow output{font:600 13px var(--mono);text-align:right}
+#ballLab #blPolariseSay,#ballLab #blPolariseFilmSay,#ballLab #blPolariseLooseSay{min-height:6em}#ballLab #blPolariseLine{height:210px}#ballLab #blPolariseCounts{height:190px}#ballLab :is(#blPolariseLoose,#blPolarisePulse){height:clamp(220px,24vw,280px)}#ballLab .blRow{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(80px,1fr) 4.6em;gap:6px 10px;align-items:center;font-size:13px;margin:8px 0}#ballLab .blRow input{width:100%;min-width:0}#ballLab .blRow output{font:600 13px var(--mono);text-align:right}
 </style>
 <div id="blView_polarise" hidden>
  <div class="blBar blPicks"><button id="blPolariseMinus">It turns one way: an electron</button><button id="blPolarisePlus">It turns the other way: a positron</button><button id="blPolariseSwing">It only swings to and fro</button></div>
@@ -48,6 +48,21 @@
  <div class="blPair">
   <div><p class="t" id="blPolariseMapSay"></p><p class="t" id="blPolariseMapFall"></p><p class="t" id="blPolariseMapMore"></p></div>
   <div><canvas id="blPolariseMap" class="blPlot tall" role="img" aria-label="Every electron that holds itself, for many rules: how strong a magnet it is, against its radius. They all lie close together. The bigger ones are nearer to a real electron’s magnet."></canvas><p class="blKey" id="blPolariseMapKey"></p></div>
+ </div>
+ <h2>Can a looser hold fix the magnet?</h2>
+ <div class="blPair blStage">
+  <div>
+   <div class="blBoth"><div><span>Radius at real electron g</span><div class="big" id="blPolariseLooseRadius"></div><span id="blPolariseLooseFloor"></span></div><div class="amber"><span>Binding energy</span><div class="big" id="blPolariseLooseBind"></div><span id="blPolariseLooseEcho"></span></div></div>
+   <div class="blRow"><label for="blPolariseLooseFirm">How firmly pairs agree (h)</label><input id="blPolariseLooseFirm" type="range" min="0" max="11" step="1" value="1"><output id="blPolariseLooseFirmOut" for="blPolariseLooseFirm"></output></div>
+   <p class="t" id="blPolariseLooseSay" aria-live="polite"></p>
+   <canvas id="blPolariseLoose" class="blPlot" role="img" aria-label="RMS radius and Cauchy–Schwarz lower bound across pair stiffness h for solutions fitted to the electron’s magnetic moment. Matching g forces the cloud to 11 to 15 picometres."></canvas>
+   <p class="blKey"><span style="color:var(--sea)">RMS radius</span><span style="color:var(--lilac)">Cauchy–Schwarz floor</span><span style="color:var(--amber)">unbound region</span></p>
+  </div>
+  <div>
+   <canvas id="blPolarisePulse" class="blPlot" role="img" aria-label="Radial breathing of the 14.2 picometre solution after a 2% step in coupling strength. The cloud oscillates twice without dispersing."></canvas>
+   <p class="blKey"><span style="color:var(--sea)">RMS radius after 2% pull step (h = 0.01)</span></p>
+   <p class="t" id="blPolarisePulseSay"></p>
+  </div>
  </div>
  <h2>What if two of them meet?</h2>
  <p class="t" id="blPolariseTwo"></p>

@@ -1,6 +1,6 @@
 <style>
-#ballLab #blChimeBall{height:clamp(300px,36vw,440px);cursor:grab;touch-action:pan-y}#ballLab #blChimeBall:active{cursor:grabbing}#ballLab #blChimeTrace{height:230px}#ballLab #blChimeLine{height:clamp(250px,27vw,320px)}#ballLab :is(#blChimeCircle,#blChimeHold){height:clamp(270px,27vw,330px)}#ballLab #blChimeThings{height:clamp(190px,20vw,230px)}#ballLab #blChimeWays{height:clamp(210px,22vw,260px)}
-#ballLab :is(#blChimeBallSay,#blChimeLineSay){min-height:6em}#ballLab .blRow:is(:has(#blChimeStart),:has(#blChimeTop)){grid-template-columns:minmax(0,.95fr) minmax(80px,1fr) 5.4em}#blChimeTable td:not(:first-child),#blChimeTable th:not(:first-child){text-align:right}
+#ballLab #blChimeBall{height:clamp(300px,36vw,440px);cursor:grab;touch-action:pan-y}#ballLab #blChimeBall:active{cursor:grabbing}#ballLab #blChimeTrace{height:230px}#ballLab :is(#blChimeLine,#blChimeReach){height:clamp(250px,27vw,320px)}#ballLab :is(#blChimeCircle,#blChimeHold){height:clamp(270px,27vw,330px)}#ballLab #blChimeThings{height:clamp(190px,20vw,230px)}#ballLab #blChimeWays{height:clamp(210px,22vw,260px)}
+#ballLab :is(#blChimeBallSay,#blChimeLineSay,#blChimeReachSay){min-height:6em}#ballLab .blRow:is(:has(#blChimeStart),:has(#blChimeTop),:has(#blChimePull),:has(#blChimeCut)){grid-template-columns:minmax(0,.95fr) minmax(80px,1fr) 5.8em}#blChimeTable td:not(:first-child),#blChimeTable th:not(:first-child){text-align:right}
 #blChimeRanges{margin:16px 16px 8px 0;font-size:13px;font-variant-numeric:tabular-nums}
 #blChimeRanges .reading{display:grid;grid-template-columns:84px 1fr;align-items:center}
 #blChimeRanges .reading:nth-child(even){border-top:1px solid var(--line)}
@@ -74,11 +74,25 @@
    <p class="t"><strong>It may sit in W and Z.</strong> Light has no weight, and it can only swing across its flight. W and Z are heavy, so they can also swing along it. This third way has to come from somewhere, and the missing wave is just right for it. The physics of the textbooks says the same. A team at CERN <a href="https://arxiv.org/abs/hep-ex/0312047" target="_blank" rel="noopener">counted such W</a>.</p>
   </div>
  </div>
+ <h2>What if the pull reaches far?</h2>
+ <div class="blBar blPicks" id="blChimeReachPicks"><button data-k="local">Local only</button><button data-k="electric">Electric (running)</button><button data-k="critical">Critical edge</button></div>
+ <div class="blPair blStage">
+  <div>
+   <canvas id="blChimeReach" class="blPlot" role="img" aria-label="Ringing energy against long-range pull strength, from local only to the critical edge. Even at the critical edge the ring stays well above the measured 125.1 GeV."></canvas>
+   <p class="blKey"><span style="color:var(--sea)">long-range pull</span><span style="color:var(--amber)">running electricity</span><span style="color:var(--lilac)">measured (125.1 GeV)</span><span style="color:var(--sub)">Hashimoto limit (244 GeV)</span></p>
+   <div class="blRow"><label for="blChimePull">Long-range pull (fraction of edge)</label><input id="blChimePull" type="range" min="0" max="31" step="1" value="0"><output id="blChimePullOut" for="blChimePull"></output><label for="blChimeCut">Finest energy (cutoff)</label><input id="blChimeCut" type="range" min="0" max="5" step="1" value="5"><output id="blChimeCutOut" for="blChimeCut"></output></div>
+  </div>
+  <div>
+   <div class="blBoth"><div><span>With this pull it rings at</span><div class="big" id="blChimeReachRing"></div><span id="blChimeReachRatio"></span></div><div class="amber"><span>Electron coupling excess</span><div class="big" id="blChimeReachTune"></div><span id="blChimeReachTuneNote"></span></div></div>
+   <p class="t" id="blChimeReachSay" aria-live="polite"></p>
+   <p class="note">Zero-momentum curvature estimate (<a href="https://arxiv.org/abs/hep-th/9805035" target="_blank" rel="noopener">Hashimoto 1998, eq. 17</a>) in the ladder approximation, using the pair-count electric strength from <a href="#ball/strength/all">How strong is a charge?</a>. Choosing a trial mass determines the short-range coupling needed; it does not predict the mass.</p>
+  </div>
+ </div>
  <h2>What we put in, and what is missing</h2>
  <div class="blPair">
-  <div><p class="t"><strong>We put in that all pairs pull alike.</strong> Each one pulls on all others just as hard, no matter how long its wave is. We also let the same pairs tip every kind of thing. For Fleming, W, Z and the heaviest thing are tight orbits of a proton. Here we only used what they weigh.</p>
-   <p class="t"><strong>So is his resonance right?</strong> One half of our idea passes. A ringing aether would hold on to things just as this particle does, with no proton left over. The other half fails. In the simplest sum it rings <span id="blChimeOff"></span> times too high.</p></div>
-  <div><p class="t"><strong>What comes next?</strong> For an electron to be so light, <a href="#ball/weight/far">we needed a pull that reaches far</a>, like that of a charge. And here we used one that doesn’t. With a pull that reaches far, <a href="https://arxiv.org/abs/hep-th/9805035" target="_blank" rel="noopener">others found</a> that the ring comes out at 1.4 times the weight, and not at twice. For us that would be about 244 GeV. It is still too high, but it goes the right way. So that is the sum we do next.</p></div>
+  <div><p class="t"><strong>We put in that all pairs pull alike.</strong> In the live model above, each pair pulls on all others just as hard, no matter how long its wave is. We also let the same pairs tip every kind of thing. For Fleming, W, Z and the heaviest thing are tight orbits of a proton. Here we only used what they weigh.</p>
+   <p class="t"><strong>So is his resonance right?</strong> One half of our idea passes. A ringing aether would hold on to things just as this particle does, with no proton left over. The other half fails. Even with a longer-range pull, the ring stays far above 125.1 GeV.</p></div>
+  <div><p class="t"><strong>What the longer-range sum shows.</strong> Adding the lab’s running electric pull lowers the ring only from <span id="blChimeReachLocal"></span> to <span id="blChimeReachElec"></span>, and still requires tuning the short-range pull to <span id="blChimeReachElecTune"></span> to get an electron. Even a hypothetical pull right at the critical edge stops at <span id="blChimeReachCrit"></span>. So a longer-range pull alone does not rescue this route to mass.</p></div>
  </div>
  <p class="note" id="blChimeNumbers"></p>
 </div>

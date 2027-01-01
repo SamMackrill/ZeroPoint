@@ -11,7 +11,7 @@ from pathlib import Path
 import numpy as np
 import torch
 
-from sim.williamson_fleming import alike, along, apart, atom, beat, belt, both, casimir, chime, current, double_loop, drag, drop, fall, flash, glass, gradual, hedgehog, inertia, keep, kinds, knots, lean, letting_go, loop, meet, mixed_pairs, move_films, nuclei, one_way, own_light, passing, polarise, push3d, same, shadow, slits, slow_light, slow_pairs, spin, strength, swap, topple, twins, twist, two_atoms, wall, weight, whole, whole_pairs, wind
+from sim.williamson_fleming import alike, along, apart, atom, beat, belt, both, casimir, chime, current, double_loop, drag, drop, fall, flash, glass, gradual, hedgehog, inertia, keep, kinds, knots, lean, letting_go, loop, loose, meet, mixed_pairs, moment, move_films, nuclei, one_way, own_light, passing, polarise, push3d, reach, same, shadow, slits, slow_light, slow_pairs, spin, strength, swap, topple, twins, twist, two_atoms, wall, weight, whole, whole_pairs, wind
 from sim.williamson_fleming.run_phase2d import STATE
 from sim.williamson_fleming.trapped_states import TrapConfig, run_trap
 
@@ -395,8 +395,9 @@ def ball_view(template):
     view = view.replace("<!--ALIKE-->", (ROOT / "alike_view.html.in").read_text(encoding="utf-8"))
     script = script.replace("/*ALIKE_SCRIPT*/", (ROOT / "alike_view.js").read_text(encoding="utf-8")).replace("/*ALIKE*/", fed)
     turning = archive("polarise.json", check=polarise.check, recorded=False)
+    weak = archive("loose.json", check=loose.check, recorded=False)
     view = view.replace("<!--POLARISE-->", (ROOT / "polarise_view.html.in").read_text(encoding="utf-8"))
-    script = script.replace("/*POLARISE_SCRIPT*/", "".join((ROOT / name).read_text(encoding="utf-8").replace("export const", "const", 1) for name in ("polarise_world.js", "polarise_view.js"))).replace("/*POLARISE*/", turning)
+    script = script.replace("/*POLARISE_SCRIPT*/", "".join((ROOT / name).read_text(encoding="utf-8").replace("export const", "const", 1) for name in ("polarise_world.js", "polarise_view.js"))).replace("/*POLARISE*/", turning).replace("/*LOOSE*/", weak)
     charges = archive("whole.json", check=whole.check, recorded=False)
     view = view.replace("<!--WHOLE-->", (ROOT / "whole_view.html.in").read_text(encoding="utf-8"))
     script = script.replace("/*WHOLE_SCRIPT*/", "".join((ROOT / name).read_text(encoding="utf-8").replace("export const", "const", 1) for name in ("whole_world.js", "whole_view.js"))).replace("/*WHOLE*/", charges)
@@ -404,8 +405,9 @@ def ball_view(template):
     view = view.replace("<!--LOOP-->", (ROOT / "loop_view.html.in").read_text(encoding="utf-8"))
     script = script.replace("/*LOOP_SCRIPT*/", "".join((ROOT / name).read_text(encoding="utf-8").replace("export const", "const", 1) for name in ("loop_world.js", "loop_view.js"))).replace("/*LOOP*/", ringed)
     trembling = archive("beat.json", check=beat.check, recorded=False)
+    anomaly = archive("moment.json", check=moment.check, recorded=False)
     view = view.replace("<!--BEAT-->", (ROOT / "beat_view.html.in").read_text(encoding="utf-8"))
-    script = script.replace("/*BEAT_SCRIPT*/", "".join((ROOT / name).read_text(encoding="utf-8").replace("export const", "const", 1) for name in ("beat_world.js", "beat_view.js"))).replace("/*BEAT*/", trembling)
+    script = script.replace("/*BEAT_SCRIPT*/", "".join((ROOT / name).read_text(encoding="utf-8").replace("export const", "const", 1) for name in ("beat_world.js", "beat_view.js"))).replace("/*BEAT*/", trembling).replace("/*MOMENT*/", anomaly)
     springy = archive("strength.json", check=strength.check, recorded=False)
     view = view.replace("<!--STRENGTH-->", (ROOT / "strength_view.html.in").read_text(encoding="utf-8"))
     script = script.replace("/*STRENGTH_SCRIPT*/", "".join((ROOT / name).read_text(encoding="utf-8").replace("export const", "const", 1) for name in ("strength_world.js", "strength_view.js"))).replace("/*STRENGTH*/", springy)
@@ -428,8 +430,9 @@ def ball_view(template):
     view = view.replace("<!--SWAP-->", (ROOT / "swap_view.html.in").read_text(encoding="utf-8"))
     script = script.replace("/*SWAP_SCRIPT*/", "".join((ROOT / name).read_text(encoding="utf-8").replace("export const", "const", 1) for name in ("swap_world.js", "swap_view.js"))).replace("/*SWAP*/", places)
     ringing = archive("chime.json", check=chime.check, recorded=False)
+    longer = archive("reach.json", check=reach.check, recorded=False)
     view = view.replace("<!--CHIME-->", (ROOT / "chime_view.html.in").read_text(encoding="utf-8"))
-    script = script.replace("/*CHIME_SCRIPT*/", "".join((ROOT / name).read_text(encoding="utf-8").replace("export const", "const", 1) for name in ("chime_world.js", "chime_view.js"))).replace("/*CHIME*/", ringing)
+    script = script.replace("/*CHIME_SCRIPT*/", "".join((ROOT / name).read_text(encoding="utf-8").replace("export const", "const", 1) for name in ("chime_world.js", "chime_view.js"))).replace("/*CHIME*/", ringing).replace("/*REACH*/", longer)
     script = script.replace("/*FLAT*/", json.dumps({k: v for k, v in flat.items() if k != "checks"}, separators=(",", ":")))
     script = script.replace("/*FLAT_SOURCE*/", json.dumps(source, ensure_ascii=False).replace("<", r"\u003c"))
     script = script.replace("/*FILMS*/", films).replace("/*BALLS*/", data).replace("/*RINGS*/", rings).replace("/*PAIRS*/", pairs).replace("/*RENEW*/", renew).replace("/*FREE*/", free).replace("/*TORQUE*/", torque).replace("/*HELD*/", held).replace("/*ONE*/", one).replace("/*MOVING*/", moving).replace("/*HANDOVER*/", handover).replace("/*GRADUAL*/", slow).replace("/*OWN*/", own).replace("/*MIXED*/", mixed).replace("/*ONEWAY*/", ways)

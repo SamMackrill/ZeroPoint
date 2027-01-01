@@ -37,12 +37,18 @@ PULL, FIRM = 6., .25                                           # our usual rules
 class Still:
     """One at rest. `u` and `w` are the two parts of the wave times the distance from the middle, `p` says how far the pairs agree (1 far away), and `v` is what it costs a charge to be there.
     `u` and `p` are known at whole steps, `w` half a step further in. `charge` is next to an electron's. `like` is one with other rules to start from. With `many` = 2 there are two of them in the same hole, one with its spin up and one with it down. Otherwise it starts from a wave in a hole and lets that settle slowly."""
-    def __init__(self, pull=PULL, firm=FIRM, charge=1., n=480, reach=24., like=None, many=1):
+    def __init__(self, pull=PULL, firm=FIRM, charge=1., n=480, reach=24., like=None, many=1, *, seed=None):
         self.pull, self.firm, self.e, self.n, self.dr, self.many = pull, firm, ALPHA*charge**2, n, reach/n, many
         self.r, self.mid = (np.arange(n)+1)*self.dr, (np.arange(n)+.5)*self.dr
         self.up, self.down = -self.mid/self.r/self.dr, (self.mid+self.dr)/self.r/self.dr
         self.up[0] = 0                                          # right in the middle there is none of the second part
-        if like:
+        if seed is not None:
+            # A wide, weakly bound state may be nowhere near the compact default guess.
+            # Only the initial iterate changes. All branches use the same Newton equations.
+            if like is not None:
+                raise ValueError("choose either an earlier solution or a new starting profile")
+            self.x, self.rate = seed(self)
+        elif like:
             u, w, p, v = (np.interp(self.r, like.r, f) for f in (like.u, like.at_steps(), like.p, like.v))
             self.x, self.rate = np.stack([u, np.interp(self.mid, like.mid, like.w), p*self.r, v*self.r], 1), like.rate
         else:

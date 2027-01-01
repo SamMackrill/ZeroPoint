@@ -1,7 +1,8 @@
 // --- An aether that rings ---
 const chimeData=/*CHIME*/;
+const reachData=/*REACH*/;
 const chimes=(()=>{
- const D=chimeData,S=D.set,R=S.read,{Sea,leak,several}=ChimeWorld,{min,max,abs,round,floor,hypot,sin,cos,sqrt,cbrt,log10,PI}=Math,TAU=2*PI,clamp=(v,a,b)=>max(a,min(b,v)),FAINT="#cfe0ea",WARM="255,170,84",COLD="104,176,255",GOLD="255,215,106",HEAVIEST=R.kinds.at(-1)[1],LIGHTER=R.kinds.slice(0,-1).map(q=>[q[1],1]);
+ const D=chimeData,RD=reachData,RS=RD.set,S=D.set,R=S.read,{Sea,leak,several}=ChimeWorld,{min,max,abs,round,floor,hypot,sin,cos,sqrt,cbrt,log10,PI}=Math,TAU=2*PI,clamp=(v,a,b)=>max(a,min(b,v)),FAINT="#cfe0ea",WARM="255,170,84",COLD="104,176,255",GOLD="255,215,106",HEAVIEST=R.kinds.at(-1)[1],LIGHTER=R.kinds.slice(0,-1).map(q=>[q[1],1]);
  const el=k=>$("Chime"+k),put=(k,v)=>{const e=el(k);if(e.textContent!==v)e.textContent=v},value=k=>+el(k).value,pressed=(box,k)=>[...el(box).children].forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.k===k)));
  const night=(g,W,H)=>{const q=g.createLinearGradient(0,0,0,H);q.addColorStop(0,"#0b2135");q.addColorStop(1,"#040b15");g.fillStyle=q;g.fillRect(0,0,W,H)},say=(g,t,x,y,align="center",size=12,color=FAINT)=>{g.font=`600 ${size}px system-ui,sans-serif`;g.textAlign=align;g.fillStyle=color;g.fillText(t,x,y)},dot=(g,x,y,r,color)=>{g.fillStyle=color;g.beginPath();g.arc(x,y,r,0,TAU);g.fill()};
  const glow=(g,x,y,r,rgb,much=1)=>{const q=g.createRadialGradient(x,y,0,x,y,r);q.addColorStop(0,`rgba(${rgb},${much})`);q.addColorStop(.4,`rgba(${rgb},${.5*much})`);q.addColorStop(1,`rgba(${rgb},0)`);dot(g,x,y,r,q)};
@@ -118,9 +119,45 @@ const chimes=(()=>{
   g.strokeStyle=g.fillStyle="rgba(207,224,234,.7)";g.lineWidth=2;g.beginPath();g.moveTo(W-66,16);g.lineTo(W-26,16);g.stroke();g.beginPath();g.moveTo(W-16,16);g.lineTo(W-28,11);g.lineTo(W-28,21);g.fill();if(W>430)say(g,"flight",W-72,20,"right",11)
  }
 
+ // --- Longer-range pull ------------------------------------------------------------------------------------
+ const sci=v=>{if(v>=.01)return num(100*v,v<.1?2:1)+"%";const e=floor(log10(v)),m=v/10**e;return `${num(m,2)} × 10${String(e).replace("-","−").replace(/\d/g,d=>"⁰¹²³⁴⁵⁶⁷⁸⁹"[d])}`};
+ const cutLabel=v=>v>=1e18?"Planck":v>=1e15?"10¹⁵ GeV":v>=1e12?"10¹² GeV":v>=1e9?"10⁹ GeV":v>=1e6?"10⁶ GeV":"1 TeV";
+ const elecIdx=RS.fractions.reduce((best,f,i)=>abs(f-RD.atLimit)<abs(RS.fractions[best]-RD.atLimit)?i:best,0);
+ let reachMode="electric",pullIdx=elecIdx,cutIdx=RS.cuts.length-1;
+ function reachDraw(){
+  const [g,W,H]=fit(el("Reach")),a=axes(g,W,H,{x0:0,x1:1,y0:100,y1:360,yt:[125,200,250,300,350],yf:v=>v+" GeV",xt:[0,.25,.5,.75,1],xf:v=>num(v,2),xl:"Long-range pull, fraction of critical edge"});
+  const meas=RS.atlas[0],hash=sqrt(2)*RS.heavy;
+  line(g,[[a.L,a.y(meas)],[a.right,a.y(meas)]],css("--lilac"),2,[6,4]);
+  line(g,[[a.L,a.y(hash)],[a.right,a.y(hash)]],css("--sub"),1.4,[4,4]);
+  const curve=RS.fractions.map((f,i)=>[a.x(f),a.y(RD.fixed[i].scalar[cutIdx])]);
+  line(g,curve,css("--sea"),2.6);
+  const eX=a.x(RD.atLimit),eY=a.y(RD.electric.scalar[cutIdx]);
+  dot(g,eX,eY,5.5,css("--amber"));
+  const curX=reachMode==="electric"?eX:a.x(RS.fractions[pullIdx]),curY=reachMode==="electric"?eY:a.y(RD.fixed[pullIdx].scalar[cutIdx]);
+  g.strokeStyle=css("--ink");g.lineWidth=2.2;g.beginPath();g.arc(curX,curY,8,0,TAU);g.stroke();
+  g.font="600 11px system-ui,sans-serif";g.textAlign="right";g.fillStyle=css("--lilac");g.fillText("125.1 GeV measured",a.right-4,a.y(meas)-6);
+  g.fillStyle=css("--sub");g.fillText("√2 × M (244 GeV)",a.right-4,a.y(hash)-6)
+ }
+ function reachWords(){
+  const series=reachMode==="electric"?RD.electric:RD.fixed[pullIdx],scalar=series.scalar[cutIdx],excess=series.excess[cutIdx],cut=cutLabel(RS.cuts[cutIdx]),meas=RS.atlas[0];
+  pressed("ReachPicks",reachMode==="electric"?"electric":pullIdx===0?"local":pullIdx===RS.fractions.length-1?"critical":"");
+  put("PullOut",reachMode==="electric"?`elec (${num(RD.atLimit,3)})`:num(RS.fractions[pullIdx],3));
+  put("CutOut",cut);
+  put("ReachRing",GeV(scalar));
+  put("ReachRatio",`${num(scalar/meas,2)} × measured ${GeV(meas)}`);
+  put("ReachTune",sci(excess));
+  put("ReachTuneNote",`for 0.511 MeV at ${cut}`);
+  put("ReachSay",reachMode==="electric"?`With the lab’s running electric strength (c rises from ${num(RD.atMass,4)} at 172.5 GeV to ${num(RD.atLimit,4)} at Planck), the ring drops only from ${GeV(RD.fixed[0].scalar[cutIdx])} to ${GeV(scalar)} at ${cut} (frozen at the top mass: ${GeV(RD.frozen)} at Planck). Tuning an electron’s mass still needs ${sci(excess)} above the critical contact pull — almost no relief from the local ${sci(RD.fixed[0].excess[cutIdx])}.`:
+   pullIdx===0?`With no long-range pull (c = 0), the ring stays at ${GeV(scalar)} at every cutoff, ${num(scalar/meas,2)} times too high, and an electron at ${cut} requires ${sci(excess)} tuning above the critical pull.`:
+   pullIdx===RS.fractions.length-1?`Even right at the critical long-range edge (c = 1, over 70 times stronger than electricity), the curvature estimate stops at ${GeV(scalar)} at ${cut} — still ${num(scalar/meas,2)} times above 125.1 GeV. Only here does the electron’s fine-tuning relax to ${sci(excess)}.`:
+   `At constant c = ${num(RS.fractions[pullIdx],3)} and cutoff ${cut}, the ring sits at ${GeV(scalar)} (${num(scalar/meas,2)} × measured) and an electron still requires ${sci(excess)} tuning above the critical pull.`)
+ }
+ function reachAll(){el("Pull").value=String(reachMode==="electric"?elecIdx:pullIdx);el("Cut").value=String(cutIdx);reachDraw();reachWords()}
+
  // --- The numbers ------------------------------------------------------------------------------------------
  function numbers(){
-  const off=(v,d,u)=>d===u?`${num(v,2)} ± ${num(u,2)}`:`${num(v,2)} +${num(u,2)} −${num(d,2)}`;put("Partner",num(D.partner,0));put("Full",num(D.fuller[0][0],0));put("FullRing",num(D.fuller[0][1],0));put("Off",num(D.real[0][0]/R.ring[0],2));put("Share","15%");put("Along",num(100*R.along[0],1)+"%");put("AlongOff",`give or take ${num(100*R.along[1],1)}%`);put("AlongWant",num(100*R.along[2],1)+"%");
+  const off=(v,d,u)=>d===u?`${num(v,2)} ± ${num(u,2)}`:`${num(v,2)} +${num(u,2)} −${num(d,2)}`;put("Partner",num(D.partner,0));put("Full",num(D.fuller[0][0],0));put("FullRing",num(D.fuller[0][1],0));put("Share","15%");put("Along",num(100*R.along[0],1)+"%");put("AlongOff",`give or take ${num(100*R.along[1],1)}%`);put("AlongWant",num(100*R.along[2],1)+"%");
+  put("ReachLocal",GeV(RD.fixed[0].scalar.at(-1)));put("ReachElec",GeV(RD.electric.scalar.at(-1)));put("ReachElecTune",sci(RD.electric.excess.at(-1)));put("ReachCrit",GeV(RD.fixed.at(-1).scalar.at(-1)));
   el("Holds").innerHTML=R.hold.map(([name,,a,c])=>`<tr><th>${name}</th><td>${off(...a)}</td><td>${off(...c)}</td></tr>`).join("");
   // Plot the published ratios directly, before the W and Z square roots used in holdPlot.
   const scale=[.6,.8,1,1.2,1.4],pos=v=>100*(v-scale[0])/(scale.at(-1)-scale[0]);
@@ -138,6 +175,10 @@ const chimes=(()=>{
  function setup(){
   numbers();for(const b of el("Kind").children)b.onclick=()=>{kind=b.dataset.k;again();ballAll()};el("Go").onclick=()=>{again();ballAll()};
   const soon=f=>{let due=0;return ()=>{cancelAnimationFrame(due);due=requestAnimationFrame(f)}};el("Start").oninput=soon(()=>{again();ballAll()});el("Top").oninput=soon(lineAll);const set=v=>()=>{el("Top").value=v.toFixed(1);lineAll()};el("Real").onclick=set(HEAVIEST);el("Need").onclick=set(need);
+  el("Pull").max=String(RS.fractions.length-1);el("Cut").max=String(RS.cuts.length-1);
+  for(const b of el("ReachPicks").children)b.onclick=()=>{const k=b.dataset.k;if(k==="electric"){reachMode="electric"}else{reachMode="fixed";pullIdx=k==="local"?0:RS.fractions.length-1}reachAll()};
+  el("Pull").oninput=soon(()=>{reachMode="fixed";pullIdx=+el("Pull").value;reachAll()});
+  el("Cut").oninput=soon(()=>{cutIdx=+el("Cut").value;reachAll()});
   const s=el("Ball"),turn=(a,b)=>{yaw=a;tilt=clamp(b,-1.2,1.2);const [g,W,H]=fit(s);ball(g,W,H)};let from=null;s.onpointerdown=e=>{s.setPointerCapture(e.pointerId);from=[e.pointerId,e.clientX,e.clientY,yaw,tilt]};s.onpointermove=e=>{if(from?.[0]===e.pointerId)turn(from[3]-(e.clientX-from[1])*.008,from[4]+(e.clientY-from[2])*.006)};s.onpointerup=s.onpointercancel=s.onlostpointercapture=()=>{from=null};
   s.onkeydown=e=>{const d={ArrowLeft:[1,0],ArrowRight:[-1,0],ArrowUp:[0,1],ArrowDown:[0,-1]}[e.key];if(d){e.preventDefault();turn(yaw+.1*d[0],tilt+.08*d[1])}};
   const wake=new IntersectionObserver(q=>{if(playing||halted||calm()||!active&&root.hidden||!q.some(e=>e.isIntersecting))return;toggle()});for(const k of ["Ball","Things","Ways"])wake.observe(el(k))
@@ -149,9 +190,10 @@ const chimes=(()=>{
  }
  function show(part){
   if(part==="aether"||part==="metal"){kind=part;el("Start").value="0.6";again();ballAll();el("Ball").scrollIntoView({block:"center"})}
+  if(part==="reach"){reachMode="electric";cutIdx=RS.cuts.length-1;reachAll();el("Reach").scrollIntoView({block:"center"})}
   if(part==="energy"||part==="hold"||part==="partner"||part==="ways")el({energy:"Line",hold:"Hold",partner:"Circle",ways:"Ways"}[part]).scrollIntoView({block:"center"})
  }
  let model=null,then=null;
  function card(g,W,H,s){model??=new Watch("aether",.5,200);const n=then===null?0:min(8,max(0,round((s-then)*18)));if(then===null||n)then=s;for(let i=0;i<n;i++)model.step();if(model.sea.time>300)model.go(.5);ball(g,W,H,{of:model,spots:SPOTS.aether.slice(0,260),turn:.5+.1*s,lean:.26,plain:true})}
- return {data:D,card,draw(){if(calm()&&watch.sea.time===0)settle();ballAll();lineAll();circlePlot();things();holdPlot();ways()},tick,setup,show}
+ return {data:D,card,draw(){if(calm()&&watch.sea.time===0)settle();ballAll();lineAll();circlePlot();things();holdPlot();ways();reachAll()},tick,setup,show}
 })();
