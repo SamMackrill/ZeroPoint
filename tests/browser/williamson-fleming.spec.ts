@@ -5113,3 +5113,29 @@ test('Electron comparison keeps all three models aligned offline', async ({ page
       [...row.children].every(cell => cell.getBoundingClientRect().top === row.children[0].getBoundingClientRect().top)))).toBe(true);
   }
 });
+
+test('Lab index finds folded experiments and restores the search on return', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 740 });
+  await page.goto(new URL('../site/index.html', lab).href);
+  const search = page.getByRole('searchbox');
+  const catalogue = page.locator('#catalogue');
+  const total = await catalogue.locator('.card').count();
+  const folded = catalogue.locator('details .card').first();
+  const title = await folded.locator('h3').evaluate(node => node.textContent!.trim());
+  const href = await folded.getAttribute('href');
+  await search.fill(title.toUpperCase());
+  await expect(catalogue).toBeHidden();
+  await expect(page.locator('#matches .card').first()).toHaveAttribute('href', href!);
+  await page.getByRole('link', { name: /Compare the three electron models/ }).click();
+  await expect(page.locator('#electrons')).toBeVisible();
+  await page.goBack();
+  await expect(search).toHaveValue(title.toUpperCase());
+  await expect(page.locator('#matches .card').first()).toBeVisible();
+  await search.fill('nonexistent-experiment');
+  await expect(page.getByRole('status')).toContainText('No matches');
+  await page.getByRole('button', { name: 'Clear', exact: true }).click();
+  await expect(search).toBeFocused();
+  await expect(catalogue).toBeVisible();
+  await expect(page.getByRole('status')).toHaveText(total + ' experiments');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+});

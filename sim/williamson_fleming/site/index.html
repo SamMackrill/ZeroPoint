@@ -35,6 +35,15 @@ a:focus-visible{outline:3px solid var(--blue);outline-offset:3px;border-radius:6
 details{border-top:1px solid var(--line);padding:12px 0}summary{cursor:pointer}summary h2{display:inline;margin:0}details .ask{margin:6px 0 14px}
 ul{margin:0;padding-left:20px}li{margin:5px 0}
 @media(max-width:760px){.first{display:block}}
+#finder{margin-top:28px;padding:16px;border-radius:12px;background:var(--card);border:1px solid var(--line)}
+#finder label{font-weight:650}
+#finder .fields{display:flex;gap:8px;margin:8px 0;flex-wrap:wrap}
+#finder input,#finder button{font:inherit;color:inherit;border:1px solid var(--sub);background:var(--card);border-radius:8px;padding:9px 12px}
+#finder input{min-width:0;flex:1 1 140px}
+#finder button{color:var(--sea);cursor:pointer}
+#finder :focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+#matches{margin-top:18px}
+#matches[hidden]{display:none}
 </style>
 </head>
 <body>
@@ -47,6 +56,14 @@ ul{margin:0;padding-left:20px}li{margin:5px 0}
 <a class="card first" href="trapped_light.html"><img src="story.webp" width="1086" height="500" alt="A path that goes twice round a ring, with light running along it, and dipole pairs all round that point at the ring."><div><h2>How close are we to an electron?</h2><p>What an electron has to do, one thing at a time, and how much of it the pairs can do so far. Below that is every question we asked, with a short answer.</p><strong>Start here →</strong></div></a>
 <p class="quiet">Or read <a href="review.html">where our electron stands</a>: what works, what we put in, what goes wrong, and what to decide next. It takes about a quarter of an hour.</p>
 
+<p><a href="review.html#electrons">Compare the three electron models side by side →</a></p>
+<div id="finder" role="search" hidden>
+<label for="query">Find an experiment</label>
+<div class="fields"><input id="query" type="search" placeholder="Try helium, spin or gravity" autocomplete="off" aria-controls="matches catalogue"><button type="button" id="clearSearch">Clear</button></div>
+<div class="quiet" id="count" role="status"></div>
+</div>
+<div class="cards" id="matches" hidden></div>
+<div id="catalogue">
 <h2>The electron</h2>
 <p class="ask">Can the pairs do what Williamson’s electron would have to do?</p>
 <div class="cards">
@@ -139,8 +156,9 @@ ul{margin:0;padding-left:20px}li{margin:5px 0}
 </div>
 </details>
 
+</div>
 <h2>Everything in one page</h2>
-<p>The <a href="vortex_lab.html">full Vortex lab</a> has all of these, with the earlier field, tracer, neighbour and long-run views. It is a 73 MB page, so it is best on a computer.</p>
+<p>The <a href="vortex_lab.html">full Vortex lab</a> has all of these, with the earlier field, tracer, neighbour and long-run views. It is about 77 MB, so it is best on a computer.</p>
 
 <h2>Reports and plan</h2>
 <ul>
@@ -150,5 +168,40 @@ ul{margin:0;padding-left:20px}li{margin:5px 0}
 <li><a href="../docs/planned-experiments/williamson-fleming-plan.html">The plan</a> these runs began from</li>
 </ul>
 </main>
+<script>
+(()=>{
+  const byId=id=>document.getElementById(id);
+  const query=byId("query"), catalogue=byId("catalogue"), matches=byId("matches");
+  const entries=[];
+  let section="";
+  for(const node of catalogue.querySelectorAll("h2,.card")){
+    if(node.matches("h2")){section=node.textContent;continue}
+    const words=[section,...Array.from(node.querySelectorAll("h3,p"),el=>el.textContent)];
+    entries.push({node,text:words.join(" ").toLowerCase()});
+  }
+  function filter(){
+    const terms=query.value.toLowerCase().trim().split(/\s+/).filter(Boolean);
+    const hits=entries.filter(entry=>terms.every(term=>entry.text.includes(term)));
+    catalogue.hidden=terms.length>0;
+    matches.hidden=!catalogue.hidden;
+    matches.replaceChildren();
+    if(catalogue.hidden){
+      for(const {node} of hits) matches.append(node.cloneNode(true));
+    }
+    byId("count").textContent=hits.length ?
+      (terms.length ? hits.length+" of " : "")+entries.length+" experiments" :
+      "No matches. Try fewer words or clear the search.";
+  }
+  function update(){
+    filter();
+    history.replaceState({...history.state,experimentQuery:query.value},"");
+  }
+  query.addEventListener("input",update);
+  byId("clearSearch").addEventListener("click",()=>{query.value="";update();query.focus()});
+  query.value=history.state?.experimentQuery ?? "";
+  filter();
+  byId("finder").hidden=false;
+})();
+</script>
 </body>
 </html>
