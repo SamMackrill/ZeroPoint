@@ -1,0 +1,92 @@
+<style>
+#ballLab :is(#blWallSee,#blWallMagnet,#blWallRing){height:clamp(280px,34vw,410px);cursor:grab;touch-action:pan-y}#ballLab :is(#blWallSee,#blWallMagnet,#blWallRing):active{cursor:grabbing}#ballLab #blWallMeet{height:clamp(220px,25vw,300px)}#ballLab :is(#blWallRead,#blWallRungs,#blWallPion,#blWallPrice){height:230px}#ballLab #blWallTip{height:clamp(260px,28vw,330px)}#ballLab #blWallGets{font-size:clamp(20px,2.1vw,27px);line-height:1.5;white-space:nowrap}#blWallSet [data-k=electrons]{box-shadow:inset 0 -4px var(--blue)}#blWallSet [data-k=light]{box-shadow:inset 0 -4px var(--lilac)}#blWallSet [data-k=all]{box-shadow:inset 0 -4px var(--sea)}#blWallSet [data-k=both]{box-shadow:inset 0 -4px var(--amber)}
+#ballLab :is(#blWallSeeSay,#blWallMagnetSay,#blWallMeetSay,#blWallRingSay,#blWallTipSay){min-height:6em}#ballLab .blRow:is(:has(#blWallThick),:has(#blWallLines),:has(#blWallWide),:has(#blWallCross),:has(#blWallSize),:has(#blWallThin),:has(#blWallApart)){grid-template-columns:minmax(0,.95fr) minmax(80px,1fr) 6.6em}#blView_wall .blRow output{overflow-wrap:anywhere}
+</style>
+<div id="blView_wall" hidden>
+ <h2>How would you see a whole turn?</h2>
+ <div class="blBar blPicks" id="blWallTurns"><button data-k="0">No turn</button><button data-k="0.5">Half a turn</button><button data-k="1">A whole turn</button><button data-k="2">Two</button></div>
+ <div class="blPair blStage">
+  <div><div class="blBox"><canvas id="blWallSee" tabindex="0" role="img" aria-label="Light runs from left to right through a wall. In the wall the dials of the pairs turn a bit further on each sheet. Behind it, the light swings along a slanting line. Drag to turn the picture, or use the arrow keys."></canvas></div>
+   <div class="blBar"><button id="blWallPlay">▶ Play</button><label><input type="checkbox" id="blWallReal"> Show the twist as small as it is</label></div>
+   <div class="blRow"><label for="blWallThick">The wall is as thick as</label><input id="blWallThick" type="range" min="0.1" max="1.5" step="0.05" value="0.8"><output id="blWallThickOut" for="blWallThick"></output></div>
+  </div>
+  <div>
+   <div class="blBoth"><div><span>The swing is twisted by</span><div class="big" id="blWallTwist"></div><span id="blWallTwistNote"></span></div><div class="amber"><span>For each whole turn</span><div class="big">1/137</div><span>of a radian</span></div></div>
+   <p class="t" id="blWallSeeSay" aria-live="polite"></p>
+   <canvas id="blWallRead" class="blPlot" role="img" aria-label="The twist that was read in two crystals next to what we work out. Both agree."></canvas>
+  </div>
+ </div>
+ <div class="blPair">
+  <div><p class="t"><strong>The dial.</strong> A pair can turn a wave over early or late, and <a href="#ball/whole">its dial</a> says which. If all dials point the same way, nobody can tell which way that is. But where they turn from place to place, light and magnets notice. This follows from Dirac’s full sea and Maxwell’s rules, with nothing to adjust.</p></div>
+  <div><p class="t"><strong>This has been read off.</strong> In some crystals the electrons are such a sea, and inside, their dials stand half a turn from those outside. Light that goes in passes half a turn at the skin. A team in Japan <a href="https://arxiv.org/abs/2105.04127" target="_blank" rel="noopener">read the twist of half a turn</a> in 2022. One in Baltimore <a href="https://arxiv.org/abs/1603.04317" target="_blank" rel="noopener">read the strength of a charge</a> from such twists in 2016, and got 1/137.9. The aether itself is another matter: there nobody has seen a wall yet.</p></div>
+ </div>
+ <h2>What does a whole turn hold?</h2>
+ <div class="blPair blStage">
+  <div><div class="blBox"><canvas id="blWallMagnet" tabindex="0" role="img" aria-label="Golden lines of a magnet run through a wall in which the dials turn once round. On each line sits one electron. Drag to turn the picture, or use the arrow keys."></canvas></div>
+   <div class="blRow"><label for="blWallLines">Lines of the magnet</label><input id="blWallLines" type="range" min="0" max="19" step="1" value="7"><output id="blWallLinesOut" for="blWallLines"></output></div>
+   <div class="blRow"><label for="blWallWide">The dials turn within</label><input id="blWallWide" type="range" min="0.1" max="3" step="0.02" value="2"><output id="blWallWideOut" for="blWallWide"></output></div>
+   <div class="blBar"><button id="blWallBack">Turn the dials the other way</button></div>
+  </div>
+  <div>
+   <div class="blBoth"><div><span>The wall holds</span><div class="big" id="blWallHeld"></div><span id="blWallHeldNote"></span></div><div class="amber"><span>On each line</span><div class="big" id="blWallEach"></div><span id="blWallEachNote"></span></div></div>
+   <p class="t" id="blWallMagnetSay" aria-live="polite"></p>
+   <canvas id="blWallRungs" class="blPlot" role="img" aria-label="The energies that waves can have in the magnet, in the middle of the wall. On the higher rungs there is one below zero for each one above. The lowest rung is lifted or lowered by the turn."></canvas>
+  </div>
+ </div>
+ <div class="blPair">
+  <div><p class="t"><strong>In a magnet, full space falls apart into rows.</strong> There a wave can only run freely along the field. Across it, it goes round and round, on rungs. On the higher rungs waves come in twos, one above zero and one below, and they cancel exactly. The lowest rung has no twin. And that one is just <a href="#ball/same/electron">our row of pairs</a>, once for each line of the field. (One line is h/e, or 4.14 × 10⁻¹⁵ weber.)</p></div>
+  <div><p class="t"><strong>So the row was no toy.</strong> A whole turn on the row held one electron. A whole turn in full space holds one for each line that goes through it, and you can’t comb it out. Jeffrey Goldstone and Frank Wilczek found the rule behind it in 1981. The turn has to be wide enough. If pairs turn as they do when each holds on to the next, it needs a width of 0.193 pm at least. Oddly, that is the radius of Williamson’s loop. We don’t know if that means anything.</p></div>
+ </div>
+ <h2>Can light alone turn the dials?</h2>
+ <div class="blPair blStage">
+  <div><div class="blBox"><canvas id="blWallMeet" role="img" aria-label="Two flashes run towards each other. Blue arrows show their electric fields and orange arrows their magnetic fields. Where they meet, a dial turns if they swing crosswise."></canvas></div>
+   <div class="blRow"><label for="blWallCross">Angle between their swings</label><input id="blWallCross" type="range" min="0" max="180" step="1" value="90"><output id="blWallCrossOut" for="blWallCross"></output></div>
+  </div>
+  <div>
+   <p class="t" id="blWallMeetSay" aria-live="polite"></p>
+   <canvas id="blWallPion" class="blPlot" role="img" aria-label="How fast a neutral pion turns into two flashes: read 7.80 give or take 0.12, worked out 7.75 electronvolts."></canvas>
+  </div>
+ </div>
+ <div class="blPair">
+  <div><p class="t"><strong>One flash never can.</strong> Dials turn only where an electric field and a magnetic field point along the same line. In a flash they always stand square to each other. So the pairs in it swing out and must come back. That is why light by itself goes on for ever and never turns into an electron. In Williamson’s loop, as he draws it, the two fields are square to each other as well. So his light doesn’t turn any dials either.</p></div>
+  <div><p class="t"><strong>Two flashes can, and it works backwards too.</strong> If all dials in a small place swing together, two flashes should come out, and they should swing crosswise. The neutral pion does just that. <a href="https://arxiv.org/abs/0802.2064" target="_blank" rel="noopener">The KTeV team</a> found that they swing crosswise. And <a href="https://doi.org/10.1126/science.aay6641" target="_blank" rel="noopener">how fast it goes</a> fits 1/137 for each whole turn, if the dials are those of proton pairs. Jack Steinberger did that sum in 1949. To Fleming, a pion is something else: an electron and a positron on a tight orbit.</p></div>
+ </div>
+ <h2>Could an electron be a turn that closes to a ring?</h2>
+ <div class="blPair blStage">
+  <div><div class="blBox"><canvas id="blWallRing" tabindex="0" role="img" aria-label="A ring. Round its line the dials go round once. Lines of its own magnet go through the hole and come back outside. Drag to turn the picture, or use the arrow keys."></canvas></div>
+   <div class="blRow"><label for="blWallSize">Radius of the ring</label><input id="blWallSize" type="range" min="-3.5" max="2.5" step="0.01" value="-0.71"><output id="blWallSizeOut" for="blWallSize"></output></div>
+   <div class="blRow"><label for="blWallThin">Its line is as thick as</label><input id="blWallThin" type="range" min="-6" max="-0.6" step="0.05" value="-1"><output id="blWallThinOut" for="blWallThin"></output></div>
+  </div>
+  <div>
+   <div class="blBoth"><div><span>Its own magnet has</span><div class="big" id="blWallOwn"></div><span id="blWallOwnNote"></span></div><div class="amber"><span>One whole line would weigh</span><div class="big" id="blWallPay"></div><span id="blWallPayNote"></span></div></div>
+   <p class="t" id="blWallRingSay" aria-live="polite"></p>
+   <canvas id="blWallPrice" class="blPlot" role="img" aria-label="What one whole line through the ring weighs, against the radius of the ring. It costs less than an electron only if the ring is many picometres wide."></canvas>
+  </div>
+ </div>
+ <div class="blPair">
+  <div><p class="t"><strong>It would close nicely.</strong> We have had <a href="#ball/loop/ring">a ring round which the dials go once</a>, and it kept a wave. If one line of a magnet went through its hole, line and turn would hang in each other like two links of a chain, and hold exactly one charge. And an electron does have a magnet.</p></div>
+  <div><p class="t"><strong>But it can’t pay for it.</strong> On a ring as small as Williamson’s, the magnet of an electron has only a small part of a line, about 1/16 at most for the rings that you can set here. A whole one there would weigh dozens or hundreds of times as much as the electron itself. If the ring were a hundred times smaller, its magnet would have a whole line, but then the field would weigh even more. So the charge of an electron doesn’t come from a line through a turn. It must sit in the wave.</p></div>
+ </div>
+ <h2>Could a magnet give the pairs their weight?</h2>
+ <div class="blBar blPicks" id="blWallSet"><button data-k="electrons">Electrons only</button><button data-k="light">Muons and taus too</button><button data-k="all">All that were counted</button><button data-k="both">With Fleming’s proton family</button></div>
+ <div class="blPair blStage">
+  <div><canvas id="blWallTip" class="blPlot" role="img" aria-label="What an electron would weigh in a very strong magnet, against how far apart the lines are. One curve for each set of pairs. Only with Fleming’s proton family does it reach the weight of a real electron."></canvas>
+   <div class="blRow"><label for="blWallApart">The lines are apart by</label><input id="blWallApart" type="range" min="0" max="8" step="0.02" value="0"><output id="blWallApartOut" for="blWallApart"></output></div>
+   <div class="blBar"><label><input type="checkbox" id="blWallHide" checked> Pairs line up round each charge</label></div>
+  </div>
+  <div>
+   <div class="blBoth"><div><span>An electron would weigh</span><div class="big" id="blWallGets"></div><span>and a real one weighs 511,000 eV</span></div><div class="amber"><span>A charge there is as strong as</span><div class="big" id="blWallPull"></div><span>from far off it is 1/137</span></div></div>
+   <p class="t" id="blWallTipSay" aria-live="polite"></p>
+  </div>
+ </div>
+ <div class="blPair">
+  <div><p class="t"><strong>In a magnet, any pull is enough.</strong> In full space, pairs only tip each other over if they pull harder than a certain edge, and charges are <a href="#ball/weight/far">144 times too weak</a> for that. But along the lines of a magnet there is no such edge. Valery Gusynin, Vladimir Miransky and Igor Shovkovy <a href="https://arxiv.org/abs/hep-ph/9501304" target="_blank" rel="noopener">found that in 1995</a>. Something like it has been read in single sheets of carbon: in a strong magnet the electrons there <a href="https://arxiv.org/abs/1201.4167" target="_blank" rel="noopener">pull each other into step</a>, and the lowest rung splits.</p></div>
+  <div><p class="t"><strong>But a charge hides itself.</strong> To Fleming, a charge is what lines up the pairs. In a magnet they line up so well that hardly anything of the charge is felt further off. So the weight comes out far too small with all pairs that were counted. With his proton family it could be right. But then the distance has to be just so, and nothing tells us why it should be. And a magnet that stands the same way all through an electron would give space a direction. People have looked for one with <a href="https://arxiv.org/abs/0808.2673" target="_blank" rel="noopener">a pendulum full of spinning electrons</a> and found none. Fleming’s small magnets point every way, and we haven’t worked out what those would do.</p></div>
+ </div>
+ <h2>What we put in, and what is missing</h2>
+ <div class="blPair">
+  <div><p class="t"><strong>We put in the dial.</strong> Ray Fleming says that pairs turn, but he doesn’t speak of early and late. In <a href="#ball/weight">Why it has weight</a> the dial comes with the weight, because pairs that tip together can tip any way they like. We also put in Dirac’s sea and Maxwell’s light. That the wall holds still is put in by hand.</p></div>
+  <div><p class="t"><strong>What comes next?</strong> On a row, it takes extra energy to put two electrons in the same stretch, because a turn that is twice as steep costs four times as much. In full space we just put in that each place holds one wave only. Could that come out by itself? Williamson’s light fits together only after two rounds. If two such things <a href="#ball/swap">change places</a>, that may turn the wave upside down, and then they couldn’t be in the same place.</p></div>
+ </div>
+ <p class="note" id="blWallNumbers"></p>
+</div>

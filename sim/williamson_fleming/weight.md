@@ -105,7 +105,7 @@ Detectors read something else too ([Particle Data Group, 2025](https://pdg.lbl.g
 
 If weight didn't matter, all three would come equally often. So whatever this particle is, it has to do with weight.
 
-It can still be a resonance. Say all the pairs tip a bit more and then a bit less, over and over. Every weight would swing in step, so this ringing would hold on to each thing as hard as the thing is heavy. That is just what was read. This is our own idea, not Fleming's, and we haven't worked out at which energy it would ring.
+It can still be a resonance. Say all the pairs tip a bit more and then a bit less, over and over. Every weight would swing in step, so this ringing would hold on to each thing as hard as the thing is heavy. That is just what was read. This is our own idea, not Fleming's. We have since [worked it out](chime.md): in the simplest sum the aether rings at 345 GeV, which is 2.76 times too high.
 
 His picture of it has a snag. This particle has been seen to turn into two flashes of light and nothing else. If there were a proton in it, a proton or neutron should be left over.
 
@@ -114,7 +114,7 @@ His picture of it has a snag. This particle has been seen to turn into two flash
 * **How hard the pairs pull.** We chose it. So we can't say what an electron weighs, only how its weight could come about.
 * **What pulls.** Charges are far too weak. This is the biggest gap.
 * **Why so close to the edge?** With a pull that reaches far, 0.35% is enough. We don't know why it should be that.
-* **The new wave.** For electrons, a wave with no weight should come with it, like the pion for protons. Nobody has seen one. Either something holds the direction fast, or it hardly touches anything, or this is not how electrons get their weight.
+* **The new wave.** For electrons, a wave with no weight should come with it, like the pion for protons. Nobody has seen one alone. It may sit in W and Z, as the third way in which they can swing ([more about that](chime.md)).
 * **Williamson's loop** comes from the same turning over. In [a real electron's wave](beat.md) the two parts beat against each other, and the beat goes round a circle. Without weight there would be no loop at all.
 
 ## What next?

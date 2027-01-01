@@ -6,6 +6,8 @@ When an OpenCL GPU is available (e.g., AMD Radeon RX 7900 GRE), the 3D Yee–Lor
 
 See the full specification, review notes (`R1–R18`, `S1–S12`), and settled decisions in [docs/planned-experiments/williamson-fleming-plan.html](../../docs/planned-experiments/williamson-fleming-plan.html).
 
+Going on with this work? Start with the [handover note](HANDOVER.md).
+
 ## Interactive vortex lab
 
 **Trapped light** is the opening tab. Light between the
@@ -108,6 +110,14 @@ Seen from close by, through fewer pairs, a charge should be stronger. Five readi
 
 **Light and electron** asks if the two are the same stuff. Fleming says that light is made of pairs of an electron and a positron, and Williamson says that an electron is made of light. On one row of pairs over Dirac's full sea, without weight, both are right. In a flash the pairs swing out and come back, and in an electron they go right round, once. An electron next to a positron, pushed together, is a flash.
 A soft whole turn makes exactly one electron and nothing else. That has been done in very cold chips, and one turn gives what we work out. Two whole turns in one place cost four times as much as one, which turns out to be the same rule as one wave for each place. The tab shows the row live in 3D, which turns bring pairs along, what was read, where two electrons are found, the smallest flash, and how much of an electron is light (`same.py`, and `same_world.js` in the browser, [study](same.md)).
+
+**A ringing aether** asks if the particle of 125 GeV, which Fleming calls just one more resonance, could be the aether itself that rings. If all pairs hold each other tipped, they ring at twice the weight that they give, as cold metals do. Such a ring holds on to each thing as hard as the thing is heavy, and that was read. But in the simplest sum it rings at 345 GeV, 2.76 times too high. The tab lets go of 600 waves live, in the aether and in a cold metal (`chime.py`, and `chime_world.js` in the browser, [study](chime.md)).
+
+**Changing places** asks why two electrons can't be in the same place in the same state. Fleming asks which force does that, and it may not take any. Williamson's electron fits together after two rounds and not after one, so after one its wave is upside down. A row of pairs that hold on to each other shows that to change places leaves the same behind as to turn once. So when two that are alike change places, their wave is upside down too, and they can't share a place.
+With that one sign and nothing adjusted, helium comes out where it was found, to one part in 9,800 or better. That the wave follows the row is a step that we take on trust. The tab shows the row live in 3D while two balls change places, where the two electrons of helium are, and what atoms would be like if one round were enough (`swap.py`, and `swap_world.js` in the browser, [study](swap.md)).
+
+**A turn in full space** asks what becomes of the whole turn that makes an electron on a row of pairs. In full space it is a wall in which the dials of the pairs go round once. Light that passes it comes out with its swing twisted by 1/137 of a radian, and that has been read off in crystals. In a magnet the wall holds exactly one electron for each line of the field, because there full space falls apart into rows.
+But a single flash can't turn the dials for good, and an electron can't be such a turn closed to a ring: its own magnet is far too weak. So its charge must sit in the wave. A magnet does let any pull tip the pairs, which would give an electron weight, but charges hide themselves there, and it comes out far too small unless Fleming's proton family is real. The tab shows the wall in 3D with light going through, the lines of a magnet with their electrons, two flashes that meet, the ring, and the weight in a very strong magnet (`wall.py`, and `wall_world.js` in the browser, [study](wall.md)).
 
 **Inside a flash** goes on with real light in full space. There an electron and a positron open inside the light, go round each other and close again, and which way they go round is which way the light turns. Nothing has to hold them, because they never have the energy to leave. They open about as wide as Williamson's loop.
 At CERN muon pairs in light were hit more than 8,000 times. How they share the light's energy comes out right with nothing adjusted, and they weigh in light what they weigh outside, while Fleming says that such pairs have no weight. All kinds of pairs that were counted make up at most half of a flash, just as they give half of a charge's strength. The tab shows the pairs in 3D, the readings with a slider for the weight, and how much of light is pairs (`flash.py`, and `flash_world.js` in the browser, [study](flash.md)).

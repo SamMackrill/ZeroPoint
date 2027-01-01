@@ -1,0 +1,62 @@
+<style>
+#ballLab :is(#blSwapRow,#blSwapAtom){height:clamp(280px,34vw,410px);cursor:grab;touch-action:pan-y}#ballLab :is(#blSwapRow,#blSwapAtom):active{cursor:grabbing}#ballLab #blSwapMap{height:clamp(230px,24vw,280px)}#ballLab #blSwapOut{height:270px}
+#ballLab :is(#blSwapRowSay,#blSwapAtomSay){min-height:6em}#ballLab .blRow:has(#blSwapFirst){grid-template-columns:minmax(0,.95fr) minmax(80px,1fr) 6.6em}#blSwapTable td:not(:first-child),#blSwapTable th:not(:first-child){text-align:right}#ballLab :is(#blSwapBound,#blSwapWave){font-size:clamp(20px,2.1vw,27px);line-height:1.4}
+</style>
+<div id="blView_swap" hidden>
+ <h2>What if two of them change places?</h2>
+ <div class="blBar blPicks"><button id="blSwapGo">⇄ Let them change places</button><button id="blSwapTurn">↻ Turn the left one right round</button><button id="blSwapFresh">Start again</button></div>
+ <div class="blPair blStage">
+  <div><div class="blBox"><canvas id="blSwapRow" tabindex="0" role="img" aria-label="Two blue balls with a row of pairs hanging between them like a belt. When the balls change places, the row winds up. Drag to turn the picture, or use the arrow keys."></canvas></div>
+   <div class="blBar"><button id="blSwapPlay">▶ Play</button><label><input type="checkbox" id="blSwapShake" checked> Shake the row a little</label></div>
+  </div>
+  <div>
+   <div class="blBoth"><div><span>The row is</span><div class="big" id="blSwapBound"></div><span id="blSwapBoundNote"></span></div><div class="amber"><span>A wave that goes along it is</span><div class="big" id="blSwapWave"></div><span id="blSwapWaveNote"></span></div></div>
+   <p class="t" id="blSwapRowSay" aria-live="polite"></p>
+   <table class="blWords"><thead><tr><th>What we did</th><th>What stays in the row</th></tr></thead><tbody id="blSwapMoves"></tbody></table>
+  </div>
+ </div>
+ <div class="blPair">
+  <div><p class="t"><strong>Williamson’s two rounds.</strong> John Williamson’s electron fits together after two rounds and not after one, and so does Dirac’s wave. After one round it is upside down. Helmut Rauch and others <a href="https://doi.org/10.1007/BF01321193" target="_blank" rel="noopener">read that off neutrons</a> in 1978. They had to turn them by 716.8 degrees, give or take 3.8, until the wave was as before. Two rounds are 720.</p></div>
+  <div><p class="t"><strong>To change places is to turn once.</strong> If each pair holds on to how its neighbours are turned, both leave exactly the same behind. You can try it with a belt: let its ends change places without turning them, and it has one full twist. So when two electrons change places, their wave is upside down as well.</p></div>
+ </div>
+ <div class="blPair">
+  <div><p class="t"><strong>And why does that keep them apart?</strong> Two electrons are exactly alike. If they are in the same place in the same state, nothing is different when they change places. So the wave would have to be the same upside down as it was before. Only no wave at all is like that. So they are never there together.</p></div>
+  <div><p class="t"><strong>No push is needed.</strong> Ray Fleming writes of an “unknown force responsible for the Pauli exclusion principle”. Here it takes no force. The two rounds are enough, and we have wanted those from the start.</p></div>
+ </div>
+ <h2>Can you see it in an atom?</h2>
+ <div class="blBar blPicks" id="blSwapState"><button data-k="alike">Spins alike</button><button data-k="opposite">Spins opposite</button><button data-k="bottom">At the bottom</button></div>
+ <div class="blPair blStage">
+  <div><div class="blBox"><canvas id="blSwapAtom" tabindex="0" role="img" aria-label="A slice through a helium atom. One electron is where you put it. The glow shows where the other one may be. If their spins are alike, there is a dark ring just as far out as the first one."></canvas></div>
+   <div class="blRow"><label for="blSwapFirst">The first electron is out at</label><input id="blSwapFirst" type="range" min="0.05" max="5" step="0.01" value="1.6"><output id="blSwapFirstOut" for="blSwapFirst"></output></div>
+  </div>
+  <div>
+   <div class="blBoth"><div><span>Above the bottom, our sum</span><div class="big" id="blSwapOurs"></div><span id="blSwapOursNote"></span></div><div class="amber"><span>It was found at</span><div class="big" id="blSwapFound"></div><span id="blSwapNear"></span></div></div>
+   <p class="t" id="blSwapAtomSay" aria-live="polite"></p>
+   <canvas id="blSwapMap" class="blPlot" role="img" aria-label="How far out one electron is, against how far out the other is. If their spins are alike, there is a dark line where both are equally far out."></canvas>
+  </div>
+ </div>
+ <div class="blPair">
+  <div><p class="t"><strong>Nothing was adjusted.</strong> We only let two electrons pull and push as charges do, round a nucleus with two charges or more. Once we ask that the wave is upside down when they change places, and once that it isn’t. What comes out is where these atoms were found, to one part in 9,800 or better.</p>
+   <table class="blWords" id="blSwapTable"><thead><tr><th>In eV above the bottom</th><th>Spins alike</th><th>Spins opposite</th><th>One taken out</th></tr></thead><tbody id="blSwapLevels"></tbody></table></div>
+  <div><p class="t"><strong>Two that are alike can’t both be at the bottom.</strong> With opposite spins they can, because then they are not in the same state. With spins alike, one has to stay up, and together they are at 19.82 eV. It can’t come down unless one of the two turns over, and that hardly ever happens. So such helium <a href="https://doi.org/10.1103/PhysRevLett.103.053002" target="_blank" rel="noopener">lasts for more than two hours</a>, on average. Atoms that may fall do it in a tiny part of a second.</p></div>
+ </div>
+ <h2>What if one round were enough?</h2>
+ <div class="blPair">
+  <div><canvas id="blSwapOut" class="blPlot" role="img" aria-label="What it takes to pull one electron out of each atom from hydrogen to argon. What was read goes up and down in steps. If all electrons could share one place, it would go up all the way."></canvas></div>
+  <div><p class="t"><strong>Then all electrons of an atom would sit in one place.</strong> The heavier an atom, the harder it would hold on to every one of them. But that isn’t what was read. After two electrons, and again after ten, the next one is easy to pull out, because it has to go further up. Lithium, sodium and all of chemistry come from that. (The line is a simple sum of ours, in which the electrons share one round cloud.)</p>
+   <p class="t"><strong>Has it ever failed?</strong> A team in Italy sent strong currents through copper and looked for new electrons that fall into a full place. <a href="https://doi.org/10.1140/epjc/s10052-018-5802-4" target="_blank" rel="noopener">They found none</a>. It happens at most 4 times in 10²⁹.</p></div>
+ </div>
+ <h2>Could it be a push after all?</h2>
+ <div class="blPair">
+  <div><p class="t"><strong>Then it would be there at the bottom too.</strong> Fleming has the idea of a second charge, with which matter pushes matter. We <a href="#ball/apart">tried that before</a>. But in helium at the bottom two electrons share one place, with opposite spins. Matter would push there just as hard. Our sum has no such push in it, and what it takes to pull one out is right to a thousandth of an eV. So whatever keeps two apart only works if their spins are alike.</p></div>
+  <div><p class="t"><strong>And the solid table?</strong> Fleming says that a table feels solid because electrons can’t be in one place, and that is right. He takes it as a sign that an electron fills a real space of its own. But the wave does that by itself. Electrons that look like points when they are hit keep apart in the same way.</p></div>
+ </div>
+ <h2>What we put in, and what is missing</h2>
+ <div class="blPair">
+  <div><p class="t"><strong>We put in that pairs hold on to each other.</strong> Each one wants to stay as it is turned next to its neighbours. That is <a href="#ball/belt">our rule</a>, not Fleming’s. And our row runs between two balls. In a real aether there are pairs all round. We expect the same there, but we haven’t run it.</p>
+   <p class="t"><strong>And that the wave goes along with the row.</strong> The row shows that to change places and to turn once are the same thing. That the wave of two electrons really follows it is a step that we take on trust. Wolfgang Pauli proved it in 1940, but with Einstein’s rules and not with a belt.</p></div>
+  <div><p class="t"><strong>What we may no longer have to put in.</strong> In <a href="#ball/whole">Dirac’s full sea</a> each place holds one wave only. That was a rule of its own up to now. Here it follows from Williamson’s two rounds and from pairs that hold on to each other.</p>
+   <p class="t"><strong>What comes next?</strong> Now the weight is the last thing on our list with a clear “no”. We know what the pairs would have to do, but not what makes them do it.</p></div>
+ </div>
+ <p class="note" id="blSwapNumbers"></p>
+</div>
