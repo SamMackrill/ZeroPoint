@@ -16,13 +16,13 @@
    <div class="blBar"><button id="blTremPlay">▶ Play</button></div>
    <div class="blRow"><label for="blTremTime">Time</label><input id="blTremTime" type="range" min="0" max="6" step="0.01" value="0"><output id="blTremTimeOut" for="blTremTime"></output><label for="blTremWide">Width of the cloud</label><input id="blTremWide" type="range" min="1" max="4" step="0.25" value="3"><output id="blTremWideOut" for="blTremWide"></output></div>
    <div id="blTremScale" role="group" aria-label="Three lengths on the same scale">
-    <div class="length">Starting width you chose<strong id="blTremWidthValue"></strong></div>
+    <div class="length"><span id="blTremWidthLabel">Starting width of the cloud</span><strong id="blTremWidthValue"></strong></div>
     <div class="rail" aria-hidden="true"><span id="blTremWidthBar"></span></div>
     <div class="length">Radius from the first half turn<strong id="blTremOrbitValue"></strong></div>
     <div class="rail" aria-hidden="true"><span id="blTremOrbitBar"></span></div>
     <div class="length">Williamson’s reference radius<strong id="blTremRefValue"></strong></div>
     <div class="rail" aria-hidden="true"><span id="blTremRefBar"></span></div>
-    <p class="note">All three bars start at zero and use the same scale. The orange length is half the straight-line distance between the centre’s starting and half-turn positions. It describes motion. The cloud itself can spread.</p>
+    <p class="note">All three bars start at zero and use the same fixed scale. In “only waves above zero” mode, removing negative-energy waves broadens the starting cloud slightly. The orange length is half the straight-line distance between the centre’s starting and half-turn positions; it describes motion while the cloud itself spreads.</p>
    </div>
    <p class="note">Worked out live, in a flat world. Nothing holds this cloud: there is no hole, no line and no loop, and all of Fleming’s pairs are in step. An arrow shows which way the wave runs at that place. The small picture follows the middle of the cloud from close by. A cloud drifts a little as well, and the wider it is, the less.</p>
   </div>

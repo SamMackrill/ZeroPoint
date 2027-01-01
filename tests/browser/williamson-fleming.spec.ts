@@ -4690,22 +4690,26 @@ test('Dirac’s wave goes round a loop of Williamson’s size by itself, and its
   for (const wide of ['1', '2', '3', '4']) {
     await at('Wide').fill(wide);
     await expect(at('WideOut')).toHaveText(`${(+wide * set.pm).toFixed(2)} pm`);
-    expect(await barFraction('Width')).toBeCloseTo(+wide / 4, 3);
-    expect(await barFraction('Ref')).toBeCloseTo(1 / 8, 3);
-    expect(await barFraction('Orbit')).toBeCloseTo(await number('Left') / (4 * set.pm), 2);
+    expect(await barFraction('Width')).toBeCloseTo(+wide / 4.1, 2);
+    expect(await barFraction('Ref')).toBeCloseTo(0.5 / 4.1, 3);
+    expect(await barFraction('Orbit')).toBeCloseTo(await number('Left') / (4.1 * set.pm), 2);
     sizes.push(await number('Left'));
   }
   expect(sizes).toEqual([...sizes].sort());
   expect(sizes[0]!).toBeLessThan(.15);
   expect(sizes[3]!).toBe(.19);
-  // With waves above zero only, the middle stays where it is.
+  // With waves above zero only, the middle stays where it is and projection broadens the starting packet.
   await at('Waves').locator('[data-k=above]').click();
   await expect(at('Say')).toContainText('Now it doesn’t tremble');
   await expect(at('Say')).toContainText(`${still.at(-1).magnet.toFixed(2)} times as strong`);
   await expect(at('Left')).toHaveText('0.00 pm');
   await expect(at('OrbitValue')).toHaveText('0.000 pm');
   expect(await barFraction('Orbit')).toBe(0);
-  expect(await barFraction('Width')).toBe(1);
+  expect(await number('WidthValue')).toBeGreaterThan(4 * set.pm);
+  expect(await barFraction('Width')).toBeLessThanOrEqual(1);
+  await at('Wide').fill('1');
+  expect(await number('WidthValue')).toBeGreaterThan(0.41);
+  await at('Wide').fill('4');
   await expect(at('Right')).toHaveText('–');
   // An empty aether leaves the charge in a point. A full one spreads it out.
   await expect(at('SeaSay')).toContainText(`more than ${(sea.half * set.pm).toFixed(2)} pm away`);

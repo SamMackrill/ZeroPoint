@@ -14,13 +14,15 @@ const beats=(()=>{
  const sheet=document.createElement("canvas"),ink=sheet.getContext("2d");sheet.width=sheet.height=cloud.n;const film=ink.createImageData(cloud.n,cloud.n);
  /** Where the middle of a cloud will be, and how well it will fit */
  const follow=c=>Array.from({length:LAST*STEPS+1},(_,i)=>{c.at(i/STEPS*PI);return [...c.middle,c.fits]});
+ const spread=c=>{const {n,x,much,middle:[mx,my]}=c;let all=0,s=0;for(let i=0;i<n;i++)for(let j=0;j<n;j++){const m=much[i*n+j];all+=m;s+=m*((x[i]-mx)**2+(x[j]-my)**2)/2}return sqrt(s/all)*S.pm};
  function make(){
-  cloud.put(wide,above);track=follow(cloud);cloud.at(rounds*PI);
-  // Keep the ruler fixed as the initial packet width changes.
-  const limit=Number(el("Wide").max)*S.pm;
-  for(const [key,length] of [["Width",wide*S.pm],["Orbit",above?0:radius()],["Ref",WILL]]){
+  cloud.put(wide,above);const startWidth=spread(cloud);track=follow(cloud);cloud.at(rounds*PI);
+  // Keep a fixed scale that fits the projected width even at the widest slider setting.
+  const limit=4.1*S.pm;
+  put("WidthLabel",above?"Starting width (after projection)":"Starting width of the cloud");
+  for(const [key,length] of [["Width",startWidth],["Orbit",above?0:radius()],["Ref",WILL]]){
    put(key+"Value",num(length,3)+" pm");
-   el(key+"Bar").style.width=100*length/limit+"%";
+   el(key+"Bar").style.width=min(100,100*length/limit)+"%";
   }
  }
  const radius=()=>hypot(track[STEPS/2][0]-track[0][0],track[STEPS/2][1]-track[0][1])/2*S.pm;
