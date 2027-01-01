@@ -332,22 +332,77 @@
    {q:"So is it an electron?",chip:"Not yet",tone:"no",to:"pairs/electron",
     text:()=>"One quantum of light held this way, going round at the electron’s rate, has about a third of its energy and twice its spin. The charge is put in by hand, and nothing here explains it.",
     draw(g,W,H,s){const rise=Math.min(1,s/1.2);for(const [y,name,v,shown] of [[.24,"energy",1/Math.PI,"about a third"],[.6,"spin",2,"twice"]]){const x=W*.24,w=W*.3;label(g,name,x-10,H*y+13,"right");g.fillStyle="#35566b";g.fillRect(x,H*y-6,w,11);g.fillStyle="#4ddac8";g.fillRect(x,H*y+8,w*v*rise,11);label(g,shown,x+w*v+8,H*y+18,"left")}label(g,"dark: a real electron",W*.24,H*.95,"left")}}];
-  // What an electron has to do, and how far we are. The first thing on the page, so keep each to two or three lines.
+  // Classify the experiment each link opens. Successes in different models cannot be added together.
+  const MODELS={
+   added:"Charge added",
+   wave:"Charge from the wave",
+   free:"Free Dirac wave",
+   pairs:"Pairs in the aether"
+  };
   const NEEDS=[
-   {q:"Go round for ever",chip:"Yes",tone:"yes",to:"both/turn",text:()=>"Light on Williamson’s double loop leaks away, and a double loop of pairs falls over. But a wave that hides in the middle of a charge turns on and on, for as long as we looked. And a wide cloud of Dirac’s wave goes round a circle of just the size of Williamson’s loop, at light speed, with nothing to hold it."},
-   {q:"Fit together after two rounds, not one",chip:"Yes",tone:"yes",to:"both/walk",text:()=>"Walk round our charge and keep facing it. After one round the wave in it is upside down, and only after two does it fit. That is because it counts turns by halves, and because of the charge in the middle."},
-   {q:"Have a charge",chip:"Yes, about twice as strong",tone:"part",to:"strength/all",text:()=>"Fleming says that charge is the ability to polarise the aether. A wave that turns can do that: it winds something like Maxwell’s wheels between the pairs, and they line the pairs up all round it. If empty space is full of waves already, as Dirac thought, charge comes only in whole ones. And how strong one is follows from the pairs. Those that have been counted give half of what a real charge needs."},
-   {q:"Have its spin, and keep it",chip:"Not if we push it unevenly",tone:"part",to:"polarise/half",text:()=>`Our newest electron has a spin of ½, and it stays upright, where the one before it toppled. But if we push only its upper half, some of the wave is torn off, and takes its share of the spin along. A real electron’s spin comes in steps, so it can’t lose just some of it.`},
-   {q:"Be just like every other one",chip:"Only at rest",tone:"part",to:"alike/both",text:()=>`We gave ours as much of its wave as a real one has. If the aether gives and takes, ones that begin with a fifth or with twice as much end alike, with ${pct(likes.where,0)} of it. But that aether also slows down whatever moves, and the real one doesn’t.`},
-   {q:"Be a small magnet",chip:"Yes, a little too strong",tone:"part",to:"polarise/minus",text:()=>`Its charge goes round and round, so it is a magnet by itself. Our newest electron is ${pct(polar.data.still.g/2.00232-1,0)} too strong a one, and the one before it was about ${num(bothData.spins.at(-1).g/2,0)} times too strong. The less we hold the wave, the closer it gets. The wider a free one is, the closer it comes to what Dirac says.`},
-   {q:"Go on when nobody pushes",chip:"Yes",tone:"yes",to:"along/push",text:()=>"We pushed our charge with its wave and let go, and it goes on by itself. No pair goes along: each place hands it on to the next. The faster it goes, the more energy it has and the slower its clock runs, as Einstein says of an electron."},
-   {q:"Have a wave with stripes when it moves",chip:"Nearly",tone:"part",to:"along/wave",text:()=>`Louis de Broglie said in 1924 that a moving electron has a wave, with stripes that get narrower the faster it goes. Ours has one too, as Williamson and van der Mark expected. But its stripes are about ${pct(sledge.more,0)} too wide.`},
-   {q:"Vanish with its opposite",chip:"Yes",tone:"yes",to:"meet/wiped",text:()=>"When an electron meets a positron, both are gone and light flies off. A plus and a minus of ours do that, if their pairs turn opposite ways. We didn’t put that in."},
-   {q:"Keep apart from another electron",chip:"Only a free wave does",tone:"part",to:"swap/alike",text:()=>"Two electrons can’t be in the same place in the same state. It may take no force: whatever fits only after two rounds is upside down when two of them change places, and so they can’t share one. With that, helium comes out right. But our first electrons sit in a hole. Two of the oldest melt into one, and two of the newest could still share one hole if their spins are opposite. Dirac’s wave with nothing to hold it has no hole to share."},
-   {q:"Have its charge in the middle",chip:"Yes, our newest one",tone:"yes",to:"polarise/minus",text:()=>"In our newest electron the wave itself is the charge, so it can’t sit anywhere else. In the one before it we had put the charge in as a thing of its own, and it slipped to one end, about 3 pm off. People have looked very hard for anything like that in real electrons, and there is nothing."},
-   {q:"Have the right size",chip:"Only a free wave does",tone:"part",to:"beat/hit",text:()=>`With an electron’s charge and weight our newest one is ${num(polar.data.still.pm,1)} pm in radius. Fleming expects 1.2 to 1.6. But when real electrons are shot at each other, they look like points, and a lump of that size would show. Dirac’s wave with nothing to hold it does look like a point. The harder the hit, the smaller its loop, and it always stays just out of sight.`},
-   {q:"Have the right weight",chip:"Not yet",tone:"no",to:"weight/put",text:()=>"Pairs that hold each other tipped give a wave weight, and it is the energy that a missing pair used to give. But we have to put in how hard they pull, and the pull between charges is far too weak. So we still say how much an electron weighs, and its size follows from that."},
-   {q:"Do all of that at once",chip:"Most of it",tone:"part",to:"polarise/even",text:()=>"Charge, spin, two rounds and a magnet sit in one thing that lasts, and it goes on when we push it. But another one like it could still share its hole. Dirac’s wave with nothing to hold it is free of that, and we don’t know yet what gives it its weight and its charge."}];
+   {model:"added",q:"Keep turning without a push",chip:"Throughout the run",tone:"yes",to:"both/turn",
+    text:()=>"We put a charge in the middle and let a wave settle there. It kept turning for as long as we watched. Light on Williamson’s double loop leaked away in a separate test."},
+   {model:"added",q:"Fit together after two rounds, not one",chip:"Two rounds",tone:"yes",to:"both/walk",
+    text:()=>"The wave counts half a turn for each turn of the pairs. Walk round the charge once and the wave is upside down. After two rounds it fits again."},
+   {model:"pairs",q:"Have the right charge strength",chip:"Too strong",tone:"part",to:"strength/all",
+    text:()=>`If all the response comes from pairs, the measured rates give about 1/${num(strengths.data.ends.all,0)} for the coupling, against 1/137. This assumes the rates continue all the way down to Planck’s length.`},
+   {model:"wave",q:"Have its spin, and keep it",chip:"An uneven push strips some away",tone:"part",to:"polarise/half",
+    text:()=>"We start with a Dirac wave with spin ½. It stays upright under an even push. Push only the upper half and part of the wave breaks away, carrying some of the spin with it."},
+   {model:"added",q:"Be just like every other one",chip:"Only at rest",tone:"part",to:"alike/both",
+    text:()=>`We let the aether give to the wave and take from it. Start with a fifth or twice the chosen amount and both settle at ${pct(likes.where,0)} of it. The same rule slows a moving charge.`},
+   {model:"wave",q:"Be a small magnet",chip:"A little too strong",tone:"part",to:"polarise/minus",
+    text:()=>`The turning charge makes a magnet about ${pct(polar.data.still.g/2.00232-1,0)} too strong. When we added the charge separately the magnet was about ${num(bothData.spins.at(-1).g/2,0)} times as strong as an electron’s.`},
+   {model:"added",q:"Go on when nobody pushes",chip:"Keeps moving",tone:"yes",to:"along/push",
+    text:()=>"After the push stops, the pattern moves on while each pair stays in place. The faster the pattern moves, the more energy it has and the slower its clock runs."},
+   {model:"added",q:"Have a wave with stripes when it moves",chip:"The stripes are too wide",tone:"part",to:"along/wave",
+    text:()=>`As the charge moves faster the stripes get narrower, as de Broglie predicted. They are still about ${pct(sledge.more,0)} wider than his formula gives.`},
+   {model:"added",q:"Vanish with its opposite",chip:"Both disappear",tone:"yes",to:"meet/wiped",
+    text:()=>"When the pairs turn opposite ways, a plus and a minus meet and disappear. Their energy travels out as light and other waves."},
+   {model:"pairs",q:"Keep two electrons out of the same state",chip:"Depends on an assumption",tone:"part",to:"swap/alike",
+    text:()=>"If the wave follows the pairs as the electrons exchange places, it flips sign. That excludes two identical states and gives the observed helium splitting. Opposite spins can still share one orbital."},
+   {model:"wave",q:"Have its charge in the middle",chip:"Centred",tone:"yes",to:"polarise/minus",
+    text:()=>"The wave carries the charge, so their centres coincide. When we supplied a separate charge it slipped about 3 pm to one side."},
+   {model:"free",q:"Have the right size",chip:"Looks like a point",tone:"part",to:"beat/hit",
+    text:()=>`We supply the electron’s mass and charge. The loop shrinks as the hit gets harder, so this calculation shows no fixed edge. The trapped wave, by contrast, has a radius of ${num(polar.data.still.pm,1)} pm.`},
+   {model:"pairs",q:"Have the right weight",chip:"We still choose the mass",tone:"no",to:"weight/put",
+    text:()=>`The pairs can give a wave mass if they pull hard enough. In this model they need about ${num(heavies.data.need.electron*heavies.data.set.edge/heavies.data.set.alpha,0)} times the strength of the electric interaction. What supplies that pull?`},
+   {model:"wave",q:"Do all of that at once",chip:"Several properties together",tone:"part",to:"polarise/even",
+    text:()=>"One wave carries charge and spin, acts as a magnet and moves when pushed. We still have to give it the right mass, and an uneven push can break it apart."}];
+  function setupChecks(){
+   const model=$("NeedModel"),filters=[...$("NeedFilters").children];
+   for(const [key,name] of Object.entries(MODELS))model.add(new Option(name,key));
+   const rows=NEEDS.map(need=>{
+    const li=document.createElement("li"),a=document.createElement("a"),mark=document.createElement("span"),h=document.createElement("h3"),chip=document.createElement("strong"),p=document.createElement("p");
+    const source=document.createElement("small"),head=document.createElement("div");
+    source.textContent=MODELS[need.model];
+    a.href="#ball/"+need.to;
+    mark.className="blMark "+need.tone;mark.textContent={yes:"✓",part:"½",no:"✗"}[need.tone];mark.setAttribute("aria-hidden","true");
+    h.textContent=need.q;chip.textContent=need.chip;chip.className="blChip "+need.tone;p.textContent=need.text();
+    head.append(source,h,chip);a.append(mark,head,p);li.append(a);$("Needs").append(li);
+    return {li,need};
+   });
+   function show(tone){
+    const matches=need=>model.value==="all"||need.model===model.value;
+    const selected=NEEDS.filter(matches);
+    for(const button of filters){
+     const key=button.dataset.tone;
+     const count=selected.filter(need=>key==="all"||need.tone===key).length;
+     button.querySelector("b").textContent=count;
+     button.disabled=!count;
+     button.setAttribute("aria-pressed",String(key===tone));
+    }
+    let visible=0;
+    for(const {li,need} of rows){
+     li.hidden=!matches(need)||(tone!=="all"&&tone!==need.tone);
+     if(!li.hidden)visible++;
+    }
+    $("Count").textContent=`Showing ${visible} of ${NEEDS.length} checks. Choose a result to open its experiment.`;
+    paint();
+   }
+   model.onchange=()=>show("all");
+   for(const button of filters)button.onclick=()=>show(button.dataset.tone);
+   show("all");
+  }
   // Williamson and van der Mark's electron: a path that goes twice round before it closes, light that runs along it, and pairs that point at it
   function goal(g,W,H,s){
    const S=Math.min(W*.26,H*.5),yaw=.25*Math.sin(s*.12),tip=.62+.12*Math.sin(s*.17),c=Math.cos(yaw),q=Math.sin(yaw),C=Math.cos(tip),Q=Math.sin(tip),eye=([x,y,z])=>{const u=c*x-q*y,v=q*x+c*y;return [W/2+S*u,H*.5-S*(z*C+v*Q),v*C-z*Q]};
@@ -370,13 +425,9 @@
     ["Its charge","Comes from the twist, which keeps the electric field pointing in","Put in by hand"],
     ["Its spin","½ ħ","ħ, for one quantum of light"]]){const tr=document.createElement("tr");row.forEach((x,i)=>{const c=document.createElement(i?"td":"th");c.textContent=x;tr.append(c)});$("Williamson").append(tr)}
    canvases.push([$("Goal"),{draw:goal}]);
-   for(const need of NEEDS){
-    const li=document.createElement("li"),a=document.createElement("a"),mark=document.createElement("span"),h=document.createElement("h3"),chip=document.createElement("strong"),p=document.createElement("p");
-    a.href="#ball/"+need.to;mark.className="blMark "+need.tone;mark.textContent=need.mark??{yes:"✓",part:"½",no:"✗"}[need.tone];mark.setAttribute("aria-hidden","true");h.textContent=need.q;chip.textContent=need.chip;chip.className="blChip "+need.tone;p.textContent=need.text();
-    const head=document.createElement("div");head.append(h,chip);a.append(mark,head,p);li.append(a);$("Needs").append(li)}
-   const tally=tone=>NEEDS.filter(need=>need.tone===tone).length;
-   $("Count").textContent=`${tally("yes")} done, ${tally("part")} partly, ${tally("no")} still to do.`;
-   $("Next").innerHTML="<strong>What we try next.</strong> We looked for something that could hold Williamson’s loop. Perhaps nothing has to. A wide cloud of Dirac’s wave goes round a circle of just that size all by itself, and it looks like a point when it is hit. So we go on with that wave in a full aether, with no hole and no line. Its charge lines up the pairs all round it, and the pairs decide how strong it is. Instruments have seen them do it, from close by and round heavy nuclei. But the pairs that we know of give only half of the right number. They could also give it its weight, if they hold each other tipped. But for that they have to pull on each other much harder than charges do, and we don’t know what does it. Light and an electron are the same stuff, at least on a row of pairs: in light they swing and come back, and in an electron they go right round. In real light the pairs go round each other, on circles about as wide as Williamson’s loop. A turn that can’t be undone is possible in full space too, but an electron isn’t one. And Williamson’s two rounds may be why two electrons keep apart, with no force at all. The weight is the last thing on our list with a clear “no”. If it comes from pairs that hold each other tipped, the aether can ring, and in the simplest sum it does so 2.76 times too high for the particle of 125 GeV. Next comes the same sum with a pull that reaches far.";
+   setupChecks();
+   const calculated=chimes.data.real[0][0],measured=chimes.data.set.read.ring[0];
+   $("StoryRing").textContent=`${num(calculated,1)} GeV, ${num(calculated/measured,2)} times the measured ${num(measured,1)} GeV`;
    // The rest is there for those who want it, but folded away
    let back=false;
    for(const chapter of CHAPTERS){const h=document.createElement("h2"),p=document.createElement("p"),grid=document.createElement("div");
