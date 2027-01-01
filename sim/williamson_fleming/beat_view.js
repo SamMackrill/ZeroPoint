@@ -14,7 +14,15 @@ const beats=(()=>{
  const sheet=document.createElement("canvas"),ink=sheet.getContext("2d");sheet.width=sheet.height=cloud.n;const film=ink.createImageData(cloud.n,cloud.n);
  /** Where the middle of a cloud will be, and how well it will fit */
  const follow=c=>Array.from({length:LAST*STEPS+1},(_,i)=>{c.at(i/STEPS*PI);return [...c.middle,c.fits]});
- function make(){cloud.put(wide,above);track=follow(cloud);cloud.at(rounds*PI)}
+ function make(){
+  cloud.put(wide,above);track=follow(cloud);cloud.at(rounds*PI);
+  // Keep the ruler fixed as the initial packet width changes.
+  const limit=Number(el("Wide").max)*S.pm;
+  for(const [key,length] of [["Width",wide*S.pm],["Orbit",above?0:radius()],["Ref",WILL]]){
+   put(key+"Value",num(length,3)+" pm");
+   el(key+"Bar").style.width=100*length/limit+"%";
+  }
+ }
  const radius=()=>hypot(track[STEPS/2][0]-track[0][0],track[STEPS/2][1]-track[0][1])/2*S.pm;
  function draw(g,W,H,{plain=false,c=cloud,path=track,done=rounds,calmly=above}={}){
   night(g,W,H);const n=c.n,k=min(W,H)/2/(plain?5.2:SHOW),px=film.data;let top=0;for(const m of c.much)top=max(top,m);
@@ -26,7 +34,7 @@ const beats=(()=>{
   const at=([x,y])=>[X+z*x,Y-z*(y-.5)];g.save();g.beginPath();g.arc(X,Y,r-1,0,TAU);g.clip();g.strokeStyle=TEAL;g.lineWidth=1.6;g.setLineDash([5,4]);g.beginPath();g.arc(X,Y,.5*z,0,TAU);g.stroke();g.setLineDash([]);
   if(!calmly){const s=min(path.length-1,round(done*STEPS)),from=max(0,s-2*STEPS);g.lineWidth=2.2;for(let i=from;i<s;i++){const p=at(path[i]),q=at(path[i+1]);g.strokeStyle=`rgba(255,215,106,${.15+.85*(i-from)/(s-from)})`;g.beginPath();g.moveTo(...p);g.lineTo(...q);g.stroke()}}
   const [a,b]=at([mx,my]);g.fillStyle="#fff";g.beginPath();g.arc(a,b,plain?4:5,0,TAU);g.fill();g.restore();if(plain)return;
-  say(g,"the middle, from close by",X,Y+r+16,"center",11);g.strokeStyle=FAINT;g.lineWidth=2;g.beginPath();g.moveTo(16,H-18);g.lineTo(16+k/S.pm,H-18);g.stroke();say(g,"1 pm",16+k/S.pm/2,H-25,"center",11);g.fillStyle=TEAL;g.textAlign="left";g.fillText("Williamson’s loop, 0.193 pm",16,22)
+  say(g,"centre ×"+num(z/k,1),X,Y+r+16,"center",11);g.strokeStyle=FAINT;g.lineWidth=2;g.beginPath();g.moveTo(16,H-18);g.lineTo(16+k/S.pm,H-18);g.stroke();say(g,"1 pm",16+k/S.pm/2,H-25,"center",11);g.fillStyle=TEAL;g.textAlign="left";g.fillText("Williamson’s loop, 0.193 pm",16,22)
  }
  function stage(){const [g,W,H]=fit(el("Stage"));draw(g,W,H)}
  function words(){

@@ -4684,10 +4684,15 @@ test('Dirac’s wave goes round a loop of Williamson’s size by itself, and its
   expect(await looks('Stage')).not.toBe(once);
   expect(await looks('Fits')).not.toBe(fit);
   // The wider the cloud, the nearer its circle comes to theirs.
+  const barFraction = (key: string) => at(key + 'Bar').evaluate(node =>
+    node.getBoundingClientRect().width / node.parentElement!.getBoundingClientRect().width);
   const sizes: number[] = [];
   for (const wide of ['1', '2', '3', '4']) {
     await at('Wide').fill(wide);
     await expect(at('WideOut')).toHaveText(`${(+wide * set.pm).toFixed(2)} pm`);
+    expect(await barFraction('Width')).toBeCloseTo(+wide / 4, 3);
+    expect(await barFraction('Ref')).toBeCloseTo(1 / 8, 3);
+    expect(await barFraction('Orbit')).toBeCloseTo(await number('Left') / (4 * set.pm), 2);
     sizes.push(await number('Left'));
   }
   expect(sizes).toEqual([...sizes].sort());
@@ -4698,6 +4703,9 @@ test('Dirac’s wave goes round a loop of Williamson’s size by itself, and its
   await expect(at('Say')).toContainText('Now it doesn’t tremble');
   await expect(at('Say')).toContainText(`${still.at(-1).magnet.toFixed(2)} times as strong`);
   await expect(at('Left')).toHaveText('0.00 pm');
+  await expect(at('OrbitValue')).toHaveText('0.000 pm');
+  expect(await barFraction('Orbit')).toBe(0);
+  expect(await barFraction('Width')).toBe(1);
   await expect(at('Right')).toHaveText('–');
   // An empty aether leaves the charge in a point. A full one spreads it out.
   await expect(at('SeaSay')).toContainText(`more than ${(sea.half * set.pm).toFixed(2)} pm away`);
