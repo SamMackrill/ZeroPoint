@@ -4036,14 +4036,20 @@ test('The aether rings at twice the weight that its pairs give, offline', async 
   await expect(at('Holds').locator('tr')).toHaveCount(4);
   // Longer-range pull: running electricity lowers the ring only to 319.6 GeV, and even the critical edge stops at 204.0 GeV.
   await expect(at('ReachRing')).toHaveText('319.6 GeV');
+  await expect(at('Pull')).toHaveValue('2');
   await expect(at('ReachSay')).toContainText('322.9 GeV');
   await at('ReachPicks').locator('[data-k="critical"]').click();
   await expect(at('ReachRing')).toHaveText('204.0 GeV');
+  await expect(at('Pull')).toHaveValue('31');
   await expect(at('ReachTune')).toHaveText('3.91%');
   await at('ReachPicks').locator('[data-k="local"]').click();
   await expect(at('ReachRing')).toHaveText('345.0 GeV');
+  await expect(at('Pull')).toHaveValue('0');
   await at('ReachPicks').locator('[data-k="electric"]').click();
   await expect(at('ReachRing')).toHaveText('319.6 GeV');
+  await expect(at('Pull')).toHaveValue('2');
+  await at('ReachPicks').locator('[data-k="critical"]').click();
+  await expect(at('Pull')).toHaveValue('31');
   await expect(page.locator('#blView_chime')).not.toContainText('NaN');
   // It moves by itself unless one asks for less motion, and each link opens its part.
   await page.emulateMedia({ reducedMotion: 'no-preference' });
@@ -4055,6 +4061,7 @@ test('The aether rings at twice the weight that its pairs give, offline', async 
   for (const [part, id] of [['energy', 'Line'], ['hold', 'Hold'], ['partner', 'Circle'], ['ways', 'Ways'], ['reach', 'Reach']]) {
     await page.goto(new URL('trapped_light.html', lab).href + '#ball/chime/' + part);
     await expect(at(id)).toBeInViewport();
+    if (part === 'reach') await expect(at('Pull')).toHaveValue('2');
   }
   const axes = at('Ranges').locator('.axis');
   await expect(axes).toHaveCount(8);

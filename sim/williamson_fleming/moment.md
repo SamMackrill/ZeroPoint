@@ -12,8 +12,8 @@ Run it with `python -m sim.williamson_fleming.moment`. Results are archived in `
 
 - **Fine-structure constant:** `1 / α = 137.035999206` from rubidium-recoil measurements ([Morel et al. 2020](https://doi.org/10.1038/s41586-020-2964-7)), independent of the electron magnetic-moment measurement.
 - **Measured anomaly:** `a_e = 0.00115965218059` ([Fan et al. 2023](https://doi.org/10.1103/PhysRevLett.130.071801)).
-- **Pair-polarisation integral:** One insertion of the space-like polarisation drop `Δ(1/α)(k) = 1/α_0 − closer(k)` from `strength.py`, evaluated with 64-node Gauss–Legendre quadrature after substituting `x = 1 − t²` and `k = m_e (1 − t²) / t` to resolve the endpoint:
-  `a_vp = (α² / π) ∫_0^1 t³ Δ(1/α)(k(t)) dt`.
+- **Pair-polarisation integral:** One insertion of the space-like polarisation drop `Δ(1/α)(k) = 1/α_0 − closer(k)` from `strength.py`, evaluated with 64-node Gauss–Legendre quadrature after substituting `x = 1 − t²` (`|dx| = 2 t dt`) and `k = m_e (1 − t²) / t` to resolve the endpoint:
+  `a_vp = (2 α² / π) ∫_0^1 t³ Δ(1/α)(k(t)) dt` (in `moment.py`, the unscaled Gauss–Legendre weights on `[−1, 1]` already include the factor of `2` since `dz = 2 dt`).
 - **No double-counting:** The standard two-loop QED coefficient is `C_2 = 197/144 + π²/12 + (3/4) ζ(3) − (π²/2) ln 2 = −0.328478965579...`, which includes the equal-mass electron vacuum-polarisation loop `C_vp,e = 119/36 − π²/3` ([Passera, hep-ph/0606174](https://arxiv.org/abs/hep-ph/0606174)). We subtract `C_vp,e` from `C_2` when reporting the remaining two-loop term (`rest`), so the electron pair term is counted once — directly from `strength.py`.
 
 ## Breakdown of `a_e = |g|/2 − 1`

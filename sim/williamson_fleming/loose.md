@@ -40,7 +40,7 @@ Even at the most favourable split (`L = 0.5`), this floor is `0.58 pm`. But to b
 The consequences for the remaining electron checks are sharp:
 
 - **Clock rate improves dramatically:** because the hole carries very little energy, the wave's clock is slow by only **0.13%** (vs 18% in the original 1.21 pm state).
-- **Scattering gets much worse:** at a gentle kick of `0.1 mc` (`51 keV/c`), the `h = 0.01` cloud gives back only **2.1%** of a point's elastic amplitude (a real electron gives 100% up to hundreds of GeV).
+- **Scattering gets much worse:** at a gentle kick of `0.1 mc` (`51 keV/c`), the `h = 0.01` cloud gives back only **2.1%** of a point's elastic scattering rate (the squared form factor `|F(q)|²`, corresponding to ~14.5% in elastic amplitude; a real electron gives 100% up to hundreds of GeV).
 - **Two opposite spins still merge:** putting spin-up and spin-down waves in the same hole lowers the energy by **2,065 to 5,240 eV** — far more than the single-wave binding energy (`212 eV` at `h = 0.01`).
 
 ## Radial stability test

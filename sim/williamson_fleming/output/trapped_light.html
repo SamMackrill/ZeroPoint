@@ -13810,7 +13810,8 @@ const chimes=(()=>{
  // --- Longer-range pull ------------------------------------------------------------------------------------
  const sci=v=>{if(v>=.01)return num(100*v,v<.1?2:1)+"%";const e=floor(log10(v)),m=v/10**e;return `${num(m,2)} × 10${String(e).replace("-","−").replace(/\d/g,d=>"⁰¹²³⁴⁵⁶⁷⁸⁹"[d])}`};
  const cutLabel=v=>v>=1e18?"Planck":v>=1e15?"10¹⁵ GeV":v>=1e12?"10¹² GeV":v>=1e9?"10⁹ GeV":v>=1e6?"10⁶ GeV":"1 TeV";
- let reachMode="electric",pullIdx=0,cutIdx=RS.cuts.length-1;
+ const elecIdx=RS.fractions.reduce((best,f,i)=>abs(f-RD.atLimit)<abs(RS.fractions[best]-RD.atLimit)?i:best,0);
+ let reachMode="electric",pullIdx=elecIdx,cutIdx=RS.cuts.length-1;
  function reachDraw(){
   const [g,W,H]=fit(el("Reach")),a=axes(g,W,H,{x0:0,x1:1,y0:100,y1:360,yt:[125,200,250,300,350],yf:v=>v+" GeV",xt:[0,.25,.5,.75,1],xf:v=>num(v,2),xl:"Long-range pull, fraction of critical edge"});
   const meas=RS.atlas[0],hash=sqrt(2)*RS.heavy;
@@ -13839,7 +13840,7 @@ const chimes=(()=>{
    pullIdx===RS.fractions.length-1?`Even right at the critical long-range edge (c = 1, over 70 times stronger than electricity), the curvature estimate stops at ${GeV(scalar)} at ${cut} — still ${num(scalar/meas,2)} times above 125.1 GeV. Only here does the electron’s fine-tuning relax to ${sci(excess)}.`:
    `At constant c = ${num(RS.fractions[pullIdx],3)} and cutoff ${cut}, the ring sits at ${GeV(scalar)} (${num(scalar/meas,2)} × measured) and an electron still requires ${sci(excess)} tuning above the critical pull.`)
  }
- function reachAll(){reachDraw();reachWords()}
+ function reachAll(){el("Pull").value=String(reachMode==="electric"?elecIdx:pullIdx);el("Cut").value=String(cutIdx);reachDraw();reachWords()}
 
  // --- The numbers ------------------------------------------------------------------------------------------
  function numbers(){
@@ -13862,8 +13863,8 @@ const chimes=(()=>{
  function setup(){
   numbers();for(const b of el("Kind").children)b.onclick=()=>{kind=b.dataset.k;again();ballAll()};el("Go").onclick=()=>{again();ballAll()};
   const soon=f=>{let due=0;return ()=>{cancelAnimationFrame(due);due=requestAnimationFrame(f)}};el("Start").oninput=soon(()=>{again();ballAll()});el("Top").oninput=soon(lineAll);const set=v=>()=>{el("Top").value=v.toFixed(1);lineAll()};el("Real").onclick=set(HEAVIEST);el("Need").onclick=set(need);
-  el("Pull").max=String(RS.fractions.length-1);el("Cut").max=String(RS.cuts.length-1);el("Cut").value=String(cutIdx);
-  for(const b of el("ReachPicks").children)b.onclick=()=>{const k=b.dataset.k;if(k==="electric"){reachMode="electric";el("Pull").value="1"}else{reachMode="fixed";pullIdx=k==="local"?0:RS.fractions.length-1;el("Pull").value=String(pullIdx)}reachAll()};
+  el("Pull").max=String(RS.fractions.length-1);el("Cut").max=String(RS.cuts.length-1);
+  for(const b of el("ReachPicks").children)b.onclick=()=>{const k=b.dataset.k;if(k==="electric"){reachMode="electric"}else{reachMode="fixed";pullIdx=k==="local"?0:RS.fractions.length-1}reachAll()};
   el("Pull").oninput=soon(()=>{reachMode="fixed";pullIdx=+el("Pull").value;reachAll()});
   el("Cut").oninput=soon(()=>{cutIdx=+el("Cut").value;reachAll()});
   const s=el("Ball"),turn=(a,b)=>{yaw=a;tilt=clamp(b,-1.2,1.2);const [g,W,H]=fit(s);ball(g,W,H)};let from=null;s.onpointerdown=e=>{s.setPointerCapture(e.pointerId);from=[e.pointerId,e.clientX,e.clientY,yaw,tilt]};s.onpointermove=e=>{if(from?.[0]===e.pointerId)turn(from[3]-(e.clientX-from[1])*.008,from[4]+(e.clientY-from[2])*.006)};s.onpointerup=s.onpointercancel=s.onlostpointercapture=()=>{from=null};
@@ -13877,7 +13878,7 @@ const chimes=(()=>{
  }
  function show(part){
   if(part==="aether"||part==="metal"){kind=part;el("Start").value="0.6";again();ballAll();el("Ball").scrollIntoView({block:"center"})}
-  if(part==="reach"){reachMode="electric";cutIdx=RS.cuts.length-1;el("Cut").value=String(cutIdx);reachAll();el("Reach").scrollIntoView({block:"center"})}
+  if(part==="reach"){reachMode="electric";cutIdx=RS.cuts.length-1;reachAll();el("Reach").scrollIntoView({block:"center"})}
   if(part==="energy"||part==="hold"||part==="partner"||part==="ways")el({energy:"Line",hold:"Hold",partner:"Circle",ways:"Ways"}[part]).scrollIntoView({block:"center"})
  }
  let model=null,then=null;
