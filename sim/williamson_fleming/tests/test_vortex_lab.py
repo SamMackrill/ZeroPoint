@@ -16,6 +16,13 @@ from sim.williamson_fleming.vortex_lab import (
 
 
 class VortexLabTests(unittest.TestCase):
+    def test_packed_recordings_keep_order_and_exact_json(self):
+        blobs = []
+        samples = ['{"x":1.2345678901234567}', '{"label":"½","trace":[0,-1e-20]}']
+        for index, data in enumerate(samples):
+            self.assertEqual(vortex_lab.packed_recording(data, blobs), f"recordings[{index}]")
+        self.assertEqual([gzip.decompress(base64.b64decode(b)).decode() for b in blobs], samples)
+
     def test_recordings_share_grid_spacing_and_start_of_absorption(self):
         cases = list(runs())
         self.assertEqual(len({(c.size, c.match_maxwell, c.absorber) for c in cases}), 8)

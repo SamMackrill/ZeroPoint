@@ -200,11 +200,23 @@ def loop_recordings(neighbours):
     return clips
 
 
-def offline_view(template, tag, view, script, title, filename):
+def packed_recording(data, blobs):
+    """Keep the exact JSON text, including every digit used by the exports."""
+    blob = gzip.compress(data.encode("utf-8"), compresslevel=6, mtime=0)
+    blobs.append(base64.b64encode(blob).decode("ascii"))
+    return f"recordings[{len(blobs) - 1}]"
+
+
+def offline_view(template, tag, view, script, title, filename, blobs=None, recordings=()):
     """Share the same component between the full lab and a standalone view."""
     head = template.partition("<main>")[0].replace("<title>Vortex lab", "<title>"+title)
     standalone = f'{head}<main>\n{view}</main>\n<script>\n"use strict";\n{script}</script>\n</body>\n</html>\n'
     (OUT / filename).write_text(standalone, encoding="utf-8", newline="\n")
+    # Standalone experiments still start synchronously. Only the combined
+    # page has a shared loader for these large collections.
+    if blobs is not None:
+        for data in recordings:
+            script = script.replace(data, packed_recording(data, blobs), 1)
     return template.replace(f"<!--{tag}-->", view).replace(f"/*{tag}_SCRIPT*/", script)
 
 
@@ -216,7 +228,7 @@ def loop_view(template, neighbours):
     return offline_view(template, "LOOP", view, script, "The 720° loop", "double_loop.html")
 
 
-def collision_view(template):
+def collision_view(template, blobs=None):
     data = archive("collisions.json")
     paths = archive("collision_paths.json")
     view = (ROOT / "collision_lab.html.in").read_text(encoding="utf-8")
@@ -225,10 +237,10 @@ def collision_view(template):
                       for name in modules)
     script = (ROOT / "collision_lab.js").read_text(encoding="utf-8")
     script = helpers + script.replace("/*COLLISIONS*/", data).replace("/*MARKER_PATHS*/", paths)
-    return offline_view(template, "CREATION", view, script, "Pair creation", "collision_lab.html")
+    return offline_view(template, "CREATION", view, script, "Pair creation", "collision_lab.html", blobs, (data,))
 
 
-def pivot_view(template):
+def pivot_view(template, blobs=None):
     """The field comparison needs no pre-existing field-lab cache."""
     view = (ROOT / "pivot_lab.html.in").read_text(encoding="utf-8")
     study = (ROOT / "pivot.md").read_text(encoding="utf-8").encode("utf-8")
@@ -237,12 +249,15 @@ def pivot_view(template):
     script = script.replace("/*PIVOT_SPACE*/", (ROOT / "pivot_space.js").read_text(encoding="utf-8"))
     script = script.replace("/*PIVOT_WAVE*/", (ROOT / "pivot_wave.js").read_text(encoding="utf-8"))
     script = script.replace("/*PIVOT_ESCAPE*/", (ROOT / "pivot_escape.js").read_text(encoding="utf-8"))
+    recordings = []
     for label, name in (("PIVOT_RUNS", "pivot.json"), ("PIVOT_TRACKS", "pivot_paths.json"),
                         ("PIVOT_RETURN", "pivot_return.json"), ("PIVOT_REFINEMENT", "pivot_refinement.json"),
                         ("PIVOT_PACKET", "pivot_wave.json"), ("PIVOT_TAIL", "pivot_escape.json")):
         data = (OUT / name).read_text(encoding="utf-8").strip().replace("<", r"\u003c")
+        if label in ("PIVOT_RUNS", "PIVOT_TRACKS"):
+            recordings.append(data)
         script = script.replace(f"/*{label}*/", data)
-    return offline_view(template, "PIVOT", view, script, "Williamson’s pivot", "pivot_lab.html")
+    return offline_view(template, "PIVOT", view, script, "Williamson’s pivot", "pivot_lab.html", blobs, recordings)
 
 
 def ball_view(template):
@@ -438,10 +453,11 @@ def build(directory):
                          separators=(",", ":"), allow_nan=False)
     template = (ROOT / "vortex_lab.html.in").read_text(encoding="utf-8")
     template = ball_view(template)
-    template = collision_view(template)
-    template = pivot_view(template)
+    blobs = []
+    template = collision_view(template, blobs)
+    template = pivot_view(template, blobs)
     recordings = json.dumps(transport_data(), separators=(",", ":"), allow_nan=False).replace("<", r"\u003c")
-    transport = (ROOT / "transport_lab.js").read_text(encoding="utf-8").replace("/*RECORDINGS*/", recordings)
+    transport = (ROOT / "transport_lab.js").read_text(encoding="utf-8").replace("/*RECORDINGS*/", packed_recording(recordings, blobs))
     template = template.replace("<!--TRANSPORT-->", (ROOT / "transport_lab.html.in").read_text(encoding="utf-8"))
     template = template.replace("/*TRANSPORT_SCRIPT*/", transport)
     neighbours = json.loads((OUT/"neighbours.json").read_text(encoding="utf-8"))
@@ -455,6 +471,8 @@ def build(directory):
     script = (ROOT/"neighbour_lab.js").read_text(encoding="utf-8").replace("/*NEIGHBOURS*/", bonds)
     template = template.replace("<!--NEIGHBOURS-->", (ROOT/"neighbour_lab.html.in").read_text(encoding="utf-8"))
     template = template.replace("/*NEIGHBOUR_SCRIPT*/", script)
+    # Start all decompressions together, before synchronous lab setup.
+    template = template.replace("/*PACKED*/", ",".join(f'readRecording("{b}")' for b in blobs))
     page = template.replace("/*DATA*/", payload.replace("<", r"\u003c"))
     (OUT / "vortex_lab.html").write_text(page, encoding="utf-8", newline="\n")
 

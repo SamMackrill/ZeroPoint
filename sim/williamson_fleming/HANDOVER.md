@@ -21,14 +21,14 @@ After that: what pulls hard enough (charges are far too weak), and an aether tha
 
 ## Questions for the owner
 
-There are four on the review page: which electron, whether the aether may have wheels between its pairs, what comes next, and whether Dirac's full sea is part of Fleming's aether. A table of our three electrons side by side, with what we put in and what came out, would help that review.
+There are four on the review page: which electron, whether the aether may have wheels between its pairs, what comes next, and whether Dirac's full sea is part of Fleming's aether. The [three-electron comparison](https://saffron-solace-dyj7.here.now/vortex-lab/review.html#electrons) shows what we put in and what came out.
 
 ## How to work on it
 
 1. **A study is** a module (`x.py`, with `python -m sim.williamson_fleming.x`), its results in `output/x.json`, a solver for the browser (`x_world.js`), a tab (`x_view.html.in`, `x_view.js`), a text (`x.md`), and tests for Python, the solver and the browser.
 2. **Where a tab is wired in**: `ball_lab.html.in`, `vortex_lab.py`, and `ball_lab.js`. In `ball_lab.js` its key goes last in `names`, and in a chapter of `CHAPTERS`. The lists of `draw` and `tick` follow the order of `names`. If they don't match, another tab opens.
 3. **Where a result is told**: `README.md`, `site/index.html` with its picture, `site/review.html`, and `story_view.js` with its card and the list of needs.
-4. **Build** with `python -m sim.williamson_fleming.vortex_lab --reuse`. In a fresh checkout, run it once without `--reuse`, which makes the films that it takes from `__pycache__/lab` later on. The built pages are in git. `vortex_lab.html` has 82.5 MB, and GitHub stops at 100, so it needs slimming before long.
+4. **Build** with `python -m sim.williamson_fleming.vortex_lab --reuse`. In a fresh checkout, run it once without `--reuse`, which makes the films that it takes from `__pycache__/lab` later on. The built pages are in git. `vortex_lab.html` has about 77 MB. Its four largest replay archives load together using browser gzip support. The standalone pages still load their JSON directly.
 5. **Test** with `python -m unittest sim.williamson_fleming.tests.test_x`, `npx vitest run`, `npx tsc -p . --noEmit`, and `npx playwright test williamson-fleming -g "…" --project=functional`.
 6. **Publish** with `npm run build && node scripts/publish-here-now.mjs`. It needs `.herenow/state.json` from the main checkout, and that file must be copied back afterwards.
 

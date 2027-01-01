@@ -151,6 +151,21 @@ footer{font:11px var(--mono);color:var(--sub)}
 </main>
 <script>
 "use strict";
+(async () => {
+const panel=document.querySelector("main"), notice=document.createElement("p");
+notice.id="labLoading";
+notice.setAttribute("role","status");
+notice.textContent="Opening the experiment recordings…";
+panel.before(notice);
+panel.inert=true;
+async function readRecording(encoded){
+ const bytes=Uint8Array.from(atob(encoded),c=>c.charCodeAt(0));
+ const stream=new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"));
+ return new Response(stream).json();
+}
+const recordings=await Promise.all([/*PACKED*/]);
+panel.inert=false;
+notice.remove();
 const {runs,studies,side:N,radii}=/*DATA*/;
 
 const $=id=>document.getElementById(id), scene=$("scene"), plot=$("plot");
@@ -455,6 +470,11 @@ document.addEventListener("visibilitychange",()=>{if(document.hidden)stop()});
 /*PIVOT_SCRIPT*/
 /*NEIGHBOUR_SCRIPT*/
 /*TRANSPORT_SCRIPT*/
+})().catch(error=>{
+ const notice=document.getElementById("labLoading");
+ if(notice)notice.textContent="Could not open the recordings. Try a browser with gzip decompression support.";
+ console.error(error);
+});
 </script>
 </body>
 </html>
