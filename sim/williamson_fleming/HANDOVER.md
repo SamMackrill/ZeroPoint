@@ -7,17 +7,14 @@ For whoever goes on with this lab. The [review page](https://saffron-solace-dyj7
 - **The aim** is John Williamson's electron in Ray Fleming's aether. We judge it by what instruments read, not by theories. There are no quarks in Fleming's system, so we use what detectors counted instead.
 - **The electron we go on with** is Dirac's wave with nothing to hold it (`beat.md`). It goes round a circle of Williamson's size, fits together after two rounds, looks like a point when hit, and keeps apart from another one (`swap.md`).
 - **The list on the overview**: 5 done, 8 partly, 1 still to do. The one that is left is the weight.
-- **The newest result** (`chime.md`): if pairs that hold each other tipped give things their weight, the aether can ring. It would hold on to things as the particle of 125 GeV does. But in the simplest sum it rings at 345 GeV, 2.76 times too high.
+- **The newest results** (`reach.md`, `loose.md`, `moment.md`):
+  - **Longer-range pull (`reach.py`)**: Adding the lab's running electric strength (`strength.py`) lowers the ringing energy only from **345.0 GeV to 319.6 GeV** at the Planck cutoff and shifts the electron's mass tuning only from `1.81 × 10⁻⁴³` to `1.98 × 10⁻⁴³`. Even right at the critical long-range edge (`c = 1`), Hashimoto's curvature estimate stops at **204.0 GeV** — still 1.63 times above 125.1 GeV. This route to mass is in trouble.
+  - **Weakly bound trapped wave (`loose.py`)**: Matching the measured electron magnetic moment (`g = 2.0023193`) on a new weakly bound branch of `polarise.Still` is possible (`h = 0.005..0.045`), and the 14.2 pm solution survives a radial pulse over two oscillations (>99.7% charge kept, <0.007 pm mesh shift). However, an exact Cauchy–Schwarz bound forces the cloud to **11–15 pm** (worsening scattering and still letting opposite spins merge), and radial dynamics cannot test sideways pushes.
+  - **Free-wave magnetic moment (`moment.py`)**: Integrating `strength.py`'s pair polarisation gives `1.859 × 10⁻¹²` for heavy pairs, matching Keshavarzi et al.'s `1.861 ± 0.007 × 10⁻¹²` (a cross-check on the same collision data). Combining it with explicit two-loop QED (without double-counting) closes the free wave's 0.116% gap to `−1.475 × 10⁻⁸`, while making clear that the dominant 1-loop and non-polarisation 2-loop terms are added from QED.
 
-## The next sum
+## What comes next
 
-Do `chime` again with a pull that reaches far, like that of a charge. `weight.py` already has the weight for such a pull (`reach`), with its edge at π/3. What is missing is the ring: how the weight answers if one pushes it at some energy.
-
-- [Michio Hashimoto](https://arxiv.org/abs/hep-th/9805035) finds about 1.4 times the weight for a pull that stays the same at all energies, together with one that acts near by. That is the check to pass first. For us it means about 244 GeV.
-- He also says what happens if the pull changes with energy. Our pull does change (`strength.md`). It would take 0.73 times the weight to get to 125.1 GeV.
-- If the ring stays far above 125 GeV, say so. Then this way to weight is in trouble.
-
-After that: what pulls hard enough (charges are far too weak), and an aether that remembers what has been there.
+The longer-range scalar resonance check is now done, and the ring stays far above 125.1 GeV across the entire subcritical branch. Next: what pulls hard enough (if not charges), whether non-local or multi-channel interactions can lower the scalar mode, and an aether that remembers what has been there.
 
 ## Questions for the owner
 

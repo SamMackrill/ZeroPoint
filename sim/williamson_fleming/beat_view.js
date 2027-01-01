@@ -1,7 +1,8 @@
 // --- Where is Williamson's loop in a real electron? ---
 const beatData=/*BEAT*/;
+const momentData=/*MOMENT*/;
 const beats=(()=>{
- const D=beatData,S=D.set,{Cloud,within,speed,filled}=BeatWorld,{min,max,abs,round,floor,hypot,sin,cos,sqrt,acos,atan2,exp,log,PI}=Math,TAU=2*PI,clamp=(v,a,b)=>max(a,min(b,v)),LOOK=.5,LEAN=.5,LAST=6;
+ const D=beatData,MD=momentData,S=D.set,{Cloud,within,speed,filled}=BeatWorld,{min,max,abs,round,floor,hypot,sin,cos,sqrt,acos,atan2,exp,log,PI}=Math,TAU=2*PI,clamp=(v,a,b)=>max(a,min(b,v)),LOOK=.5,LEAN=.5,LAST=6;
  const el=k=>$("Trem"+k),put=(k,v)=>{const e=el(k);if(e.textContent!==v)e.textContent=v},percent=(v,d=0)=>num(100*v,d).replace(/^−(?=0(\.0*)?$)/,"")+"%",GOLD="#ffd76a",TEAL="#5fd4c6",BLUE="#6aa8ff",FAINT="#cfe0ea";
  const night=(g,W,H)=>{const q=g.createLinearGradient(0,0,0,H);q.addColorStop(0,"#0b2135");q.addColorStop(1,"#040b15");g.fillStyle=q;g.fillRect(0,0,W,H)},say=(g,t,x,y,align="center",size=12)=>{g.font=`600 ${size}px system-ui,sans-serif`;g.textAlign=align;g.fillStyle=FAINT;g.fillText(t,x,y)};
  const arrow=(g,x,y,u,v,color,w=1.6)=>{const l=hypot(u,v);if(l<1.5)return;const a=u/l,b=v/l,h=min(6,.45*l);g.strokeStyle=g.fillStyle=color;g.lineWidth=w;g.beginPath();g.moveTo(x-u/2,y-v/2);g.lineTo(x+u/2-a*h*.8,y+v/2-b*h*.8);g.stroke();g.beginPath();g.moveTo(x+u/2,y+v/2);g.lineTo(x+u/2-a*h-b*h*.55,y+v/2-b*h+a*h*.55);g.lineTo(x+u/2-a*h+b*h*.55,y+v/2-b*h-a*h*.55);g.fill()};
@@ -104,6 +105,44 @@ const beats=(()=>{
  }
  function hitAll(){hit();hitWords();lumps()}
 
+ // --- Magnetic moment anomaly -----------------------------------------------------------------------------
+ function momentPlot(){
+  const [g,W,H]=fit(el("Moment")),pairs=MD.electron+MD.other+MD.heavy,s1=(MD.first-MD.read)*1e6,s2=(MD.first+pairs-MD.read)*1e6,s3=(MD.first+pairs+MD.rest-MD.read)*1e6;
+  const stages=[["+ 1-loop (α/2π)",s1,"--amber"],["+ lab pairs",s2,"--blue"],["+ rest of 2-loop",s3,"--sea"]];
+  const a=axes(g,W,H,{x0:-.35,x1:2.1,y0:0,y1:3.6,yt:[],yf:()=>"",xt:[0,.5,1,1.5,2],xf:v=>(v>0?"+":"")+num(v,1),xl:"Difference from Fan et al. 2023 (× 10⁻⁶)"});
+  line(g,[[a.x(0),a.T],[a.x(0),a.bottom]],css("--ink"),1.8,[5,4]);
+  const h=max(12,(a.bottom-a.T)/7.5);
+  stages.forEach(([label,val,tone],i)=>{
+   const cy=a.y(2.55-.98*i),x0=a.x(0),x1=a.x(val);
+   g.fillStyle=css(tone);g.fillRect(min(x0,x1),cy-h/2,max(3,abs(x1-x0)),h);
+   g.font="600 11px system-ui,sans-serif";g.fillStyle=css("--ink");g.textAlign="left";
+   g.fillText(`${label}: ${val>=0?"+":""}${num(val,3)}`,a.L+6,cy-h/2-5)
+  });
+  g.font="600 11px system-ui,sans-serif";g.fillStyle=css("--sub");g.textAlign="right";
+  g.fillText(W<360?"Free wave: −1159.65 (off left)":"Free wave alone: −1159.65 (off scale left)",a.right-4,a.T+11)
+ }
+ function momentWords(){
+  const pairs=MD.electron+MD.other+MD.heavy,total=MD.first+pairs+MD.rest,gap=(total-MD.read)*1e6;
+  put("MomentTotal",num(total*1e6,3)+" × 10⁻⁶");
+  put("MomentGap",`gap ${num(gap,3)} × 10⁻⁶ from measured ${num(MD.read*1e6,3)}`);
+  put("MomentHeavy",num(MD.heavy*1e12,3)+" × 10⁻¹²");
+  put("MomentPub",`published ${num(MD.published[0]*1e12,3)} ± ${num(MD.published[1]*1e12,3)} × 10⁻¹²`);
+  const fmt=v=>(v>0?"+":"")+num(v*1e6,Math.abs(v)<1e-10?6:5);
+  const rows=[
+   ["Free Dirac wave","beat.py","0"],
+   ["1-loop self-field (α/2π)","QED (added)",fmt(MD.first)],
+   ["Electron pairs","strength.py",fmt(MD.electron)],
+   ["Muon & tau pairs","strength.py",fmt(MD.other)],
+   ["Heavy pairs","strength.py",fmt(MD.heavy)],
+   ["Rest of 2-loop QED","QED (added)",fmt(MD.rest)],
+   ["Total through 2 loops","Combined",num(total*1e6,5)],
+   ["Measured (Fan et al. 2023)","Experiment",num(MD.read*1e6,5)]
+  ];
+  el("MomentRows").innerHTML=rows.map(r=>`<tr><th>${r[0]}</th><td>${r[1]}</td><td>${r[2]}</td></tr>`).join("");
+  put("MomentSay",`Using the rubidium-recoil fine-structure constant (1/α = ${num(MD.inverse,6)}), integrating the lab’s existing pair-polarisation curve from strength.py gives ${num(MD.heavy*1e12,3)} × 10⁻¹² for heavy pairs — inside Keshavarzi et al.’s ${num(MD.published[0]*1e12,3)} ± ${num(MD.published[1]*1e12,3)} × 10⁻¹² band. Both use collision counts, so this checks our integral without independently proving Fleming’s aether. Pair polarisation alone adds only ${num(pairs*1e6,4)} × 10⁻⁶; closing the 0.116% shortfall still relies on the added 1-loop and non-polarisation 2-loop QED terms (not double-counted), leaving ${num(gap,3)} × 10⁻⁶ for 3-loop+ diagrams.`)
+ }
+ function momentAll(){momentPlot();momentWords()}
+
  // --- The numbers -----------------------------------------------------------------------------------------
  function numbers(){
   const best=D.free.at(-1),fast=D.fast.at(-1),last=polariseData.still;
@@ -136,10 +175,11 @@ const beats=(()=>{
  function show(part){
   if(part==="both"||part==="above"){el("Stage").scrollIntoView({block:"nearest"});pick(part);return}
   if(part==="full"||part==="empty"){el("Sea").scrollIntoView({block:"center"});fill(part==="full"?100:0);if(!calm()&&!playing)toggle();return}
+  if(part==="moment"){el("Moment").scrollIntoView({block:"center"});momentAll();return}
   if(part==="hit"){el("Hit").scrollIntoView({block:"center"});if(!calm()&&!playing)toggle()}
  }
  // The small picture on the overview has a cloud of its own, so that it leaves the one in the lab alone
  let small=null;
  function card(g,W,H,s){if(!small){const c=new Cloud(LoopWorld.fourier).put(3);small={c,path:follow(c)}}const done=(s*.45)%LAST;small.c.at(done*PI);draw(g,W,H*.92,{plain:true,...small,done,calmly:false})}
- return {data:D,card,around,whirl,draw(){cloudAll();seaAll();hitAll()},tick,start(){if(quiet||running)return;if(rounds>=LAST-1e-6)rounds=0;running=true},setup,show}
+ return {data:D,card,around,whirl,draw(){cloudAll();seaAll();hitAll();momentAll()},tick,start(){if(quiet||running)return;if(rounds>=LAST-1e-6)rounds=0;running=true},setup,show}
 })();

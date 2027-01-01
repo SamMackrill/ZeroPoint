@@ -1,7 +1,8 @@
 // --- What polarises the aether? ---
 const polariseData=/*POLARISE*/;
+const looseData=/*LOOSE*/;
 const polar=(()=>{
- const D=polariseData,S=D.set,{Still,Flat}=PolariseWorld,{min,max,abs,round,floor,hypot,sin,cos,sqrt,PI,random}=Math,clamp=(v,a,b)=>max(a,min(b,v)),TAU=2*PI,AT=Object.fromEntries(S.rows.map((k,i)=>[k,i])),LEAN=.32,LOOK=.6,WIDE=4.75;
+ const D=polariseData,LD=looseData,S=D.set,{Still,Flat}=PolariseWorld,{min,max,abs,round,floor,hypot,sin,cos,sqrt,PI,random}=Math,clamp=(v,a,b)=>max(a,min(b,v)),TAU=2*PI,AT=Object.fromEntries(S.rows.map((k,i)=>[k,i])),LEAN=.32,LOOK=.6,WIDE=4.75;
  const el=k=>$("Polarise"+k),put=(k,v)=>{const e=el(k);if(e.textContent!==v)e.textContent=v},percent=(v,d=0)=>num(100*v,d).replace(/^−(?=0(\.0*)?$)/,"")+"%";
  const FIRMS=[.1,.13,.18,.25,.35,.5,.7,1,1.4],LIGHT=.299792458,SLOW=10;           // light goes so many pm in a zeptosecond, and we show so many zeptoseconds in a second
  let kind="minus",yaw=LOOK,tilt=LEAN,look=null;
@@ -133,6 +134,36 @@ const polar=(()=>{
   put("Fine",`One pm is a millionth of a millionth of a metre, and a zeptosecond is a thousandth of a millionth of a millionth of a millionth of a second. The radius is the root of the mean square distance from the middle. All of it is for one that weighs 511 keV. The electron at the top is worked out at ${D.still.n} distances from the middle. The films are from sums with ${usual_.n}³ places, ${num(usual_.box/usual_.n*unit,2)} pm apart. We made the one with only its upper half pushed again with places closer together, in a wider box and with shorter steps in time. What is left of the wave was ${percent(min(...off),1)} to ${percent(max(...off),1)} each time. In the films we left out what its own electric field does to it, which is ${percent(D.still.field,1)} of its energy. A wave like this can also hold energies below zero. In quantum theory all those places are taken. We left that out, and that is why tightly held ones don’t last.`)
  }
 
+ // --- Weakly bound branch ------------------------------------------------------------------------------
+ let looseIdx=LD.set.firms.indexOf(LD.set.example);
+ function loosePlot(){
+  const [g,W,H]=fit(el("Loose")),fits=LD.fits,a=axes(g,W,H,{x0:.004,x1:.051,y0:10,y1:16,yt:[10,12,14,16],yf:v=>v+" pm",xt:[.01,.02,.03,.04,.05],xf:v=>num(v,2),xl:"Pair stiffness h (all fitted to g = 2.002319)"});
+  const firstFree=fits.find(q=>q.binding<0);
+  if(firstFree){g.fillStyle="rgba(255,170,84,.16)";g.fillRect(a.x(firstFree.firm),a.T,a.right-a.x(firstFree.firm),a.bottom-a.T)}
+  line(g,fits.map(q=>[a.x(q.firm),a.y(q.floor)]),css("--lilac"),1.8,[5,4]);
+  line(g,fits.map(q=>[a.x(q.firm),a.y(q.radius)]),css("--sea"),2.8);
+  g.fillStyle=css("--sea");for(const q of fits){g.beginPath();g.arc(a.x(q.firm),a.y(q.radius),3,0,TAU);g.fill()}
+  const cur=fits[looseIdx];g.fillStyle=css("--ink");g.beginPath();g.arc(a.x(cur.firm),a.y(cur.radius),6,0,TAU);g.fill()
+ }
+ function pulsePlot(){
+  const [g,W,H]=fit(el("Pulse")),rows=LD.pulse.rows,end=LD.set.end,a=axes(g,W,H,{x0:0,x1:end,y0:13.2,y1:15.3,yt:[13.5,14,14.5,15],yf:v=>num(v,1)+" pm",xt:[0,3000,6000,9000,12000],xf:v=>v?num(v/1000,0)+"k":"0",xl:"Time (ħ/mc²)"});
+  const eq=LD.fits[LD.set.firms.indexOf(LD.set.example)].radius;
+  line(g,[[a.L,a.y(eq)],[a.right,a.y(eq)]],css("--sub"),1.2,[4,4]);
+  line(g,rows.map(r=>[a.x(r[0]),a.y(r[1])]),css("--sea"),2.4);
+  g.font="600 11px system-ui,sans-serif";g.textAlign="right";g.fillStyle=css("--sub");g.fillText("equilibrium "+num(eq,2)+" pm",a.right-4,a.y(eq)-6)
+ }
+ function looseWords(){
+  const q=LD.fits[looseIdx],bound=q.binding>0,rows=LD.pulse.rows,minIn=min(...rows.map(r=>r[2])),maxShift=max(LD.checks[0].radius,LD.checks[1].radius);
+  put("LooseFirmOut",num(q.firm,4).replace(/0+$/,"").replace(/\.$/,".0"));
+  put("LooseRadius",num(q.radius,2)+" pm");
+  put("LooseFloor",`floor ${num(q.floor,2)} pm · y = ${num(q.pull,3)}`);
+  put("LooseBind",(q.binding>=0?"+":"")+num(q.binding,1)+" eV");
+  put("LooseEcho",`echo ${percent(q.echo,1)} at 0.1 mc`);
+  put("LooseSay",`Fitting only the magnetic moment (g = ${num(q.g,6)}) at h = ${num(q.firm,4).replace(/0+$/,"")} gives a cloud ${num(q.radius,2)} pm wide — right above its Cauchy–Schwarz floor of ${num(q.floor,2)} pm and about ${num(q.radius/D.still.pm,0)} times wider than our 1.21 pm lump. ${bound?`Its clock is slow by only ${num(q.clock,2)}%, but in a 0.1 mc kick it gives back just ${percent(q.echo,1)} of a point’s echo, and two opposite-spin waves still save ${num(q.shared,0)} eV by sharing one hole.`:`Here the binding energy turns negative (${num(q.binding,1)} eV): it costs less energy for the wave to escape. Only 10 of the 12 points stay bound, and none shrinks below 11 pm.`}`);
+  put("PulseSay",`Starting the h = 0.01 solution at 98% of its fitted coupling and switching to 100%, the 14.2 pm cloud breathes twice between ${num(min(...rows.map(r=>r[1])),2)} and ${num(max(...rows.map(r=>r[1])),2)} pm without dispersing. At least ${percent(minIn,2)} of the charge stays inside r = 100, and halving the grid step or doubling the box shifts the trace by less than ${num(maxShift,3)} pm. This radial test cannot check sideways or uneven pushes.`)
+ }
+ function looseAll(){loosePlot();pulsePlot();looseWords()}
+
  // --- Hands on -----------------------------------------------------------------------------------------
  const visible=e=>{const r=e.getBoundingClientRect();return r.bottom>0&&r.top<innerHeight&&r.width>0};
  function top(){const [g,W,H]=fit(el("Stage"));scene(g,W,H)}
@@ -148,6 +179,8 @@ const polar=(()=>{
   numbers();el("Pull").value=S.pull;el("Firm").value=FIRMS.indexOf(S.firm);
   for(const [k,n] of [["minus","Minus"],["plus","Plus"],["swing","Swing"]])el(n).onclick=()=>{kind=k;words();top();map()};
   for(const k of ["Pull","Firm","Charge"])el(k).oninput=changed;el("Ball").oninput=()=>{words();top();graph()};
+  el("LooseFirm").max=String(LD.fits.length-1);el("LooseFirm").value=String(looseIdx);
+  el("LooseFirm").oninput=()=>{looseIdx=+el("LooseFirm").value;looseAll()};
   el("Usual").onclick=()=>{el("Pull").value=S.pull;el("Firm").value=FIRMS.indexOf(S.firm);el("Charge").value=1;now.like=usual;changed()};
   const c=el("Stage");c.onpointerdown=e=>{c.setPointerCapture(e.pointerId);look=[e.pointerId,e.clientX,e.clientY,yaw,tilt]};c.onpointermove=e=>{if(look?.[0]!==e.pointerId)return;yaw=look[3]-(e.clientX-look[1])*.008;tilt=clamp(look[4]+(e.clientY-look[2])*.006,-PI/2,PI/2);if(!playing)top()};c.onpointerup=c.onpointercancel=c.onlostpointercapture=()=>{look=null};
   c.onkeydown=e=>drags(e,(x,y)=>{yaw-=.1*x;tilt=clamp(tilt-.08*y,-PI/2,PI/2);top()});
@@ -165,11 +198,12 @@ const polar=(()=>{
  }
  function show(part){
   if(["minus","plus","swing"].includes(part)){kind=part;words();top();map()}
+  else if(part==="loose"){el("Loose").scrollIntoView({block:"center"});looseAll();return}
   else if(SHOWN[part]){el("Film").scrollIntoView({block:"center"});play(part);return}
   else if(part==="wheels"){el("Flat").scrollIntoView({block:"center"});split()}
   if(!playing&&!calm())toggle()
  }
  /** The usual electron for the front page, whatever is set here. `s` is that page’s own clock. */
  let shownAt=0;function card(g,W,H,s){forward(clamp(s-shownAt,0,.1),card_,"minus");shownAt=s;scene(g,W,H,{plain:true,turn:LOOK+.1*s,lean:LEAN,which:"minus",w:card_})}
- return {data:D,card,draw(){words();top();graph();plane();movie();counts();map()},tick,start(){},setup,show,scene,sheet,shown,flat,length}
+ return {data:D,card,draw(){words();top();graph();plane();movie();counts();map();looseAll()},tick,start(){},setup,show,scene,sheet,shown,flat,length}
 })();

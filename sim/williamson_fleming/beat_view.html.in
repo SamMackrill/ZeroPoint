@@ -1,6 +1,6 @@
 <style>
 #ballLab .blStage canvas:is(#blTremStage,#blTremSea){height:clamp(320px,42vw,500px)}#ballLab #blTremSea{cursor:grab;touch-action:pan-y}#ballLab #blTremSea:active{cursor:grabbing}#ballLab .blStage canvas#blTremHit{height:clamp(240px,30vw,360px)}
-#ballLab #blTremSay,#ballLab #blTremSeaSay,#ballLab #blTremHitSay{min-height:7em}#ballLab #blTremFits{height:180px}#ballLab #blTremWithin,#ballLab #blTremLumps{height:220px}
+#ballLab #blTremSay,#ballLab #blTremSeaSay,#ballLab #blTremHitSay{min-height:7em}#ballLab #blTremFits{height:180px}#ballLab #blTremWithin,#ballLab #blTremLumps{height:220px}#ballLab #blTremMoment{height:clamp(220px,24vw,270px)}#blTremMomentTable td:not(:first-child),#blTremMomentTable th:not(:first-child){text-align:right;font-variant-numeric:tabular-nums}
 #blTremScale{margin:14px 0;font-size:14px;font-variant-numeric:tabular-nums}
 #blTremScale .length{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
 #blTremScale strong{white-space:nowrap}
@@ -71,6 +71,18 @@
  <div class="blPair">
   <div><p class="t"><strong>Hydrogen feels it.</strong> An electron that trembles doesn’t feel the pull of the proton at one spot, but over a small ball. In each direction it strays by Williamson’s 0.193 pm. That lifts the levels that come close to the proton. The one called 2s goes up by <span id="blTremTwo"></span> GHz. <a href="https://doi.org/10.1103/PhysRev.72.241" target="_blank" rel="noopener">Willis Lamb and Robert Retherford</a> measured in 1947 where it is, next to a level that isn’t lifted. If electrons didn’t tremble, they would have found it more than 20 GHz away. They found it 1 GHz away. That is how textbooks picture it, though <a href="https://arxiv.org/abs/atom-ph/9607005" target="_blank" rel="noopener">not everybody agrees</a> that the lift comes from the trembling.</p></div>
   <div><p class="t"><strong>A single ion did it, too.</strong> In 2010 physicists in Innsbruck held one ion in a trap and made it follow Dirac’s rule along a line. <a href="https://doi.org/10.1038/nature08688" target="_blank" rel="noopener">It trembled</a>.</p><p class="t"><strong>Nobody has seen it in a free electron.</strong> In a full aether nobody can. The places below zero are taken there, so an electron is made of waves above zero only, and the middle of those stays still. What is left of the trembling is the cloud that goes round.</p></div>
+ </div>
+ <h2>Where does the extra 0.116% of magnetism come from?</h2>
+ <div class="blPair blStage">
+  <div>
+   <div class="blBoth"><div><span>Two-loop QED + lab pairs</span><div class="big" id="blTremMomentTotal"></div><span id="blTremMomentGap"></span></div><div class="amber"><span>Heavy pairs (strength.py)</span><div class="big" id="blTremMomentHeavy"></div><span id="blTremMomentPub"></span></div></div>
+   <canvas id="blTremMoment" class="blPlot" role="img" aria-label="Difference from the measured electron magnetic moment anomaly after adding one-loop QED, the lab’s pair polarisation, and the rest of two-loop QED."></canvas>
+   <p class="blKey"><span style="color:var(--amber)">1-loop overshoot</span><span style="color:var(--blue)">+ lab pairs</span><span style="color:var(--sea)">+ rest of 2-loop QED</span></p>
+  </div>
+  <div>
+   <div class="scroll"><table class="blWords" id="blTremMomentTable"><thead><tr><th>Piece of a = |g|/2 − 1</th><th>Source</th><th>× 10⁻⁶</th></tr></thead><tbody id="blTremMomentRows"></tbody></table></div>
+   <p class="t" id="blTremMomentSay"></p>
+  </div>
  </div>
  <h2>How near is it to a real one?</h2>
  <div class="scroll"><table class="blWords"><thead><tr><th></th><th>A wave in a hole</th><th>A wave on a loop</th><th>All pairs in step</th><th>A real one</th></tr></thead><tbody id="blTremRows"></tbody></table></div>

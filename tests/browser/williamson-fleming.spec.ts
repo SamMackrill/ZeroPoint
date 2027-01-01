@@ -3716,7 +3716,15 @@ test('a wave that turns polarises the aether, and so it is a charge, offline', a
   // The texts have their numbers, and the charts something on them.
   for (const id of ['MapSay', 'MapMore', 'Two', 'Fine']) await expect(at(id)).toContainText(/\d/);
   await expect(at('Rows').locator('tr')).toHaveCount(9);
-  for (const id of ['Line', 'Counts', 'Map']) expect(await at(id).evaluate((c: HTMLCanvasElement) => c.getContext('2d')!.getImageData(0, 0, c.width, c.height).data.some(v => v > 0))).toBe(true);
+  for (const id of ['Line', 'Counts', 'Map', 'Loose', 'Pulse']) expect(await at(id).evaluate((c: HTMLCanvasElement) => c.getContext('2d')!.getImageData(0, 0, c.width, c.height).data.some(v => v > 0))).toBe(true);
+  // The weakly bound branch matches the real electron's magnetic moment at the cost of swelling to 11-15 pm.
+  await expect(at('LooseRadius')).toHaveText('14.21 pm');
+  await expect(at('LooseBind')).toHaveText('+212.4 eV');
+  await expect(at('PulseSay')).toContainText('99.75%');
+  await at('LooseFirm').fill('11');
+  await expect(at('LooseRadius')).toHaveText('11.17 pm');
+  await expect(at('LooseBind')).toContainText('−13.4 eV');
+  await expect(at('LooseSay')).toContainText('turns negative');
   // And so has the file that one can save.
   await page.locator('details', { has: page.locator('#blCSV') }).evaluate((details: HTMLDetailsElement) => { details.open = true; });
   const [saved] = await Promise.all([page.waitForEvent('download'), page.locator('#blCSV').click()]);
@@ -3724,7 +3732,11 @@ test('a wave that turns polarises the aether, and so it is a charge, offline', a
   expect(starts('polarises_the_aether,half,')).toBe(films.half.rows.length);
   expect(starts('wave_in_its_own_hole,')).toBe(lines.length + strong.length + 1);
   expect(starts('wave_after_a_push,')).toBeGreaterThan(pushes.length);
-  // A link can open one of the films.
+  expect(starts('weak_branch,')).toBe(13);
+  expect(starts('weak_branch_pulse,')).toBe(122);
+  // A link can open one of the films or the weakly bound branch.
+  await page.goto(new URL('trapped_light.html', lab).href + '#ball/polarise/loose');
+  await expect(at('Loose')).toBeInViewport();
   await page.goto(new URL('trapped_light.html', lab).href + '#ball/polarise/even');
   await expect(at('EvenShow')).toHaveAttribute('aria-pressed', 'true');
   await page.setViewportSize({ width: 390, height: 844 });
@@ -4022,6 +4034,16 @@ test('The aether rings at twice the weight that its pairs give, offline', async 
   await at('Real').click();
   await expect(at('LineSay')).toContainText('2.76 times too high');
   await expect(at('Holds').locator('tr')).toHaveCount(4);
+  // Longer-range pull: running electricity lowers the ring only to 319.6 GeV, and even the critical edge stops at 204.0 GeV.
+  await expect(at('ReachRing')).toHaveText('319.6 GeV');
+  await expect(at('ReachSay')).toContainText('322.9 GeV');
+  await at('ReachPicks').locator('[data-k="critical"]').click();
+  await expect(at('ReachRing')).toHaveText('204.0 GeV');
+  await expect(at('ReachTune')).toHaveText('3.91%');
+  await at('ReachPicks').locator('[data-k="local"]').click();
+  await expect(at('ReachRing')).toHaveText('345.0 GeV');
+  await at('ReachPicks').locator('[data-k="electric"]').click();
+  await expect(at('ReachRing')).toHaveText('319.6 GeV');
   await expect(page.locator('#blView_chime')).not.toContainText('NaN');
   // It moves by itself unless one asks for less motion, and each link opens its part.
   await page.emulateMedia({ reducedMotion: 'no-preference' });
@@ -4030,7 +4052,7 @@ test('The aether rings at twice the weight that its pairs give, offline', async 
   await expect(at('Ball')).toBeInViewport();
   picture = await looks('Ball');
   await expect.poll(() => looks('Ball'), { timeout: 60_000 }).not.toBe(picture);
-  for (const [part, id] of [['energy', 'Line'], ['hold', 'Hold'], ['partner', 'Circle'], ['ways', 'Ways']]) {
+  for (const [part, id] of [['energy', 'Line'], ['hold', 'Hold'], ['partner', 'Circle'], ['ways', 'Ways'], ['reach', 'Reach']]) {
     await page.goto(new URL('trapped_light.html', lab).href + '#ball/chime/' + part);
     await expect(at(id)).toBeInViewport();
   }
@@ -4775,7 +4797,11 @@ test('Dirac’s wave goes round a loop of Williamson’s size by itself, and its
   await expect(at('Space')).toContainText(`${(free.at(-1).radius * set.pm).toFixed(3)} pm`);
   await expect(at('Fine')).toContainText('thirteen digits');
   await expect(at('Rows').locator('tr')).toHaveCount(8);
-  for (const id of ['Fits', 'Within', 'Lumps', 'Hit']) expect(await at(id).evaluate((c: HTMLCanvasElement) => c.getContext('2d')!.getImageData(0, 0, c.width, c.height).data.some(v => v > 0))).toBe(true);
+  await expect(at('MomentRows').locator('tr')).toHaveCount(8);
+  await expect(at('MomentHeavy')).toHaveText('1.859 × 10⁻¹²');
+  await expect(at('MomentTotal')).toHaveText('1159.637 × 10⁻⁶');
+  await expect(at('MomentSay')).toContainText('Keshavarzi');
+  for (const id of ['Fits', 'Within', 'Lumps', 'Hit', 'Moment']) expect(await at(id).evaluate((c: HTMLCanvasElement) => c.getContext('2d')!.getImageData(0, 0, c.width, c.height).data.some(v => v > 0))).toBe(true);
   // And so has the file that one can save.
   await page.locator('details', { has: page.locator('#blCSV') }).evaluate((details: HTMLDetailsElement) => { details.open = true; });
   const [saved] = await Promise.all([page.waitForEvent('download'), page.locator('#blCSV').click()]);
@@ -4784,8 +4810,10 @@ test('Dirac’s wave goes round a loop of Williamson’s size by itself, and its
   expect(starts('charge_round_a_spot,')).toBe(sea.rows.length + 1);
   expect(starts('charge_in_a_partly_full_sea,')).toBe(sea.filled.reduce((n: number, q: [number, unknown[]]) => n + q[1].length, 0) + 1);
   expect(starts('a_lump_in_a_collision,')).toBe(lumps.rows.length + 1);
+  expect(starts('magnetic_moment_anomaly,')).toBe(7);
+  expect(starts('longer_range_ring,')).toBe(33 * 6 + 1);
   // Links go right to each part.
-  for (const [part, id] of [['full', 'Sea'], ['empty', 'Sea'], ['hit', 'Hit'], ['above', 'Stage']] as const) {
+  for (const [part, id] of [['full', 'Sea'], ['empty', 'Sea'], ['hit', 'Hit'], ['moment', 'Moment'], ['above', 'Stage']] as const) {
     await page.goto(new URL('trapped_light.html', lab).href + '#ball/beat/' + part);
     await expect(at(id)).toBeInViewport();
     if (id === 'Sea') await expect(at('FullOut')).toHaveText(part);
