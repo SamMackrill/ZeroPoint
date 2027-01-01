@@ -2146,13 +2146,13 @@ body:has(#ballLab:not([hidden])){background:var(--background,light-dark(#fff,#12
    <div class="blBar"><button id="blTremPlay">▶ Play</button></div>
    <div class="blRow"><label for="blTremTime">Time</label><input id="blTremTime" type="range" min="0" max="6" step="0.01" value="0"><output id="blTremTimeOut" for="blTremTime"></output><label for="blTremWide">Width of the cloud</label><input id="blTremWide" type="range" min="1" max="4" step="0.25" value="3"><output id="blTremWideOut" for="blTremWide"></output></div>
    <div id="blTremScale" role="group" aria-label="Three lengths on the same scale">
-    <div class="length"><span id="blTremWidthLabel">Starting width of the cloud</span><strong id="blTremWidthValue"></strong></div>
+    <div class="length"><span id="blTremWidthLabel">Starting RMS width of the cloud</span><strong id="blTremWidthValue"></strong></div>
     <div class="rail" aria-hidden="true"><span id="blTremWidthBar"></span></div>
     <div class="length">Radius from the first half turn<strong id="blTremOrbitValue"></strong></div>
     <div class="rail" aria-hidden="true"><span id="blTremOrbitBar"></span></div>
     <div class="length">Williamson’s reference radius<strong id="blTremRefValue"></strong></div>
     <div class="rail" aria-hidden="true"><span id="blTremRefBar"></span></div>
-    <p class="note">All three bars start at zero and use the same fixed scale. In “only waves above zero” mode, removing negative-energy waves broadens the starting cloud slightly. The orange length is half the straight-line distance between the centre’s starting and half-turn positions; it describes motion while the cloud itself spreads.</p>
+    <p class="note">All three bars start at zero and use the same fixed scale. The blue bar shows the cloud’s starting one-dimensional RMS width (which matches the chosen Gaussian width before projection, and widens slightly in “only waves above zero” mode when negative-energy waves are removed). The orange length is half the straight-line distance between the centre’s starting and half-turn positions; it describes motion while the cloud itself spreads.</p>
    </div>
    <p class="note">Worked out live, in a flat world. Nothing holds this cloud: there is no hole, no line and no loop, and all of Fleming’s pairs are in step. An arrow shows which way the wave runs at that place. The small picture follows the middle of the cloud from close by. A cloud drifts a little as well, and the wider it is, the less.</p>
   </div>
@@ -12035,7 +12035,7 @@ const beats=(()=>{
   cloud.put(wide,above);const startWidth=spread(cloud);track=follow(cloud);cloud.at(rounds*PI);
   // Keep a fixed scale that fits the projected width even at the widest slider setting.
   const limit=4.1*S.pm;
-  put("WidthLabel",above?"Starting width (after projection)":"Starting width of the cloud");
+  put("WidthLabel",above?"Starting RMS width (after projection)":"Starting RMS width of the cloud");
   for(const [key,length] of [["Width",startWidth],["Orbit",above?0:radius()],["Ref",WILL]]){
    put(key+"Value",num(length,3)+" pm");
    el(key+"Bar").style.width=min(100,100*length/limit)+"%";

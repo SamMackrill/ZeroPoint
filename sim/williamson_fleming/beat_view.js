@@ -19,7 +19,7 @@ const beats=(()=>{
   cloud.put(wide,above);const startWidth=spread(cloud);track=follow(cloud);cloud.at(rounds*PI);
   // Keep a fixed scale that fits the projected width even at the widest slider setting.
   const limit=4.1*S.pm;
-  put("WidthLabel",above?"Starting width (after projection)":"Starting width of the cloud");
+  put("WidthLabel",above?"Starting RMS width (after projection)":"Starting RMS width of the cloud");
   for(const [key,length] of [["Width",startWidth],["Orbit",above?0:radius()],["Ref",WILL]]){
    put(key+"Value",num(length,3)+" pm");
    el(key+"Bar").style.width=min(100,100*length/limit)+"%";
