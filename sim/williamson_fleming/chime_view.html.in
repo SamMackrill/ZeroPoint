@@ -24,6 +24,7 @@
  <h2>Is that the particle of 125 GeV?</h2>
  <div class="blPair blStage">
   <div><div class="blBox"><canvas id="blChimeLine" role="img" aria-label="How hard everything swings if one pushes the aether at some energy. There is a sharp peak at twice the weight of the heaviest thing. A band shows 125 GeV, where the particle was found."></canvas></div>
+   <p class="t">The curve shows how strongly the pairs respond compared with a slow push. Each step up the scale means ten times the response.</p>
    <div class="blRow"><label for="blChimeTop">The heaviest thing weighs</label><input id="blChimeTop" type="range" min="30" max="200" step="0.1" value="172.5"><output id="blChimeTopOut" for="blChimeTop"></output></div>
    <div class="blBar"><button id="blChimeReal">As it was read: 172.5 GeV</button><button id="blChimeNeed">What it would take</button></div>
   </div>
